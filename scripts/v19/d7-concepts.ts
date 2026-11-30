@@ -93,7 +93,8 @@ const item = (id: string, source: string, title: string): NewsItem => ({ id, tit
   assert.deepEqual(got, ["inflation", "yield-curve"]);
   assert.deepEqual(await getJSON("concepts:new:2026-11-25"), { n: 3 });
 
-  // ---- 4. the cap: 10 new a day across calls; the next UTC day starts again
+  // ---- 4. the cap across calls (pinned at 10 here; the default is 40, checked in concepts-past-match.ts); the next UTC day starts again
+  process.env.CONCEPTS_DAILY_LIMIT = "10";
   ai.length = 0;
   const many = Array.from({ length: 12 }, (_, i) => `Term ${String.fromCharCode(97 + i)}`);
   got = await C.writeConcepts(many, "en", "shared", now);

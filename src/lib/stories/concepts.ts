@@ -35,7 +35,7 @@ export const conceptCountKey = (now: Date) => `concepts:new:${now.toISOString().
 export const conceptsDailyLimit = () => {
   const raw = process.env.CONCEPTS_DAILY_LIMIT;
   const n = Number(raw);
-  return raw && Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 10;
+  return raw && Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 40;
 };
 
 // Kept free of min/max constraints so it works as a Claude structured-output schema too.
