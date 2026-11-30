@@ -213,7 +213,7 @@ These are the habits from past sessions. Follow them without being asked.
 - Reports for the owner (competitors, research, audits) are published as an artifact with sources linked and unverified figures marked as such.
 
 **Delivering**
-- One short-named branch per round (`v12`, `v13`, ...).
+- One branch per round, named `V_<version>-<short-description>` (e.g. `V_19-concept-chips`, `V_20-...`); never a `claude/...` name, even if the session suggests one (owner, Dec 1 2026).
 - Before pushing: `npm test`, `npm run typecheck`, and `npm run build` both with and without the `AUTH_*` env vars. Read each step's real exit code before committing: never pipe a check into `tail`/`grep` inside an `&&` chain (the pipe hides the failure and the chain goes on to commit and push); write the output to a file and check `$?`, or use `set -o pipefail`.
 - Update this file for architecture changes, and add a section to `docs/dev-notes/HANDOFF.md` for the round: what changed, what was verified and how, what wasn't, and open items.
 - Ask before merging to `main` (it deploys) unless the owner said to merge without asking. After a merge, check production with read-only GET requests only. Don't wait for the build inside the session (no polling loops, no background waits): schedule a check-in (`send_later`) about 5 minutes after the push and end the turn. The check-in confirms the new build is live (something only it has: a new CSS rule, UI string or API field), then checks the endpoints, then does a real-browser pass (wide and phone, no console errors). If the build isn't live yet, it schedules itself again rather than waiting.
