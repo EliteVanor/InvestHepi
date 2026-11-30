@@ -210,6 +210,7 @@ export const zh: Dict = {
   "tk.alertBelow": "低于 {p} 时提醒",
   "tk.alertSet": "提醒已保存",
   "heat.title": "板块",
+  "heat.session": "上一交易日涨跌（{day}）。美股开盘后显示今日涨跌。",
   "sector.tech": "科技",
   "sector.semis": "半导体",
   "sector.comms": "通信",

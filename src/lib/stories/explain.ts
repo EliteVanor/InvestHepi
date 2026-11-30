@@ -45,6 +45,8 @@ export interface ExplainResult {
 
 /** ~2.1K tokens out for 10 stories (design budget), with room. */
 export const EXPLAIN_MAX_TOKENS = 2500;
+/** Vietnamese takes about twice the tokens per character: the Vietnam run's reply was cut off at 2,500 (Dec 1 2026). */
+export const explainMaxTokens = (lang: "en" | "vi") => (lang === "vi" ? 4500 : EXPLAIN_MAX_TOKENS);
 
 // Kept free of min/max constraints so it works as a Claude structured-output schema too.
 const Dir = z.enum(["up", "down", "flat"]);
@@ -211,7 +213,7 @@ export async function explainStories(input: ExplainInput, route: Route): Promise
     },
     hint: EXPLAIN_HINT,
     parse: parseExplain,
-    maxTokens: EXPLAIN_MAX_TOKENS,
+    maxTokens: explainMaxTokens(input.lang),
   });
 
   const stories = input.stories.slice(0, shown);

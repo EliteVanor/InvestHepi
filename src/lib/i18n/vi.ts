@@ -210,6 +210,7 @@ export const vi: Dict = {
   "tk.alertBelow": "Báo khi dưới {p}",
   "tk.alertSet": "Đã lưu cảnh báo",
   "heat.title": "Nhóm ngành",
+  "heat.session": "Biến động phiên trước ({day}). Biến động hôm nay hiện sau khi thị trường Mỹ mở cửa.",
   "sector.tech": "Công nghệ",
   "sector.semis": "Bán dẫn",
   "sector.comms": "Truyền thông",

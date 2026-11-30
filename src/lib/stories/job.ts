@@ -8,7 +8,7 @@ import type { Route } from "../llm";
 import { cachedCards } from "../translate";
 import type { Analysis, CalendarEvent, NewsItem, Quote, SectionId } from "../types";
 import type { Story } from "./cluster";
-import { loadConcepts, writeConcepts } from "./concepts";
+import { conceptSlug, loadConcepts, writeConcepts } from "./concepts";
 import { explainStories } from "./explain";
 import { INTERESTS_PICK, SHARED_PICK, pickForRun, selectCards, storyCompanies } from "./pick";
 import { indexStories, loadCards, loadRun, saveCards, saveRun, type RunRecord } from "./store";
@@ -77,9 +77,11 @@ export async function runStories(scope: StoryScope, o: RunOpts): Promise<StoryRu
   // a big-story run explains only its story.
   const want = o.only ? undefined : { important: opts.important, interesting: opts.interests ? 0 : opts.interesting };
   const r = await explainStories({ scope, section: o.section, stories: explain, covered: [...keep.map((c) => c.title), ...skipped], want, market: o.market, calendar: o.calendar, lang: storyLang(o.section), now: o.now }, o.route);
-  const fresh = r.cards;
+  const slugs = await writeConcepts(r.cards.flatMap((c) => c.concepts), storyLang(o.section), o.route, o.now).catch(() => [] as string[]);
+  // A chip only for a concept that has a card (the daily cap or a failed call leaves some unwritten).
+  const written = new Set(slugs);
+  const fresh = r.cards.map((c) => ({ ...c, concepts: c.concepts.filter((t) => written.has(conceptSlug(t))) }));
   await saveCards(fresh);
-  const slugs = await writeConcepts(fresh.flatMap((c) => c.concepts), storyLang(o.section), o.route, o.now).catch(() => [] as string[]);
   // Owner decision 13: World and US concepts are pre-translated into Vietnamese now (cached for good), so Vietnamese
   // readers never wait. Vietnam is written in Vietnamese and interest sets translate on read. Never throws.
   if (slugs.length && (scope === "world" || scope === "us")) await loadConcepts(slugs, "vi").catch(() => []);

@@ -210,6 +210,7 @@ export const de: Dict = {
   "tk.alertBelow": "Alert unter {p}",
   "tk.alertSet": "Alert gespeichert",
   "heat.title": "Sektoren",
+  "heat.session": "Bewegungen der letzten Sitzung ({day}). Die heutigen erscheinen nach der US-Eröffnung.",
   "sector.tech": "Technologie",
   "sector.semis": "Halbleiter",
   "sector.comms": "Kommunikation",

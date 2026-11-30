@@ -460,6 +460,17 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 - The tick's headline refresh and the two lanes on Vercel (check `/api/status?schedule=1` and that `news:*` lists move every 15 min).
 - Real graded weekly calls (the first weekly grades come 5 trading days after the merge).
 
+## Dec 1 2026: concept chips, past-event matching, Vietnamese reply cut off
+
+- Concept chips (owner 1A): a chip showed for every term the model listed, but at most 10 new concept cards were written a day app-wide, so most chips opened "not ready yet" (production had no card for "export controls"). Now a run writes concepts first and keeps chips only for written ones; the cap is 40 a day (`CONCEPTS_DAILY_LIMIT`; still one call per run, ~7K more tokens a day at most).
+- Past events (owner 2A): entries matched only their exact headline phrases, so "Nvidia tightens AI chip export controls" missed both chip-export entries. `TYPE_TRIGGERS` in `past.ts` (English + Vietnamese words per event type) count as one hit; still at most 3 candidates, the model picks one or none; no new entries. Replayed on production's Dec 1 cards: US 1 -> 2 cards with a candidate (the Nvidia story), World and Vietnam unchanged.
+- Vietnam briefing: Gemini's Vietnamese reply hit the 2,500-token limit and stopped mid-JSON ("Expected ',' or ']' ... position 6620"), so the run fell back. `explainMaxTokens("vi")` is 4,500; a cut reply now says "(reply cut off at the N-token limit)" in the admin note. Groq fallback for Vietnam has ~2K fewer prompt tokens, so `fitStories` drops more stories there.
+- Test: `scripts/v19/concepts-past-match.ts`; `d7-concepts.ts` pins its cap test at 10 via env.
+
+## Future additions
+
+- Past-event library expansion (owner 2B, later): research about 20 verified entries for thin types (chip export controls 2, earnings beat/miss 1 each, currency shock 1, China stimulus 1, AI demand 1, jobs strong 1), each with an opened source, approved by the owner before going live.
+
 ## Open items / known gaps
 
 - BLS release dates (CPI, jobs) return 403 to Vercel, so the calendar has no US macro releases; the AI was inventing dates (now told not to). Options: hardcode the BLS schedule yearly like FOMC (needs dates checked on bls.gov), or fetch it from GitHub Actions.
@@ -481,3 +492,10 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 - First US grades: the Nov 16 calls need VNDirect's posted official closes (next morning, Asian time), then the next hourly pass.
 - Not verified with real users: a real Google sign-in after the v15 refactor; the Windows native `<select>` popup in dark mode (computed option colors were checked, the OS-drawn popup can't be screenshotted headless).
 - `docs/PLAN.md`, `PLAN-v3.md`, `PLAN-v4.md` are historical design notes from early versions; some details there are out of date (the README and this file are current).
+
+## Nov 30 2026: sector heatmap freshness
+
+- Bug: before the US open the Sectors card showed the last session's moves (Friday Nov 27, matched to the hundredth) with no label, so it looked stuck; a tile without a current quote showed the briefing's number as if live; a failed poll waited 2-5 min.
+- Fix: `src/lib/heatmap-view.ts` (`heatTiles`, `heatSession`, `liveMood`); the page fetches the sector quotes once (`useSectorQuotes`) for the heatmap and the gauge; the card names the session when nothing trades; briefing tiles are dashed; `useLiveQuotes` retries a failed request after 30 s; the gauge's breadth "rising today" share follows current sector moves on US and My Interests (other gauge parts are multi-day and unchanged). Test: `scripts/v19/heatmap-live.ts`.
+- Verified: npm test, typecheck, both builds; real `/api/quotes` locally and on production (read-only); browser pass at pre-open and open with a frozen clock (vi, dark, wide).
+- Not verified: phone layout, signed-in view on production, a real pre-open morning.

@@ -12,6 +12,9 @@ import { usePrefs } from "./prefs";
  * 5 minutes (pollPlan). `everyMs` slows the minute step (the sector heatmap: 2 minutes); `windows`
  * adds the 5D/1M changes.
  */
+/** A failed request is asked again this soon, not at the next 2-5 minute step. */
+const RETRY_MS = 30_000;
+
 export function useLiveQuotes(symbols: string[], opts: { windows?: boolean; everyMs?: number } = {}): Map<string, CurrentQuote> {
   const { api } = usePrefs();
   const [map, setMap] = useState<Map<string, CurrentQuote>>(new Map());
@@ -23,6 +26,7 @@ export function useLiveQuotes(symbols: string[], opts: { windows?: boolean; ever
     let stop = false;
     let lastFull = 0;
     let lastAny = 0;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     const syms = key.split(",");
     const tick = async (force = false) => {
       if (!force && document.visibilityState !== "visible") return;
@@ -34,7 +38,9 @@ export function useLiveQuotes(symbols: string[], opts: { windows?: boolean; ever
         // A failed full poll doesn't count: the next minute tick asks again.
         if (want.length === syms.length) lastFull = lastAny;
         if (!stop) setMap((m) => new Map([...[...m].filter(([k]) => syms.includes(k)), ...j.quotes.map((q) => [q.symbol, q] as const)]));
-      } catch {}
+      } catch {
+        if (!stop && !retry) retry = setTimeout(() => ((retry = undefined), tick(true)), RETRY_MS);
+      }
     };
     tick(true);
     const id = setInterval(tick, 60_000);
@@ -43,6 +49,7 @@ export function useLiveQuotes(symbols: string[], opts: { windows?: boolean; ever
     return () => {
       stop = true;
       clearInterval(id);
+      if (retry) clearTimeout(retry);
       document.removeEventListener("visibilitychange", onVis);
     };
   }, [api, key, windows, everyMs]);

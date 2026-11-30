@@ -11,6 +11,8 @@ import { fmtPct } from "./primitives";
 import { type MoodGauge } from "@/lib/mood";
 import { moodDetail } from "./labels";
 import { useLiveQuotes } from "./live";
+import { heatSession, heatTiles, SECTOR_SYMBOLS } from "@/lib/heatmap-view";
+import { type CurrentQuote } from "@/lib/quote-view";
 
 export function ChartCard({ symbols, quotes, onOpen }: { symbols: string[]; quotes: Quote[]; onOpen: (s: string) => void }) {
   const { t } = usePrefs();
@@ -44,11 +46,13 @@ export function ChartCard({ symbols, quotes, onOpen }: { symbols: string[]; quot
   );
 }
 
-const SECTOR_LIST: [string, MsgKey][] = [
-  ["XLK", "sector.tech"], ["SMH", "sector.semis"], ["XLC", "sector.comms"], ["XLY", "sector.discretionary"],
-  ["XLF", "sector.financials"], ["XLI", "sector.industrials"], ["XLV", "sector.health"], ["XLE", "sector.energy"],
-  ["XLB", "sector.materials"], ["XLP", "sector.staples"], ["XLU", "sector.utilities"], ["XLRE", "sector.realestate"],
-];
+const SECTOR_KEYS: Record<string, MsgKey> = {
+  XLK: "sector.tech", SMH: "sector.semis", XLC: "sector.comms", XLY: "sector.discretionary", XLF: "sector.financials", XLI: "sector.industrials",
+  XLV: "sector.health", XLE: "sector.energy", XLB: "sector.materials", XLP: "sector.staples", XLU: "sector.utilities", XLRE: "sector.realestate",
+};
+
+/** Current quotes for the sector ETFs (every 2 min), shared by the heatmap and the mood gauge's breadth. */
+export const useSectorQuotes = (on: boolean) => useLiveQuotes(on ? [...SECTOR_SYMBOLS] : [], { everyMs: 120_000 });
 
 function heatColor(pct: number): { background: string; color: string } {
   const a = Math.min(1, Math.abs(pct) / 2.5); // ±2.5% = full intensity
@@ -56,25 +60,22 @@ function heatColor(pct: number): { background: string; color: string } {
   return { background: `rgba(${base}, ${0.1 + a * 0.55})`, color: a > 0.6 ? "#fff" : "var(--label)" };
 }
 
-export function SectorHeatmap({ sectors, onOpen }: { sectors?: Quote[]; onOpen: (s: string) => void }) {
-  const { t } = usePrefs();
-  const live = useLiveQuotes(SECTOR_LIST.map(([s]) => s), { everyMs: 120_000 });
-  const tiles = SECTOR_LIST.map(([sym, key]) => {
-    const l = live.get(sym);
-    const d = sectors?.find((x) => x.symbol === sym);
-    return { sym, key, pct: l?.changePct ?? d?.changePct };
-  }).filter((x) => x.pct != null) as { sym: string; key: MsgKey; pct: number }[];
+export function SectorHeatmap({ sectors, live, onOpen }: { sectors?: Quote[]; live: Map<string, CurrentQuote>; onOpen: (s: string) => void }) {
+  const { t, lang } = usePrefs();
+  const tiles = heatTiles(live, sectors);
   if (!tiles.length) return null;
-  tiles.sort((a, b) => b.pct - a.pct);
+  const session = heatSession(live);
+  const day = session ? new Date(`${session}T12:00:00Z`).toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }) : "";
   return (
     <section className="card" aria-labelledby="heat-h">
       <h2 className="card-title" id="heat-h">
         <IconBolt /> {t("heat.title")}
       </h2>
+      {session && <p className="note heat-note">{t("heat.session", { day })}</p>}
       <div className="heat">
         {tiles.map((x) => (
-          <button key={x.sym} className="heat-tile" style={heatColor(x.pct)} onClick={() => onOpen(x.sym)} title={x.sym}>
-            <b>{t(x.key)}</b>
+          <button key={x.sym} className={`heat-tile${x.old ? " stale" : ""}`} style={heatColor(x.pct)} onClick={() => onOpen(x.sym)} title={x.old ? `${x.sym} · ${t("strip.stale")}` : x.sym}>
+            <b>{t(SECTOR_KEYS[x.sym])}</b>
             <span>{fmtPct(x.pct, 1)}</span>
           </button>
         ))}

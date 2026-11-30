@@ -9,7 +9,8 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccountCtx, InterestsGate, SignInCard, SignInSheet, type Account } from "@/components/account";
-import { ChartCard, MoodGaugeCard, ScenariosCard, SectorHeatmap } from "@/components/cards";
+import { ChartCard, MoodGaugeCard, ScenariosCard, SectorHeatmap, useSectorQuotes } from "@/components/cards";
+import { liveMood } from "@/lib/heatmap-view";
 import { CatchUp, SinceLastVisit } from "@/components/catchup";
 import { IconAlert, IconPanelRight, IconSearch, IconSparkles } from "@/components/Icons";
 import { useLiveQuotes, withLive } from "@/components/live";
@@ -331,13 +332,17 @@ function App() {
   const guestChip = readOnly && account.mode !== "multi";
   const editHoldings = () => setSheet({ kind: "settings", tab: "holdings" });
   // Side cards: in the right rail on larger screens, inline (between the briefing parts) on phones.
+  // US sectors: the heatmap and, on tabs whose gauge breadth is US sectors, the gauge's live breadth.
+  const usSectors = tab === "us" || tab === "interests";
+  const sectorLive = useSectorQuotes(usSectors && !!shown);
+  const gauge = useMemo(() => (usSectors ? liveMood(shown?.gauge, sectorLive) : shown?.gauge), [usSectors, shown, sectorLive]);
   const marketCards = shown && (
     <>
-      <MoodGaugeCard gauge={shown.gauge} />
+      <MoodGaugeCard gauge={gauge} />
       {isHome && !readOnly && <PortfolioCard holdings={holdings} onEdit={editHoldings} onOpen={openTicker} />}
       {isHome && readOnly && account.mode === "multi" && <SignInCard />}
       <Movers movers={shown.analysis.movers} quotes={liveQuotes} onTicker={openTicker} />
-      {(tab === "us" || tab === "interests") && <SectorHeatmap sectors={shown.sectors} onOpen={openTicker} />}
+      {usSectors && <SectorHeatmap sectors={shown.sectors} live={sectorLive} onOpen={openTicker} />}
     </>
   );
   const aheadCards = shown && (

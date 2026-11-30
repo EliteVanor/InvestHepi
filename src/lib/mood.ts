@@ -12,6 +12,9 @@ export interface MoodPart {
   key: "momentum" | "strength" | "breadth" | "volatility" | "safehaven";
   score: number;
   detail: string;
+  /** Breadth only: shares of the set rising today and over 5 days (0-1), so the page can redo "today" live. */
+  upToday?: number;
+  up5?: number;
 }
 
 export interface MoodGauge {
@@ -59,7 +62,7 @@ export function computeMood(input: { spy?: Technicals; sectors: Quote[]; macro: 
     const upToday = input.sectors.filter((s) => s.changePct > 0).length / input.sectors.length;
     const five = input.sectors.map((s) => ret(s, 5)).filter((x): x is number => x != null);
     const up5 = five.length ? five.filter((x) => x > 0).length / five.length : upToday;
-    parts.push({ key: "breadth", score: clamp(((upToday + up5) / 2) * 100), detail: `${Math.round(upToday * input.sectors.length)}/${input.sectors.length} up` });
+    parts.push({ key: "breadth", score: clamp(((upToday + up5) / 2) * 100), detail: `${Math.round(upToday * input.sectors.length)}/${input.sectors.length} up`, upToday, up5 });
   }
   // 4. Volatility: VIX level (12 → 100, 30 → 0) blended with VIX vs its 1-month average.
   const vix = input.macro.find((m) => m.symbol === "^VIX");

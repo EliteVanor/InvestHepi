@@ -134,7 +134,8 @@ export async function jsonWithCompat<T>(p: CompatProvider, system: string, user:
   try {
     return { value: parse(extractJSON(content)), usage };
   } catch (e) {
-    throw Object.assign(new Error(`${p.id}: ${(e as Error).message}`), { usage });
+    const cut = j?.choices?.[0]?.finish_reason === "length" ? ` (reply cut off at the ${maxTokens}-token limit)` : "";
+    throw Object.assign(new Error(`${p.id}: ${(e as Error).message}${cut}`), { usage });
   }
 }
 
