@@ -29,6 +29,8 @@
 /* ---------- Sector heatmap ---------- */
 .heat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .heat-tile { border-radius: 12px; padding: 10px 10px 9px; min-height: 58px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; transition: transform 0.15s ease; }
+.heat-note { margin: -4px 0 10px; }
+.heat-tile.stale { opacity: 0.6; outline: 1px dashed var(--separator, currentColor); outline-offset: -1px; }
 .heat-tile:hover { transform: scale(1.03); }
 .heat-tile b { font-size: 12px; font-weight: 600; line-height: 1.2; }
 .heat-tile span { font-family: var(--mono); font-size: 13px; font-weight: 700; }

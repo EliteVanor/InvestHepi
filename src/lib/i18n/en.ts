@@ -208,6 +208,7 @@ export const en = {
   "tk.alertBelow": "Alert below {p}",
   "tk.alertSet": "Alert saved",
   "heat.title": "Sectors",
+  "heat.session": "Last session's moves ({day}). Today's moves show after the US open.",
   "sector.tech": "Tech",
   "sector.semis": "Semis",
   "sector.comms": "Comms",

@@ -67,7 +67,7 @@ For live checks against real APIs from a cloud sandbox, Node's built-in fetch ig
 | `v16test` | track record: each exchange's close, grade timing, flat band, Wilson range, skill vs always-up, Brier, actions, calibration, raw confidence recorded |
 | `v17test` | no-result moves (and the retroactive fix), actions aligned with directions (`alignAction`) |
 | `v18test` | predictions: market clocks, recording (phases, weekly end, price at the time), grading at each close, weekly holiday rule, market closed, stats by independent day, old records, the prediction prompt, headline refresh and back-off, time zones, new routes |
-| `v19test` | v19 parts in `scripts/v19/` (row21 clustering, row23 feed text, d5 explain, d6 story runs, d7 concepts, d8 big stories, d9 feeds, d10 page logic, ...); row 4 (`row04-quote.ts`): the current quote (regular price after the close and before the open, previous close, stale, overlays, stand-in alerts, per-currency subtotals, chart header on every range, 5D/1M across holidays and month ends, polling hours) |
+| `v19test` | v19 parts in `scripts/v19/` (row21 clustering, row23 feed text, d5 explain, d6 story runs, d7 concepts, d8 big stories, d9 feeds, d10 page logic, heatmap-live: sector tiles and gauge breadth from current quotes, last-session label before the open, old briefing tiles marked, 30 s retry, ...); row 4 (`row04-quote.ts`): the current quote (regular price after the close and before the open, previous close, stale, overlays, stand-in alerts, per-currency subtotals, chart header on every range, 5D/1M across holidays and month ends, polling hours) |
 
 ## Code map
 

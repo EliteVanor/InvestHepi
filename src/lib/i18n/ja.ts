@@ -210,6 +210,7 @@ export const ja: Dict = {
   "tk.alertBelow": "{p} 割れで通知",
   "tk.alertSet": "アラートを保存しました",
   "heat.title": "セクター",
+  "heat.session": "前営業日の値動き（{day}）。米国市場の取引開始後に本日の値動きを表示します。",
   "sector.tech": "テクノロジー",
   "sector.semis": "半導体",
   "sector.comms": "通信",

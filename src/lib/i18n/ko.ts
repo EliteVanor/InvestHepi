@@ -210,6 +210,7 @@ export const ko: Dict = {
   "tk.alertBelow": "{p} 이하 시 알림",
   "tk.alertSet": "알림 저장됨",
   "heat.title": "섹터",
+  "heat.session": "직전 거래일 등락({day}). 오늘 등락은 미국 장 개장 후 표시됩니다.",
   "sector.tech": "기술",
   "sector.semis": "반도체",
   "sector.comms": "커뮤니케이션",

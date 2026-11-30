@@ -481,3 +481,10 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 - First US grades: the Nov 16 calls need VNDirect's posted official closes (next morning, Asian time), then the next hourly pass.
 - Not verified with real users: a real Google sign-in after the v15 refactor; the Windows native `<select>` popup in dark mode (computed option colors were checked, the OS-drawn popup can't be screenshotted headless).
 - `docs/PLAN.md`, `PLAN-v3.md`, `PLAN-v4.md` are historical design notes from early versions; some details there are out of date (the README and this file are current).
+
+## Nov 30 2026: sector heatmap freshness
+
+- Bug: before the US open the Sectors card showed the last session's moves (Friday Nov 27, matched to the hundredth) with no label, so it looked stuck; a tile without a current quote showed the briefing's number as if live; a failed poll waited 2-5 min.
+- Fix: `src/lib/heatmap-view.ts` (`heatTiles`, `heatSession`, `liveMood`); the page fetches the sector quotes once (`useSectorQuotes`) for the heatmap and the gauge; the card names the session when nothing trades; briefing tiles are dashed; `useLiveQuotes` retries a failed request after 30 s; the gauge's breadth "rising today" share follows current sector moves on US and My Interests (other gauge parts are multi-day and unchanged). Test: `scripts/v19/heatmap-live.ts`.
+- Verified: npm test, typecheck, both builds; real `/api/quotes` locally and on production (read-only); browser pass at pre-open and open with a frozen clock (vi, dark, wide).
+- Not verified: phone layout, signed-in view on production, a real pre-open morning.
