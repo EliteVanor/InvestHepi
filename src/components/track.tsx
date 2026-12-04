@@ -214,10 +214,17 @@ function Summary({ s, all }: { s: CategoryStats; all: TrackStats | null }) {
               <small>{t("track.alwaysUp")}</small>
               <b className="num">{pctOf(d.base)}</b>
             </div>
-            <div className="stat">
-              <small>{t("track.waiting")}</small>
-              <b className="num">{s.pending.length}</b>
-            </div>
+            {d.followBase != null ? (
+              <div className="stat" title={t("track.followHint")}>
+                <small>{t("track.followBase")}</small>
+                <b className="num">{pctOf(d.followBase)}</b>
+              </div>
+            ) : (
+              <div className="stat">
+                <small>{t("track.waiting")}</small>
+                <b className="num">{s.pending.length}</b>
+              </div>
+            )}
           </>
         )}
         <div className="stat" title={t("track.brierHint")}>
@@ -226,6 +233,7 @@ function Summary({ s, all }: { s: CategoryStats; all: TrackStats | null }) {
         </div>
       </div>
       <p className="hint">{t("track.brierHint")}</p>
+      {d.followBase != null && <p className="hint">{t("track.followHint")}</p>}
     </div>
   );
 }

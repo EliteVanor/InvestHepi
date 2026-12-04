@@ -279,6 +279,13 @@ export interface CategoryStats {
     noResult: number;
     /** Up/down calls behind the rate (several calls on one ticker and day share one outcome, so `n` counts days). */
     calls: number;
+    /**
+     * Mid-day only: how often "follow the morning move" (call the way the price had moved since the previous
+     * close when the call was made) would have been right on the rest of the day, over the same ticker-days;
+     * `followSkill` is the hit rate minus that. null when no counted call has a starting move.
+     */
+    followBase?: number | null;
+    followSkill?: number | null;
   };
   /** Graded but kept out of every rate: made during the session without a live price that day. */
   uncounted: number;
@@ -377,6 +384,13 @@ export function rateByDay(cs: Call[]): Rate & { base: number | null } {
   return { ...r, hits: Number(hits.toFixed(2)), base: g.length ? up / g.length : null };
 }
 
+/** Adds the "follow the morning move" baseline to a mid-day record (over the same counted up/down calls as its rate). */
+function withFollow(st: CategoryStats, calls: Call[]): CategoryStats {
+  const counted = calls.filter((c) => c.correct !== undefined && !c.noLiveBase && c.direction !== "flat");
+  const followBase = followBaseRate(counted);
+  return { ...st, direction: { ...st.direction, followBase, followSkill: st.direction.rate != null && followBase != null ? st.direction.rate - followBase : null } };
+}
+
 /** The record of one set of calls (all of them, or one category). */
 function statsFor(calls: Call[], equity: CategoryStats["equity"]): CategoryStats {
   // Counted: graded right or wrong, with a clean starting price.
@@ -425,6 +439,26 @@ function statsFor(calls: Call[], equity: CategoryStats["equity"]): CategoryStats
   };
 }
 
+/**
+ * "Follow the morning move": the baseline a mid-day call has to beat. A call made during the session is
+ * graded only on what is left of the day (`returnPct` from the price then), and most of the day's move has
+ * happened by then, so "always up" is the wrong yardstick; copying the move so far is the cheap alternative.
+ * Same ticker-day groups as `rateByDay`; calls with no starting move (or exactly 0) are left out.
+ */
+export function followBaseRate(cs: Call[]): number | null {
+  const groups = new Map<string, Call[]>();
+  for (const c of cs) {
+    if (c.baseChg == null || c.baseChg === 0 || c.returnPct == null) continue;
+    const k = `${c.ticker}|${horizonOf(c)}|${gradeDateOf(c)}`;
+    groups.set(k, [...(groups.get(k) ?? []), c]);
+  }
+  if (!groups.size) return null;
+  const hit = (c: Call) => (c.baseChg! > 0 ? c.returnPct! > 0 : c.returnPct! < 0);
+  let sum = 0;
+  for (const xs of groups.values()) sum += xs.filter(hit).length / xs.length;
+  return sum / groups.size;
+}
+
 export function computeStats(calls: Call[]): TrackStats {
   const graded = calls.filter((c) => c.correct !== undefined && !c.noLiveBase);
   const daily = graded.filter((c) => horizonOf(c) === "d");
@@ -436,7 +470,7 @@ export function computeStats(calls: Call[]): TrackStats {
     byPhase: { pre: of(daily.filter((c) => phaseOf(c) === "pre")), mid: of(daily.filter((c) => phaseOf(c) === "mid")) },
     categories: {
       pre: statsFor(inCategory("pre"), equityCurve(calls, "pre")),
-      mid: statsFor(inCategory("mid"), equityCurve(calls, "mid")),
+      mid: withFollow(statsFor(inCategory("mid"), equityCurve(calls, "mid")), inCategory("mid")),
       week: statsFor(inCategory("week"), []),
     },
   };
@@ -481,7 +515,7 @@ export function trackRecordText(stats: TrackStats): string {
   const names: Record<Category, string> = { pre: "Before-market daily calls", mid: "Mid-day daily calls (measured from the price at the time)", week: "Weekly calls" };
   for (const k of CATEGORIES) {
     const c = stats.categories?.[k]?.direction;
-    if (c?.n) lines.push(`${names[k]}: right ${pct(c.rate)} (${c.n} ticker-days, likely range ${pct(c.low)}-${pct(c.high)}); "always up" ${pct(c.base)}, edge ${c.skill == null ? "n/a" : `${c.skill >= 0 ? "+" : ""}${(c.skill * 100).toFixed(0)} pts`}.`);
+    if (c?.n) lines.push(`${names[k]}: right ${pct(c.rate)} (${c.n} ticker-days, likely range ${pct(c.low)}-${pct(c.high)}); "always up" ${pct(c.base)}, edge ${c.skill == null ? "n/a" : `${c.skill >= 0 ? "+" : ""}${(c.skill * 100).toFixed(0)} pts`}${k === "mid" && c.followBase != null ? `; "follow the morning move" (call the way the price had moved when you called) would have been right ${pct(c.followBase)}, so you beat copying the morning by ${c.followSkill == null ? "n/a" : `${c.followSkill >= 0 ? "+" : ""}${(c.followSkill * 100).toFixed(0)} pts`}` : ""}.`);
   }
   const act = stats.byAction.filter((a) => a.n >= 3).map((a) => `${a.action} ${a.avgReturn >= 0 ? "+" : ""}${a.avgReturn.toFixed(2)}% avg (n=${a.n})`);
   if (act.length) lines.push(`Average result of each action: ${act.join("; ")}.`);

@@ -562,6 +562,8 @@ export const de: Dict = {
   "track.catHint.mid": "Tagesprognosen während der Sitzung, gemessen vom Kurs zu diesem Zeitpunkt und am selben Schlusskurs bewertet. Prognosen ohne Live-Kurs zählen nicht.",
   "track.catHint.week": "Wochenprognosen vor der Eröffnung, am Schlusskurs des 5. Handelstages bewertet. Pro Woche kommen nur wenige zusammen, daher bleiben die Daten eine Weile vorläufig.",
   "track.catHint.all": "Alle drei Arten zusammen. Vergleiche sie in den anderen Tabs: Sie starten bei unterschiedlichen Kursen und decken unterschiedliche Zeiträume ab.",
+  "track.followBase": "Trefferquote „Vormittag folgen“",
+  "track.followHint": "„Vormittag folgen“ ist die Vergleichsgröße für Mittagsprognosen: in die Richtung prognostizieren, in die sich der Kurs bis zur Prognose schon bewegt hatte. Mittags ist der größte Teil der Tagesbewegung vorbei und die Prognose wird nur am Rest bewertet, daher zählt es mehr, diese Größe zu schlagen als „immer steigend“.",
   "st.aiUsage": "KI-Nutzung heute",
   "st.aiUsageHint": "Kostenlose Tageskontingente: Groq zählt Tokens pro Modell (Reset 00:00 UTC), Gemini Anfragen (Reset Mitternacht Pazifikzeit). Ein Modell nahe am Limit wird übersprungen, das nächste übernimmt.",
   "st.tokens": "Tokens",
