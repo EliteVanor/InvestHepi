@@ -510,3 +510,14 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 - Not verified: production data (needs the merge and a look at `/api/track?section=world` after the next grading pass), the other six languages visually (keys and the i18n suite only), signed-in My Interests view.
 - Cost: no AI calls, no new store reads; `/api/track` reply is larger (four lists of up to 40 recent and 60 pending calls, about 140 KB worst case before compression); the prompt grows by three short lines per run.
 - Open: weekly stays "Early data" for weeks (about one outcome per ticker per week); per-category calibration was left out on purpose.
+
+## Dec 4 2026: why mid-day calls trail "always up", and a second baseline (branch `V_21-mid-follow-baseline`)
+
+- Question: production World mid-day calls were right 41% (range 30-54%) against an always-up baseline of 56%. Read-only look at the three production CSVs (Nov 16 to Dec 3, about 14 sessions): no bug in grading.
+  - The starting move is sound: `base_chg` against the full-day move has corr 0.83 (World), 0.89 (US), 0.82 (VN).
+  - By the time a mid-day call is made most of the day's move is done (World: mean morning move 1.3%, full day 1.5%), and the call is graded only on the rest, so results sit near a coin flip and more calls land in the no-result band (World mid 31% vs before market 19%; US 53% vs 29%).
+  - The model copies the morning move: 38 of 41 World calls (15 hits), 17 of 17 US; Vietnam mixed (copying 21/32, going against 8/16) and its mid-day record beats the baseline (61% vs 37%). Correlation of the morning move with the rest of the day is -0.11 in World and US, 0.03 in Vietnam: weak, not proven.
+  - Ruled out: a wrong starting price, one ticker dragging the average (3-10 calls each).
+- Change: the mid-day record gets "follow the morning move" next to "always up" (`followBaseRate`, `direction.followBase`, `followSkill`; tile and hint on the mid-day tab; a clause in the prediction prompt). 2 new i18n keys in all 8 languages; test `scripts/v19/track-follow-baseline.ts`.
+- Verified: `npm test`, typecheck, both builds. Not verified: production numbers after the merge (check-in scheduled), the other six languages on screen.
+- Open: the sample is small and calls on one day are correlated (Nov 23 was +4% everywhere): recheck in a couple of weeks. If the model still only copies the morning, consider giving the mid-day run a different job (for example, call the rest of the day against the morning).

@@ -562,6 +562,8 @@ export const vi: Dict = {
   "track.catHint.mid": "Dự báo trong ngày đưa ra giữa phiên, tính từ giá lúc đó và chấm điểm theo cùng giá đóng cửa. Dự báo không có giá trực tiếp thì không được tính.",
   "track.catHint.week": "Dự báo tuần đưa ra trước phiên, chấm điểm theo giá đóng cửa của phiên giao dịch thứ 5. Mỗi tuần chỉ có ít dự báo nên dữ liệu sẽ còn sơ khởi trong một thời gian.",
   "track.catHint.all": "Gộp cả ba loại. Hãy so sánh ở các tab khác: chúng bắt đầu từ giá khác nhau và kéo dài khác nhau.",
+  "track.followBase": "\"Theo đà sáng\" đúng",
+  "track.followHint": "\"Theo đà sáng\" là mốc so sánh cho dự báo giữa phiên: dự báo theo hướng giá đã đi tại thời điểm đưa ra. Đến giữa phiên phần lớn biến động của ngày đã xảy ra và dự báo giữa phiên chỉ được chấm trên phần còn lại, nên vượt mốc này quan trọng hơn vượt mốc \"luôn tăng\".",
   "st.aiUsage": "Dùng AI hôm nay",
   "st.aiUsageHint": "Hạn mức miễn phí mỗi ngày: Groq tính token theo từng mô hình (đặt lại 00:00 UTC), Gemini tính số yêu cầu (đặt lại nửa đêm giờ Thái Bình Dương). Mô hình gần hết hạn mức sẽ bị bỏ qua và dùng mô hình kế tiếp.",
   "st.tokens": "token",

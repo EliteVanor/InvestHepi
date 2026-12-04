@@ -562,6 +562,8 @@ export const fr: Dict = {
   "track.catHint.mid": "Prévisions du jour faites pendant la séance, mesurées depuis le prix à ce moment et notées à la même clôture. Celles faites sans prix en direct ne comptent pas.",
   "track.catHint.week": "Prévisions de la semaine faites avant l'ouverture, notées à la clôture du 5e jour de bourse. Peu s'accumulent chaque semaine : les données resteront préliminaires un moment.",
   "track.catHint.all": "Les trois types réunis. Comparez-les dans les autres onglets : ils partent de prix différents et couvrent des durées différentes.",
+  "track.followBase": "Réussite de « suivre la matinée »",
+  "track.followHint": "« Suivre la matinée » est la référence des prévisions de mi-séance : prévoir dans le sens où le prix s'était déjà déplacé au moment de la prévision. À mi-séance, l'essentiel du mouvement du jour a eu lieu et la prévision n'est notée que sur le reste, donc battre cette référence compte plus que battre « toujours en hausse ».",
   "st.aiUsage": "Usage de l'IA aujourd'hui",
   "st.aiUsageHint": "Quotas gratuits par jour : Groq compte les jetons par modèle (remise à zéro 00:00 UTC), Gemini les requêtes (minuit heure du Pacifique). Un modèle proche de sa limite est sauté et le suivant prend le relais.",
   "st.tokens": "jetons",

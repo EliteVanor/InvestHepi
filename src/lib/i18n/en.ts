@@ -560,6 +560,8 @@ export const en = {
   "track.catHint.mid": "Daily calls made during the session, measured from the price at that moment and graded at the same close. Calls made without a live price are not counted.",
   "track.catHint.week": "Weekly calls made before the open, graded at the close of the 5th trading day. Few build up each week, so expect early data for a while.",
   "track.catHint.all": "All three kinds pooled. Compare them in the other tabs: they start from different prices and cover different spans.",
+  "track.followBase": "Follow the morning right",
+  "track.followHint": "\"Follow the morning move\" is the baseline for mid-day calls: call the way the price had already moved when the call was made. By mid-day most of the day's move has happened, and a mid-day call is graded only on the rest, so beating this matters more than beating \"always up\".",
   "st.aiUsage": "AI use today",
   "st.aiUsageHint": "Free daily allowances: Groq counts tokens per model (resets 00:00 UTC), Gemini counts requests (resets midnight Pacific). A model near its limit is skipped and the next one in the job's order is used.",
   "st.tokens": "tokens",

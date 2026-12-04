@@ -562,6 +562,8 @@ export const es: Dict = {
   "track.catHint.mid": "Predicciones diarias hechas durante la sesión, medidas desde el precio de ese momento y evaluadas en el mismo cierre. Las hechas sin precio en vivo no cuentan.",
   "track.catHint.week": "Predicciones semanales hechas antes de la apertura, evaluadas al cierre del 5.º día de negociación. Cada semana se acumulan pocas, así que los datos serán iniciales durante un tiempo.",
   "track.catHint.all": "Las tres clases juntas. Compáralas en las otras pestañas: parten de precios distintos y cubren plazos distintos.",
+  "track.followBase": "Acierto de «seguir la mañana»",
+  "track.followHint": "«Seguir la mañana» es la referencia para las predicciones de mediodía: predecir en la dirección que el precio ya había tomado al hacerla. A mediodía ya ocurrió la mayor parte del movimiento del día y la predicción solo se evalúa sobre el resto, así que superar esta referencia importa más que superar «siempre sube».",
   "st.aiUsage": "Uso de IA hoy",
   "st.aiUsageHint": "Cupos diarios gratuitos: Groq cuenta tokens por modelo (se reinicia a las 00:00 UTC) y Gemini cuenta solicitudes (medianoche del Pacífico). Un modelo cerca del límite se omite y se usa el siguiente.",
   "st.tokens": "tokens",
