@@ -8,7 +8,8 @@ import { isString } from "@/lib/ls-shape";
 import { useEffect, useState } from "react";
 import { relTime, type MsgKey } from "@/lib/i18n";
 import { exchangeTz, symLabel } from "@/lib/symbols";
-import { type Rate, type TrackStats } from "@/lib/track";
+import { type CategoryStats, type Rate, type TrackStats } from "@/lib/track";
+import { CATEGORIES, type Category } from "@/lib/track-view";
 import { SECTION_IDS, type Call, type SectionId } from "@/lib/types";
 import { lsGet, usePrefs } from "./prefs";
 import { Sheet, arrow, fmtPct } from "./primitives";
@@ -24,16 +25,36 @@ function madeLabel(t: ReturnType<typeof usePrefs>["t"], lang: string, c: { id: s
   return t((c.phase ?? (c.id.endsWith(":m") ? "mid" : "pre")) === "mid" ? "pred.mid" : "pred.pre");
 }
 
+/** World's six markets, in display order, with the label key of each (the same names the briefing uses). */
+const WORLD_MARKET_TABS = [
+  ["jp", "grp.japan"],
+  ["cn", "grp.china"],
+  ["eu", "grp.europe"],
+  ["wus", "grp.us"],
+  ["oil", "grp.oil"],
+  ["gold", "grp.gold"],
+] as const;
+type MarketTab = (typeof WORLD_MARKET_TABS)[number][0] | "all";
+type View = Category | "all";
+const VIEWS: View[] = [...CATEGORIES, "all"];
+
 export function TrackSheet({ onClose, section = "interests" }: { onClose: () => void; section?: SectionId }) {
   const { t, api, lang, marketTime } = usePrefs();
   const [sec, setSec] = useState<SectionId>(section);
+  // Each kind of call has its own record (owner, Dec 4): before market, mid-day, weekly; "all" pools them.
+  const [view, setView] = useState<View>("pre");
+  // World only: narrow the record to one of its six markets.
+  const [market, setMarket] = useState<MarketTab>("all");
   const [s, setS] = useState<TrackStats | null>(null);
   const [err, setErr] = useState("");
   useEffect(() => {
     setS(null);
     setErr("");
-    api<TrackStats>(`/api/track${sec === "interests" ? "" : `?section=${sec}`}`).then(setS).catch((e) => setErr((e as Error).message));
-  }, [api, sec]);
+    const q = [sec === "interests" ? "" : `section=${sec}`, sec === "world" && market !== "all" ? `market=${market}` : ""].filter(Boolean).join("&");
+    api<TrackStats>(`/api/track${q ? `?${q}` : ""}`).then(setS).catch((e) => setErr((e as Error).message));
+  }, [api, sec, market]);
+  const v: CategoryStats | null = s ? (view === "all" ? s : s.categories?.[view] ?? s) : null;
+  const viewLabel = (x: View) => (x === "pre" ? t("pred.pre") : x === "mid" ? t("pred.mid") : x === "week" ? t("track.cat.week") : t("track.cat.all"));
   const fmtDate = (iso: string) => new Intl.DateTimeFormat(lang, { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
   const callLabel = (c: Pick<Call, "direction" | "action">) => (
     <span className={c.direction}>
@@ -52,22 +73,41 @@ export function TrackSheet({ onClose, section = "interests" }: { onClose: () => 
           </button>
         ))}
       </div>
+      {sec === "world" && (
+        <div className="segmented track-seg" role="tablist" aria-label={t("track.cat.market")}>
+          {(["all", ...WORLD_MARKET_TABS.map(([m]) => m)] as MarketTab[]).map((m) => (
+            <button key={m} role="tab" aria-selected={market === m} className={market === m ? "on" : ""} onClick={() => setMarket(m)}>
+              {m === "all" ? t("track.cat.allMarkets") : t(WORLD_MARKET_TABS.find(([x]) => x === m)![1] as MsgKey)}
+            </button>
+          ))}
+        </div>
+      )}
+      {/* The three kinds of call differ in where they start from and how long they run, so each gets its own record. */}
+      <div className="segmented track-seg track-cat" role="tablist" aria-label={t("track.byPhase")}>
+        {VIEWS.map((x) => (
+          <button key={x} role="tab" aria-selected={view === x} className={view === x ? "on" : ""} onClick={() => setView(x)}>
+            {viewLabel(x)}
+            {s && x !== "all" && <span className="num muted"> {s.categories?.[x]?.total ?? 0}</span>}
+          </button>
+        ))}
+      </div>
+      <p className="hint">{t(`track.catHint.${view}` as MsgKey)}</p>
       {err && <p className="hint bad">{err}</p>}
-      {!s ? (
+      {!s || !v ? (
         <div className="skeleton" style={{ height: 220, marginTop: 16 }} />
       ) : (
         <>
-          <Summary s={s} />
-          <Calibration s={s} />
-          <ByAction s={s} />
-          <TrackExtras stats={s} section={sec} />
-          {s.pending.length > 0 && (
+          <Summary s={v} all={view === "all" ? s : null} />
+          <Calibration s={v} />
+          <ByAction s={v} />
+          <TrackExtras stats={v} section={sec} />
+          {v.pending.length > 0 && (
             <div className="sheet-section">
               <h3>
-                {t("track.waiting")} <span className="muted num">({s.pending.length})</span>
+                {t("track.waiting")} <span className="muted num">({v.pending.length})</span>
               </h3>
               <div className="tr-list">
-                {s.pending.map((p) => (
+                {v.pending.map((p) => (
                   <div className="tr-item" key={p.id}>
                     <div className="tr-row">
                       <span className="num tr-date">{fmtDate(p.date)}</span>
@@ -86,11 +126,11 @@ export function TrackSheet({ onClose, section = "interests" }: { onClose: () => 
           )}
           <div className="sheet-section">
             <h3>{t("track.recent")}</h3>
-            {s.recent.length === 0 ? (
+            {v.recent.length === 0 ? (
               <p className="hint">{t("track.none")}</p>
             ) : (
               <div className="tr-list">
-                {s.recent.map((c) => (
+                {v.recent.map((c) => (
                   <div className="tr-item" key={c.id}>
                     <div className="tr-row">
                       <span className="num tr-date">{fmtDate(c.date)}</span>
@@ -126,7 +166,7 @@ export function TrackSheet({ onClose, section = "interests" }: { onClose: () => 
 }
 
 /** The headline: hit rate on up/down calls, its likely range, and the edge over "always up". */
-function Summary({ s }: { s: TrackStats }) {
+function Summary({ s, all }: { s: CategoryStats; all: TrackStats | null }) {
   const { t } = usePrefs();
   const d = s.direction;
   const skillPts = d.skill == null ? null : Math.round(d.skill * 100);
@@ -153,18 +193,33 @@ function Summary({ s }: { s: TrackStats }) {
           <small>{t("track.flat")}</small>
           <b className="num">{rateText(s.flat)}</b>
         </div>
-        <div className="stat">
-          <small>{t("track.horizon")}</small>
-          <b className="num">
-            {pctOf(s.byHorizon.d.rate)} · {pctOf(s.byHorizon.w.rate)}
-          </b>
-        </div>
-        <div className="stat">
-          <small>{t("track.byPhase")}</small>
-          <b className="num">
-            {pctOf(s.byPhase?.pre.rate)} · {pctOf(s.byPhase?.mid.rate)}
-          </b>
-        </div>
+        {all ? (
+          <>
+            <div className="stat">
+              <small>{t("track.horizon")}</small>
+              <b className="num">
+                {pctOf(all.byHorizon.d.rate)} · {pctOf(all.byHorizon.w.rate)}
+              </b>
+            </div>
+            <div className="stat">
+              <small>{t("track.byPhase")}</small>
+              <b className="num">
+                {pctOf(all.byPhase?.pre.rate)} · {pctOf(all.byPhase?.mid.rate)}
+              </b>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="stat">
+              <small>{t("track.alwaysUp")}</small>
+              <b className="num">{pctOf(d.base)}</b>
+            </div>
+            <div className="stat">
+              <small>{t("track.waiting")}</small>
+              <b className="num">{s.pending.length}</b>
+            </div>
+          </>
+        )}
         <div className="stat" title={t("track.brierHint")}>
           <small>{t("track.brier")}</small>
           <b className="num">{s.brier == null ? "–" : s.brier.toFixed(2)}</b>
@@ -176,7 +231,7 @@ function Summary({ s }: { s: TrackStats }) {
 }
 
 /** Claimed vs real, per confidence level. Levels with few graded calls are faded: too few to read. */
-function Calibration({ s }: { s: TrackStats }) {
+function Calibration({ s }: { s: CategoryStats }) {
   const { t } = usePrefs();
   const mids = [55, 65, 75, 85];
   return (
@@ -208,7 +263,7 @@ function Calibration({ s }: { s: TrackStats }) {
 }
 
 /** What acting on each kind of call returned on average. */
-function ByAction({ s }: { s: TrackStats }) {
+function ByAction({ s }: { s: CategoryStats }) {
   const { t } = usePrefs();
   if (!s.byAction.length) return null;
   return (
@@ -228,7 +283,7 @@ function ByAction({ s }: { s: TrackStats }) {
   );
 }
 
-function EquityChart({ equity }: { equity: TrackStats["equity"] }) {
+function EquityChart({ equity }: { equity: CategoryStats["equity"] }) {
   const { t } = usePrefs();
   const W = 600;
   const H = 170;
@@ -267,7 +322,7 @@ function EquityChart({ equity }: { equity: TrackStats["equity"] }) {
   );
 }
 
-export function TrackExtras({ stats, section = "interests" }: { stats: TrackStats; section?: string }) {
+export function TrackExtras({ stats, section = "interests" }: { stats: CategoryStats; section?: string }) {
   const { t } = usePrefs();
   const toast = useToast();
   const exportCsv = async () => {

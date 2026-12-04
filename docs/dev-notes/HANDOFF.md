@@ -499,3 +499,14 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 - Fix: `src/lib/heatmap-view.ts` (`heatTiles`, `heatSession`, `liveMood`); the page fetches the sector quotes once (`useSectorQuotes`) for the heatmap and the gauge; the card names the session when nothing trades; briefing tiles are dashed; `useLiveQuotes` retries a failed request after 30 s; the gauge's breadth "rising today" share follows current sector moves on US and My Interests (other gauge parts are multi-day and unchanged). Test: `scripts/v19/heatmap-live.ts`.
 - Verified: npm test, typecheck, both builds; real `/api/quotes` locally and on production (read-only); browser pass at pre-open and open with a frozen clock (vi, dark, wide).
 - Not verified: phone layout, signed-in view on production, a real pre-open morning.
+
+## Dec 4 2026: track record by kind of call (branch `V_20-track-by-category`)
+
+- Owner asked: for each section, a separate record for before-market, mid-day and weekly predictions, because each starts from a different price and runs a different span.
+- Owner answers: three categories (1A); World also gets a per-market filter (2B); calibration stays pooled (3A); equity curve for before market and mid-day, none for weekly (4A); tabs Before market, Mid-day, Weekly, All with Before market first (5); the prompt gets each category's record (6); branch `V_20-track-by-category` (7B).
+- Changed: `track.ts` (`CategoryStats`, `categories`, `callsInMarket`, prompt text), `track-view.ts` (new, browser-safe), `/api/track` (`market` param, 400 on a bad one), `components/track.tsx` (market row for World, category tabs, tiles: flat, always up, waiting, Brier), 9 new i18n keys in all 8 languages, `scripts/v19/track-categories.ts`.
+- A category's baseline is computed from its own calls: before-market and mid-day calls on one ticker-day are no longer pooled inside a category (they still are in "All", unchanged).
+- Verified: `npm test` (20 suites), typecheck, both builds; local production build with a seeded World book: `/api/track?section=world&market=jp`, screenshots wide (English, light, Weekly tab) and phone (Vietnamese, dark, Mid-day tab); the only console errors were the Vercel insights script that doesn't exist locally.
+- Not verified: production data (needs the merge and a look at `/api/track?section=world` after the next grading pass), the other six languages visually (keys and the i18n suite only), signed-in My Interests view.
+- Cost: no AI calls, no new store reads; `/api/track` reply is larger (four lists of up to 40 recent and 60 pending calls, about 140 KB worst case before compression); the prompt grows by three short lines per run.
+- Open: weekly stays "Early data" for weeks (about one outcome per ticker per week); per-category calibration was left out on purpose.

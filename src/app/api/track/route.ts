@@ -1,7 +1,7 @@
 import { gate } from "@/lib/users";
 import { currentCallsKey } from "@/lib/interests";
-import { SHARED_CALLS } from "@/lib/track";
-import { computeStats, loadCalls } from "@/lib/track";
+import { WORLD_MARKETS } from "@/lib/markets";
+import { SHARED_CALLS, callsInMarket, computeStats, loadCalls } from "@/lib/track";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,11 @@ export async function GET(req: Request) {
     if (asked && !Object.prototype.hasOwnProperty.call(SHARED_CALLS, asked) && asked !== "interests") return Response.json({ error: "bad section" }, { status: 400 });
     const section = (asked === "interests" ? null : asked) as keyof typeof SHARED_CALLS | null;
     const key = section ? SHARED_CALLS[section] : await currentCallsKey();
-    const calls = await loadCalls(key);
+    // ?market=jp|cn|eu|wus|oil|gold (World only) narrows to one World market's calls.
+    const market = p.get("market");
+    if (market && (section !== "world" || !Object.prototype.hasOwnProperty.call(WORLD_MARKETS, market))) return Response.json({ error: "bad market" }, { status: 400 });
+    const all = await loadCalls(key);
+    const calls = market ? callsInMarket(all, market as keyof typeof WORLD_MARKETS) : all;
     if (new URL(req.url).searchParams.get("format") === "csv") {
       const head = "session,horizon,phase,ticker,interest,direction,action,confidence,provider,base_close,outcome_close,return_pct,correct,made_at,base_chg,no_result,provisional,closed,graded_on,expired";
       const rows = calls.map((c) =>

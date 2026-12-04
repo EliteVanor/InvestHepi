@@ -20,18 +20,23 @@
  */
 import { freshenQuotes, getQuotes } from "./market";
 import { isHoliday } from "./holidays";
-import { SETTLE_MINS, calendarKey, closeUtc, dailyTarget, localNow, nextTradingDay, nthWeekday, sessionClosed, type Phase } from "./markets";
+import { WORLD_GROUPS } from "./config";
+import { CATEGORIES, type Category } from "./track-view";
+import { SETTLE_MINS, WORLD_MARKETS, calendarKey, closeUtc, dailyTarget, localNow, nextTradingDay, nthWeekday, sessionClosed, type Phase } from "./markets";
 import { exchangeTz } from "./symbols";
 import { getJSON, setJSON } from "./store";
 import type { Action, Call, Direction, Interest, Outlook } from "./types";
 
 export { sessionClosed } from "./markets";
+export { CATEGORIES, type Category } from "./track-view";
 
 const KEY = "calls";
 const MAX_CALLS = 3000;
 
 export const horizonOf = (c: Pick<Call, "id">): "d" | "w" => (c.id.endsWith(":w") ? "w" : "d");
 export const phaseOf = (c: Pick<Call, "id" | "phase">): Phase => c.phase ?? (c.id.endsWith(":m") ? "mid" : "pre");
+/** Which of the three records a call belongs to (`Category`, owner Dec 4). */
+export const categoryOf = (c: Pick<Call, "id" | "phase">): Category => (horizonOf(c) === "w" ? "week" : phaseOf(c));
 /** The session a call is graded on: its own for daily calls, the 5th trading day counting it (holidays skipped) for weekly ones. */
 export const gradeDateOf = (c: Pick<Call, "id" | "date" | "endDate" | "ticker">) => c.endDate ?? (horizonOf(c) === "w" ? nthWeekday(c.date, 5, calendarKey(c.ticker)) : c.date);
 
@@ -258,7 +263,8 @@ export interface Rate {
   high: number | null;
 }
 
-export interface TrackStats {
+/** Everything one record shows: the whole book, or one category of call. */
+export interface CategoryStats {
   total: number;
   graded: number;
   /** All graded calls (direction and flat), as before. */
@@ -280,22 +286,27 @@ export interface TrackStats {
   closed: number;
   /** Calls with no price data 10 days after their close: given up, not graded (not "market closed"). */
   expired: number;
-  /** Daily calls by when they were made. */
-  byPhase: { pre: Rate; mid: Rate };
   /** Flat calls: right when the move stayed inside the ticker's band. */
   flat: Rate;
   /** Mean (confidence - outcome)^2 over graded calls; 0 is perfect, 0.25 is a coin flip at 50%. */
   brier: number | null;
   buckets: Bucket[];
-  byHorizon: { d: Rate; w: Rate };
   /** What acting on each action returned: Buy/Add long, Sell/Trim/Avoid the drop avoided, Hold/Wait the move sat out. */
   byAction: { action: string; n: number; avgReturn: number }[];
   /** Calls waiting for their session to close, with when they can be graded. */
   pending: { id: string; ticker: string; date: string; horizon: "d" | "w"; phase: Phase; madeAt: string; direction: string; action: string; confidence: number; gradesAfter: string; gradeDate: string; closesAt: string }[];
   recent: Call[];
-  /** Cumulative % return of following every daily call vs holding the same tickers (before costs). */
+  /** Cumulative % return of following every call of the category vs holding the same tickers (before costs); none for weekly (overlapping weeks don't compound). */
   equity: { date: string; ai: number; hold: number }[];
   byTicker: { ticker: string; n: number; hits: number; avgReturn: number }[];
+}
+
+export interface TrackStats extends CategoryStats {
+  /** Daily calls by when they were made (all calls pooled; `categories` has the full records). */
+  byPhase: { pre: Rate; mid: Rate };
+  byHorizon: { d: Rate; w: Rate };
+  /** One full record per kind of call: before market, mid-day, weekly. The fields above are all of them pooled. */
+  categories: Record<Category, CategoryStats>;
 }
 
 /** Return of acting on a call: long if up, short/avoid-gain if down, nothing if flat. */
@@ -323,9 +334,9 @@ export function rate(n: number, hits: number): Rate {
   return { n, hits, rate: p, low: Math.max(0, mid - half), high: Math.min(1, mid + half) };
 }
 
-export function equityCurve(calls: Call[]): TrackStats["equity"] {
-  // One call per ticker and day: the before-market daily call (mid-day calls start from a different price).
-  const daily = calls.filter((c) => c.correct !== undefined && !c.noLiveBase && horizonOf(c) === "d" && phaseOf(c) === "pre");
+export function equityCurve(calls: Call[], phase: Phase = "pre"): CategoryStats["equity"] {
+  // One call per ticker and day: one phase only (mid-day calls start from a different price than before-market ones).
+  const daily = calls.filter((c) => c.correct !== undefined && !c.noLiveBase && horizonOf(c) === "d" && phaseOf(c) === phase);
   const byDate = new Map<string, Call[]>();
   for (const c of daily) byDate.set(c.date, [...(byDate.get(c.date) ?? []), c]);
   let ai = 1;
@@ -366,7 +377,8 @@ export function rateByDay(cs: Call[]): Rate & { base: number | null } {
   return { ...r, hits: Number(hits.toFixed(2)), base: g.length ? up / g.length : null };
 }
 
-export function computeStats(calls: Call[]): TrackStats {
+/** The record of one set of calls (all of them, or one category). */
+function statsFor(calls: Call[], equity: CategoryStats["equity"]): CategoryStats {
   // Counted: graded right or wrong, with a clean starting price.
   const graded = calls.filter((c) => c.correct !== undefined && !c.noLiveBase);
   const hits = (cs: Call[]) => cs.filter((c) => c.correct).length;
@@ -382,8 +394,6 @@ export function computeStats(calls: Call[]): TrackStats {
     .filter((c) => c.correct === undefined && !c.gradedAt)
     .map((c) => ({ id: c.id, ticker: c.ticker, date: c.date, horizon: horizonOf(c), phase: phaseOf(c), madeAt: c.madeAt, direction: c.direction, action: c.action, confidence: c.confidence, gradesAfter: gradesAfter(c), gradeDate: gradeDateOf(c), closesAt: closeUtc(gradeDateOf(c), gradeTz(c.ticker, c.proxy)).toISOString() }))
     .sort((a, b) => a.gradesAfter.localeCompare(b.gradesAfter));
-  const daily = graded.filter((c) => horizonOf(c) === "d");
-  const of = (cs: Call[]) => rate(cs.length, hits(cs));
   const shown = calls.filter((c) => c.gradedAt);
   return {
     total: calls.length,
@@ -393,11 +403,9 @@ export function computeStats(calls: Call[]): TrackStats {
     uncounted: calls.filter((c) => c.noLiveBase && c.gradedAt && !c.closed && !c.expired).length,
     closed: calls.filter((c) => c.closed).length,
     expired: calls.filter((c) => c.expired).length,
-    flat: of(flat),
+    flat: rate(flat.length, hits(flat)),
     brier: graded.length ? graded.reduce((s, c) => s + (c.confidence / 100 - (c.correct ? 1 : 0)) ** 2, 0) / graded.length : null,
     buckets,
-    byHorizon: { d: of(daily), w: of(graded.filter((c) => horizonOf(c) === "w")) },
-    byPhase: { pre: of(daily.filter((c) => phaseOf(c) === "pre")), mid: of(daily.filter((c) => phaseOf(c) === "mid")) },
     byAction: actions
       .map((action) => {
         const cs = graded.filter((c) => String(c.action).toUpperCase() === action);
@@ -406,7 +414,7 @@ export function computeStats(calls: Call[]): TrackStats {
       .sort((a, b) => b.n - a.n),
     pending: pending.slice(0, 60),
     recent: shown.sort((a, b) => (b.gradedAt ?? "").localeCompare(a.gradedAt ?? "") || b.date.localeCompare(a.date)).slice(0, 40),
-    equity: equityCurve(calls),
+    equity,
     byTicker: [...new Set(graded.map((c) => c.ticker))]
       .map((ticker) => {
         const cs = graded.filter((c) => c.ticker === ticker);
@@ -415,6 +423,29 @@ export function computeStats(calls: Call[]): TrackStats {
       .sort((a, b) => b.n - a.n)
       .slice(0, 20),
   };
+}
+
+export function computeStats(calls: Call[]): TrackStats {
+  const graded = calls.filter((c) => c.correct !== undefined && !c.noLiveBase);
+  const daily = graded.filter((c) => horizonOf(c) === "d");
+  const of = (cs: Call[]) => rate(cs.length, cs.filter((c) => c.correct).length);
+  const inCategory = (k: Category) => calls.filter((c) => categoryOf(c) === k);
+  return {
+    ...statsFor(calls, equityCurve(calls)),
+    byHorizon: { d: of(daily), w: of(graded.filter((c) => horizonOf(c) === "w")) },
+    byPhase: { pre: of(daily.filter((c) => phaseOf(c) === "pre")), mid: of(daily.filter((c) => phaseOf(c) === "mid")) },
+    categories: {
+      pre: statsFor(inCategory("pre"), equityCurve(calls, "pre")),
+      mid: statsFor(inCategory("mid"), equityCurve(calls, "mid")),
+      week: statsFor(inCategory("week"), []),
+    },
+  };
+}
+
+/** The calls of one World market (Japan, Europe, oil...): those on a ticker its group predicts. */
+export function callsInMarket(calls: Call[], market: keyof typeof WORLD_MARKETS): Call[] {
+  const tickers = new Set(WORLD_GROUPS.filter((g) => g.id === WORLD_MARKETS[market]).flatMap((g) => g.tickers.map((t) => t.toUpperCase())));
+  return calls.filter((c) => tickers.has(c.ticker.toUpperCase()));
 }
 
 /** A confidence band needs this many graded calls before its record moves the shown confidence. */
@@ -447,8 +478,11 @@ export function trackRecordText(stats: TrackStats): string {
   for (const b of stats.buckets) if (b.n) lines.push(`When you said ${b.label} (avg ${b.avgConfidence.toFixed(0)}): right ${pct(b.hits / b.n)} (n=${b.n}).`);
   const h = stats.byHorizon;
   if (h.d.n && h.w.n) lines.push(`Today calls right ${pct(h.d.rate)} (n=${h.d.n}); this-week calls right ${pct(h.w.rate)} (n=${h.w.n}).`);
-  const ph = stats.byPhase;
-  if (ph?.pre.n && ph.mid.n) lines.push(`Daily calls made before the open right ${pct(ph.pre.rate)} (n=${ph.pre.n}); made at mid-day right ${pct(ph.mid.rate)} (n=${ph.mid.n}).`);
+  const names: Record<Category, string> = { pre: "Before-market daily calls", mid: "Mid-day daily calls (measured from the price at the time)", week: "Weekly calls" };
+  for (const k of CATEGORIES) {
+    const c = stats.categories?.[k]?.direction;
+    if (c?.n) lines.push(`${names[k]}: right ${pct(c.rate)} (${c.n} ticker-days, likely range ${pct(c.low)}-${pct(c.high)}); "always up" ${pct(c.base)}, edge ${c.skill == null ? "n/a" : `${c.skill >= 0 ? "+" : ""}${(c.skill * 100).toFixed(0)} pts`}.`);
+  }
   const act = stats.byAction.filter((a) => a.n >= 3).map((a) => `${a.action} ${a.avgReturn >= 0 ? "+" : ""}${a.avgReturn.toFixed(2)}% avg (n=${a.n})`);
   if (act.length) lines.push(`Average result of each action: ${act.join("; ")}.`);
   const tick = stats.byTicker.filter((t) => t.n >= 3).slice(0, 8).map((t) => `${t.ticker} ${t.hits}/${t.n}`);
