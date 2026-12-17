@@ -1,8 +1,17 @@
 /**
  * Chart series (the source adapters behind the current quote, quote.ts). Sources, in order, per symbol type:
  *   Vietnamese (*.VN):  DNSE → Vietcap → VNDirect (daily only) → Yahoo (stocks only)
- *   Everything else:    Yahoo (rate-limit aware, see yahoo.ts) → Nasdaq public API (US stocks, ETFs, NDX, COMP)
+ *   US stocks and ETFs: Yahoo → Eastmoney (1D, 5D lines) → Nasdaq → Finnhub (1D: the current quote only)
+ *   Everything else:    Yahoo (rate-limit aware, see yahoo.ts) → Nasdaq public API (NDX, COMP) → Eastmoney → VNDirect world
  * Stooq was dropped (it now serves a JavaScript bot check). Results are cached in memory per range.
+ *
+ * The freshness check (`upToDate`, Dec 17 2026): a source's answer is used only if it is current (a
+ * 1-day line updated in the last 15 minutes while the session is open, else the latest finished
+ * session; daily ranges may lag one session while daily rows are posted). An answer that isn't current
+ * is kept aside and the next source is tried; only when none is current does the newest of them win.
+ * Nasdaq refused cloud servers from about Dec 15 2026 and answered old saved data with no error, which
+ * is why every source is checked, not just asked. Daily ranges of US stocks and ETFs that end before the
+ * latest finished session get that session's close (and the one before) from Finnhub (`mergeFinnhub`).
  */
 import { VN_INDEXES, dnseBars, ictDay, isVnSymbol, vietcapBars, vndirectDaily, type DnseRes, type VietcapFrame } from "./vnmarket";
 import { getJSON, setJSON } from "./store";
@@ -11,7 +20,10 @@ import { SAME_HOURS_ETF, estimateFromEtf, hasWorldDaily, worldDaily } from "./wo
 import { yahooCooling, yahooJson } from "./yahoo";
 import { dayIn } from "./dates";
 import { emSession, hasEastmoney } from "./eastmoney";
-import { SESSIONS as EXCHANGE_HOURS, addDays, calendarKey, closeMinsOn, isTradingDay, localNow } from "./markets";
+import { SESSIONS as EXCHANGE_HOURS, addDays, calendarKey, closeMinsOn, isTradingDay, lastFinishedSession, localNow, sessionClosed } from "./markets";
+import { emUsSeries, type EmSession } from "./eastmoney";
+import { finnhubQuote, isFinnhubSymbol, prevTradingDay, type FinnhubQuote } from "./finnhub";
+import { isStale } from "./quote-view";
 
 const NY_TZ = "America/New_York";
 
@@ -27,7 +39,7 @@ export interface Bar {
   v: number;
 }
 
-export type PriceSource = "yahoo" | "nasdaq" | "dnse" | "vietcap" | "vndirect" | "vndirect-world" | "eastmoney";
+export type PriceSource = "yahoo" | "nasdaq" | "dnse" | "vietcap" | "vndirect" | "vndirect-world" | "eastmoney" | "finnhub";
 
 export interface ChartData {
   symbol: string;
@@ -57,6 +69,10 @@ export interface ChartData {
   shapeVia?: string;
   /** 1-day only: the latest pre-market or after-hours print, kept out of `price` and `bars` (Nasdaq). */
   extended?: { kind: "pre" | "after"; price: number; asOf: number };
+  /** Daily ranges: bars before this date may miss sessions (old saved history joined to Finnhub's latest closes). */
+  freshFrom?: string;
+  /** Daily ranges: the latest close(s) were added from this source (Finnhub) after the daily source lagged. */
+  closeVia?: string;
 }
 
 const INTERVAL: Record<ChartRange, string> = { "1d": "1m", "5d": "5m", "1mo": "60m", "6mo": "1d", "1y": "1d" };
@@ -119,10 +135,25 @@ const nasdaqNum = (v: unknown) => Number(String(v ?? "").replace(/[$,%]/g, ""));
 const NASDAQ_HEADERS = { Accept: "application/json, text/plain, */*", Origin: "https://www.nasdaq.com", Referer: "https://www.nasdaq.com/" };
 const NASDAQ_INDEX: Record<string, string> = { "^NDX": "NDX", "^IXIC": "COMP" };
 
+/**
+ * When Nasdaq doesn't answer at all (a reset or a timeout: how it refuses cloud servers since about
+ * Dec 15 2026), it rests 5 minutes on this instance, so one chart doesn't wait 8 s per asset class
+ * per symbol. It is tried again after that, so it serves as the fallback again once it answers.
+ */
+let nasdaqRestUntil = 0;
+const NASDAQ_REST_MS = 5 * 60_000;
+
 async function nasdaqJson(path: string, classes: string[]): Promise<{ data: unknown; cls: string }> {
+  if (Date.now() < nasdaqRestUntil) throw new Error("nasdaq resting");
   let last = "";
   for (const cls of classes) {
-    const res = await fetch(`https://api.nasdaq.com/api/quote/${path}${path.includes("?") ? "&" : "?"}assetclass=${cls}`, { headers: { "User-Agent": UA, ...NASDAQ_HEADERS }, cache: "no-store", signal: AbortSignal.timeout(8000) });
+    let res: Response;
+    try {
+      res = await fetch(`https://api.nasdaq.com/api/quote/${path}${path.includes("?") ? "&" : "?"}assetclass=${cls}`, { headers: { "User-Agent": UA, ...NASDAQ_HEADERS }, cache: "no-store", signal: AbortSignal.timeout(8000) });
+    } catch (e) {
+      nasdaqRestUntil = Date.now() + NASDAQ_REST_MS;
+      throw new Error(`nasdaq unreachable: ${(e as Error).message.slice(0, 40)}`);
+    }
     if (!res.ok) {
       last = String(res.status);
       continue;
@@ -392,11 +423,93 @@ async function eastmoneyChart(symbol: string, range: ChartRange): Promise<ChartD
   if (range !== "1d") throw new Error("eastmoney: 1-day only");
   const em = await emSession(symbol);
   if (!em) throw new Error("eastmoney: no data");
+  return emChartData(symbol, em);
+}
+
+/** US stocks and ETFs from Eastmoney: the 1-day line, or 5 sessions thinned to 5-minute steps. */
+async function eastmoneyUsChart(symbol: string, range: ChartRange): Promise<ChartData> {
+  if (range !== "1d" && range !== "5d") throw new Error("eastmoney: 1D and 5D only");
+  const em = await emUsSeries(symbol, range === "1d" ? 1 : 5);
+  if (!em) throw new Error("eastmoney: no data");
+  if (range === "1d") return emChartData(symbol, em);
+  const pts = em.points.filter((_, i) => i % 5 === 0 || i === em.points.length - 1);
+  const bars: Bar[] = pts.map(([t, c]) => ({ t, o: c, h: c, l: c, c, v: 0 }));
+  // The latest session's previous close: the last price of the session before it.
+  const day = (t: number) => dayIn(NY_TZ, t * 1000);
+  const prev = em.points.filter(([t]) => day(t) < em.session).at(-1)?.[1] ?? em.preClose;
+  return { symbol, range, bars, price: em.last, prevClose: prev, changePct: pct(em.last, prev), asOf: em.asOf, source: "eastmoney" };
+}
+
+/**
+ * Last resort for a US stock's 1-day chart when no line is available: Finnhub's current quote as two
+ * points, the session's open and now (or the close). Current, unlike an old saved line.
+ */
+async function finnhubChart(symbol: string, range: ChartRange): Promise<ChartData> {
+  if (range !== "1d") throw new Error("finnhub: 1-day only");
+  const q = await finnhubQuote(symbol);
+  if (!q) throw new Error("finnhub: no data");
+  const open = Math.floor(Date.UTC(+q.session.slice(0, 4), +q.session.slice(5, 7) - 1, +q.session.slice(8, 10)) / 1000) + nyOffsetOpen(q.session);
+  const bars: Bar[] = [
+    { t: Math.min(open, q.asOf - 60), o: q.open, h: q.open, l: q.open, c: q.open, v: 0 },
+    { t: q.asOf, o: q.price, h: q.price, l: q.price, c: q.price, v: 0 },
+  ];
+  return { symbol, range, bars, price: q.price, prevClose: q.prevClose, changePct: pct(q.price, q.prevClose), dayHigh: q.high, dayLow: q.low, asOf: q.asOf, source: "finnhub" };
+}
+/** Seconds from UTC midnight to 09:30 New York on that date. */
+const nyOffsetOpen = (date: string) => {
+  const noonUtc = Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10), 12) / 1000;
+  const shift = nyWallToUtc(noonUtc) - noonUtc; // 4 or 5 hours
+  return EXCHANGE_HOURS[NY_TZ].open * 60 + shift;
+};
+
+/** Bar time for a daily close (21:00 UTC, the convention of the daily sources above). */
+const closeBarT = (date: string) => Math.floor(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10), 21) / 1000);
+
+/**
+ * Daily bars that end before Finnhub's latest sessions get them: the previous close, then the session's
+ * close or, while it trades, its current price (the way Yahoo's daily series carry today's live point). When a session is missing between the old bars and these, `freshFrom`
+ * says where the unbroken part starts (5D and 1M changes need it). Exported for tests.
+ */
+export function mergeFinnhub(d: ChartData, q: FinnhubQuote, now: Date | number): ChartData {
+  if (!d.bars.length) return d;
+  const lastDate = dayIn(NY_TZ, d.bars.at(-1)!.t * 1000);
+  const add: Bar[] = [];
+  if (q.prevSession > lastDate) add.push({ t: closeBarT(q.prevSession), o: q.prevClose, h: q.prevClose, l: q.prevClose, c: q.prevClose, v: 0 });
+  if (q.session > lastDate) add.push({ t: sessionClosed(q.session, calendarKey(d.symbol), now) ? closeBarT(q.session) : q.asOf, o: q.open, h: q.high, l: q.low, c: q.price, v: 0 });
+  if (!add.length) return d;
+  const bars = [...d.bars, ...add];
+  const last = bars.at(-1)!;
+  const prev = bars.at(-2)!.c;
+  const gap = add[0].t === closeBarT(q.prevSession) && prevTradingDay(q.prevSession, d.symbol) > lastDate;
+  const out: ChartData = { ...d, bars, price: last.c, prevClose: prev, changePct: pct(last.c, prev), asOf: last.t, closeVia: "finnhub", ...(gap ? { freshFrom: dayIn(NY_TZ, add[0].t * 1000) } : {}) };
+  delete out.stale;
+  return out;
+}
+
+/**
+ * The freshness check: is this answer current? 1D and 5D lines: updated in the last 15 minutes while
+ * the session is open, otherwise of the latest finished session (the same rule as a quote's stale flag,
+ * `isStale`). Daily ranges: the last bar may be one session behind the latest finished one (daily rows
+ * are posted hours after the close). Exported for tests.
+ */
+export function upToDate(d: ChartData, now: Date | number): boolean {
+  if (d.stale || !d.bars.length) return false;
+  const series = d.proxy ?? d.estimatedVia ?? d.shapeVia ?? d.symbol;
+  const session = dayIn(exchangeTz(series), d.asOf * 1000);
+  if (d.range === "1d" || d.range === "5d") return !isStale({ symbol: d.symbol, intraday: !d.dailyOnly, asOf: d.asOf, session, via: d.proxy }, now);
+  const want = lastFinishedSession(d.symbol, now, d.proxy);
+  const cal = calendarKey(d.symbol, d.proxy);
+  let grace = addDays(want, -1);
+  while (!isTradingDay(grace, cal)) grace = addDays(grace, -1);
+  return session >= grace;
+}
+
+function emChartData(symbol: string, em: EmSession): ChartData {
   const bars: Bar[] = em.points.map(([t, c]) => ({ t, o: c, h: c, l: c, c, v: 0 }));
   const ps = em.points.map(([, p]) => p);
   // A saved answer more than 10 minutes old isn't live any more: shown, but flagged stale (not intraday).
   const stale = em.savedAt != null && Date.now() - em.savedAt > 10 * 60_000;
-  return { symbol, range, bars, price: em.last, prevClose: em.preClose, changePct: pct(em.last, em.preClose), dayHigh: Math.max(...ps), dayLow: Math.min(...ps), asOf: em.asOf, source: "eastmoney", name: symLabel(symbol), ...(stale ? { stale: true } : {}) };
+  return { symbol, range: "1d", bars, price: em.last, prevClose: em.preClose, changePct: pct(em.last, em.preClose), dayHigh: Math.max(...ps), dayLow: Math.min(...ps), asOf: em.asOf, source: "eastmoney", name: symLabel(symbol), ...(stale ? { stale: true } : {}) };
 }
 
 /* ---------------------------------------------------------------- public */
@@ -416,25 +529,37 @@ export async function getChart(symbol: string, range: ChartRange): Promise<Chart
       ]
     : [
         ["yahoo", () => yahooChart(symbol, range)],
+        // US stocks and ETFs: Eastmoney's line first (Nasdaq refuses cloud servers since ~Dec 15 2026), Nasdaq behind it.
+        ...(isFinnhubSymbol(symbol) && (range === "1d" || range === "5d") ? ([["eastmoney", () => eastmoneyUsChart(symbol, range)]] as [string, () => Promise<ChartData>][]) : []),
         ["nasdaq", () => nasdaqChart(symbol, range)],
+        ...(isFinnhubSymbol(symbol) && range === "1d" ? ([["finnhub", () => finnhubChart(symbol, range)]] as [string, () => Promise<ChartData>][]) : []),
         // Real intraday levels for indexes Yahoo would have served (Nikkei, Hang Seng, DAX, FTSE, ...).
         ...(range === "1d" && hasEastmoney(symbol) ? ([["eastmoney", () => eastmoneyChart(symbol, range)]] as [string, () => Promise<ChartData>][]) : []),
         // Real levels (daily, or estimated from a same-hours ETF) before falling back to an ETF's price.
         ...(hasWorldDaily(symbol) ? ([["vndirect-world", () => worldChart(symbol, range)]] as [string, () => Promise<ChartData>][]) : []),
       ];
   const errors: string[] = [];
-  for (const [, run] of sources) {
+  const keep = (data: ChartData) => {
+    cache.set(key, { at: Date.now(), data });
+    if (cache.size > 400) cache.delete(cache.keys().next().value!);
+    void saveDaily(data);
+    return data;
+  };
+  // An answer that isn't current is kept aside while the next source is tried (see upToDate).
+  let behind: ChartData | null = null;
+  for (const [name, run] of sources) {
     try {
-      const data = await run();
+      let data = await run();
       if (!data.bars.length) throw new Error("empty");
-      cache.set(key, { at: Date.now(), data });
-      if (cache.size > 400) cache.delete(cache.keys().next().value!);
-      void saveDaily(data);
-      return data;
+      data = await withLatestCloses(data);
+      if (upToDate(data, Date.now())) return keep(data);
+      if (!behind || data.asOf > behind.asOf) behind = data;
+      errors.push(`${name}: not current`);
     } catch (e) {
       errors.push((e as Error).message.slice(0, 80));
     }
   }
+  if (behind) return keep(behind);
   // Serve the last good series rather than nothing; once it is older than 15 minutes it is stale, not live.
   if (hit) return Date.now() - hit.at > STALE_CACHE_MS ? { ...hit.data, stale: true } : hit.data;
   const px = PROXIES[symbol];
@@ -449,8 +574,24 @@ export async function getChart(symbol: string, range: ChartRange): Promise<Chart
     }
   }
   const saved = await savedDaily(symbol, range).catch(() => null);
-  if (saved) return saved;
+  if (saved) return withLatestCloses(saved);
   throw new Error(errors.join(" · "));
+}
+
+/** Daily ranges of a US stock or ETF that end before the latest finished session: Finnhub's latest closes appended. */
+async function withLatestCloses(d: ChartData): Promise<ChartData> {
+  if (d.range === "1d" || d.range === "5d" || !isFinnhubSymbol(d.symbol) || d.proxy) return d;
+  if (d.range === "1mo" && d.source === "yahoo") return d; // hourly bars, not daily
+  const now = Date.now();
+  if (dayIn(NY_TZ, d.bars.at(-1)!.t * 1000) >= lastFinishedSession(d.symbol, now)) return d;
+  const q = await finnhubQuote(d.symbol);
+  return q ? mergeFinnhub(d, q, now) : d;
+}
+
+/** A cached chart no older than `maxAgeMs`, or null (no request). */
+export function cachedChart(symbol: string, range: ChartRange, maxAgeMs: number): ChartData | null {
+  const hit = cache.get(`${symbol}|${range}`);
+  return hit && Date.now() - hit.at < maxAgeMs ? hit.data : null;
 }
 
 /*
@@ -479,6 +620,7 @@ async function savedDaily(symbol: string, range: ChartRange): Promise<ChartData 
 /** Tests only. */
 export function clearPriceCaches() {
   cache.clear();
+  nasdaqRestUntil = 0;
 }
 
 export { yahooCooling };

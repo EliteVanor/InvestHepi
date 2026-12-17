@@ -14,7 +14,7 @@
  * series, so they can't disagree), per-symbol charts only for what is missing; readings shared for
  * 25 s; daily history (previous closes, windows) for 10 min.
  */
-import { getChart, type Bar, type ChartData, type ChartRange } from "./chart";
+import { cachedChart, getChart, type Bar, type ChartData, type ChartRange } from "./chart";
 import { dayIn } from "./dates";
 import { getQuotes } from "./market";
 import { closeUtc, lastFinishedSession } from "./markets";
@@ -23,6 +23,7 @@ import { exchangeTz } from "./symbols";
 import type { Quote } from "./types";
 import { isVnSymbol, pool, vndirectDaily } from "./vnmarket";
 import { yahooSpark } from "./yahoo";
+import { finnhubQuotes, isFinnhubSymbol } from "./finnhub";
 
 export type { CurrentQuote } from "./quote-view";
 
@@ -113,6 +114,21 @@ async function read(uniq: string[]): Promise<Map<string, Reading>> {
       }
     })(),
   ]);
+  // US stocks and ETFs: Finnhub's current quote (Nasdaq refuses cloud servers since ~Dec 15 2026; it stays
+  // the fallback below). The sparkline is the chart sheet's own line when one was loaded this session.
+  const us = uniq.filter((s) => !out.has(s) && isFinnhubSymbol(s));
+  if (us.length) {
+    const fq = await finnhubQuotes(us).catch(() => new Map());
+    for (const q of fq.values()) {
+      const line = cachedChart(q.symbol, "1d", 5 * 60_000);
+      const sameDay = line && sessionDate(q.symbol, line.asOf) === q.session;
+      put({
+        symbol: q.symbol, price: q.price, prevClose: q.prevClose, asOf: q.asOf, session: q.session, source: "finnhub",
+        intraday: sessionState(q.symbol, q.asOf * 1000) === "open",
+        spark: sameDay ? thin(line!.bars.map((b) => b.c).concat(q.price)) : [q.prevClose, q.price],
+      });
+    }
+  }
   // Per symbol for whatever is still missing (with Yahoo refusing the server, the whole non-VN strip).
   const rest = uniq.filter((s) => !out.has(s)).slice(0, 32);
   await pool(rest, 4, async (s) => {

@@ -42,10 +42,13 @@ async function singleQuote(symbol: string): Promise<Quote | null> {
     }
     // World levels: 6 months of daily closes (the 1-month chart keeps only 22, too few for 1M across a holiday).
     const d = await getChart(symbol, hasWorldDaily(symbol) ? "6mo" : "1mo");
-    // 1mo charts are hourly; collapse to daily closes.
-    const q = quoteFromCloses(symbol, d.bars.map((b) => [b.t, b.c]), d.source);
+    // 1mo charts are hourly; collapse to daily closes. Bars joined to Finnhub's latest closes across a
+    // gap keep only the unbroken part, so 5D and 1M aren't measured across missing sessions.
+    const bars = d.freshFrom ? d.bars.filter((b) => day(b.t) >= d.freshFrom!) : d.bars;
+    const q = quoteFromCloses(symbol, bars.map((b) => [b.t, b.c]), d.source);
     if (!q) return null;
-    return { ...q, ...(d.proxy ? { proxy: d.proxy } : {}), ...(d.estimatedVia ? { estimatedVia: d.estimatedVia } : {}), ...(d.dailyOnly ? { dailyOnly: true } : {}) };
+    // An old saved series (every source failed) says so: it must not pass for today's prices.
+    return { ...q, ...(d.stale ? { stale: true } : {}), ...(d.closeVia ? { closeVia: d.closeVia } : {}), ...(d.proxy ? { proxy: d.proxy } : {}), ...(d.estimatedVia ? { estimatedVia: d.estimatedVia } : {}), ...(d.dailyOnly ? { dailyOnly: true } : {}) };
   } catch {
     return null;
   }
