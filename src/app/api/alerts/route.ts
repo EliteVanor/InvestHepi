@@ -28,6 +28,8 @@ const Settings = z.object({
   callChanges: z.boolean(),
   highConfidence: z.object({ enabled: z.boolean(), min: z.number().min(50).max(99) }),
   catalysts: z.boolean(),
+  /** Optional so a page from before the digest (no such field) keeps the saved choice. */
+  digest: z.boolean().optional(),
   priceAlerts: z.array(PriceAlert).max(50),
 });
 
@@ -47,7 +49,8 @@ export async function PUT(req: Request) {
     if (multiUser() && user && !user.admin && parsed.data.email && parsed.data.email.toLowerCase() !== (user.email ?? "").toLowerCase()) {
       return Response.json({ error: "email" }, { status: 400 });
     }
-    await saveAlertSettings(parsed.data);
-    return Response.json({ settings: parsed.data, emailBlocked: await emailBlocked(parsed.data.email) });
+    const settings = { ...parsed.data, digest: parsed.data.digest ?? (await loadAlertSettings()).digest };
+    await saveAlertSettings(settings);
+    return Response.json({ settings, emailBlocked: await emailBlocked(parsed.data.email) });
   });
 }

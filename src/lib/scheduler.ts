@@ -2,7 +2,8 @@
  * Runs the timetable (timetable.ts). Anything may call `/api/cron/tick` at any time, as often as it
  * likes: Vercel Schedules, cron-job.org, GitHub, or the tick itself. Each tick:
  *   1. takes a lock (overlapping pokes do nothing),
- *   2. runs price alerts if they're due (every 20 min, 13:00-22:00 UTC weekdays, no AI),
+ *   2. runs price alerts if they're due (every 20 min, 13:00-22:00 UTC weekdays, no AI), and the
+ *      daily alert digest once ALERT_DIGEST_AT has passed (timetable.ts, no AI),
  *   3. grades calls whose session closed (at most hourly) and refreshes headlines that are due (no AI),
  *   4. runs ONE unit of work: a prediction run (a market, or one interest set's part on that market's
  *      clock) or a briefing (a shared section, English then the Vietnamese translation, or one
@@ -17,7 +18,7 @@
  * missed (no rule-based predictions). Each item stops at its own deadline (timetable.ts itemEnd): a
  * before-market prediction at the market's open. Progress lives in `sched:<date>:<slot>`.
  */
-import { checkPriceAlerts, loadAlertSettings } from "./alerts";
+import { checkPriceAlerts, loadAlertSettings, sendAlertDigest } from "./alerts";
 import { OWNER, withUser } from "./context";
 import { appUrl } from "./email";
 import { holdOff, requests120 } from "./llm/models";
@@ -32,7 +33,7 @@ import { loadCards } from "./stories/store";
 import { gradeCalls, SHARED_CALLS } from "./track";
 import { loadHoldings } from "./portfolio";
 import { delJSON, getJSON, releaseLock, setJSON, takeLock } from "./store";
-import { LATE_AFTER_MIN, isPred, itemEnd, occurrences, openOccurrences, predParts, runKey, type Occurrence, type SlotItem } from "./timetable";
+import { LATE_AFTER_MIN, lastDigestMark, isPred, itemEnd, occurrences, openOccurrences, predParts, runKey, type Occurrence, type SlotItem } from "./timetable";
 import type { Interest, SectionId } from "./types";
 import { activeUsers } from "./users";
 
@@ -359,6 +360,40 @@ export async function runAlerts(now = new Date()) {
   return results;
 }
 
+const DIGEST_KEY = "sched:digest";
+/** A digest pass with failed sends is retried this often, this many times, until the next day's. */
+const DIGEST_RETRY_MIN = 30;
+const DIGEST_TRIES = 4;
+
+export interface DigestRun {
+  at: string;
+  /** Users whose digest didn't send on the last pass (retried). */
+  failed?: number;
+  tries?: number;
+}
+
+/**
+ * Whether the tick should run the daily digest: today's (or, after a missed evening, the latest)
+ * ALERT_DIGEST_AT has passed since the last pass, or the last pass had failed sends and is due a retry.
+ */
+export function digestDue(run: DigestRun | null, now: Date): boolean {
+  if (!run) return true;
+  const last = Date.parse(run.at);
+  if (last < lastDigestMark(now.getTime())) return true;
+  return !!run.failed && (run.tries ?? 1) < DIGEST_TRIES && now.getTime() - last >= DIGEST_RETRY_MIN * MIN;
+}
+
+/** The daily alert digest for every user with queued alerts (no AI; one email each). */
+export async function runDigests(now = new Date()) {
+  const results: Record<string, Awaited<ReturnType<typeof sendAlertDigest>>> = {};
+  for (const uid of await activeUsers(30, now)) {
+    await withUser(uid, async () => {
+      results[uid] = await sendAlertDigest(now).catch((e) => ({ error: (e as Error).message }));
+    });
+  }
+  return results;
+}
+
 /* --------------------------------------------------------------- tick */
 
 export interface TickOptions {
@@ -371,6 +406,8 @@ export interface TickOptions {
 export interface TickResult {
   busy?: boolean;
   alerts?: number;
+  /** Daily digest emails sent this tick. */
+  digests?: number;
   graded?: number;
   /** Grading failed this pass (recorded at `sched:gradeFail`, retried after a short back-off). */
   gradeError?: string;
@@ -394,6 +431,16 @@ export async function runTick(opts: TickOptions = {}): Promise<TickResult> {
         await setJSON(ALERTS_KEY, { at: now.toISOString() });
         out.alerts = Object.keys(await runAlerts(now).catch(() => ({}))).length;
       }
+    }
+    const digestRun = await getJSON<DigestRun>(DIGEST_KEY);
+    if (digestDue(digestRun, now)) {
+      // Marked first, so overlapping or chained ticks don't send twice.
+      const retry = !!digestRun && Date.parse(digestRun.at) >= lastDigestMark(now.getTime());
+      await setJSON(DIGEST_KEY, { at: now.toISOString(), tries: retry ? (digestRun!.tries ?? 1) + 1 : 1 } satisfies DigestRun);
+      const res = Object.values(await runDigests(now).catch(() => ({}) as Record<string, { sent?: number; error?: string }>));
+      out.digests = res.filter((r) => r.sent).length;
+      const failed = res.filter((r) => r.error).length;
+      if (failed) await setJSON(DIGEST_KEY, { at: now.toISOString(), failed, tries: retry ? (digestRun!.tries ?? 1) + 1 : 1 } satisfies DigestRun);
     }
     // Grade calls whose session has closed, at most hourly (no AI; prices only when something is due),
     // so results show up within the hour after each market closes, not at the next run.

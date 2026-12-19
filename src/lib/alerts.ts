@@ -6,19 +6,23 @@
  *  - predictionAlerts(): runs after an interest set's prediction run: call changes and high-confidence calls.
  *  - afterRefresh(): runs after briefings refresh: catalyst reminders, the morning briefing email
  *    (with the latest predictions) and the Sunday weekly recap.
- * Every alert has a de-dupe key per ET day, all alerts from one check go out as one email,
- * and there's a daily cap so a bad day can't flood the inbox.
+ * Every alert has a de-dupe key per ET day. With the daily digest on (the default, `digest`), alerts
+ * are queued (`alerts:pending`) and go out as one email a day at ALERT_DIGEST_AT (timetable.ts),
+ * sent by the scheduler (`sendAlertDigest`); with it off, all alerts from one check go out as one
+ * email, under a daily cap so a bad day can't flood the inbox. The morning briefing, the weekly
+ * recap and the test email are never queued.
  */
 import { currentQuotes, type CurrentQuote } from "./quote";
 import { levelLabel } from "./quote-view";
 import { appUrl, emailProvider, sendEmail } from "./email";
 import { makeT, type MsgKey, type T } from "./i18n";
 import { isLang, langInfo, type LangCode } from "./languages";
+import { isZone } from "./zones";
 import { currentUid, hasUser, OWNER, ukey } from "./context";
 import { multiUser } from "./mode";
 import { listUsers } from "./users";
 import { newsItemsOf } from "./stories/view";
-import { getJSON, setJSON } from "./store";
+import { delJSON, getJSON, setJSON } from "./store";
 import type { CalendarEvent, Digest, Interest, Outlook } from "./types";
 import { dayIn, NY } from "./dates";
 import { isHoliday } from "./holidays";
@@ -49,6 +53,8 @@ export interface AlertSettings {
   callChanges: boolean;
   highConfidence: { enabled: boolean; min: number };
   catalysts: boolean;
+  /** true: alerts wait for one daily digest email; false: each check sends its own email. */
+  digest: boolean;
   priceAlerts: PriceAlert[];
 }
 
@@ -63,6 +69,11 @@ export interface AlertEvent {
   tone?: "up" | "down" | "neutral";
 }
 
+/** An alert waiting for the daily digest, with when it fired. */
+export interface PendingAlert extends AlertEvent {
+  at: string;
+}
+
 export interface AlertLogEntry {
   at: string;
   kind: AlertKind;
@@ -73,6 +84,10 @@ export interface AlertLogEntry {
 
 const DAILY_CAP = 20;
 const LOG_SIZE = 100;
+/** At most this many alerts wait for one digest (the newest are kept). */
+const PENDING_MAX = 60;
+/** A queued alert older than this is dropped (e.g. alerts were off, or the scheduler stopped). */
+const PENDING_MAX_AGE_MS = 48 * 3600_000;
 
 export const DEFAULT_ALERTS: AlertSettings = {
   email: "",
@@ -83,6 +98,7 @@ export const DEFAULT_ALERTS: AlertSettings = {
   callChanges: true,
   highConfidence: { enabled: true, min: 75 },
   catalysts: true,
+  digest: true,
   priceAlerts: [],
 };
 
@@ -145,6 +161,43 @@ function etClock(now = new Date()) {
       .map((x) => [x.type, x.value]),
   );
   return { weekday: p.weekday as string, mins: (Number(p.hour) % 24) * 60 + Number(p.minute) };
+}
+
+async function loadPending(): Promise<PendingAlert[]> {
+  return (await getJSON<PendingAlert[]>(ukey("alerts:pending"))) ?? [];
+}
+
+/**
+ * Adds alerts to the digest queue. Pure, exported for tests. A big move keeps only its latest level
+ * per ticker (3% then 6% shows once, at 6%), a key is never queued twice, and the queue keeps the
+ * newest PENDING_MAX.
+ */
+export function mergePending(queue: PendingAlert[], add: PendingAlert[]): PendingAlert[] {
+  let out = [...queue];
+  for (const e of add) {
+    if (out.some((x) => x.key === e.key)) continue;
+    if (e.kind === "move") out = out.filter((x) => !(x.kind === "move" && x.symbol === e.symbol));
+    out.push(e);
+  }
+  return out.slice(-PENDING_MAX);
+}
+
+/**
+ * What a digest sent at `now` shows. Pure, exported for tests: alerts older than PENDING_MAX_AGE_MS
+ * and catalyst reminders for a day that has already started in New York are dropped; the rest keep
+ * the order they fired in.
+ */
+export function digestItems(queue: PendingAlert[], now: Date): PendingAlert[] {
+  const today = dayIn(NY, now);
+  return queue.filter((e) => {
+    if (now.getTime() - Date.parse(e.at) > PENDING_MAX_AGE_MS) return false;
+    if (e.kind === "catalyst") {
+      const day = e.key.split(":")[1] ?? ""; // cat:<event date>:<title>
+      const started = day < today || (day === today && etClock(now).mins >= 9 * 60 + 30);
+      if (day && started) return false; // the reminder is for a day already under way
+    }
+    return true;
+  });
 }
 
 async function loadLedger(now: Date): Promise<Ledger> {
@@ -272,7 +325,7 @@ export async function checkPriceAlerts(interests: Interest[], now = new Date()) 
     );
     await saveAlertSettings(settings);
   } else if (marksChanged) await saveAlertSettings(settings);
-  return { sent: result.sentKeys.length, checked: quotes.length, error: result.error };
+  return { sent: result.sentKeys.length, checked: quotes.length, error: result.error, queued: result.queued };
 }
 
 /* ------------------------------------------------------- after refresh */
@@ -401,9 +454,19 @@ export async function afterRefresh(ctx: RefreshContext, now = new Date()) {
 
 /* -------------------------------------------------------------- dispatch */
 
-async function dispatch(events: AlertEvent[], settings: AlertSettings, lang: LangCode, now: Date) {
+async function dispatch(events: AlertEvent[], settings: AlertSettings, lang: LangCode, now: Date): Promise<{ sentKeys: string[]; error?: string; queued?: boolean }> {
   const ledger = await loadLedger(now);
   const fresh = events.filter((e, i) => !ledger.keys.includes(e.key) && events.findIndex((x) => x.key === e.key) === i);
+  if (settings.digest) {
+    // Daily digest: queue now, send once a day (sendAlertDigest). Queued counts as handled, so a
+    // once-only price rule disarms and the same alert isn't queued again today.
+    if (!fresh.length) return { sentKeys: [] as string[] };
+    const at = now.toISOString();
+    await setJSON(ukey("alerts:pending"), mergePending(await loadPending(), fresh.map((e) => ({ ...e, at }))));
+    ledger.keys.push(...fresh.map((e) => e.key));
+    await setJSON(ukey("alerts:ledger"), ledger);
+    return { sentKeys: fresh.map((e) => e.key), queued: true };
+  }
   const room = Math.max(0, DAILY_CAP - ledger.count);
   const batch = fresh.slice(0, room);
   if (!batch.length) return { sentKeys: [] as string[] };
@@ -429,6 +492,39 @@ async function sendTracked(settings: AlertSettings, key: string, kind: AlertKind
     await setJSON(ukey("alerts:ledger"), ledger);
   }
   return res.ok ? "sent" : res.error;
+}
+
+/**
+ * The daily digest for the current user: one email with every queued alert, then the queue is
+ * cleared. Run by the scheduler once a day (ALERT_DIGEST_AT). Alerts switched off, or an address
+ * that isn't the account's: the queue is dropped, nothing is sent. A failed send keeps the queue
+ * for the scheduler's retry.
+ */
+export async function sendAlertDigest(now = new Date()): Promise<{ sent?: number; skipped?: string; error?: string }> {
+  const queue = await loadPending();
+  if (!queue.length) return { skipped: "nothing queued" };
+  const settings = await loadAlertSettings();
+  if (!settings.enabled || (await emailBlocked(settings.email))) {
+    await delJSON(ukey("alerts:pending"));
+    return { skipped: settings.enabled ? "address is not the account's" : "alerts disabled" };
+  }
+  const items = digestItems(queue, now);
+  if (!items.length) {
+    await delJSON(ukey("alerts:pending"));
+    return { skipped: "nothing current" };
+  }
+  const prefs = await getJSON<{ briefingLanguage?: string; timeZone?: string }>(ukey("settings"));
+  const lang: LangCode = isLang(prefs?.briefingLanguage) ? prefs!.briefingLanguage! : "en";
+  const zone = prefs?.timeZone && prefs.timeZone !== "auto" && isZone(prefs.timeZone) ? prefs.timeZone : NY;
+  const mail = renderDigest(items, makeT(lang), lang, now, zone);
+  const res = await sendToAccount(settings.email, mail);
+  await appendLog(items.map((e) => ({ at: now.toISOString(), kind: e.kind, title: e.title, ok: res.ok, error: res.error })));
+  if (!res.ok) return { error: res.error ?? "send failed" };
+  await delJSON(ukey("alerts:pending"));
+  const ledger = await loadLedger(now);
+  ledger.count += 1;
+  await setJSON(ukey("alerts:ledger"), ledger);
+  return { sent: items.length };
 }
 
 export async function sendTestEmail(to: string) {
@@ -493,6 +589,34 @@ export function renderAlerts(events: AlertEvent[], t: T, lang: LangCode, now: Da
   const time = new Intl.DateTimeFormat(langInfo(lang).locale, { hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short" }).format(now);
   const html = shell({ lang, preheader: events.map((e) => e.title).join(" · "), title: t("mail.alertsTitle"), t, body: `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 8px">${esc(time)}</div>${table(rows)}` });
   const text = events.map((e) => `• ${e.title}${e.detail ? ` (${e.detail})` : ""}`).join("\n");
+  return { subject, html, text };
+}
+
+const DIGEST_ORDER: AlertKind[] = ["price", "move", "call", "confidence", "catalyst"];
+const DIGEST_LABEL: Partial<Record<AlertKind, MsgKey>> = { price: "al.price", move: "al.bigMove", call: "al.calls", confidence: "al.conf", catalyst: "al.catalysts" };
+
+/** The daily digest: the day's alerts grouped by kind, each with the time it fired (in `zone`). */
+export function renderDigest(queued: PendingAlert[], t: T, lang: LangCode, now: Date, zone: string = NY) {
+  const items = [...queued].sort((a, b) => a.at.localeCompare(b.at)); // in the order they fired
+  const locale = langInfo(lang).locale;
+  const clock = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: zone });
+  const zoneName = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: "short" }).formatToParts(now).find((p) => p.type === "timeZoneName")?.value ?? "";
+  const dateStr = new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(now);
+  const groups = DIGEST_ORDER.map((k) => ({ k, list: items.filter((e) => e.kind === k) })).filter((g) => g.list.length);
+  const body =
+    `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 8px">${esc(dateStr)}${zoneName ? ` · ${esc(zoneName)}` : ""}</div>` +
+    groups
+      .map((g) =>
+        section(
+          t(DIGEST_LABEL[g.k]!),
+          table(g.list.map((e) => row(`<b style="font-weight:600">${esc(e.title)}</b>${e.detail ? `<br><span class="mu" style="color:#6e6e73;font-size:14px">${esc(e.detail)}</span>` : ""}`, esc(clock.format(new Date(e.at))))).join("")),
+        ),
+      )
+      .join("");
+  const first = items[0].title;
+  const subject = t("mail.digestSubject", { n: items.length, first: first.length > 70 ? first.slice(0, 68) + "…" : first });
+  const html = shell({ lang, preheader: items.map((e) => e.title).join(" · "), title: t("mail.digestTitle"), t, body });
+  const text = groups.map((g) => [t(DIGEST_LABEL[g.k]!), ...g.list.map((e) => `• ${clock.format(new Date(e.at))} ${e.title}${e.detail ? ` (${e.detail})` : ""}`)].join("\n")).join("\n\n");
   return { subject, html, text };
 }
 

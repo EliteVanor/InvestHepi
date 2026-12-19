@@ -37,7 +37,7 @@ export default function Privacy() {
 
       <h2>Who processes it</h2>
       <ul>
-        <li><b>Vercel</b> hosts the app. <b>Upstash</b> stores account data (interests, settings, holdings, alert settings, Ask AI conversations).</li>
+        <li><b>Vercel</b> hosts the app. <b>Upstash</b> stores account data (interests, settings, holdings, alert settings and alerts waiting for the daily email, Ask AI conversations).</li>
         <li>
           <b>AI providers</b> (Groq, Google Gemini, and Anthropic when enabled) receive public headlines, market data, and your followed tickers to write
           briefings, and the text being translated. For Ask AI they also receive your question and, if you added holdings, position weights and gain percentages. Share counts and

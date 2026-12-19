@@ -535,3 +535,22 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 - Not verified: Finnhub's real answers (finnhub.io isn't allowed from the sandbox and its key lives in Vercel); its free plan's per-minute limit (docs name 30/s and a 429, not the minute figure); whether its quote carries ETFs like XLY (expected, not confirmed); Eastmoney US from Vercel. Check after the deploy: `/api/quotes?symbols=SPY,XLY,QQQ,IWM,FEZ,GLD` (`source: "finnhub"`, today's session, not stale), `/api/chart?symbol=NVDA&range=1d` (Eastmoney line), and that the next US / Europe / gold prediction runs aren't `unavailable`.
 - Cost: no AI. Finnhub: one call per US symbol per 30 s per instance at most (strip + 12 sector ETFs ≈ 30 symbols while the page polls), capped at 40 a minute per instance. Eastmoney: one request per opened US chart a minute, plus up to 3 once per new symbol to find its market.
 - Open: 1M/6M/1Y for US stocks still need daily history; with Nasdaq refusing Vercel they come from saved `chart:<sym>` plus Finnhub's last closes (5D/1M left out across the gap). A keyed daily-history source (or Nasdaq returning) would close it.
+
+## Dec 19 2026: alerts as one daily digest email (branch `V_24-alert-digest`)
+
+**Why.** The owner got about 22 alert emails in a week (each 20-minute price check and each AI run sent its own email: big moves, call changes, high-confidence calls, catalyst reminders). He asked for one daily digest instead.
+
+**What changed.**
+- `alerts.ts`: `digest` setting (default on, also for settings saved before it). In digest mode `dispatch` queues alerts at `alerts:pending` instead of sending (`mergePending`: one big move per ticker at its latest level, no repeated keys, newest 60); queued counts as handled, so once-only price rules disarm and the ledger de-dupes as before. `sendAlertDigest` sends one email (`renderDigest`: grouped Price alerts, Big moves, AI call changes, High-confidence calls, Catalyst reminders, each with the time it fired in the reader's zone, New York if unset), logs it, clears the queue; `digestItems` drops alerts older than 48 h and catalyst reminders for a day already under way. Alerts off or a blocked address drops the queue; a failed send keeps it.
+- `timetable.ts`: `ALERT_DIGEST_AT = "22:30"` UTC and `lastDigestMark`. 22:30 UTC is after the last price check (22:00) and the 21:20 briefing slot whose catalyst reminders it carries: 17:30 New York in winter, 18:30 in summer; 15:30 Vancouver (BC is on UTC-7 all year from Nov 2026 in tzdata 2026e).
+- `scheduler.ts`: the tick runs `runDigests` when `digestDue` (`sched:digest`: once per mark, a missed evening sends at the next tick, failed sends retried every 30 min, 4 tries).
+- Settings → Alerts: "Daily digest" toggle (8 languages: `al.digest`, `al.digestHint`, `mail.digestTitle`, `mail.digestSubject`). `PUT /api/alerts` keeps the saved choice when an older page sends no `digest` field.
+- Morning briefing, weekly recap and test email are unchanged and never queued.
+
+**Verified.** `scripts/v19/alert-digest.ts` (new): digest time and due rules, the queue, what a digest shows, end to end (queued not sent, once-only disarm, one email, failure kept and retried, scheduler pass, Vietnamese subject, reader's zone, alerts off drops the queue, digest off sends at once). `npm test`, typecheck, both builds.
+
+**Not verified.** A real digest email (Upstash is over its free limit until the monthly reset, so the tick can't run in production; see the V_23 entry). The Settings → Alerts toggle was not seen in a browser. Email HTML not seen in a mail client (same template as the other emails).
+
+**Cost.** No AI. Redis: one GET of `sched:digest` per tick (until V_23's tick prefetch includes it: add `sched:digest` to `tickStateKeys` when both are merged); a queued alert costs the same GET + SET as the ledger write it replaces plus one queue GET + SET; the daily pass is ~3 commands per active user. Email: at most one alert email per user per day instead of up to 20.
+
+**Open.** Conflicts with open PR #17 (V_23) in `scheduler.ts`, `CLAUDE.md`, `HANDOFF.md` and the i18n files: whichever merges second rebases. When cron-job.org is turned back on, the digest needs no extra job: the existing tick sends it.

@@ -157,7 +157,7 @@ To install it on a phone: open the site in Safari (iPhone) or Chrome (Android), 
 
 - Headlines and their snippets only, no full articles: each part of a card may say "not clear from the reports".
 - One event worded differently by different outlets can stay in separate stories, so outlet counts run low.
-- "Live" prices are polled every 20 seconds to a minute, not streamed. Price alerts are checked every 20 minutes during US hours.
+- "Live" prices are polled every 20 seconds to a minute, not streamed. Price alerts are checked every 20 minutes during US hours; by default the day's alerts arrive as one email at 22:30 UTC, after the US close (Settings → Alerts → Daily digest, off for one email per check).
 - Sources are unofficial and can change or rate-limit. World closes from VNDirect arrive the next day, so some Asian levels in the early run are one session old (labeled with their date). Shanghai, KOSPI, Nifty, gold and currency pairs have no intraday source from the cloud.
 - Holidays and early closes are tabled for 2026-2027 (NYSE, CME, HOSE, Tokyo, Hong Kong, London, Frankfurt, Euronext). Seoul, Shanghai and Mumbai have no table.
 - Free AI tiers change their limits and models often.
