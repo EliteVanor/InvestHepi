@@ -39,7 +39,7 @@ export interface Quote {
   changePct: number;
   /** Daily closes, oldest first: [isoDate, close] */
   history: [string, number][];
-  source: "yahoo" | "nasdaq" | "dnse" | "vietcap" | "vndirect" | "vndirect-world" | "stooq" | "eastmoney";
+  source: "yahoo" | "nasdaq" | "dnse" | "vietcap" | "vndirect" | "vndirect-world" | "stooq" | "eastmoney" | "finnhub";
   /** Filled from the last good copy because every source failed this time. */
   stale?: boolean;
   /** Priced from this US-listed ETF because the symbol's own source refused (see PROXIES). */

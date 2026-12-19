@@ -66,9 +66,9 @@ const FAIL_TTL_MS = 15_000;
 /** One request at a time: parallel bursts were what timed out. */
 let queue: Promise<unknown> = Promise.resolve();
 
-async function fetchTrends(secid: string, symbol: string): Promise<{ v: EmSession | null; retry: boolean }> {
+async function fetchTrends(secid: string, symbol: string, ndays = 1): Promise<{ v: EmSession | null; retry: boolean }> {
   try {
-    const r = await fetch(`https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=${secid}&fields1=f1,f2,f8&fields2=f51,f53&ndays=1&iscr=0`, { signal: AbortSignal.timeout(8000), cache: "no-store" });
+    const r = await fetch(`https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=${secid}&fields1=f1,f2,f8&fields2=f51,f53&ndays=${ndays}&iscr=0`, { signal: AbortSignal.timeout(8000), cache: "no-store" });
     if (r.status === 429) return { v: null, retry: false };
     if (!r.ok) return { v: null, retry: r.status >= 500 };
     return { v: parseTrends(await r.json().catch(() => null), symbol), retry: false };
@@ -104,5 +104,75 @@ export async function emSession(symbol: string): Promise<EmSession | null> {
   return job;
 }
 
+/* ------------------------------------------------------ US stocks and ETFs */
+
+/*
+ * Added Dec 17 2026 when Nasdaq's public API started refusing cloud servers: Eastmoney also has US
+ * stocks and ETFs (regular session only, Beijing time stamps). It is the 1-day and 5-day line behind
+ * the chart sheet; Finnhub gives the current quote (finnhub.ts) and Nasdaq stays the fallback.
+ * Its secid needs the listing market: 105 Nasdaq, 106 NYSE, 107 NYSE Arca / AMEX (most ETFs). An
+ * unknown symbol is looked up once by trying them in turn (a wrong market answers with no data) and
+ * the answer is kept a month in the store, so the probing happens once per symbol.
+ */
+const US_MARKETS = ["105", "106", "107"];
+/** ETFs we price everywhere (sectors, stand-ins, same-hours ETFs): Arca first. */
+const ARCA_FIRST = new Set(["SPY", "DIA", "IWM", "GLD", "SLV", "USO", "FEZ", "EWJ", "EWH", "EWG", "EWU", "EEM", "VXX", "VIXY", "UUP", "TLT", "XLK", "XLC", "XLY", "XLF", "XLI", "XLV", "XLE", "XLB", "XLP", "XLU", "XLRE", "SMH", "IBIT", "VTI", "VOO", "ACWI"]);
+const usMarket = new Map<string, string | null>();
+const usCache = new Map<string, { at: number; v: EmSession | null }>();
+
+async function findUsMarket(symbol: string): Promise<{ market: string; first?: EmSession } | null> {
+  if (usMarket.has(symbol)) {
+    const m = usMarket.get(symbol);
+    return m ? { market: m } : null;
+  }
+  const saved = await getJSON<{ m: string; at: number }>(`em:mkt:${symbol}`).catch(() => null);
+  if (saved?.m && Date.now() - saved.at < 30 * 86400_000) {
+    usMarket.set(symbol, saved.m);
+    return { market: saved.m };
+  }
+  const order = ARCA_FIRST.has(symbol) ? ["107", "105", "106"] : US_MARKETS;
+  for (const m of order) {
+    const r = await fetchTrends(`${m}.${symbol.replace("-", "_")}`, symbol);
+    if (r.v) {
+      usMarket.set(symbol, m);
+      await setJSON(`em:mkt:${symbol}`, { m, at: Date.now() }).catch(() => {});
+      return { market: m, first: r.v };
+    }
+    if (r.retry) return null; // the service failed, not the market: try again on a later call
+  }
+  usMarket.set(symbol, null); // not listed there (this instance won't ask again)
+  return null;
+}
+
+/** A US stock's or ETF's latest `ndays` sessions of minute prices (1 or 5), or null. Same pacing as the indexes. */
+export async function emUsSeries(symbol: string, ndays: 1 | 5 = 1): Promise<EmSession | null> {
+  if (!/^[A-Z]{1,5}(-[A-Z])?$/.test(symbol)) return null;
+  const k = `${symbol}|${ndays}`;
+  const hit = usCache.get(k);
+  if (hit && Date.now() - hit.at < (hit.v ? TTL_MS : FAIL_TTL_MS)) return hit.v;
+  const job = queue.then(async () => {
+    const found = await findUsMarket(symbol);
+    let v: EmSession | null = null;
+    if (found?.first && ndays === 1) v = found.first;
+    else if (found) {
+      let r = await fetchTrends(`${found.market}.${symbol.replace("-", "_")}`, symbol, ndays);
+      if (!r.v && r.retry) {
+        await new Promise((ok) => setTimeout(ok, 1500));
+        r = await fetchTrends(`${found.market}.${symbol.replace("-", "_")}`, symbol, ndays);
+      }
+      v = r.v;
+    }
+    usCache.set(k, { at: Date.now(), v });
+    if (usCache.size > 300) usCache.delete(usCache.keys().next().value!);
+    return v;
+  });
+  queue = job.catch(() => null);
+  return job;
+}
+
 /** Tests only. */
-export const clearEmCache = () => cache.clear();
+export const clearEmCache = () => {
+  cache.clear();
+  usCache.clear();
+  usMarket.clear();
+};
