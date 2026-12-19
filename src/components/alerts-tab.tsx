@@ -99,6 +99,7 @@ export function AlertsTab({ prefillSymbol }: { prefillSymbol?: string }) {
             <span className="label">{t("al.enabled")}</span>
             <Toggle checked={s.enabled} onChange={(v) => up({ enabled: v })} label={t("al.enabled")} />
           </div>
+          {ruleRow(t("al.digest"), t("al.digestHint"), s.digest !== false, (v) => up({ digest: v }))}
           <label className="row">
             <span className="label">{t("al.email")}</span>
             <input className="input" type="email" value={s.email} onChange={(e) => up({ email: e.target.value })} placeholder="you@example.com" style={{ maxWidth: 260, height: 34 }} autoComplete="email" />

@@ -68,6 +68,22 @@ export const TIMETABLE: Slot[] = [
   { id: "b-2120", days: EVERY_DAY, at: "21:20", items: ["us", "world", "vn", "interests:all"] }, // after the US close
 ];
 
+/**
+ * The daily alert digest (alerts.ts `sendAlertDigest`): the day's alerts go out as one email at this
+ * UTC time, after the US close, the last price check (alerts run until 22:00 UTC) and the 21:20
+ * briefing slot (whose catalyst reminders it carries). 22:30 UTC = 17:30 New York in winter, 18:30 in
+ * summer; 15:30 Vancouver (British Columbia keeps UTC-7 all year from Nov 2026, tzdata 2026e).
+ */
+export const ALERT_DIGEST_AT = "22:30";
+
+/** The latest digest time at or before `nowMs` (today's when it has passed, else yesterday's). */
+export function lastDigestMark(nowMs: number): number {
+  const [h, m] = ALERT_DIGEST_AT.split(":").map(Number);
+  const day = Math.floor(nowMs / (24 * 60 * MIN)) * 24 * 60 * MIN;
+  const today = day + (h * 60 + m) * MIN;
+  return today <= nowMs ? today : today - 24 * 60 * MIN;
+}
+
 /** A briefing may run this late at most (and never once the same briefing's next run starts). */
 export const MAX_LATE_MIN = 360;
 /** A mid-day prediction may run this late at most. */

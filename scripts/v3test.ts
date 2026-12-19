@@ -53,7 +53,8 @@ async function main() {
   const { makeT } = await import("../src/lib/i18n");
   const t = makeT("en");
   const A = await import("../src/lib/alerts");
-  const base = { ...A.DEFAULT_ALERTS, enabled: true, email: "me@example.com" };
+  // Instant delivery (one email per check); the daily digest is tested in scripts/v19/alert-digest.ts.
+  const base = { ...A.DEFAULT_ALERTS, enabled: true, email: "me@example.com", digest: false };
 
   // ---- pure price rules
   const quotes = [

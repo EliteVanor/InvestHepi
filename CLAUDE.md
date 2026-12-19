@@ -51,7 +51,7 @@ For live checks against real APIs from a cloud sandbox, Node's built-in fetch ig
 | `i18ntest` | every UI key in all 8 languages, no leftover `{placeholders}` |
 | `selftest` | offline end to end: every section through the pipeline with RSS and price fixtures, history |
 | `llmtest` | the LLM path: prompt fitting, schema validation, provider fallback, call recording |
-| `v3test` | alert rules, de-dupe, emails (mocked Resend), morning-email timing |
+| `v3test` | alert rules, de-dupe, emails sent at once (`digest: false`, mocked Resend), morning-email timing; the daily digest is `scripts/v19/alert-digest.ts` |
 | `v4test` | technicals, mood gauge, scenarios, equity curve, holdings privacy |
 | `v4btest` | API routes end to end (digest, interests, portfolio, alerts, ask, refresh) |
 | `v5test` | multi-user: isolation, shared briefings, guests, owner continuity, languages, interest-set grouping via the scheduler |
@@ -151,6 +151,8 @@ Two modes, chosen by env (`src/lib/mode.ts`):
 - **Multi-user**: when `AUTH_SECRET`, `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` are all set. Auth.js v5 (`src/auth.ts`, Google, JWT sessions, no DB adapter). Signed-out visitors can read; writes return 401 `{error:"signin"}`, which the client turns into a sign-in sheet (`prefs.tsx` `api()`).
 
 Per-user isolation uses AsyncLocalStorage (`src/lib/context.ts`). Route handlers wrap their work in `gate(req, {user?}, fn)` from `src/lib/users.ts`, which checks access and runs `fn` inside `withUser(uid)`. Any per-user key must go through `ukey(k)`, which returns `k` for the owner and `u:<uid>:k` for everyone else. The owner (`OWNER_EMAIL`, or the single-user owner) keeps the legacy unprefixed keys, so existing data survives the switch to multi-user mode.
+
+Alerts (`alerts.ts`, V_24, Dec 19 2026): with `digest` on (the default, also for settings saved before it existed) price, big-move, AI-call and catalyst alerts are queued at `alerts:pending` (per user, one big move per ticker at its latest level, newest 60, de-duped by the same per-ET-day keys) and the tick sends one email a day after `ALERT_DIGEST_AT` (22:30 UTC in `timetable.ts`; `sched:digest` marks the pass, a missed evening sends at the next tick, failed sends retry every 30 min up to 4 times); queued counts as handled, so a once-only price rule disarms when queued. Old alerts (48 h) and catalyst reminders for a day already under way are dropped. Alerts off, or a blocked address, drops the queue. `digest: false` keeps the old one-email-per-check path. The morning briefing, weekly recap and test email are never queued. Tests: `scripts/v19/alert-digest.ts`.
 
 Security (v19): alert emails go only to the signed-in Google account's own address (`emailBlocked` in `alerts.ts`; the owner may use any). `PUT /api/alerts` refuses another address, and an older stored address that doesn't match is kept but never sent to (the tab says so); test sends are capped per person (`ALERT_TEST_DAILY_LIMIT`, 3). Feed and source links are http(s) only (`safe-url.ts`, at parse time and in every href). `/api/refresh` is POST only. `next.config.mjs` sets nosniff, a strict-origin-when-cross-origin referrer policy, X-Frame-Options DENY, a minimal Permissions-Policy and a CSP of only frame-ancestors/base-uri/object-src (a script-src policy needs nonces and a browser pass first). Route errors to visitors are generic (the cause goes to the server log); `/api/track` validates `?section=`.
 
