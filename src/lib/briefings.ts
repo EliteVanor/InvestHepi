@@ -14,7 +14,7 @@ import { isLang } from "./languages";
 import { dayIn } from "./dates";
 import { chainFor, loadUsage } from "./llm/models";
 import { TRANSLATE_ROUTE_BUDGET_MS, TranslateError, chunkSlots, digestSlots, translateClock, translateDigest, translateWorstCaseMs } from "./translate";
-import { delJSON, getJSON, releaseLock, setJSON, takeLock } from "./store";
+import { delJSON, getJSON, getMany, noMemo, prefetch, releaseLock, setJSON, takeLock } from "./store";
 import type { Digest, DigestMeta, SectionId } from "./types";
 import { currentInterestSet, followerLanguages } from "./interests";
 
@@ -47,8 +47,8 @@ export async function loadDigest(section: SectionId, at?: string, langOverride?:
     const tr = await getJSON<Digest>(trKey(prefix, target));
     return tr && tr.generatedAt === d.generatedAt ? tr : d;
   };
-  const set = await currentInterestSet();
   if (section === "interests") {
+    const set = await currentInterestSet();
     const { hash } = set;
     if (at) return getJSON<Digest>(`ib:${hash}:${at}`);
     const d = await getJSON<Digest>(`ib:${hash}`);
@@ -56,7 +56,10 @@ export async function loadDigest(section: SectionId, at?: string, langOverride?:
     if (!d && currentUid() === OWNER) return translated("digest:interests", await getJSON<Digest>("digest:interests"), want ?? set.display);
     return translated(`ib:${hash}`, d, want ?? set.display);
   }
-  const lang = want ?? set.display;
+  // A reader who names a language (the page always does) needs no settings read.
+  const lang = want ?? (await currentInterestSet()).display;
+  // One MGET for what this read can touch: the native copy, the English base, its translation and the AI-failure mark.
+  if (!at) await prefetch([`digest:${section}:${lang}`, `digest:${section}:en`, trKey(`digest:${section}:en`, lang), `digest:${section}:en:aifail`, `digest:${section}`]);
   if (at) return (await getJSON<Digest>(`digest:${section}:${lang}:${at}`)) ?? getJSON<Digest>(`digest:${section}:${at}`);
   // Shared sections are written once in English and translated; a native copy (older runs, or a
   // language someone generated directly) wins only if it's at least as new.
@@ -127,10 +130,10 @@ async function translateOnce(key: string, d: Digest, lang: string, opts: Transla
     const waitStart = Date.now();
     const until = waitStart + (opts.waitMs ?? 45_000);
     while (Date.now() < until) {
-      await new Promise((r) => setTimeout(r, opts.pollMs ?? 1000));
-      const t = await getJSON<Digest>(key);
+      await new Promise((r) => setTimeout(r, opts.pollMs ?? 2000));
+      // One MGET per poll (one billed command), past the memo: the point is to see the other instance's write.
+      const [t, f] = (await noMemo(() => getMany<Digest & { at: number; v: string }>([key, failKey])).catch(() => [null, null])) as [Digest | null, { at: number; v: string } | null];
       if (t && t.generatedAt === d.generatedAt) return t;
-      const f = await getJSON<{ at: number; v: string }>(failKey).catch(() => null);
       // Only a failure recorded while we waited counts (an older marker is from before this attempt).
       if (f && f.v === d.generatedAt && f.at >= waitStart) throw new Error("translation unavailable, retrying later");
     }
