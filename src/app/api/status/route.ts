@@ -5,7 +5,7 @@ import { usageReport } from "@/lib/llm/models";
 import { multiUser } from "@/lib/mode";
 import { currentInterestSet } from "@/lib/interests";
 import { scheduleReport } from "@/lib/scheduler";
-import { getJSON, storeKind } from "@/lib/store";
+import { getMany, redisToday, storeKind } from "@/lib/store";
 import { SHARED_SECTIONS } from "@/lib/types";
 import { holidayGaps } from "@/lib/holidays";
 import { gate, listUsers } from "@/lib/users";
@@ -16,8 +16,10 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   return gate(req, {}, async (user) => {
     const { lang, hash } = await currentInterestSet();
-    const last: Record<string, unknown> = { interests: await getJSON(`ib:${hash}:last`) };
-    for (const s of SHARED_SECTIONS) last[s] = await getJSON(`digest:${s}:${lang}:last`);
+    // One MGET (one billed command) for the four "last refresh" marks.
+    const marks = await getMany<unknown>([`ib:${hash}:last`, ...SHARED_SECTIONS.map((s) => `digest:${s}:${lang}:last`)]);
+    const last: Record<string, unknown> = { interests: marks[0] };
+    SHARED_SECTIONS.forEach((s, i) => (last[s] = marks[i + 1]));
     const multi = multiUser();
     // Opt-in (a few store reads): slot states and the last tick, no secrets. Public on purpose so
     // anyone can check the schedule is running without signing in.
@@ -38,6 +40,8 @@ export async function GET(req: Request) {
       holidayGaps: holidayGaps(Date.now()),
       // Admin only: today's AI use per model against its free allowance.
       aiUsage: user?.admin || (!multi && role(req) === "owner") ? await usageReport() : undefined,
+      // Admin only: today's Redis commands (every instance's meter), the pace for the day and the target.
+      redis: user?.admin || (!multi && role(req) === "owner") ? await redisToday() : undefined,
     });
   });
 }

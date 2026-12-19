@@ -22,16 +22,17 @@ import { OWNER, withUser } from "./context";
 import { appUrl } from "./email";
 import { holdOff, requests120 } from "./llm/models";
 import { pretranslateSet, translateLatest } from "./briefings";
-import { refreshHeadlines } from "./headlines";
+import { headlineStateKeys, refreshHeadlines } from "./headlines";
+import { FEED_STATE_KEYS } from "./news";
 import { interestGroups, loadInterests, withHoldings } from "./interests";
 import { interestPart, type Phase, type SlotMarket } from "./markets";
 import { refreshInterestSet, refreshShared } from "./pipeline";
 import { runPrediction, translatePredictions } from "./predictions";
-import { bigCount, bigLimit, bumpBigCount, clearBigMarker, pendingBig, saveBigMarker } from "./stories/big";
+import { bigCount, bigLimit, bigStateKeys, bumpBigCount, clearBigMarker, pendingBig, saveBigMarker } from "./stories/big";
 import { loadCards } from "./stories/store";
 import { gradeCalls, SHARED_CALLS } from "./track";
 import { loadHoldings } from "./portfolio";
-import { delJSON, getJSON, releaseLock, setJSON, takeLock } from "./store";
+import { delJSON, flushMeter, getJSON, getMany, prefetch, releaseLock, setJSON, takeLock, withMemo } from "./store";
 import { LATE_AFTER_MIN, isPred, itemEnd, occurrences, openOccurrences, predParts, runKey, type Occurrence, type SlotItem } from "./timetable";
 import type { Interest, SectionId } from "./types";
 import { activeUsers } from "./users";
@@ -296,6 +297,7 @@ export interface GradeFailure {
  */
 export async function gradeAll(now = new Date()): Promise<{ graded: number; errors: string[] }> {
   const keys = [...Object.values(SHARED_CALLS), ...[...(await interestGroups()).keys()].map((h) => `calls:${h}`)];
+  await prefetch(keys); // one MGET for every store; each one's grading reads its own from the memo
   let graded = 0;
   const errors: string[] = [];
   for (const k of keys) {
@@ -379,7 +381,26 @@ export interface TickResult {
   chained?: boolean | string;
 }
 
-export async function runTick(opts: TickOptions = {}): Promise<TickResult> {
+/**
+ * One tick, inside a store memo (each key read once) that starts with one MGET of everything the
+ * checks read: an idle tick costs the lock, that MGET and the lock's release.
+ */
+export function runTick(opts: TickOptions = {}): Promise<TickResult> {
+  return withMemo(() => tickOnce(opts)).finally(() => flushMeter(10).catch(() => {}));
+}
+
+/** The keys a tick reads before it knows whether anything is due. */
+function tickStateKeys(now: Date): string[] {
+  const ms = now.getTime();
+  return [
+    ALERTS_KEY, GRADE_KEY, GRADE_FAIL_KEY, "sched:lastUnit:pred", "sched:lastUnit:brief",
+    ...headlineStateKeys(), ...FEED_STATE_KEYS, ...bigStateKeys(BIG_SCOPES, now),
+    ...(["world", "us", "vn"] as const).map((s) => `digest:${s}:en:last`),
+    ...openOccurrences(ms).map((o) => runKey(o)),
+  ];
+}
+
+async function tickOnce(opts: TickOptions): Promise<TickResult> {
   const clock = opts.now ?? (() => new Date());
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   // A unit can take a few minutes; the lock outlives the function's 300 s limit only by a little.
@@ -388,6 +409,7 @@ export async function runTick(opts: TickOptions = {}): Promise<TickResult> {
   const out: TickResult = {};
   try {
     const now = clock();
+    await prefetch(tickStateKeys(now));
     if (alertsWindow(now)) {
       const last = await getJSON<{ at: string }>(ALERTS_KEY);
       if (!last || now.getTime() - new Date(last.at).getTime() >= 19 * MIN) {
@@ -515,15 +537,18 @@ function stateOf(o: Occurrence, run: SlotRun | null, now: number): SlotReport {
  */
 export async function lateNow(now: number): Promise<SlotReport[]> {
   const recent = occurrences(now - 2 * LATE_AFTER_MIN * MIN, now - LATE_AFTER_MIN * MIN).filter((o) => o.start >= TIMETABLE_SINCE);
-  const reports = await Promise.all(recent.map(async (o) => stateOf(o, await getJSON<SlotRun>(runKey(o)), now)));
+  const runs = recent.length ? await getMany<SlotRun>(recent.map((o) => runKey(o))) : [];
+  const reports = recent.map((o, i) => stateOf(o, runs[i], now));
   return reports.filter(isReportable);
 }
 
 /** Everything that was due in the last 24 h, for the admin's Status panel and `/api/status?schedule=1`. */
 export async function scheduleReport(now = Date.now()) {
   const recent = occurrences(now - 24 * 60 * MIN, now).filter((o) => o.start >= TIMETABLE_SINCE);
-  const slots = await Promise.all(recent.map(async (o) => stateOf(o, await getJSON<SlotRun>(runKey(o)), now)));
-  const [lastTick, alerts, graded, failing] = await Promise.all([getJSON<{ at: string; src: string }>("sched:tick"), getJSON<{ at: string }>(ALERTS_KEY), getJSON<{ at: string }>(GRADE_KEY), getJSON<GradeFailure>(GRADE_FAIL_KEY)]);
+  // One MGET for the whole report (it was a GET per slot: ~34 commands each time the panel opened).
+  const got = await getMany<unknown>([...recent.map((o) => runKey(o)), "sched:tick", ALERTS_KEY, GRADE_KEY, GRADE_FAIL_KEY]);
+  const slots = recent.map((o, i) => stateOf(o, got[i] as SlotRun | null, now));
+  const [lastTick, alerts, graded, failing] = got.slice(recent.length) as [{ at: string; src: string } | null, { at: string } | null, { at: string } | null, GradeFailure | null];
   return {
     lastTick,
     /** The hourly grading pass: when it last finished cleanly, and the failure still being retried, if any. */

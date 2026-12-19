@@ -37,6 +37,8 @@ function redisCmd(c: string[]): unknown {
       return "OK";
     }
     case "incr": { const n = Number(kv.get(k) ?? 0) + 1; kv.set(k, String(n)); return n; }
+    case "incrby": { const n = Number(kv.get(k) ?? 0) + Number(rest[0]); kv.set(k, String(n)); return n; }
+    case "mget": return [k, ...rest].map((x) => kv.get(x) ?? null);
     case "expire": return 1;
     case "del": return kv.delete(k) ? 1 : 0;
     case "eval": return 1;

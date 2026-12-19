@@ -29,7 +29,7 @@ import { MARKET_TZ, WORLD_MARKETS, WORLD_ORDER, calendarKey, closeUtc, dailyTarg
 import { headlineMentions } from "./movers";
 import { coverage, marketData } from "./market-data";
 import { loadHoldings, positionsAsText } from "./portfolio";
-import { getJSON, setJSON } from "./store";
+import { getJSON, getMany, setJSON } from "./store";
 import { PROXIES, exchangeTz } from "./symbols";
 import { alignAction, calibrate, computeStats, gradeCalls, loadCalls, recordCalls, SHARED_CALLS, trackRecordText } from "./track";
 import { outlookSlots, translateSlots } from "./translate";
@@ -254,14 +254,12 @@ async function predict({ market, phase, now, set }: PredictionJob): Promise<{ ok
 /** A section's prediction sets for the caller (their interest set for My Interests), translated if cached. */
 export async function loadPredictions(section: SectionId, lang?: string): Promise<PredictionSet[]> {
   const hash = section === "interests" ? (await currentInterestSet()).hash : undefined;
-  const sets = (await Promise.all(scopesFor(section, hash).map((s) => getJSON<PredictionSet>(predKey(s))))).filter((s): s is PredictionSet => !!s);
-  if (!lang || lang === "en" || !isLang(lang)) return sets;
-  return Promise.all(
-    sets.map(async (s) => {
-      const tr = await getJSON<PredictionSet & { v: string }>(trKey(s.scope, lang));
-      return tr && tr.v === version(s) ? tr : s;
-    }),
-  );
+  // One MGET for the markets and one for their translations (the page polls this every 5 min).
+  const scopes = scopesFor(section, hash);
+  const sets = (await getMany<PredictionSet>(scopes.map((s) => predKey(s)))).filter((s): s is PredictionSet => !!s);
+  if (!lang || lang === "en" || !isLang(lang) || !sets.length) return sets;
+  const trs = await getMany<PredictionSet & { v: string }>(sets.map((s) => trKey(s.scope, lang)));
+  return sets.map((s, i) => (trs[i] && trs[i]!.v === version(s) ? trs[i]! : s));
 }
 
 /** The data block each market's latest runs were given (for audits: every level must trace back to it). */
