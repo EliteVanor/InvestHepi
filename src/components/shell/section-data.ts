@@ -136,6 +136,8 @@ export function useSectionData(o: Opts) {
   const [digests, setDigests] = useState<Digests>({});
   // The last run couldn't use AI: per section, when (readers may switch to a rule-based copy).
   const [aiFail, setAiFail] = useState<Partial<Record<SectionId, string | null>>>({});
+  // The server's store refused and this briefing is the rule-based copy from live headlines (V_25).
+  const [paused, setPaused] = useState<Partial<Record<SectionId, boolean>>>({});
   const [news, setNews] = useState<LiveNewsMap>({});
   const newsSig = useRef<Record<string, string>>({});
   const [preds, setPreds] = useState<PredSets>({});
@@ -156,23 +158,25 @@ export function useSectionData(o: Opts) {
   const loadDigest = useCallback(async (s: SectionId) => {
     const lang = cur.current.lang;
     // ?lang= lets signed-out visitors read shared sections in their language.
-    const j = await tracked(last.current, "digest", s, Date.now(), () => cur.current.api<{ digest: Digest | null; aiFailedAt?: string | null }>(`/api/digest?section=${s}&lang=${lang}`), failures.current);
+    const j = await tracked(last.current, "digest", s, Date.now(), () => cur.current.api<{ digest: Digest | null; aiFailedAt?: string | null; storeDown?: boolean }>(`/api/digest?section=${s}&lang=${lang}`), failures.current);
     const at = j.digest?.generatedAt;
     if (at && seenAt.current[s] && seenAt.current[s] !== at) setRulesDigests((all) => (all[s] === undefined ? all : { ...all, [s]: undefined }));
     if (at) seenAt.current[s] = at;
     setDigests((d) => (keepHeld(d[s], j.digest, lang) ? d : { ...d, [s]: j.digest }));
     setAiFail((a) => (a[s] === (j.aiFailedAt ?? null) ? a : { ...a, [s]: j.aiFailedAt ?? null }));
+    setPaused((p) => (!!p[s] === !!j.storeDown ? p : { ...p, [s]: !!j.storeDown }));
   }, []);
   const loadNews = useCallback(function loadNews(s: SectionId, retry = 0): Promise<void> {
-    return tracked(last.current, "news", s, Date.now(), () => cur.current.api<{ at: string | null; items: NewsItem[]; refreshing?: boolean }>(`/api/news?section=${s}&lang=${cur.current.lang}`), failures.current)
+    return tracked(last.current, "news", s, Date.now(), () => cur.current.api<{ at: string | null; items: NewsItem[]; refreshing?: boolean; translating?: boolean }>(`/api/news?section=${s}&lang=${cur.current.lang}`), failures.current)
       .then((j) => {
         if (j.at && j.items.length) {
           // Same list version but more titles translated since (the server translates 40 new ones a request): replace it too.
           const sig = `${cur.current.lang}|${j.at}|${j.items.filter((i) => i.titleOrig).length}`;
           setNews((n) => (newsSig.current[s] === sig && n[s] ? n : ((newsSig.current[s] = sig), { ...n, [s]: { at: j.at!, items: j.items } })));
         }
-        // My Interests' list was stale (back after a while): the server is fetching it now, ask again soon.
-        if (j.refreshing && retry < 3) {
+        // My Interests' list was stale (back after a while), or titles are being translated after the reply:
+        // the server is on it, ask again soon.
+        if ((j.refreshing || j.translating) && retry < 3) {
           const id = window.setTimeout(() => {
             timers.current.delete(id);
             void loadNews(s, retry + 1);
@@ -361,5 +365,5 @@ export function useSectionData(o: Opts) {
   const active = rulesView ? rulesDigests[tab] : digests[tab];
   const translateFailedNow = !viewingOld && !!active && translateFailed.has(translateKey(tab, lang, active.generatedAt, rulesView));
 
-  return { active, digests, aiFail, liveNews: news, preds, rulesView, toggleRules, translatingTab, translateFailed: translateFailedNow, translatingPreds, reloadDigest, waitForBriefing };
+  return { active, digests, aiFail, paused, liveNews: news, preds, rulesView, toggleRules, translatingTab, translateFailed: translateFailedNow, translatingPreds, reloadDigest, waitForBriefing };
 }

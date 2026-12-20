@@ -156,7 +156,7 @@ function App() {
   const onDataError = useCallback((e: Error) => {
     if (!["401", "signin"].includes(e.message)) setError(e.message);
   }, []);
-  const { active, digests, aiFail, liveNews, preds, rulesView, toggleRules, translatingTab, translateFailed, translatingPreds, reloadDigest, waitForBriefing } = useSectionData({
+  const { active, digests, aiFail, paused, liveNews, preds, rulesView, toggleRules, translatingTab, translateFailed, translatingPreds, reloadDigest, waitForBriefing } = useSectionData({
     enabled: ready && !needPassword,
     api,
     lang,
@@ -436,6 +436,7 @@ function App() {
                 translating={translatingTab === tab}
                 translateFailed={translateFailed}
                 aiFailedAt={oldDigest ? null : (aiFail[tab] ?? null)}
+                paused={!oldDigest && !!paused[tab]}
                 rulesView={rulesView}
                 onToggleRules={(on) => toggleRules(tab, on)}
                 viewingOld={!!oldDigest}

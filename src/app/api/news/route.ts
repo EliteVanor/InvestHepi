@@ -1,6 +1,6 @@
 import { background } from "@/lib/background";
 import { withCeiling } from "@/lib/context";
-import { translateHeadlines } from "@/lib/headline-translate";
+import { localizeHeadlines } from "@/lib/headline-translate";
 import { isLang } from "@/lib/languages";
 import { userAiBusy } from "@/lib/llm/models";
 import { ipHit, limits } from "@/lib/ratelimit";
@@ -25,6 +25,7 @@ export async function GET(req: Request) {
     const section = (new URL(req.url).searchParams.get("section") ?? "interests") as SectionId;
     if (!SECTION_IDS.includes(section)) return Response.json({ error: "bad section" }, { status: 400 });
     let refreshing = false;
+    let translating = false;
     let hash: string | undefined;
     if (section === "interests") {
       const set = await currentInterestSet();
@@ -47,8 +48,12 @@ export async function GET(req: Request) {
     if (lang && isLang(lang) && items.length) {
       // A signed-out visitor starts a batch only per address (daily) and while the AI is under its visitor ceiling.
       const mayStart = async () => (user ? true : !(await userAiBusy("translate")) && (await ipHit("headlines", req, limits.headlineIp(), 86400)).ok);
-      items = await (user ? translateHeadlines(items, lang, mayStart) : withCeiling(() => translateHeadlines(items, lang, mayStart)));
+      // Titles without a kept translation are translated after the reply (the page asks again shortly).
+      const later = (job: () => Promise<unknown>) => background(() => (user ? job() : withCeiling(job)));
+      const r = await localizeHeadlines(items, lang, mayStart, later);
+      items = r.items;
+      translating = r.pending;
     }
-    return Response.json({ at: n?.at ?? null, items, ...(refreshing ? { refreshing } : {}) });
+    return Response.json({ at: n?.at ?? null, items, ...(refreshing ? { refreshing } : {}), ...(translating ? { translating } : {}) });
   });
 }

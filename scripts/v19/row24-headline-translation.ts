@@ -2,6 +2,8 @@
  * v19 audit row 24: the live headline list is translated into the reader's language
  * (/api/news?lang=), once per headline and language, only titles not already in it, at most 40 new
  * per request, never an error for news, and signed-out readers are limited per address.
+ * V_25: the list comes back at once (`translating: true`) and the titles are translated after the
+ * reply, so translations show on the next ask. `ask` = one request, then the work after it finishes.
  */
 import assert from "node:assert/strict";
 import { promises as fs } from "fs";
@@ -52,7 +54,12 @@ const flat = () => sent.flat();
     vt += ms;
   };
   const news = await import("../../src/app/api/news/route");
-  const get = (path: string, who?: string, ip = "9.9.9.9") => news.GET(new Request(`http://x${path}`, { headers: { ...(who ? { "x-who": who } : {}), "x-real-ip": ip } }));
+  const { settleBackground } = await import("../../src/lib/background");
+  const get = async (path: string, who?: string, ip = "9.9.9.9") => {
+    const r = await news.GET(new Request(`http://x${path}`, { headers: { ...(who ? { "x-who": who } : {}), "x-real-ip": ip } }));
+    await settleBackground();
+    return r;
+  };
   const put = (section: string, items: ReturnType<typeof item>[]) => setJSON(`news:${section}`, { at: "2026-11-19T11:00:00Z", items, errors: [] });
   const W = "alice@example.com";
   await U.touchUser({ uid: U.uidFor(W), email: W, admin: false });
@@ -62,6 +69,10 @@ const flat = () => sent.flat();
   let r = await get("/api/news?section=world&lang=vi", W);
   let j = await r.json();
   assert.equal(r.status, 200);
+  assert.equal(j.translating, true, "the list comes back at once");
+  assert.equal(j.items[0].title, "Fed holds rates steady", "as published in the first reply");
+  j = await (await get("/api/news?section=world&lang=vi", W)).json();
+  assert.equal(j.translating, undefined, "all translated by the next ask");
   assert.equal(j.items[0].title, "[Vietnamese] Fed holds rates steady");
   assert.equal(j.items[0].titleOrig, "Fed holds rates steady");
   assert.equal(sent.length, 1, "one batch for the whole list");
@@ -81,14 +92,16 @@ const flat = () => sent.flat();
 
   // ---- the list changes: only the new headline is sent
   await put("world", [item("w3", "Gold hits a record"), item("w1", "Fed holds rates steady"), item("w2", "Oil falls on supply news")]);
-  j = await (await get("/api/news?section=world&lang=vi", W)).json();
+  await get("/api/news?section=world&lang=vi", W);
   assert.equal(sent.length, 2);
   assert.deepEqual(sent[1], ["Gold hits a record"], "only the new title");
+  j = await (await get("/api/news?section=world&lang=vi", W)).json();
   assert.equal(j.items.every((i: { titleOrig?: string }) => i.titleOrig), true);
 
   // ---- an English reader on Vietnam: Vietnamese titles translated, English ones left alone
   sent = [];
   await put("vn", [item("v1", "VN-Index tăng điểm nhờ cổ phiếu ngân hàng"), item("v2", "Reuters: Vietnam exports rise")]);
+  await get("/api/news?section=vn&lang=en", W);
   j = await (await get("/api/news?section=vn&lang=en", W)).json();
   assert.deepEqual(flat(), ["VN-Index tăng điểm nhờ cổ phiếu ngân hàng"]);
   assert.equal(j.items[0].title, "[English] VN-Index tăng điểm nhờ cổ phiếu ngân hàng");
@@ -105,6 +118,7 @@ const flat = () => sent.flat();
 
   // ---- other target languages translate everything (English and Vietnamese alike)
   sent = [];
+  await get("/api/news?section=vn&lang=ja", W);
   j = await (await get("/api/news?section=vn&lang=ja", W)).json();
   assert.equal(flat().length, 1);
   assert.equal(j.items[0].title, "[Japanese] Giá vàng trong nước giảm mạnh");
@@ -114,12 +128,14 @@ const flat = () => sent.flat();
   await put("us", Array.from({ length: 55 }, (_, i) => item(`u${i}`, `Story number ${i} moves markets`)));
   j = await (await get("/api/news?section=us&lang=vi", W)).json();
   assert.equal(flat().length, 40, "40 sent");
-  assert.equal(j.items.filter((i: { titleOrig?: string }) => i.titleOrig).length, 40);
-  assert.equal(j.items.length, 55, "the rest still come, as published");
+  assert.equal(j.items.length, 55, "every headline comes, as published");
   sent = [];
-  vt += 5 * 60_000; // the next poll (5 minutes on)
+  vt += 5 * 60_000; // the next ask
   j = await (await get("/api/news?section=us&lang=vi", W)).json();
-  assert.equal(flat().length, 15, "the next poll translates the remaining 15 only");
+  assert.equal(j.items.filter((i: { titleOrig?: string }) => i.titleOrig).length, 40, "the first 40 are translated");
+  assert.equal(j.translating, true, "the rest are on their way");
+  assert.equal(flat().length, 15, "the next ask translates the remaining 15 only");
+  j = await (await get("/api/news?section=us&lang=vi", W)).json();
   assert.equal(j.items.every((i: { titleOrig?: string }) => i.titleOrig), true);
 
   // ---- translator failure: untranslated list, status 200, nothing cached
@@ -153,6 +169,7 @@ const flat = () => sent.flat();
   assert.equal(j.items[1].titleOrig, undefined, "a new one is not translated past the limit");
   sent = [];
   await put("us", [item("o1", "Another address headline")]);
+  await get("/api/news?section=us&lang=vi", undefined, "5.6.7.8");
   j = await (await get("/api/news?section=us&lang=vi", undefined, "5.6.7.8")).json();
   assert.equal(sent.length, 1, "another address is unaffected");
   assert.equal(j.items[0].title, "[Vietnamese] Another address headline");
