@@ -609,6 +609,8 @@ export const vi: Dict = {
   "story.watch": "Cần theo dõi",
   "story.concepts": "Khái niệm",
   "story.sources": "Nguồn tin",
+  "story.soFar": "Diễn biến",
+  "story.soFarNow": "Hiện tại",
   "story.trust": "Do AI viết từ chính bài của các báo. AI có thể sai.",
   "story.howMade": "Cách chúng tôi làm ›",
   "story.done": "Bạn đã đọc hết tin mới.",

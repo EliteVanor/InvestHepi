@@ -24,6 +24,11 @@ export interface StoryCard {
   watch?: string;
   concepts: string[];
   memberIds: string[];
+  /**
+   * V_27 "story so far": what this card said before it was last re-explained (newest first, at most
+   * EARLIER_MAX), each with when it was written. Set by the run, never by the model.
+   */
+  earlier?: { at: string; what: string }[];
   /** The model's importance, 1-5 (5 = matters to most readers today); cards written before it count as 3. */
   importance?: number;
 }

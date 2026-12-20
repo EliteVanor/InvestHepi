@@ -60,9 +60,5 @@ export async function sendEmail(msg: EmailMessage): Promise<EmailResult> {
   }
 }
 
-/** Public URL of the app for links in emails (Vercel sets VERCEL_PROJECT_PRODUCTION_URL automatically). */
-export function appUrl(): string | null {
-  const u = process.env.APP_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
-  if (!u) return null;
-  return u.startsWith("http") ? u.replace(/\/$/, "") : `https://${u}`;
-}
+// The app's public URL lives in app-url.ts (no nodemailer), so the page's share metadata can use it too.
+export { appUrl } from "./app-url";

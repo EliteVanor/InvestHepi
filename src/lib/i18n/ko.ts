@@ -609,6 +609,8 @@ export const ko: Dict = {
   "story.watch": "지켜볼 점",
   "story.concepts": "개념",
   "story.sources": "출처",
+  "story.soFar": "지금까지의 흐름",
+  "story.soFarNow": "현재",
   "story.trust": "AI가 각 언론사의 보도를 바탕으로 작성했습니다. 틀릴 수 있습니다.",
   "story.howMade": "만드는 방법 ›",
   "story.done": "새 소식을 모두 읽었습니다.",

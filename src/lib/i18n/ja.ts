@@ -609,6 +609,8 @@ export const ja: Dict = {
   "story.watch": "注目点",
   "story.concepts": "用語",
   "story.sources": "情報源",
+  "story.soFar": "これまでの経緯",
+  "story.soFarNow": "現在",
   "story.trust": "各メディアの報道をもとにAIが作成しています。誤りがある場合があります。",
   "story.howMade": "作り方について ›",
   "story.done": "最新の記事はすべて読みました。",

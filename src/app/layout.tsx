@@ -1,15 +1,25 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
+import { appUrl } from "@/lib/app-url";
 // One stylesheet in four parts, in cascade order (later parts override earlier ones: keep this order).
 import "./styles/1-core.css";
 import "./styles/2-tools.css";
 import "./styles/3-reading-and-wide.css";
 import "./styles/4-panels-and-track.css";
 
+// Share previews (Zalo, Facebook, Messenger, X read Open Graph): a news-first line in Vietnamese first, since
+// Vietnamese readers matter most, then English; the image is opengraph-image.tsx. metadataBase makes the
+// image URL absolute, which those crawlers need.
+const DESCRIPTION = "Tin quan trọng hôm nay, giải thích dễ hiểu, kèm tác động lên thị trường. The day's important news, explained, with what it means for markets.";
+const base = appUrl();
+
 export const metadata: Metadata = {
   title: "InvestHepi",
-  description: "Catch up on market news fast, with an AI read on what it means for your stocks.",
+  description: DESCRIPTION,
   applicationName: "InvestHepi",
+  ...(base ? { metadataBase: new URL(base) } : {}),
+  openGraph: { type: "website", siteName: "InvestHepi", title: "InvestHepi", description: DESCRIPTION, locale: "vi_VN", alternateLocale: ["en_US"] },
+  twitter: { card: "summary_large_image", title: "InvestHepi", description: DESCRIPTION },
   appleWebApp: { capable: true, title: "InvestHepi", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
 };

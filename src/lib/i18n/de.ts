@@ -609,6 +609,8 @@ export const de: Dict = {
   "story.watch": "Worauf zu achten ist",
   "story.concepts": "Begriffe",
   "story.sources": "Quellen",
+  "story.soFar": "Bisheriger Verlauf",
+  "story.soFarNow": "Jetzt",
   "story.trust": "Von KI aus den Berichten der Medien geschrieben. Sie kann sich irren.",
   "story.howMade": "So entsteht das ›",
   "story.done": "Du bist auf dem neuesten Stand.",
