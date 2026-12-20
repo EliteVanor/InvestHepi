@@ -4,7 +4,7 @@ import { translateHeadlines } from "@/lib/headline-translate";
 import { isLang } from "@/lib/languages";
 import { userAiBusy } from "@/lib/llm/models";
 import { ipHit, limits } from "@/lib/ratelimit";
-import { loadHeadlines, noteReading, refreshSetIfStale, setStale } from "@/lib/headlines";
+import { liveWhileStoreDown, loadHeadlines, noteReading, refreshSetIfStale, setStale } from "@/lib/headlines";
 import { currentInterestSet } from "@/lib/interests";
 import { multiUser } from "@/lib/mode";
 import { SECTION_IDS, type SectionId } from "@/lib/types";
@@ -39,7 +39,8 @@ export async function GET(req: Request) {
         }
       }
     }
-    const n = await loadHeadlines(section, hash);
+    // Redis refusing: a shared section's list is fetched live (no AI) and kept in this instance's memory.
+    const n = await liveWhileStoreDown(section, await loadHeadlines(section, hash));
     let items = n?.items ?? [];
     // ?lang=xx → titles in that language (cached per headline; a failure leaves them as published).
     const lang = new URL(req.url).searchParams.get("lang");

@@ -469,6 +469,7 @@ export const en = {
   "ai.failedBanner": "This AI briefing is from {age}. The update at {time} couldn't use AI (today's free AI quota is used up or the service is busy), so it was kept.",
   "ai.showRules": "See the latest headlines with a basic rule-based summary",
   "ai.rulesBanner": "You're viewing a rule-based summary: the latest headlines and prices sorted by simple keyword rules, without AI analysis. Calls here are rough.",
+  "ai.pausedBanner": "AI briefings are paused for a while. This summary is built from the latest headlines and prices by simple rules, without AI.",
   "ai.backToAi": "Back to the AI briefing",
   "trend.span": "recent weeks",
   "strip.est": "Estimated: the last official close moved with the {etf} ETF, which trades in the same hours",

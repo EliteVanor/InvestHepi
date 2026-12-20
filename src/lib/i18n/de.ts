@@ -471,6 +471,7 @@ export const de: Dict = {
   "ai.failedBanner": "Dieses KI-Briefing ist von {age}. Das Update um {time} konnte keine KI nutzen (das kostenlose Tageskontingent ist aufgebraucht oder der Dienst ausgelastet), daher wurde es beibehalten.",
   "ai.showRules": "Neueste Schlagzeilen mit einfacher regelbasierter Zusammenfassung ansehen",
   "ai.rulesBanner": "Du siehst eine regelbasierte Zusammenfassung: neueste Schlagzeilen und Kurse, nach einfachen Stichwortregeln sortiert, ohne KI-Analyse. Die Einschätzungen sind grob.",
+  "ai.pausedBanner": "KI-Briefings sind gerade pausiert. Diese Zusammenfassung entsteht aus den neuesten Schlagzeilen und Kursen nach einfachen Regeln, ohne KI.",
   "ai.backToAi": "Zurück zum KI-Briefing",
   "trend.span": "letzte Wochen",
   "strip.est": "Schätzung: letzter offizieller Schlusskurs, fortgeschrieben mit der Bewegung des ETF {etf} (gleiche Handelszeiten)",

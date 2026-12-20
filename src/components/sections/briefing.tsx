@@ -103,6 +103,12 @@ export function Briefing({
           <button onClick={() => onToggleRules(!rulesView)}>{rulesView ? t("ai.backToAi") : t("ai.showRules")}</button>
         </div>
       )}
+      {!aiFailedAt && !rulesView && !viewingOld && digest.provider === "rules" && (
+        <div className="banner ai-fallback top" role="status">
+          <IconInfo16 />
+          <span>{t("ai.pausedBanner")}</span>
+        </div>
+      )}
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <span className="chip accent">
           <IconSparkles width={13} height={13} /> {t(hero.big ? "story.bigPicture" : "brief.title")}

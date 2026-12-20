@@ -33,7 +33,7 @@ import { bigCount, bigLimit, bigStateKeys, bumpBigCount, clearBigMarker, pending
 import { loadCards } from "./stories/store";
 import { gradeCalls, SHARED_CALLS } from "./track";
 import { loadHoldings } from "./portfolio";
-import { delJSON, flushMeter, getJSON, getMany, prefetch, releaseLock, setJSON, takeLock, withMemo } from "./store";
+import { delJSON, flushMeter, getJSON, getMany, prefetch, releaseLock, setJSON, storeDown, takeLock, withMemo } from "./store";
 import { LATE_AFTER_MIN, lastDigestMark, isPred, itemEnd, occurrences, openOccurrences, predParts, runKey, type Occurrence, type SlotItem } from "./timetable";
 import type { Interest, SectionId } from "./types";
 import { activeUsers } from "./users";
@@ -407,6 +407,8 @@ export interface TickOptions {
 
 export interface TickResult {
   busy?: boolean;
+  /** Redis refused: the tick did nothing (no AI, no grading, no emails), since nothing it records would be shared or kept. */
+  storeDown?: string;
   alerts?: number;
   /** Daily digest emails sent this tick. */
   digests?: number;
@@ -442,6 +444,11 @@ async function tickOnce(opts: TickOptions): Promise<TickResult> {
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   // A unit can take a few minutes; the lock outlives the function's 300 s limit only by a little.
   const token = await takeLock(LOCK, 310);
+  const refused = storeDown();
+  if (refused) {
+    if (token) await releaseLock(LOCK, token).catch(() => {});
+    return { storeDown: refused.error };
+  }
   if (!token) return { busy: true };
   const out: TickResult = {};
   try {

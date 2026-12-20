@@ -22,7 +22,7 @@
  * little, which the 3% headroom absorbs. A 429 puts the model on a cooldown (Retry-After, or longer
  * when the provider says the daily quota is gone) so we stop knocking on a closed door.
  */
-import { getJSON, prefetch, setJSON } from "../store";
+import { getJSON, prefetch, setJSON, storeDown } from "../store";
 import { briefingUnitsLeft, plannedPerDay } from "../timetable";
 import { bigLimit } from "../stories/big";
 import { geminiProvider, groqProvider, type CompatProvider } from "./openai-compat";
@@ -209,6 +209,8 @@ function ceilingApplies(route: Route): boolean {
 export async function available(def: ModelDef, route: Route, now = new Date()): Promise<{ ok: boolean; why?: string }> {
   await prefetchUsage();
   const u = await loadUsage(def, now);
+  // Redis refusing: usage can't be counted or shared, so no AI is spent until it answers again.
+  if (storeDown()) return { ok: false, why: "store unavailable, AI paused" };
   if (u.cooldownUntil && u.cooldownUntil > now.getTime()) return { ok: false, why: `cooling down until ${new Date(u.cooldownUntil).toISOString().slice(11, 16)} UTC` };
   if (def.tokensPerDay && u.tokens >= def.tokensPerDay * 0.97) return { ok: false, why: "daily tokens used up" };
   if (def.requestsPerDay && u.requests >= def.requestsPerDay * 0.97) return { ok: false, why: "daily requests used up" };

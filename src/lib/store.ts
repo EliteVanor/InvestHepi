@@ -52,6 +52,67 @@ function memoPut(key: string, v: unknown, written = false) {
 }
 
 /*
+ * When Redis refuses (Upstash's monthly free limit used up, an outage, a network error), the site must
+ * keep serving instead of answering 500 everywhere (Dec 16-20 2026). Every Redis call goes through
+ * `viaRedis`: on an error the store is marked down for DOWN_MS and the call falls back to this
+ * instance's memory, which holds the last values this instance read or wrote (MEM_MAX keys, oldest out).
+ * Readers then get what this instance last saw, or nothing; writes stay in memory and are lost with the
+ * instance. While down, `storeDown()` tells the scheduler and the AI routes to spend nothing (no usage
+ * counters, no locks shared between instances), and the digest route serves the rule-based copy built
+ * from live headlines. The first call after DOWN_MS tries Redis again.
+ */
+const DOWN_MS = 60_000;
+const MEM_MAX = 300;
+const down = { until: 0, since: 0, error: "" };
+const mem = new Map<string, { v: unknown; exp: number }>();
+function memSet(key: string, v: unknown, ttlSec?: number) {
+  mem.delete(key);
+  mem.set(key, { v: v === undefined ? null : JSON.parse(JSON.stringify(v ?? null)), exp: ttlSec ? Date.now() + ttlSec * 1000 : Infinity });
+  while (mem.size > MEM_MAX) mem.delete(mem.keys().next().value as string);
+}
+function memGet<T>(key: string): T | null {
+  const hit = mem.get(key);
+  if (!hit) return null;
+  if (hit.exp <= Date.now()) {
+    mem.delete(key);
+    return null;
+  }
+  return clone(hit.v) as T;
+}
+/** Run a Redis call; when Redis is (or just went) down, run `fallback` on this instance's memory instead. */
+async function viaRedis<T>(op: () => Promise<T>, fallback: () => T | Promise<T>): Promise<T> {
+  if (Date.now() < down.until) return fallback();
+  try {
+    const out = await op();
+    if (down.since) {
+      console.warn(`store: Redis answers again after ${Math.round((Date.now() - down.since) / 1000)} s`);
+      down.since = 0;
+      down.error = "";
+    }
+    return out;
+  } catch (e) {
+    const msg = ((e as Error)?.message ?? String(e)).slice(0, 200);
+    if (!down.since) {
+      down.since = Date.now();
+      console.error(`store: Redis refused, serving from memory for now: ${msg}`);
+    }
+    down.error = msg;
+    down.until = Date.now() + DOWN_MS;
+    return fallback();
+  }
+}
+/** Redis is configured but refusing: since when and why. Null when it answers (or isn't used). */
+export function storeDown(): { since: string; error: string } | null {
+  return redis && down.since && Date.now() < down.until ? { since: new Date(down.since).toISOString(), error: down.error } : null;
+}
+/** Tests: forget the down mark and the memory copy. */
+export function resetStoreGuard() {
+  down.until = down.since = 0;
+  down.error = "";
+  mem.clear();
+}
+
+/*
  * The command meter: this instance's Redis commands since its last flush. `flushMeter` adds them to
  * today's total (`redis:cmds:<UTC date>`, one INCRBY), which the admin's Status panel shows.
  */
@@ -61,7 +122,7 @@ export const meterKey = (day: string) => `redis:cmds:${day}`;
 /** Commands this instance made since the last flush (tests). */
 export const meterPending = () => meter.pending;
 export async function flushMeter(min = 1): Promise<void> {
-  if (!redis || meter.pending < min) return;
+  if (!redis || meter.pending < min || Date.now() < down.until) return;
   const n = meter.pending + 1; // + this INCRBY
   meter.pending = 0;
   const key = meterKey(new Date().toISOString().slice(0, 10));
@@ -96,8 +157,16 @@ export async function getJSON<T>(key: string): Promise<T | null> {
   if (hit) return hit.v as T | null;
   let v: T | null;
   if (redis) {
-    count();
-    v = (await redis.get<T>(key)) ?? null;
+    const r = redis;
+    v = await viaRedis(
+      async () => {
+        count();
+        const got = (await r.get<T>(key)) ?? null;
+        memSet(key, got);
+        return got;
+      },
+      () => memGet<T>(key),
+    );
   } else {
     try {
       v = JSON.parse(await fs.readFile(fileFor(key), "utf8")) as T;
@@ -120,8 +189,16 @@ export async function getMany<T>(keys: string[]): Promise<(T | null)[]> {
   }
   if (want.length) {
     if (redis) {
-      count();
-      const got = await redis.mget<(T | null)[]>(...want);
+      const r = redis;
+      const got = await viaRedis(
+        async () => {
+          count();
+          const res = await r.mget<(T | null)[]>(...want);
+          want.forEach((k, i) => memSet(k, res[i] ?? null));
+          return res;
+        },
+        () => want.map((k) => memGet<T>(k)),
+      );
       want.forEach((k, i) => {
         out.set(k, got[i] ?? null);
         memoPut(k, got[i] ?? null);
@@ -146,8 +223,15 @@ export async function prefetch(keys: string[]): Promise<void> {
 /** `ttlSec` lets Redis expire the key (local files keep it; they're for development only). */
 export async function setJSON<T>(key: string, value: T, ttlSec?: number): Promise<void> {
   if (redis) {
-    count();
-    await (ttlSec ? redis.set(key, value, { ex: ttlSec }) : redis.set(key, value));
+    const r = redis;
+    memSet(key, value, ttlSec);
+    await viaRedis(
+      async () => {
+        count();
+        await (ttlSec ? r.set(key, value, { ex: ttlSec }) : r.set(key, value));
+      },
+      () => {},
+    );
     memoPut(key, value, true);
     return;
   }
@@ -165,9 +249,19 @@ export async function setJSON<T>(key: string, value: T, ttlSec?: number): Promis
  */
 export async function incrWindow(key: string, ttlSec: number): Promise<number> {
   if (redis) {
-    count(2);
-    const [n] = await redis.pipeline().incr(key).expire(key, ttlSec).exec<[number, number]>(); // one request, atomic
-    return n;
+    const r = redis;
+    return viaRedis(
+      async () => {
+        count(2);
+        const [n] = await r.pipeline().incr(key).expire(key, ttlSec).exec<[number, number]>(); // one request, atomic
+        return n;
+      },
+      () => {
+        const n = (memGet<number>(key) ?? 0) + 1; // this instance's count only: limits hold per instance while Redis is down
+        memSet(key, n, ttlSec);
+        return n;
+      },
+    );
   }
   return noMemo(async () => {
     const n = ((await getJSON<number>(key)) ?? 0) + 1;
@@ -179,8 +273,15 @@ export async function incrWindow(key: string, ttlSec: number): Promise<number> {
 export async function delJSON(key: string): Promise<void> {
   memoPut(key, null);
   if (redis) {
-    count();
-    await redis.del(key);
+    const r = redis;
+    mem.delete(key);
+    await viaRedis(
+      async () => {
+        count();
+        await r.del(key);
+      },
+      () => {},
+    );
     return;
   }
   await fs.rm(fileFor(key), { force: true });
@@ -194,8 +295,19 @@ export async function delJSON(key: string): Promise<void> {
 export async function takeLock(key: string, ttlSec: number): Promise<string | null> {
   const token = Math.random().toString(36).slice(2);
   if (redis) {
-    count();
-    return (await redis.set(key, token, { nx: true, ex: ttlSec })) === "OK" ? token : null;
+    const r = redis;
+    return viaRedis(
+      async () => {
+        count();
+        return (await r.set(key, token, { nx: true, ex: ttlSec })) === "OK" ? token : null;
+      },
+      () => {
+        // This instance only: callers that spend anything check storeDown() first.
+        if (memGet(key) != null) return null;
+        memSet(key, token, ttlSec);
+        return token;
+      },
+    );
   }
   await fs.mkdir(dir, { recursive: true });
   const file = fileFor(key);
@@ -244,8 +356,15 @@ const RELEASE_SCRIPT = `if redis.call("get", KEYS[1]) == ARGV[1] then return red
 /** Delete the lock only if `token` still holds it: one step on Upstash (a server-side script), an atomic move on files. */
 export async function releaseLock(key: string, token: string): Promise<void> {
   if (redis) {
-    count();
-    await redis.eval(RELEASE_SCRIPT, [key], [token]);
+    const r = redis;
+    if (memGet(key) === token) mem.delete(key);
+    await viaRedis(
+      async () => {
+        count();
+        await r.eval(RELEASE_SCRIPT, [key], [token]);
+      },
+      () => {},
+    );
     return;
   }
   const taken = await moveAside(fileFor(key));

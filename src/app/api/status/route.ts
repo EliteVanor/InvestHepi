@@ -5,7 +5,7 @@ import { usageReport } from "@/lib/llm/models";
 import { multiUser } from "@/lib/mode";
 import { currentInterestSet } from "@/lib/interests";
 import { scheduleReport } from "@/lib/scheduler";
-import { getMany, redisToday, storeKind } from "@/lib/store";
+import { getMany, redisToday, storeDown, storeKind } from "@/lib/store";
 import { SHARED_SECTIONS } from "@/lib/types";
 import { holidayGaps } from "@/lib/holidays";
 import { gate, listUsers } from "@/lib/users";
@@ -30,6 +30,8 @@ export async function GET(req: Request) {
       users: multi && user?.admin ? (await listUsers()).length : undefined,
       providers: providerChain().map((p) => p.id),
       store: storeKind,
+      // Redis refusing (since when, why): readers get live headlines and rule-based copy until it answers.
+      storeDown: storeDown()?.since ?? null, // the cause goes to the server log only
       finnhub: Boolean(process.env.FINNHUB_API_KEY),
       password: multi || Boolean(process.env.APP_PASSWORD),
       cronSecret: Boolean(process.env.CRON_SECRET),

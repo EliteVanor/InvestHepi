@@ -471,6 +471,7 @@ export const fr: Dict = {
   "ai.failedBanner": "Ce briefing IA date de {age}. La mise à jour de {time} n'a pas pu utiliser l'IA (quota gratuit du jour épuisé ou service saturé), il a donc été conservé.",
   "ai.showRules": "Voir les derniers titres avec un résumé basique à base de règles",
   "ai.rulesBanner": "Vous consultez un résumé à base de règles : derniers titres et prix triés par de simples règles de mots-clés, sans analyse IA. Les recommandations sont approximatives.",
+  "ai.pausedBanner": "Les synthèses IA sont en pause pour un moment. Ce résumé est construit à partir des derniers titres et prix selon des règles simples, sans IA.",
   "ai.backToAi": "Revenir au briefing IA",
   "trend.span": "dernières semaines",
   "strip.est": "Estimation : dernière clôture officielle ajustée du mouvement de l'ETF {etf}, coté aux mêmes heures",
