@@ -148,6 +148,8 @@ export function parseFeed(xml: string, feedName: string, outlet = feedName): New
  */
 const COOL_KEY = "news:cool";
 const STRIKES_KEY = "news:strikes";
+/** The feed back-off state every fetch reads (the tick prefetches them in one MGET). */
+export const FEED_STATE_KEYS = [COOL_KEY, STRIKES_KEY];
 const COOL_MS = 30 * 60_000;
 const COOL_MAX_MS = 6 * 3600_000;
 const STRIKES_TTL_S = 2 * 86400;

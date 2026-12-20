@@ -11,6 +11,16 @@ export async function background(fn: () => Promise<unknown>, inline: "await" | "
     after(run);
   } catch {
     if (inline === "await") await run();
-    else void run();
+    else {
+      const job = run();
+      detached.add(job);
+      void job.finally(() => detached.delete(job));
+    }
   }
+}
+
+const detached = new Set<Promise<void>>();
+/** Tests and scripts: wait until every detached job (and any it started) has finished. */
+export async function settleBackground(): Promise<void> {
+  while (detached.size) await Promise.all([...detached]);
 }

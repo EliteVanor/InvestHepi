@@ -4,7 +4,7 @@ import { aiFailedSince, loadDigest } from "@/lib/briefings";
 import { loadInterests } from "@/lib/interests";
 import { rulesVariant } from "@/lib/pipeline";
 import { hit, limits } from "@/lib/ratelimit";
-import { storeKind } from "@/lib/store";
+import { storeDown, storeKind } from "@/lib/store";
 import { SECTION_IDS, type SectionId } from "@/lib/types";
 import { gate } from "@/lib/users";
 
@@ -24,7 +24,13 @@ export async function GET(req: Request) {
       const rules = await rulesVariant(section, lang, async () => (await hit("rules", limits.rules())).ok);
       return Response.json({ digest: rules, store: storeKind });
     }
-    const digest = await loadDigest(section, at, lang);
+    let digest = await loadDigest(section, at, lang);
+    // Redis refusing (free limit used up, an outage): nothing stored can be read, so readers get the
+    // rule-based copy built from live headlines and prices (no AI; kept in this instance's memory 15 min).
+    if (!digest && !at && storeDown()) {
+      digest = await rulesVariant(section, lang, async () => (await hit("rules", limits.rules())).ok).catch(() => null);
+      return Response.json({ digest, store: storeKind, aiFailedAt: null, storeDown: true });
+    }
     if (digest && role(req) === "viewer") {
       // Single-user guest password: hide tickers that are only there because the owner holds them.
       const interests = await loadInterests();

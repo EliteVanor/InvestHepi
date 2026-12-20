@@ -5,7 +5,7 @@
  *   story:<scope>:<id>       one explained card, 3 days
  *   stories:<scope>:run      the latest run: the shown card ids in order, big picture, watch, provider
  */
-import { getJSON, setJSON } from "../store";
+import { getJSON, getMany, setJSON } from "../store";
 import type { NewsItem } from "../types";
 import { clusterStories, toIndex, type Story, type StoryIndex } from "./cluster";
 import type { StoryCard, StoryScope } from "./types";
@@ -32,7 +32,9 @@ export interface RunRecord {
 export async function indexStories(scope: StoryScope, items: NewsItem[], now: Date): Promise<Story[]> {
   const prev = await getJSON<StoryIndex>(indexKey(scope)).catch(() => null);
   const stories = clusterStories(items, prev, now);
-  if (stories.length) await setJSON(indexKey(scope), toIndex(stories, now)).catch(() => {});
+  // Saved only when it changed (the headline tick re-clusters every 15 min, and most ticks find the same stories).
+  const next = toIndex(stories, now);
+  if (stories.length && JSON.stringify(next.stories) !== JSON.stringify(prev?.stories)) await setJSON(indexKey(scope), next).catch(() => {});
   return stories;
 }
 
@@ -43,7 +45,9 @@ export async function saveCards(cards: StoryCard[]): Promise<void> {
 /** Cards by id; a local file store keeps expired keys, so cards past 3 days are ignored here too. */
 export async function loadCards(scope: StoryScope, ids: string[], now = new Date()): Promise<Record<string, StoryCard>> {
   const out: Record<string, StoryCard> = {};
-  const found = await Promise.all(ids.map((id) => getJSON<StoryCard>(cardKey(scope, id)).catch(() => null)));
+  if (!ids.length) return out;
+  // One MGET for all of them (one billed command): a scope holds ~100 stories, and a GET each was most of the app's Redis use.
+  const found = await getMany<StoryCard>(ids.map((id) => cardKey(scope, id))).catch(() => [] as (StoryCard | null)[]);
   for (const c of found) if (c && now.getTime() - new Date(c.explainedAt).getTime() < CARD_TTL_SEC * 1000) out[c.id] = c;
   return out;
 }

@@ -18,7 +18,7 @@ export async function GET(req: Request) {
 
 /** DELETE /api/chats?id= → remove one saved chat. */
 export async function DELETE(req: Request) {
-  return gate(req, { user: true }, async () => {
+  return gate(req, { user: true, saves: true }, async () => {
     const id = new URL(req.url).searchParams.get("id");
     if (!id) return Response.json({ error: "id required" }, { status: 400 });
     await deleteChat(id);

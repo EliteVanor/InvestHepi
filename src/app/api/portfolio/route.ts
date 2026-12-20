@@ -21,7 +21,7 @@ export async function GET(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  return gate(req, { user: true }, async () => {
+  return gate(req, { user: true, saves: true }, async () => {
     const parsed = Holdings.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return Response.json({ error: parsed.error.issues[0]?.message ?? "invalid" }, { status: 400 });
     // Merge duplicate symbols into one position with a blended cost.

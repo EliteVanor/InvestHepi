@@ -4,12 +4,15 @@
  * - Local JSON files in .data/ otherwise (fine for `npm run dev`; NOT persistent on Vercel).
  */
 import { Redis } from "@upstash/redis";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { promises as fs } from "fs";
 import path from "path";
 
 const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
 const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
-const redis = url && token ? new Redis({ url, token }) : null;
+// One retry, not the client's default five (~4.3 s of back-off per command): when Upstash can't be
+// reached, the store guard below takes over instead of a request running into the function's time limit.
+const redis = url && token ? new Redis({ url, token, retry: { retries: 1, backoff: () => 100 } }) : null;
 
 export const storeKind = redis ? "redis" : process.env.VERCEL ? "ephemeral" : "file";
 
@@ -17,19 +20,264 @@ export const storeKind = redis ? "redis" : process.env.VERCEL ? "ephemeral" : "f
 const dir = process.env.STORE_DIR || (process.env.VERCEL ? "/tmp/invest-helper" : path.join(process.cwd(), ".data"));
 const fileFor = (key: string) => path.join(dir, key.replace(/[^a-z0-9_-]/gi, "_") + ".json");
 
-export async function getJSON<T>(key: string): Promise<T | null> {
-  if (redis) return (await redis.get<T>(key)) ?? null;
-  try {
-    return JSON.parse(await fs.readFile(fileFor(key), "utf8")) as T;
-  } catch {
+/*
+ * Redis commands are the free plan's tightest limit (500K a month, ~16K a day; V_23 targets 12K). Two
+ * tools keep the count down:
+ * - a memo (`withMemo`): inside one tick or one request, a key is read once (for up to MEMO_MS) and
+ *   writes update the memo, so code that reads the same key from several places costs one GET;
+ * - `getMany`: several keys in one MGET, which Upstash bills as one command.
+ * Locks and counters never go through the memo. `noMemo` reads past it (polling for another instance's write).
+ */
+type Memo = Map<string, { v: unknown; at: number }>;
+const memoAls = new AsyncLocalStorage<Memo | null>();
+const MEMO_MS = 15_000;
+const clone = <T>(v: T): T => (v == null || typeof v !== "object" ? v : structuredClone(v));
+
+/** Run `fn` with a memo (nested calls share the outer one). */
+export function withMemo<T>(fn: () => Promise<T>): Promise<T> {
+  return memoAls.getStore() ? fn() : memoAls.run(new Map(), fn);
+}
+/** Run `fn` with no memo: every read goes to the store (a poll waiting for another instance's write). */
+export function noMemo<T>(fn: () => Promise<T>): Promise<T> {
+  return memoAls.run(null, fn);
+}
+function memoGet(key: string): { v: unknown } | null {
+  const m = memoAls.getStore();
+  const hit = m?.get(key);
+  return hit && Date.now() - hit.at < MEMO_MS ? { v: clone(hit.v) } : null;
+}
+/** `written`: a value this instance just stored is kept as Redis will hand it back (JSON), so a read after a write matches a fresh read. */
+function memoPut(key: string, v: unknown, written = false) {
+  const m = memoAls.getStore();
+  if (!m) return;
+  m.set(key, { v: written ? (v === undefined ? null : JSON.parse(JSON.stringify(v))) : clone(v), at: Date.now() });
+}
+
+/*
+ * When Redis refuses (Upstash's monthly free limit used up, an outage, a network error), the site must
+ * keep serving instead of answering 500 everywhere (Dec 16-20 2026). Every Redis call goes through
+ * `viaRedis`: on an error the store is marked down for DOWN_MS and the call falls back to this
+ * instance's memory, which holds the last values this instance read or wrote (MEM_MAX keys, oldest out).
+ * Readers then get what this instance last saw, or nothing; writes stay in memory and are lost with the
+ * instance. While down, `storeDown()` tells the scheduler and the AI routes to spend nothing (no usage
+ * counters, no locks shared between instances), and the digest route serves the rule-based copy built
+ * from live headlines. The first call after DOWN_MS tries Redis again.
+ */
+const DOWN_MS = 60_000;
+/** While down, a write tries Redis again only this long after the last failure (a request writing several keys waits once). */
+const WRITE_RETRY_MS = 5_000;
+const MEM_MAX = 500;
+/** A value read while Redis answered is kept this long (Redis may expire it sooner; locks are never read this way). */
+const READ_KEEP_MS = 6 * 3600_000;
+const down = { until: 0, since: 0, error: "", lastFail: 0 };
+const mem = new Map<string, { v: unknown; exp: number }>();
+/** What readers need first in an outage: the live headline lists and the rule-based copy are evicted last. */
+const pinned = (key: string) => key.startsWith("news:") || key.endsWith(":rules");
+/**
+ * `copy`: a value this instance writes is copied as Redis would hand it back; a value read from Redis is
+ * kept as is (no copy on the healthy path) and `memGet` hands out clones.
+ */
+function memSet(key: string, v: unknown, keepMs: number, copy: boolean) {
+  mem.delete(key);
+  mem.set(key, { v: copy ? (v === undefined ? null : JSON.parse(JSON.stringify(v ?? null))) : v, exp: Date.now() + keepMs });
+  if (mem.size <= MEM_MAX) return;
+  for (const k of mem.keys()) {
+    if (mem.size <= MEM_MAX) break;
+    if (!pinned(k)) mem.delete(k);
+  }
+  while (mem.size > MEM_MAX) mem.delete(mem.keys().next().value as string);
+}
+const keepRead = (key: string, v: unknown) => memSet(key, v, READ_KEEP_MS, false);
+const keepWrite = (key: string, v: unknown, ttlSec?: number) => memSet(key, v, ttlSec ? ttlSec * 1000 : Infinity, true);
+/**
+ * Whether an error means Redis is unavailable (network, the plan's limit, a 5xx) rather than a bad command:
+ * only those trip the guard; a command error (a value over the size limit, a wrong type) is thrown as before.
+ */
+export function unavailable(e: unknown): boolean {
+  const err = e as { name?: string; message?: string } | null;
+  if (err?.name !== "UpstashError") return true; // fetch failures, timeouts, an unparsable answer
+  return /limit|exceeded|quota|unavailable|timeout|overload|\b5\d\d\b/i.test(err.message ?? "");
+}
+function memGet<T>(key: string): T | null {
+  const hit = mem.get(key);
+  if (!hit) return null;
+  if (hit.exp <= Date.now()) {
+    mem.delete(key);
     return null;
   }
+  return clone(hit.v) as T;
+}
+/** Run a Redis call; when Redis is (or just went) down, run `fallback` on this instance's memory instead. */
+async function viaRedis<T>(op: () => Promise<T>, fallback: () => T | Promise<T>, force = false): Promise<T> {
+  // Writes try anyway (`force`): one blip must not turn the next minute's saves into memory-only copies;
+  // but at most every WRITE_RETRY_MS, so a request writing several keys doesn't wait on each.
+  if (Date.now() < down.until && !(force && Date.now() - down.lastFail >= WRITE_RETRY_MS)) return fallback();
+  try {
+    const out = await op();
+    down.until = 0;
+    if (down.since) {
+      console.warn(`store: Redis answers again after ${Math.round((Date.now() - down.since) / 1000)} s`);
+      down.since = 0;
+      down.error = "";
+    }
+    return out;
+  } catch (e) {
+    if (!unavailable(e)) throw e;
+    const msg = ((e as Error)?.message ?? String(e)).slice(0, 200);
+    if (!down.since) {
+      down.since = Date.now();
+      console.error(`store: Redis refused, serving from memory for now: ${msg}`);
+    }
+    down.error = msg;
+    down.lastFail = Date.now();
+    down.until = Date.now() + DOWN_MS;
+    return fallback();
+  }
+}
+/** Redis is configured but refusing: since when and why. Null when it answers (or isn't used). */
+export function storeDown(): { since: string; error: string } | null {
+  return redis && down.since && Date.now() < down.until ? { since: new Date(down.since).toISOString(), error: down.error } : null;
+}
+/*
+ * A write that only reached memory is "lost" for this request (memo-scoped): `gate` turns a write
+ * request (PUT, POST, DELETE) with one into a 503, so a reader is told their change didn't save.
+ */
+const LOST = "\u0000lost";
+function markLost() {
+  memoAls.getStore()?.set(LOST, { v: true, at: Infinity });
+}
+/** Whether a write in this request (inside `withMemo`) failed to reach Redis. */
+export const lostWrites = () => !!memoAls.getStore()?.has(LOST);
+
+/** Tests: forget the down mark and the memory copy. */
+export function resetStoreGuard() {
+  down.until = down.since = down.lastFail = 0;
+  down.error = "";
+  mem.clear();
+}
+
+/*
+ * The command meter: this instance's Redis commands since its last flush. `flushMeter` adds them to
+ * today's total (`redis:cmds:<UTC date>`, one INCRBY), which the admin's Status panel shows.
+ */
+const meter = { pending: 0 };
+const count = (n = 1) => void (redis && (meter.pending += n));
+export const meterKey = (day: string) => `redis:cmds:${day}`;
+/** Commands this instance made since the last flush (tests). */
+export const meterPending = () => meter.pending;
+export async function flushMeter(min = 1): Promise<void> {
+  if (!redis || meter.pending < min || Date.now() < down.until) return;
+  const n = meter.pending + 1; // + this INCRBY
+  meter.pending = 0;
+  const key = meterKey(new Date().toISOString().slice(0, 10));
+  try {
+    const total = await redis.incrby(key, n);
+    if (total === n) {
+      count();
+      await redis.expire(key, 3 * 86400); // first flush of the day
+    }
+  } catch {
+    meter.pending += n - 1; // try again next time
+  }
+}
+
+/** The daily target the Status panel measures against (V_23: 12K, a quarter under the free 500K a month). */
+export const redisDailyTarget = () => {
+  const raw = Number(process.env.REDIS_DAILY_TARGET?.trim());
+  return Number.isFinite(raw) && raw > 0 ? raw : 12_000;
+};
+
+/** Today's counted commands (UTC day, every instance's flushed meter), the pace for the whole day, and the target. Null without Redis. */
+export async function redisToday(now = new Date()): Promise<{ today: number; projected: number; target: number } | null> {
+  if (!redis) return null;
+  const today = Number(await getJSON<number>(meterKey(now.toISOString().slice(0, 10))).catch(() => 0)) || 0;
+  const dayStart = Date.parse(now.toISOString().slice(0, 10) + "T00:00:00Z");
+  const elapsed = Math.max(1 / 24, (now.getTime() - dayStart) / 86_400_000); // at least an hour, so 00:05 doesn't project wildly
+  return { today, projected: Math.round(today / elapsed), target: redisDailyTarget() };
+}
+
+export async function getJSON<T>(key: string): Promise<T | null> {
+  const hit = memoGet(key);
+  if (hit) return hit.v as T | null;
+  let v: T | null;
+  if (redis) {
+    const r = redis;
+    v = await viaRedis(
+      async () => {
+        count();
+        const got = (await r.get<T>(key)) ?? null;
+        keepRead(key, got);
+        return got;
+      },
+      () => memGet<T>(key),
+    );
+  } else {
+    try {
+      v = JSON.parse(await fs.readFile(fileFor(key), "utf8")) as T;
+    } catch {
+      v = null;
+    }
+  }
+  memoPut(key, v);
+  return v;
+}
+
+/** Several keys at once: one MGET (one billed command) for the ones the memo doesn't hold. Order kept; missing keys are null. */
+export async function getMany<T>(keys: string[]): Promise<(T | null)[]> {
+  const out = new Map<string, T | null>();
+  const want: string[] = [];
+  for (const k of new Set(keys)) {
+    const hit = memoGet(k);
+    if (hit) out.set(k, hit.v as T | null);
+    else want.push(k);
+  }
+  if (want.length) {
+    if (redis) {
+      const r = redis;
+      const got = await viaRedis(
+        async () => {
+          count();
+          const res = await r.mget<(T | null)[]>(...want);
+          want.forEach((k, i) => keepRead(k, res[i] ?? null));
+          return res;
+        },
+        () => want.map((k) => memGet<T>(k)),
+      );
+      want.forEach((k, i) => {
+        out.set(k, got[i] ?? null);
+        memoPut(k, got[i] ?? null);
+      });
+    } else {
+      const got = await Promise.all(want.map((k) => noMemo(() => getJSON<T>(k))));
+      want.forEach((k, i) => {
+        out.set(k, got[i]);
+        memoPut(k, got[i]);
+      });
+    }
+  }
+  return keys.map((k) => clone(out.get(k) ?? null));
+}
+
+/** Load keys into the memo in one MGET, so the reads that follow cost nothing. Outside a memo it does nothing. */
+export async function prefetch(keys: string[]): Promise<void> {
+  if (!memoAls.getStore() || !keys.length) return;
+  await getMany(keys).catch(() => {});
 }
 
 /** `ttlSec` lets Redis expire the key (local files keep it; they're for development only). */
 export async function setJSON<T>(key: string, value: T, ttlSec?: number): Promise<void> {
   if (redis) {
-    await (ttlSec ? redis.set(key, value, { ex: ttlSec }) : redis.set(key, value));
+    const r = redis;
+    keepWrite(key, value, ttlSec);
+    await viaRedis(
+      async () => {
+        count();
+        await (ttlSec ? r.set(key, value, { ex: ttlSec }) : r.set(key, value));
+      },
+      markLost,
+      true,
+    );
+    memoPut(key, value, true);
     return;
   }
   await fs.mkdir(dir, { recursive: true });
@@ -38,6 +286,7 @@ export async function setJSON<T>(key: string, value: T, ttlSec?: number): Promis
   const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
   await fs.writeFile(tmp, JSON.stringify(value, null, 2));
   await fs.rename(tmp, file);
+  memoPut(key, value, true);
 }
 
 /**
@@ -45,17 +294,40 @@ export async function setJSON<T>(key: string, value: T, ttlSec?: number): Promis
  */
 export async function incrWindow(key: string, ttlSec: number): Promise<number> {
   if (redis) {
-    const [n] = await redis.pipeline().incr(key).expire(key, ttlSec).exec<[number, number]>(); // one request, atomic
-    return n;
+    const r = redis;
+    return viaRedis(
+      async () => {
+        count(2);
+        const [n] = await r.pipeline().incr(key).expire(key, ttlSec).exec<[number, number]>(); // one request, atomic
+        return n;
+      },
+      () => {
+        const n = (memGet<number>(key) ?? 0) + 1; // this instance's count only: limits hold per instance while Redis is down
+        keepWrite(key, n, ttlSec);
+        return n;
+      },
+    );
   }
-  const n = ((await getJSON<number>(key)) ?? 0) + 1;
-  await setJSON(key, n);
-  return n;
+  return noMemo(async () => {
+    const n = ((await getJSON<number>(key)) ?? 0) + 1;
+    await setJSON(key, n);
+    return n;
+  });
 }
 
 export async function delJSON(key: string): Promise<void> {
+  memoPut(key, null);
   if (redis) {
-    await redis.del(key);
+    const r = redis;
+    mem.delete(key);
+    await viaRedis(
+      async () => {
+        count();
+        await r.del(key);
+      },
+      markLost,
+      true,
+    );
     return;
   }
   await fs.rm(fileFor(key), { force: true });
@@ -68,7 +340,21 @@ export async function delJSON(key: string): Promise<void> {
  */
 export async function takeLock(key: string, ttlSec: number): Promise<string | null> {
   const token = Math.random().toString(36).slice(2);
-  if (redis) return (await redis.set(key, token, { nx: true, ex: ttlSec })) === "OK" ? token : null;
+  if (redis) {
+    const r = redis;
+    return viaRedis(
+      async () => {
+        count();
+        return (await r.set(key, token, { nx: true, ex: ttlSec })) === "OK" ? token : null;
+      },
+      () => {
+        // This instance only: callers that spend anything check storeDown() first.
+        if (memGet(key) != null) return null;
+        keepWrite(key, token, ttlSec);
+        return token;
+      },
+    );
+  }
   await fs.mkdir(dir, { recursive: true });
   const file = fileFor(key);
   for (let tries = 0; tries < 3; tries++) {
@@ -116,7 +402,15 @@ const RELEASE_SCRIPT = `if redis.call("get", KEYS[1]) == ARGV[1] then return red
 /** Delete the lock only if `token` still holds it: one step on Upstash (a server-side script), an atomic move on files. */
 export async function releaseLock(key: string, token: string): Promise<void> {
   if (redis) {
-    await redis.eval(RELEASE_SCRIPT, [key], [token]);
+    const r = redis;
+    if (memGet(key) === token) mem.delete(key);
+    await viaRedis(
+      async () => {
+        count();
+        await r.eval(RELEASE_SCRIPT, [key], [token]);
+      },
+      () => {},
+    );
     return;
   }
   const taken = await moveAside(fileFor(key));

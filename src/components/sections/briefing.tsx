@@ -25,11 +25,13 @@ function heroLines(d: Digest): { big: boolean; headline: string; summary: string
 }
 
 export function Briefing({
-  digest, viewingOld, onBackToLatest, onHistory, onCatchUp, translating, translateFailed, aiFailedAt, rulesView, onToggleRules,
+  digest, viewingOld, onBackToLatest, onHistory, onCatchUp, translating, translateFailed, aiFailedAt, paused, rulesView, onToggleRules,
 }: {
   digest: Digest; viewingOld: boolean; onBackToLatest: () => void; onHistory: () => void; onCatchUp: () => void; translating?: boolean; translateFailed?: boolean;
   /** The latest run couldn't use AI (when): the briefing shown is the last AI one. */
   aiFailedAt?: string | null;
+  /** The store refused: this is the rule-based copy from live headlines, AI briefings are paused. */
+  paused?: boolean;
   /** Showing the rule-based copy instead. */
   rulesView?: boolean;
   onToggleRules?: (on: boolean) => void;
@@ -101,6 +103,12 @@ export function Briefing({
               : t("ai.failedBanner", { age: relTime(digest.generatedAt, lang), time: timeAt(aiFailedAt) })}
           </span>
           <button onClick={() => onToggleRules(!rulesView)}>{rulesView ? t("ai.backToAi") : t("ai.showRules")}</button>
+        </div>
+      )}
+      {paused && !viewingOld && (
+        <div className="banner ai-fallback top" role="status">
+          <IconInfo16 />
+          <span>{t("ai.pausedBanner")}</span>
         </div>
       )}
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>

@@ -42,7 +42,7 @@ export async function GET(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  return gate(req, { user: true }, async (user) => {
+  return gate(req, { user: true, saves: true }, async (user) => {
     const parsed = Settings.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return Response.json({ error: parsed.error.issues[0]?.message ?? "invalid" }, { status: 400 });
     // Multi-user: a non-owner can only use their own Google address (or none). The owner may use any.

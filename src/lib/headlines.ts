@@ -12,7 +12,7 @@
  */
 import { MAX_ITEMS_PER_SECTION, SECTION_FEEDS, type SharedSection } from "./config";
 import { fetchFeeds, fetchInterestNews } from "./news";
-import { getJSON, releaseLock, setJSON, takeLock } from "./store";
+import { getJSON, prefetch, releaseLock, setJSON, storeDown, takeLock } from "./store";
 import { markBigStory } from "./stories/big";
 import { toHeadlines, type Story } from "./stories/cluster";
 import { indexStories } from "./stories/store";
@@ -36,6 +36,8 @@ export const ACTIVE_MIN = 35;
 type Active = Record<string, { at: string; interests: Interest[] }>;
 
 export const newsKey = (section: SectionId, hash?: string) => (section === "interests" ? `news:ib:${hash}` : `news:${section}`);
+/** What the tick's headline step reads first: the shared lists (their age says what's due) and who is reading. */
+export const headlineStateKeys = () => [...SHARED.map((s) => newsKey(s)), ACTIVE_KEY];
 
 /** Every outlet's copy of a section's (or an interest set's) headlines, before clustering into stories. */
 export async function fetchSectionItems(section: SectionId, interests: Interest[] = []): Promise<{ items: NewsItem[]; errors: string[] }> {
@@ -70,6 +72,29 @@ export async function saveHeadlines(key: string, r: { items: NewsItem[]; errors:
 }
 
 export const loadHeadlines = (section: SectionId, hash?: string) => getJSON<LiveNews>(newsKey(section, hash));
+
+const liveFetches = new Map<string, Promise<LiveNews | null>>();
+/**
+ * While Redis refuses, the tick doesn't run, so nothing refreshes the stored lists: a reader's request
+ * fetches the section's feeds itself (no AI), at most every 15 minutes per instance (the list is kept in
+ * the store's memory copy) and once at a time. Null when Redis answers (the stored list is the truth).
+ */
+export async function liveWhileStoreDown(section: SectionId, stored: LiveNews | null, now = new Date()): Promise<LiveNews | null> {
+  if (!storeDown() || section === "interests") return stored;
+  if (stored && !due(stored, SHARED_EVERY_MIN, now)) return stored;
+  const key = newsKey(section);
+  const job =
+    liveFetches.get(key) ??
+    (async () => {
+      const r = await fetchSectionNews(section, [], undefined, now);
+      await saveHeadlines(key, r, now);
+      return getJSON<LiveNews>(key);
+    })()
+      .catch(() => stored)
+      .finally(() => liveFetches.delete(key));
+  liveFetches.set(key, job);
+  return job;
+}
 
 const due = (n: LiveNews | null, everyMin: number, now: Date) => !n || now.getTime() - new Date(n.at).getTime() >= (everyMin - SLACK_MIN) * 60_000;
 
@@ -126,7 +151,9 @@ export async function refreshHeadlines(now = new Date()): Promise<number> {
         }),
       );
   }
-  for (const [hash, interests] of await readingNow(now)) jobs.push(refreshSetIfStale(hash, interests, now).then((ran) => (ran ? undefined : Promise.reject(new Error("not due")))));
+  const reading = await readingNow(now);
+  await prefetch(reading.map(([hash]) => newsKey("interests", hash)));
+  for (const [hash, interests] of reading) jobs.push(refreshSetIfStale(hash, interests, now).then((ran) => (ran ? undefined : Promise.reject(new Error("not due")))));
   const done = await Promise.allSettled(jobs);
   return done.filter((d) => d.status === "fulfilled").length;
 }

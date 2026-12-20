@@ -5,7 +5,7 @@
  */
 import { isLang } from "./languages";
 import { createHash } from "node:crypto";
-import { getJSON, releaseLock, setJSON, takeLock } from "./store";
+import { getMany, releaseLock, setJSON, takeLock } from "./store";
 import { detectLang } from "./stories/cluster";
 import { translateSlots } from "./translate";
 import type { NewsItem } from "./types";
@@ -26,85 +26,89 @@ export const alreadyIn = (title: string, lang: string) => (lang === "en" || lang
 
 type Kept = { o: string; t: string };
 
+/** Lay the kept translations over `out` (one MGET for every title that needs one); the titles still without one. */
+async function applyKept(out: NewsItem[], lang: string): Promise<NewsItem[]> {
+  const want = out.filter((n) => n.title?.trim() && !n.titleOrig && !alreadyIn(n.title, lang));
+  if (!want.length) return [];
+  const kept = await getMany<Kept>(want.map((n) => hlKey(n.id, lang))).catch(() => want.map(() => null));
+  const need: NewsItem[] = [];
+  want.forEach((n, i) => {
+    const k = kept[i];
+    if (k && k.o === n.title && typeof k.t === "string") {
+      n.titleOrig = n.title;
+      n.title = k.t;
+    } else need.push(n);
+  });
+  return need;
+}
+
 /**
  * `items` with titles in `lang` where a translation exists (`titleOrig` keeps the original). Titles
  * without one are translated if `mayStart()` allows a new batch (it is asked once, only when a
  * batch would be sent). Never throws.
+ * With `later` (a reader is waiting), the batch is handed to it and the list comes back at once with
+ * `pending: true`, so the page asks again shortly: a reader never waits on the AI for headlines (V_25:
+ * the Vietnam list took up to 40 s for English readers).
  */
-export async function translateHeadlines(items: NewsItem[], lang: string, mayStart: () => Promise<boolean> = async () => true): Promise<NewsItem[]> {
+export async function localizeHeadlines(
+  items: NewsItem[],
+  lang: string,
+  mayStart: () => Promise<boolean> = async () => true,
+  later?: (job: () => Promise<unknown>) => Promise<void>,
+): Promise<{ items: NewsItem[]; pending: boolean }> {
   try {
-    if (!isLang(lang) || !items.length) return items;
+    if (!isLang(lang) || !items.length) return { items, pending: false };
     const out = items.map((n) => ({ ...n }));
-    const need = new Set<NewsItem>();
-    await Promise.all(
-      out.map(async (n) => {
-        if (!n.title?.trim() || n.titleOrig || alreadyIn(n.title, lang)) return;
-        const kept = await getJSON<Kept>(hlKey(n.id, lang)).catch(() => null);
-        if (kept && kept.o === n.title && typeof kept.t === "string") {
-          n.titleOrig = n.title;
-          n.title = kept.t;
-        } else need.add(n);
-      }),
-    );
-    const batch = out.filter((n) => need.has(n)).slice(0, HEADLINE_TRANSLATE_CAP);
-    if (!batch.length) return out;
-    // One translation per batch across instances: the loser doesn't wait (polling would cost a Redis read per
-    // headline per poll); it returns what is cached now, and the page's next poll gets the winner's result.
-    const lockKey = `tr:hl:lock:${lang}:${createHash("sha1").update(batch.map((n) => n.id).join("|")).digest("hex").slice(0, 16)}`;
-    const token = await takeLock(lockKey, Math.ceil(BUDGET_MS / 1000) + 20);
-    if (!token) {
-      await Promise.all(
-        batch.map(async (n) => {
-          const kept = await getJSON<Kept>(hlKey(n.id, lang)).catch(() => null);
-          if (kept && kept.o === n.title && typeof kept.t === "string") {
-            n.titleOrig = n.title;
-            n.title = kept.t;
-          }
-        }),
-      );
-      return out;
+    const need = await applyKept(out, lang);
+    const batch = need.slice(0, HEADLINE_TRANSLATE_CAP);
+    if (!batch.length) return { items: out, pending: false };
+    const run = () => translateLocked(batch.map((n) => ({ ...n })), lang, mayStart);
+    if (later) {
+      await later(run);
+      return { items: out, pending: true };
     }
-    try {
-      // The previous holder may have finished between our cache read and our lock: use its result.
-      const fresh: NewsItem[] = [];
-      await Promise.all(
-        batch.map(async (n) => {
-          const kept = await getJSON<Kept>(hlKey(n.id, lang)).catch(() => null);
-          if (kept && kept.o === n.title && typeof kept.t === "string") {
-            n.titleOrig = n.title;
-            n.title = kept.t;
-          } else fresh.push(n);
-        }),
-      );
-      return fresh.length ? await translateBatch(out, batch.filter((n) => fresh.includes(n)), lang, mayStart) : out;
-    } finally {
-      await releaseLock(lockKey, token).catch(() => {});
-    }
+    await run();
+    await applyKept(out, lang);
+    return { items: out, pending: false };
   } catch (e) {
     console.error("headline translation failed:", e);
-    return items;
+    return { items, pending: false };
   }
 }
 
-async function translateBatch(out: NewsItem[], batch: NewsItem[], lang: string, mayStart: () => Promise<boolean>): Promise<NewsItem[]> {
-  {
-    if (!(await mayStart())) return out;
-    const done: { id: string; o: string; t: string }[] = [];
-    const slots = batch.map((n) => ({
-      text: n.title,
-      set: (v: string) => {
-        done.push({ id: n.id, o: n.title, t: v });
-        n.titleOrig = n.title;
-        n.title = v;
-      },
-    }));
-    try {
-      await translateSlots(slots, lang, "news headlines", BUDGET_MS);
-    } catch (e) {
-      console.error("headline translation failed:", e);
-      return out; // nothing was written to the slots on failure
-    }
-    await Promise.all(done.map((d) => setJSON(hlKey(d.id, lang), { o: d.o, t: d.t } satisfies Kept, TTL_SEC).catch(() => {})));
-    return out;
+/** The waiting form (tests, scripts): translate what's missing, then return the list. */
+export async function translateHeadlines(items: NewsItem[], lang: string, mayStart: () => Promise<boolean> = async () => true): Promise<NewsItem[]> {
+  return (await localizeHeadlines(items, lang, mayStart)).items;
+}
+
+/**
+ * One translation per batch across instances: the loser doesn't wait (polling would cost Redis reads);
+ * the reader's next ask gets the winner's result. Results are kept per headline (`tr:hl:<id>:<lang>`).
+ */
+async function translateLocked(batch: NewsItem[], lang: string, mayStart: () => Promise<boolean>): Promise<void> {
+  const lockKey = `tr:hl:lock:${lang}:${createHash("sha1").update(batch.map((n) => n.id).join("|")).digest("hex").slice(0, 16)}`;
+  const token = await takeLock(lockKey, Math.ceil(BUDGET_MS / 1000) + 20);
+  if (!token) return;
+  try {
+    // The previous holder may have finished between our cache read and our lock: send only what's still missing.
+    const fresh = await applyKept(batch, lang);
+    if (fresh.length) await translateBatch(fresh, lang, mayStart);
+  } catch (e) {
+    console.error("headline translation failed:", e);
+  } finally {
+    await releaseLock(lockKey, token).catch(() => {});
   }
+}
+
+async function translateBatch(batch: NewsItem[], lang: string, mayStart: () => Promise<boolean>): Promise<void> {
+  if (!(await mayStart())) return;
+  const done: { id: string; o: string; t: string }[] = [];
+  const slots = batch.map((n) => ({ text: n.title, set: (v: string) => void done.push({ id: n.id, o: n.title, t: v }) }));
+  try {
+    await translateSlots(slots, lang, "news headlines", BUDGET_MS);
+  } catch (e) {
+    console.error("headline translation failed:", e);
+    return; // nothing was written to the slots on failure
+  }
+  await Promise.all(done.map((d) => setJSON(hlKey(d.id, lang), { o: d.o, t: d.t } satisfies Kept, TTL_SEC).catch(() => {})));
 }
