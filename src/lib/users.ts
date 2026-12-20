@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import { authorized, ownerOnly, passwordRequired, role, unauthorized } from "./auth";
 import { multiUser } from "./mode";
 import { GUEST, OWNER, withUser } from "./context";
-import { getJSON, setJSON } from "./store";
+import { flushMeter, getJSON, setJSON, withMemo } from "./store";
 
 export interface User {
   uid: string;
@@ -86,10 +86,14 @@ export async function gate(req: Request, opts: { user?: boolean }, fn: (user: Us
     const locked = passwordRequired();
     if (locked) return locked;
   }
-  return asCaller(req, async (user) => {
-    if (opts.user && multiUser() && !user) return signInRequired();
-    return fn(user);
-  });
+  // One store memo per request (a key read twice costs one command); the command meter is flushed once
+  // this instance has 25 unflushed commands, so readers' commands show in Status without a write per request.
+  return withMemo(() =>
+    asCaller(req, async (user) => {
+      if (opts.user && multiUser() && !user) return signInRequired();
+      return fn(user);
+    }),
+  ).finally(() => flushMeter(25).catch(() => {}));
 }
 
 /* ------------------------------------------------------------ registry */

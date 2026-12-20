@@ -16,6 +16,8 @@ interface Status {
   lastRefresh: Record<SectionId, { at: string; ok: boolean; provider?: string; error?: string } | null>;
   schedule?: { lastTick: { at: string; src: string } | null; late: string[]; slots?: { slot: string; start: string }[]; grading?: { lastOk: string | null; failing: { at: string; n: number; error: string; retryAt: string } | null } };
   /** Admin only: today's use per model against its free allowance. */
+  /** Admin only: today's Redis commands against the daily target. */
+  redis?: { today: number; projected: number; target: number } | null;
   aiUsage?: { key: string; model: string; tokens: number; tokensPerDay?: number; requests: number; requestsPerDay?: number; byRoute: Record<string, number>; cooldownUntil?: string; lastError?: string }[];
 }
 
@@ -47,6 +49,31 @@ function AiUsage({ rows }: { rows: NonNullable<Status["aiUsage"]> }) {
         })}
       </div>
       <p className="hint">{t("st.aiUsageHint")}</p>
+    </div>
+  );
+}
+
+const k = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10_000 ? 0 : 1)}K` : String(n));
+
+/** Today's Redis commands: a bar against the daily target, red when the day's pace would pass it. */
+function RedisUsage({ r }: { r: NonNullable<Status["redis"]> }) {
+  const { t } = usePrefs();
+  const over = r.projected > r.target;
+  return (
+    <div className="sheet-section">
+      <h3>{t("st.redis")}</h3>
+      <div className="group">
+        <div className="row usage-row">
+          <span className="label">
+            <span className="num" style={{ fontSize: 14 }}>{t("st.redisToday", { n: k(r.today), target: k(r.target) })}</span>
+            <small className={over ? "bad" : "muted"}>{t(over ? "st.redisOver" : "st.redisPace", { n: k(r.projected) })}</small>
+          </span>
+          <span className="usage">
+            <span className="usage-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.round((r.today / r.target) * 100))}%` }} className={over ? "hot" : ""} /></span>
+          </span>
+        </div>
+      </div>
+      <p className="hint">{t("st.redisHint")}</p>
     </div>
   );
 }
@@ -109,6 +136,7 @@ export function StatusTab() {
         </div>
       </div>
       {s.aiUsage?.length ? <AiUsage rows={s.aiUsage} /> : null}
+      {s.redis ? <RedisUsage r={s.redis} /> : null}
       <div className="sheet-section">
         <h3>{t("st.last")}</h3>
         <div className="group">

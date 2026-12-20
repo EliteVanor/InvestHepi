@@ -7,7 +7,7 @@
  */
 import { delJSON, getJSON, setJSON } from "../store";
 import type { Story } from "./cluster";
-import { bigStoryDue } from "./pick";
+import { bigCandidates, bigStoryDue } from "./pick";
 import { loadCards } from "./store";
 import type { StoryScope } from "./types";
 
@@ -22,6 +22,8 @@ export interface BigMarker {
 export const BIG_MARKER_MAX_AGE_MS = 2 * 3600_000;
 export const bigKey = (scope: string) => `stories:big:${scope}`;
 export const bigCountKey = (scope: string, now: Date) => `stories:bigcount:${scope}:${now.toISOString().slice(0, 10)}`;
+/** Every key the tick's big-story check reads, for one MGET. */
+export const bigStateKeys = (scopes: readonly string[], now: Date) => scopes.flatMap((s) => [bigKey(s), bigCountKey(s, now)]);
 export const bigLimit = () => {
   const raw = process.env.BIG_STORY_DAILY_LIMIT?.trim();
   return raw && Number.isFinite(Number(raw)) ? Number(raw) : 6;
@@ -46,8 +48,11 @@ export async function pendingBig(scope: string, now: Date): Promise<BigMarker | 
 export async function markBigStory(scope: StoryScope, stories: Story[], now: Date): Promise<boolean> {
   if (scope.startsWith("ib:")) return false;
   if ((await pendingBig(scope, now)) || (await bigCount(scope, now)) >= bigLimit()) return false;
-  const cards = await loadCards(scope, stories.map((s) => s.id), now);
-  const s = bigStoryDue(stories, cards, now);
+  // Cards only for the stories that would qualify without one (usually none), not for every story in the scope.
+  const candidates = bigCandidates(stories, now);
+  if (!candidates.length) return false;
+  const cards = await loadCards(scope, candidates.map((s) => s.id), now);
+  const s = bigStoryDue(candidates, cards, now);
   if (!s) return false;
   await saveBigMarker(scope, { id: s.id, at: now.toISOString() });
   return true;

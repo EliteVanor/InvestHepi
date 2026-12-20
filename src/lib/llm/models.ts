@@ -22,7 +22,7 @@
  * little, which the 3% headroom absorbs. A 429 puts the model on a cooldown (Retry-After, or longer
  * when the provider says the daily quota is gone) so we stop knocking on a closed door.
  */
-import { getJSON, setJSON } from "../store";
+import { getJSON, prefetch, setJSON } from "../store";
 import { briefingUnitsLeft, plannedPerDay } from "../timetable";
 import { bigLimit } from "../stories/big";
 import { geminiProvider, groqProvider, type CompatProvider } from "./openai-compat";
@@ -92,6 +92,9 @@ export interface ModelUsage {
 }
 
 const usageKey = (k: ModelKey) => `llm:usage:${k}`;
+const USAGE_KEYS: ModelKey[] = ["groq120", "groq20", "qwen", "gem35", "gem31"];
+/** Every model's counters in one MGET (inside a tick or request memo; budget checks read several models). */
+const prefetchUsage = () => prefetch(USAGE_KEYS.map(usageKey));
 
 export async function loadUsage(def: ModelDef, now = new Date()): Promise<ModelUsage> {
   const day = dayIn(def.dayTz, now);
@@ -204,6 +207,7 @@ function ceilingApplies(route: Route): boolean {
 
 /** Whether `route` may call this model now: not cooling down, and under 97% of the daily allowance. */
 export async function available(def: ModelDef, route: Route, now = new Date()): Promise<{ ok: boolean; why?: string }> {
+  await prefetchUsage();
   const u = await loadUsage(def, now);
   if (u.cooldownUntil && u.cooldownUntil > now.getTime()) return { ok: false, why: `cooling down until ${new Date(u.cooldownUntil).toISOString().slice(11, 16)} UTC` };
   if (def.tokensPerDay && u.tokens >= def.tokensPerDay * 0.97) return { ok: false, why: "daily tokens used up" };
@@ -248,7 +252,8 @@ export function chainFor(route: Route): ModelDef[] {
 
 /** Admin view: per model, today's use against its allowance. */
 export async function usageReport(now = new Date()) {
-  const keys: ModelKey[] = ["groq120", "groq20", "qwen", "gem35", "gem31"];
+  const keys = USAGE_KEYS;
+  await prefetchUsage();
   const out = [];
   for (const k of keys) {
     const def = modelDef(k);

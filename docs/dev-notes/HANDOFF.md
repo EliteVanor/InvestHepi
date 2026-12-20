@@ -554,3 +554,26 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Cost.** No AI. Redis: one GET of `sched:digest` per tick (until V_23's tick prefetch includes it: add `sched:digest` to `tickStateKeys` when both are merged); a queued alert costs the same GET + SET as the ledger write it replaces plus one queue GET + SET; the daily pass is ~3 commands per active user. Email: at most one alert email per user per day instead of up to 20.
 
 **Open.** Conflicts with open PR #17 (V_23) in `scheduler.ts`, `CLAUDE.md`, `HANDOFF.md` and the i18n files: whichever merges second rebases. When cron-job.org is turned back on, the digest needs no extra job: the existing tick sends it.
+
+## Dec 19 2026: Upstash limit hit, Redis commands cut ~85% (branch `V_23-redis-budget`)
+
+**What happened.** From about Dec 16 every API route answered 500 at random and the scheduler stopped: Upstash's free plan (500K commands a month) was used up (`ERR max requests limit exceeded. Limit: 500000, Usage: 500000` in the Vercel logs, also on the deployment from before V_22). The dashboard showed ~45K commands a day. December is the first full month with v18/v19's background work (repo started Nov 15; v19 merged Nov 24-25).
+
+**Cause (measured).** A fake Upstash that bills like the real one (`scripts/redis-sim.ts`) and a simulated weekday: 31.5K commands, of which ~22.8K were `GET story:<scope>:<id>`: the big-story check (`markBigStory`, every headline tick, 3 sections, every 15 min) loaded the card of every story in the scope (~100) one GET at a time. The rest: the tick reading ~20 small state keys one by one, the same keys read several times per unit (charts, model counters, digests), predictions 6 GETs per poll, the status report a GET per slot.
+
+**Owner decisions (Dec 19).** 1 A: target 12K a day. 2 B: headlines may go to every 30 min if needed (not needed: kept at 15). 3 B: no special handling when Upstash refuses (routes still 500 then). 4 A: a usage meter in Status. 5 A: key changes allowed (only one added: `redis:cmds:<date>`). Stay on the free plan and wait for the monthly reset (no paid plan).
+
+**What changed.**
+- `store.ts`: `withMemo` / `noMemo` (per tick and per request, 15 s), `getMany` (MGET), `prefetch`, the command meter (`flushMeter`, `redisToday`, `REDIS_DAILY_TARGET`).
+- Story cards in one MGET; the big-story check loads cards only for stories that would qualify without one (`bigCandidates`, usually none); the story index is saved only when it changed.
+- The tick: one MGET of its state at the start (`tickStateKeys`); grading prefetches every call store; `lateNow` and `scheduleReport` one MGET.
+- Routes: every `gate()` request has a memo; predictions one MGET (+ one for translations); a shared briefing with `?lang=` reads no settings and prefetches its keys; status one MGET for the refresh marks; model counters one MGET (`prefetchUsage`); `currentInterestSet` one MGET.
+- The translation wait polls one MGET every 2 s past the memo (was 2 GETs a second).
+- Status panel: "Database use today" (admin), 8 languages.
+
+**Verified.** `scripts/v19/redis-budget.ts`: the simulated weekday went from 31,523 to 4,051 commands (background 3,263; one reader tab open 12 h 788); idle tick ≤ 4; predictions 1; briefing read 1; status ≤ 6; 100 story cards 1 MGET; big-story check with 100 ordinary stories ≤ 2 and no card reads. `npm test` (20 suites), typecheck, both builds. The security suite's own fake Redis learned MGET and INCRBY (it threw on them, and the Upstash client's retries made each request take ~4 s).
+
+**Not verified.** Production numbers: Upstash refuses everything until the monthly reset, so the real daily count shows only after it (the meter and Upstash's Usage page). The simulation has one reader and one interest set; production has more readers and sets, but those paths are now 1-2 commands each. The Status panel block was not seen in a browser (it shows only with Redis).
+
+**Open items.** Check the meter and Upstash's daily chart the day after the reset: the target is under 12K. The Upstash Insights screenshot the owner sent was Upstash's sample data (needs a paid plan), so it gave no production breakdown.
+

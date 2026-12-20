@@ -8,7 +8,7 @@ import { DEFAULT_INTERESTS } from "./config";
 import { OWNER, currentUid, ukey, withUser } from "./context";
 import { isLang } from "./languages";
 import { isZone } from "./zones";
-import { getJSON, setJSON } from "./store";
+import { getJSON, prefetch, setJSON } from "./store";
 import { SCHEDULED_ACTIVE_DAYS, activeUsers, multiUser } from "./users";
 import type { Interest, Settings } from "./types";
 
@@ -42,6 +42,7 @@ export function interestHash(interests: Interest[], lang: string): string {
  * language, which readers get as a cached translation (translate.ts).
  */
 export async function currentInterestSet() {
+  await prefetch([ukey("interests"), ukey("settings")]); // one MGET inside a request or tick memo
   const [interests, settings] = await Promise.all([loadInterests(), loadSettings()]);
   return { interests, lang: "en", display: settings.briefingLanguage, hash: interestHash(interests, "en") };
 }
