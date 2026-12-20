@@ -630,3 +630,25 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 - Now (owner): merge #19 then this branch; Vietnam call wording (reframe or lawyer first); morning email channel.
 - Next (round 3): story so far (keep each story's earlier "what happened" lines when its card is rewritten, show a short timeline); Vietnamese finance-term check of concept cards (needs Redis back to read them); share previews for Zalo/Facebook (Open Graph per section).
 - Later: explain-simpler toggle, weekly recap with the track record, web push, quiz. Skip: streaks, bias ratings, comments, paid tier.
+
+## Dec 20 2026: improvement round 3 of 3 (branch `V_27-story-so-far`, stacked on V_26)
+
+**Reading taken (scheduled, unattended).** Build round 2's "Next" items that need no owner decision and no Redis: "story so far" and share previews. The Vietnamese concept-term check waits for Redis (the concept cards are only in the store). Then a whole-product check on real data. Merge order: #19, then #20, then this PR.
+
+**Production at 16:40 UTC (read-only GETs).** Still down: `/api/status` and `/api/digest` answer 500 (Upstash allowance used up).
+
+**What changed.**
+- **Story so far:** when a story's card is re-explained, the new card keeps what the old card said, newest first, at most 2 lines (`earlier` on `StoryCard`, `carryEarlier` and `EARLIER_MAX` in `stories/job.ts`). An unchanged line doesn't push the list. The card's "More" opens with a short timeline: earlier lines with their time, then "Now" (8 languages). The earlier lines are translated with the card (`cardSlots`). No extra AI call and no extra Redis command: the old card is already loaded by the run.
+- **Share previews:** Open Graph and Twitter tags in `layout.tsx` with a news-first description in Vietnamese then English (the old one talked about "your stocks"), `metadataBase` from `appUrl()` (moved to `src/lib/app-url.ts` so the layout doesn't pull in nodemailer; `email.ts` re-exports it), and `src/app/opengraph-image.tsx`: a static 1200x630 PNG with the mark, the name and the line "Tin quan trọng hôm nay, giải thích dễ hiểu" (Vietnamese diacritics checked in the rendered image).
+- Test: `scripts/v19/story-so-far.ts`.
+
+**Whole-product check on real data.** Production price routes (they don't touch Redis), Sunday 16:40 UTC: the strip quote (`/api/quotes`) and the chart header (`/api/chart`, 1D) agree on price, % change and session date for ^VNINDEX.VN, FPT.VN, ^GSPC, SPY, ^N225, CL=F, ^STOXX50E and GC=F; gold is flagged stale (Dec 17 close; no intraday gold source from the cloud, known). The briefing side couldn't be compared: `/api/digest` is 500 on production. Browser pass on a local production build with stand-in story cards: all 8 languages on wide 1440 and iPhone 13, Vietnamese also in dark; the timeline shows its heading in each language, no horizontal overflow, the only console error is Vercel's analytics script (404 locally only).
+
+**AI cost per day.** Round 1: none. Round 2: none. Round 3: the earlier lines add at most 2 short sentences per re-explained card to translation. Estimate (not measured): World and US are pre-translated into Vietnamese, about 9 briefing runs a day across both, about 3 re-explained cards a run, 2 lines of about 40 tokens: about 2K tokens a day on qwen (Groq's 200K a day per model), plus the same again only for readers of other languages on first read. Redis: no change from round 3.
+
+**Not verified.** How Zalo and Facebook actually show the preview (needs the deployed URL; their debuggers can't reach a sandbox). The timeline on real data (needs Redis back and two runs of the same story). The concept-term check.
+
+**Now / Next / Later after the three rounds.**
+- Now (owner): merge #19 (store guard decision), #20, #21 in that order; Vietnam call wording; morning email channel. After the merges and the Upstash reset: check `/api/status` (the meter) and run Facebook's sharing debugger on the site URL.
+- Next: Vietnamese finance-term check of concept cards; phone first screen (the big-picture card is ~350 px, the first story sits at the fold); give the prompt the earlier line so a re-explained card says what is new.
+- Later: explain-simpler toggle, weekly recap with the track record, web push, quiz.

@@ -607,6 +607,8 @@ export const en = {
   "story.watch": "What to watch",
   "story.concepts": "Concepts",
   "story.sources": "Sources",
+  "story.soFar": "Story so far",
+  "story.soFarNow": "Now",
   "story.trust": "Written by AI from the outlets' own reports. It can get things wrong.",
   "story.howMade": "How this is made ›",
   "story.done": "You're caught up.",

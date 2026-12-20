@@ -79,6 +79,7 @@ function Story({ card, digest, quotes, onTicker, onConcept }: { card: StoryCard;
       </button>
       {open && (
         <div className="story-more" id={bodyId}>
+          <SoFar card={card} />
           {card.markets.length > 0 && (
             <div className="story-part">
               <h4>{t("story.markets")}</h4>
@@ -207,6 +208,32 @@ function Sources({ card, digest }: { card: StoryCard; digest: Digest }) {
       ) : (
         <p className="muted">{card.outlets.join(" · ")}</p>
       )}
+    </div>
+  );
+}
+
+/** "Story so far": what earlier versions of this card said, oldest first, then "Now". Only on re-explained cards. */
+function SoFar({ card }: { card: StoryCard }) {
+  const { t, timeAt } = usePrefs();
+  const earlier = card.earlier ?? [];
+  if (!earlier.length) return null;
+  return (
+    <div className="story-part">
+      <h4>
+        <IconHistory /> {t("story.soFar")}
+      </h4>
+      <ol className="story-sofar">
+        {[...earlier].reverse().map((e) => (
+          <li key={e.at}>
+            <time dateTime={e.at}>{timeAt(e.at, { day: true })}</time>
+            <p>{e.what}</p>
+          </li>
+        ))}
+        <li className="now">
+          <time dateTime={card.explainedAt}>{t("story.soFarNow")}</time>
+          <p>{card.what}</p>
+        </li>
+      </ol>
     </div>
   );
 }

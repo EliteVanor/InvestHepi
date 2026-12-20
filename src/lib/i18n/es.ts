@@ -609,6 +609,8 @@ export const es: Dict = {
   "story.watch": "Qué vigilar",
   "story.concepts": "Conceptos",
   "story.sources": "Fuentes",
+  "story.soFar": "Lo ocurrido hasta ahora",
+  "story.soFarNow": "Ahora",
   "story.trust": "Escrito por IA a partir de las noticias de cada medio. Puede equivocarse.",
   "story.howMade": "Cómo se hace ›",
   "story.done": "Estás al día.",

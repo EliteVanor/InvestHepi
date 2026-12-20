@@ -61,6 +61,21 @@ function bigStoryPlan(p: ReturnType<typeof pickForRun>, stories: Story[], cards:
   };
 }
 
+/** How many earlier "what happened" lines a card keeps (each is translated with the card, so this caps the cost). */
+export const EARLIER_MAX = 2;
+
+/**
+ * A re-explained card keeps what the previous card said ("story so far"), newest first. The old line goes in
+ * only when it differs from the new one; an unchanged line keeps the old card's list as it was.
+ */
+export function carryEarlier(next: StoryCard, old: StoryCard | undefined): StoryCard {
+  if (!old || old.id !== next.id || old.explainedAt >= next.explainedAt) return next;
+  const before = old.earlier ?? [];
+  const same = old.what.trim() === next.what.trim();
+  const earlier = (same ? before : [{ at: old.explainedAt, what: old.what }, ...before]).slice(0, EARLIER_MAX);
+  return earlier.length ? { ...next, earlier } : next;
+}
+
 export async function runStories(scope: StoryScope, o: RunOpts): Promise<StoryRun> {
   const stories = await indexStories(scope, o.headlines, o.now);
   const prev = await loadRun(scope);
@@ -80,7 +95,7 @@ export async function runStories(scope: StoryScope, o: RunOpts): Promise<StoryRu
   const slugs = await writeConcepts(r.cards.flatMap((c) => c.concepts), storyLang(o.section), o.route, o.now).catch(() => [] as string[]);
   // A chip only for a concept that has a card (the daily cap or a failed call leaves some unwritten).
   const written = new Set(slugs);
-  const fresh = r.cards.map((c) => ({ ...c, concepts: c.concepts.filter((t) => written.has(conceptSlug(t))) }));
+  const fresh = r.cards.map((c) => carryEarlier({ ...c, concepts: c.concepts.filter((t) => written.has(conceptSlug(t))) }, cards[c.id]));
   await saveCards(fresh);
   // Owner decision 13: World and US concepts are pre-translated into Vietnamese now (cached for good), so Vietnamese
   // readers never wait. Vietnam is written in Vietnamese and interest sets translate on read. Never throws.

@@ -574,3 +574,11 @@ footer.foot { text-align: center; font-size: 12px; color: var(--label-3); margin
 .story-report-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .story-report-row .btn-primary { height: 34px; font-size: 14px; padding: 0 16px; }
 .story-report-done { margin-top: 10px; font-size: 13px; color: var(--label-2); }
+
+/* V_27 story so far: earlier "what happened" lines on a re-explained card, as a short timeline */
+.story-sofar { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--sep); display: grid; gap: 10px; }
+.story-sofar li { position: relative; }
+.story-sofar li::before { content: ""; position: absolute; left: -19px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--label-2); }
+.story-sofar li.now::before { background: var(--accent); }
+.story-sofar time { display: block; font-size: 12px; color: var(--label-2); font-variant-numeric: tabular-nums; }
+.story-sofar p { margin: 2px 0 0; font-size: 14px; }

@@ -31,6 +31,7 @@ export function cardSlots(c: StoryCard): Slot[] {
     add(p.different, (v) => (p.different = v));
   }
   add(c.watch, (v) => (c.watch = v));
+  for (const e of c.earlier ?? []) add(e.what, (v) => (e.what = v));
   return out;
 }
 

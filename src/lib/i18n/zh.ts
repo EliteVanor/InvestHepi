@@ -609,6 +609,8 @@ export const zh: Dict = {
   "story.watch": "值得关注",
   "story.concepts": "概念",
   "story.sources": "来源",
+  "story.soFar": "事件进展",
+  "story.soFarNow": "现在",
   "story.trust": "由AI根据各媒体的报道撰写，可能出错。",
   "story.howMade": "了解制作方式 ›",
   "story.done": "你已看完最新内容。",
