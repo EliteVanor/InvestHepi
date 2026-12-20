@@ -605,3 +605,28 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Cost.** No AI. Redis: a reader asking for translated headlines costs 1 MGET instead of ~60 GETs; during an outage, each write still makes one refused call.
 
 **Open for the owner.** (1) Keep the store guard (reverses 3 B) or drop its two commits. (2) Merge this branch (it contains V_23 and supersedes PR #17); after Upstash resets, check the meter. (3) Vietnam calls wording: reframe now, or wait for a lawyer. (4) Morning email (research Now 3): email only, or also web push.
+
+## Dec 20 2026: improvement round 2 of 3 (branch `V_26-trust-and-caught-up`, stacked on V_25)
+
+**Reading taken (scheduled, unattended).** Build the top items from round 1's ranked list that need no owner decision: the trust panel (Now 1) and "you're caught up" (Next 2). Left for the owner: the Vietnam call wording (Now 2, legal) and the morning email channel (Now 3). Branch stacks on `V_25-store-outage` (PR #19), so merge #19 first.
+
+**Production at 11:40 UTC (read-only GETs).** Still down: `/api/status` and `/api/digest?section=world` answer 500; `/api/news?section=vn` answers 200 with a list from Dec 17 22:16 UTC. The Upstash monthly allowance is still used up; PR #19 is what keeps the site readable until it resets.
+
+**What changed.**
+- **Trust line** under "Today's stories": "Written by AI from the outlets' own reports. It can get things wrong. How this is made ›" (8 languages), linking to the About page's "How the AI is kept honest" (`#honest`, Vietnamese page for Vietnamese readers). The per-card outlet count was already there.
+- **Report a problem** on every story card (behind "More", after the sources): wrong fact / bad translation / something else, an optional note (300 characters), Send. `POST /api/report` (`src/lib/reports.ts`, browser-safe kinds in `reports-view.ts`): open to signed-out readers, 5 a day per address (`ipHit`), 200 a day app-wide, kept at `reports:<UTC date>` for 30 days, answers 503 "couldn't save" when Redis refuses (`saves: true`). The owner sees the last 7 days in Settings → Status ("Reader reports", newest first, one MGET). No AI, no email. About and Privacy pages updated (what's kept, 30 days, not linked to the account).
+- **You're caught up** at the end of the stories: "You're caught up. 7 stories from 12 outlets. Updated 08:15 Hanoi. Next update about 12:30 Hanoi." The next time comes from the one timetable (`nextBriefingRun` in `timetable.ts`; My Interests uses everyone's slots). A briefing older than 12 h shows its date.
+- Test: `scripts/v19/trust.ts` (report checks, per-address and daily limits, owner-only listing order, next-update times across midnight and the admin-only slot); the API surface golden list in `v14test` has `api/report`.
+
+**Verified.** `npm test` (20 suites), typecheck, both builds. Browser pass on a local production build with stand-in story cards: wide 1440 and iPhone 13, light and dark, English and Vietnamese; trust line, report flow (pick, note, send, thanks), the limit message after 5 reports from one address, caught-up line with the date for an old briefing, no horizontal overflow, no page errors.
+
+**Not verified.** Reports on production (needs the merge and Redis back). How readers use the button (no analytics on it). Screen reader announcement of the thanks line (role=status, not tested with VoiceOver).
+
+**Cost.** No AI. Redis: a report costs 4 commands (INCR+EXPIRE pipeline billed as 2, GET, SET); the owner's Status adds 1 MGET. At the 200/day cap that is at most 800 commands a day, normally a handful.
+
+**Findings not fixed.** On phones the big-picture card is ~350 px tall, so with the no-AI-key banner (local only) the first story starts at the fold; in production without banners its title shows above the tab bar. A "Listen" button already exists on the big picture, so round 1's "Later: Listen" is partly done.
+
+**Now / Next / Later after round 2.**
+- Now (owner): merge #19 then this branch; Vietnam call wording (reframe or lawyer first); morning email channel.
+- Next (round 3): story so far (keep each story's earlier "what happened" lines when its card is rewritten, show a short timeline); Vietnamese finance-term check of concept cards (needs Redis back to read them); share previews for Zalo/Facebook (Open Graph per section).
+- Later: explain-simpler toggle, weekly recap with the track record, web push, quiz. Skip: streaks, bias ratings, comments, paid tier.

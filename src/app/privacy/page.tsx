@@ -31,6 +31,10 @@ export default function Privacy() {
           IPv6, only its network prefix). The counts expire within a day.
         </li>
         <li>
+          <b>Problem reports:</b> if you use &quot;Report a problem&quot; on a story, we keep the story, what you said was wrong, your note and your
+          language for 30 days. Reports aren&apos;t linked to your account; don&apos;t put personal details in the note.
+        </li>
+        <li>
           <b>In your browser only:</b> theme, language, which headlines you&apos;ve read and saved. These stay on your device.
         </li>
       </ul>
@@ -67,7 +71,7 @@ export default function Privacy() {
       <h2 lang="vi">Tóm tắt bằng tiếng Việt</h2>
       <p lang="vi">
         InvestHepi chỉ lưu email và tên từ tài khoản Google của bạn, cùng những gì bạn nhập (danh mục theo dõi, cài đặt, danh mục đầu tư nếu có, email
-        nhận cảnh báo, các cuộc trò chuyện với AI, tối đa 30). Dữ liệu được lưu trên Vercel và Upstash. Tin tức công khai, mã cổ phiếu bạn theo dõi và tỷ trọng danh mục (không
+        nhận cảnh báo, các cuộc trò chuyện với AI, tối đa 30). Báo lỗi bạn gửi trên một câu chuyện (lỗi gì, ghi chú, ngôn ngữ) được giữ 30 ngày và không gắn với tài khoản. Dữ liệu được lưu trên Vercel và Upstash. Tin tức công khai, mã cổ phiếu bạn theo dõi và tỷ trọng danh mục (không
         bao giờ là số tiền hay số lượng cổ phiếu) được gửi tới nhà cung cấp AI để tạo bản tin. Chúng tôi không bán dữ liệu và không chạy quảng cáo. Muốn
         xóa tài khoản, hãy gửi email tới {contact()} từ địa chỉ bạn dùng để đăng nhập; dữ liệu sẽ được xóa trong vòng 30 ngày.
       </p>

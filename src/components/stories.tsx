@@ -11,6 +11,8 @@ import { safeHttpUrl } from "@/lib/safe-url";
 import { cardMembers, conceptSlug, marketChange, pastView, storyDomId } from "@/lib/stories/view";
 import type { StoryCard } from "@/lib/stories/types";
 import type { Digest, Quote } from "@/lib/types";
+import { REPORT_KINDS, type ReportKind } from "@/lib/reports-view";
+import { nextBriefingRun } from "@/lib/timetable";
 import { IconArrow, IconEye, IconGlobe, IconHistory, IconNews } from "./Icons";
 import { symName } from "./labels";
 import { usePrefs } from "./prefs";
@@ -30,7 +32,7 @@ export function focusStory(id: string) {
 }
 
 export function StoryList({ digest, quotes, onTicker }: { digest: Digest; quotes: Quote[]; onTicker: (s: string) => void }) {
-  const { t } = usePrefs();
+  const { t, lang } = usePrefs();
   const [concept, setConcept] = useState<{ term: string; slug: string } | null>(null);
   const cards = digest.stories ?? [];
   if (!cards.length) return null;
@@ -39,9 +41,13 @@ export function StoryList({ digest, quotes, onTicker }: { digest: Digest; quotes
       <h2 className="section-label" id="stories-h">
         <IconNews /> {t("story.heading")}
       </h2>
+      <p className="story-trust">
+        {t("story.trust")} <a href={lang === "vi" ? "/about?lang=vi#honest" : "/about#honest"}>{t("story.howMade")}</a>
+      </p>
       {cards.map((c) => (
         <Story key={c.id} card={c} digest={digest} quotes={quotes} onTicker={onTicker} onConcept={(term) => setConcept({ term, slug: conceptSlug(term) })} />
       ))}
+      <CaughtUp digest={digest} />
       {concept && <ConceptSheet term={concept.term} slug={concept.slug} onClose={() => setConcept(null)} />}
     </section>
   );
@@ -113,6 +119,7 @@ function Story({ card, digest, quotes, onTicker, onConcept }: { card: StoryCard;
             </div>
           )}
           <Sources card={card} digest={digest} />
+          <ReportProblem card={card} section={digest.section} />
         </div>
       )}
     </article>
@@ -199,6 +206,74 @@ function Sources({ card, digest }: { card: StoryCard; digest: Digest }) {
         </ul>
       ) : (
         <p className="muted">{card.outlets.join(" · ")}</p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The end of the list: the reader has seen everything this update has, and knows when the next one comes
+ * (research: readers value a clear "done" over an endless feed).
+ */
+function CaughtUp({ digest }: { digest: Digest }) {
+  const { t, timeAt } = usePrefs();
+  const cards = digest.stories ?? [];
+  const outlets = new Set(cards.flatMap((c) => c.outlets)).size;
+  const next = nextBriefingRun(digest.section, Date.now());
+  return (
+    <p className="story-done" role="note">
+      <b>{t("story.done")}</b> {t("story.doneCount", { n: cards.length, m: outlets })}{" "}
+      {t("story.doneUpdated", { time: timeAt(digest.generatedAt, { date: Date.now() - Date.parse(digest.generatedAt) > 12 * 3600_000 }) })}
+      {next ? ` ${t("story.doneNext", { time: timeAt(next) })}` : ""}
+    </p>
+  );
+}
+
+/** "Report a problem": what was wrong and an optional note, sent to the owner (POST /api/report). No AI. */
+function ReportProblem({ card, section }: { card: StoryCard; section: Digest["section"] }) {
+  const { t, api, lang } = usePrefs();
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<ReportKind | null>(null);
+  const [note, setNote] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "failed" | "limit">("idle");
+  const formId = `${storyDomId(card.id)}-report`;
+  if (state === "sent") return <p className="story-report-done" role="status">{t("report.thanks")}</p>;
+  const send = async () => {
+    if (!kind) return;
+    setState("sending");
+    try {
+      await api("/api/report", { method: "POST", body: JSON.stringify({ section, storyId: card.id, title: card.title, kind, note, lang }) });
+      setState("sent");
+    } catch (e) {
+      setState(/429|limit/.test(String((e as Error)?.message)) ? "limit" : "failed");
+    }
+  };
+  return (
+    <div className="story-report">
+      <button className="meta-link" aria-expanded={open} aria-controls={formId} onClick={() => setOpen((o) => !o)}>
+        {t("report.open")}
+      </button>
+      {open && (
+        <div className="story-report-form" id={formId}>
+          <div role="group" aria-label={t("report.what")} className="segmented">
+            {REPORT_KINDS.map((k) => (
+              <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
+                {t(`report.${k}`)}
+              </button>
+            ))}
+          </div>
+          <textarea value={note} maxLength={300} rows={2} placeholder={t("report.note")} aria-label={t("report.note")} onChange={(e) => setNote(e.target.value)} />
+          <div className="story-report-row">
+            <button className="btn-primary" disabled={!kind || state === "sending"} onClick={send}>
+              {state === "sending" ? t("report.sending") : t("report.send")}
+            </button>
+            {(state === "failed" || state === "limit") && (
+              <span className="bad" role="alert">
+                {t(state === "limit" ? "report.limit" : "report.failed")}
+              </span>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

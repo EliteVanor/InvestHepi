@@ -8,6 +8,7 @@ import { scheduleReport } from "@/lib/scheduler";
 import { getMany, redisToday, storeDown, storeKind } from "@/lib/store";
 import { SHARED_SECTIONS } from "@/lib/types";
 import { holidayGaps } from "@/lib/holidays";
+import { recentReports } from "@/lib/reports";
 import { gate, listUsers } from "@/lib/users";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +45,8 @@ export async function GET(req: Request) {
       aiUsage: user?.admin || (!multi && role(req) === "owner") ? await usageReport() : undefined,
       // Admin only: today's Redis commands (every instance's meter), the pace for the day and the target.
       redis: user?.admin || (!multi && role(req) === "owner") ? await redisToday() : undefined,
+      // Readers' "Report a problem" notes, last 7 days (one MGET), for the owner only.
+      reports: user?.admin || (!multi && role(req) === "owner") ? (await recentReports(7)).slice(0, 30) : undefined,
     });
   });
 }

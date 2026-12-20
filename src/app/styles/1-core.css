@@ -561,3 +561,16 @@ footer.foot { text-align: center; font-size: 12px; color: var(--label-3); margin
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* V_26 trust: the AI note under "Today's stories", "Report a problem" on a card, and the caught-up end */
+.story-trust { margin: -4px 0 12px; font-size: 13px; color: var(--label-2); }
+.story-trust a { color: var(--accent); white-space: nowrap; }
+.story-done { margin: 4px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--fill); font-size: 14px; color: var(--label-2); text-align: center; text-wrap: pretty; }
+.story-done b { color: var(--label); }
+.story-report { margin-top: 10px; }
+.story-report-form { display: grid; gap: 10px; margin-top: 8px; }
+.story-report-form .segmented { flex-wrap: wrap; }
+.story-report-form textarea { width: 100%; padding: 8px 10px; border-radius: 10px; border: 0.5px solid var(--sep); background: var(--surface); color: var(--label); font: inherit; font-size: 14px; resize: vertical; }
+.story-report-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.story-report-row .btn-primary { height: 34px; font-size: 14px; padding: 0 16px; }
+.story-report-done { margin-top: 10px; font-size: 13px; color: var(--label-2); }

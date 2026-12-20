@@ -39,12 +39,13 @@ export default async function About({ searchParams }: Props) {
           Kết quả được công khai trong mục Thành tích.
         </li>
       </ul>
-      <h2>AI được giữ trung thực thế nào</h2>
+      <h2 id="honest">AI được giữ trung thực thế nào</h2>
       <ul>
         <li>Mọi con số về giá trên trang lấy từ dữ liệu giá thật, không do AI viết. Câu nào có con số không có trong dữ liệu đầu vào thì bị bỏ.</li>
         <li>Một thẻ chỉ được trích các bài thuộc chính câu chuyện đó, và mọi nguồn đều có đường dẫn.</li>
         <li>Sự kiện quá khứ lấy từ một thư viện 80 mục đã kiểm chứng (ngày, biến động đo được, nguồn), không lấy từ trí nhớ của AI.</li>
         <li>Thiếu dữ liệu mới thì không đoán: lượt dự đoán được ghi là &quot;không có dữ liệu&quot;.</li>
+        <li>Mỗi thẻ ghi rõ là do AI viết và có bao nhiêu báo đưa tin. Thấy sai, hãy bấm &quot;Báo lỗi&quot; ở cuối thẻ: chúng tôi đọc mọi báo lỗi và sửa nguyên nhân.</li>
       </ul>
       <h2>Nguồn tin và giá</h2>
       <p>
@@ -85,12 +86,13 @@ export default async function About({ searchParams }: Props) {
           The results are public in the track record.
         </li>
       </ul>
-      <h2>How the AI is kept honest</h2>
+      <h2 id="honest">How the AI is kept honest</h2>
       <ul>
         <li>Every price figure on the page comes from price data, not from the AI. A sentence with a number that isn&apos;t in the AI&apos;s input is dropped.</li>
         <li>A card can cite only reports from its own story, and every source is linked.</li>
         <li>Past events come from a checked library of 80 entries (date, measured market move, source), never from the AI&apos;s memory.</li>
         <li>No guessing without fresh data: a prediction run with missing prices is marked &quot;unavailable&quot;.</li>
+        <li>Every card says it was written by AI and how many outlets reported the story. If you spot a mistake, use &quot;Report a problem&quot; at the bottom of the card: we read every report and fix the cause.</li>
       </ul>
       <h2>Where the news and prices come from</h2>
       <p>
