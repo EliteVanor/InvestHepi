@@ -12,7 +12,7 @@ export async function GET(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  return gate(req, { user: true }, async () => {
+  return gate(req, { user: true, saves: true }, async () => {
 
     const body = (await req.json().catch(() => null)) as { briefingLanguage?: unknown; timeZone?: unknown } | null;
     if (!body || (body.briefingLanguage === undefined && body.timeZone === undefined)) return Response.json({ error: "nothing to save" }, { status: 400 });

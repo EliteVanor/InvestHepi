@@ -29,7 +29,7 @@ export async function GET(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  return gate(req, { user: true }, async (user) => {
+  return gate(req, { user: true, saves: true }, async (user) => {
     const parsed = InterestList.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return Response.json({ error: parsed.error.issues[0]?.message ?? "invalid" }, { status: 400 });
     const list = parsed.data.map((i) => ({ ...i, tickers: i.tickers.map((t) => t.toUpperCase()) }));

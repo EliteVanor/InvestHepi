@@ -78,7 +78,7 @@ export const signInRequired = () => Response.json({ error: "signin" }, { status:
  * the caller's data namespace. `user: true` = needs an account (multi-user) or the owner password
  * (single-user); otherwise readable by signed-out visitors / guests.
  */
-export async function gate(req: Request, opts: { user?: boolean }, fn: (user: User | null) => Promise<Response>): Promise<Response> {
+export async function gate(req: Request, opts: { user?: boolean; saves?: boolean }, fn: (user: User | null) => Promise<Response>): Promise<Response> {
   if (!authorized(req)) return unauthorized();
   if (opts.user && !multiUser()) {
     const ro = ownerOnly(req);
@@ -92,8 +92,10 @@ export async function gate(req: Request, opts: { user?: boolean }, fn: (user: Us
     asCaller(req, async (user) => {
       if (opts.user && multiUser() && !user) return signInRequired();
       const res = await fn(user);
-      // A change that couldn't be saved (Redis refused) is reported, not acknowledged.
-      if (req.method !== "GET" && lostWrites()) return Response.json({ error: "store" }, { status: 503 });
+      // A route whose job is saving the reader's change (settings, interests, holdings, alerts, chats)
+      // reports a change Redis refused instead of acknowledging it. Routes whose writes are only
+      // bookkeeping (Ask AI's history, translation caches) still return what they produced.
+      if (opts.saves && lostWrites()) return Response.json({ error: "store" }, { status: 503 });
       return res;
     }),
   ).finally(() => flushMeter(25).catch(() => {}));

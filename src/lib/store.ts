@@ -10,7 +10,9 @@ import path from "path";
 
 const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
 const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
-const redis = url && token ? new Redis({ url, token }) : null;
+// One retry, not the client's default five (~4.3 s of back-off per command): when Upstash can't be
+// reached, the store guard below takes over instead of a request running into the function's time limit.
+const redis = url && token ? new Redis({ url, token, retry: { retries: 1, backoff: () => 100 } }) : null;
 
 export const storeKind = redis ? "redis" : process.env.VERCEL ? "ephemeral" : "file";
 
@@ -62,13 +64,39 @@ function memoPut(key: string, v: unknown, written = false) {
  * from live headlines. The first call after DOWN_MS tries Redis again.
  */
 const DOWN_MS = 60_000;
-const MEM_MAX = 300;
-const down = { until: 0, since: 0, error: "" };
+/** While down, a write tries Redis again only this long after the last failure (a request writing several keys waits once). */
+const WRITE_RETRY_MS = 5_000;
+const MEM_MAX = 500;
+/** A value read while Redis answered is kept this long (Redis may expire it sooner; locks are never read this way). */
+const READ_KEEP_MS = 6 * 3600_000;
+const down = { until: 0, since: 0, error: "", lastFail: 0 };
 const mem = new Map<string, { v: unknown; exp: number }>();
-function memSet(key: string, v: unknown, ttlSec?: number) {
+/** What readers need first in an outage: the live headline lists and the rule-based copy are evicted last. */
+const pinned = (key: string) => key.startsWith("news:") || key.endsWith(":rules");
+/**
+ * `copy`: a value this instance writes is copied as Redis would hand it back; a value read from Redis is
+ * kept as is (no copy on the healthy path) and `memGet` hands out clones.
+ */
+function memSet(key: string, v: unknown, keepMs: number, copy: boolean) {
   mem.delete(key);
-  mem.set(key, { v: v === undefined ? null : JSON.parse(JSON.stringify(v ?? null)), exp: ttlSec ? Date.now() + ttlSec * 1000 : Infinity });
+  mem.set(key, { v: copy ? (v === undefined ? null : JSON.parse(JSON.stringify(v ?? null))) : v, exp: Date.now() + keepMs });
+  if (mem.size <= MEM_MAX) return;
+  for (const k of mem.keys()) {
+    if (mem.size <= MEM_MAX) break;
+    if (!pinned(k)) mem.delete(k);
+  }
   while (mem.size > MEM_MAX) mem.delete(mem.keys().next().value as string);
+}
+const keepRead = (key: string, v: unknown) => memSet(key, v, READ_KEEP_MS, false);
+const keepWrite = (key: string, v: unknown, ttlSec?: number) => memSet(key, v, ttlSec ? ttlSec * 1000 : Infinity, true);
+/**
+ * Whether an error means Redis is unavailable (network, the plan's limit, a 5xx) rather than a bad command:
+ * only those trip the guard; a command error (a value over the size limit, a wrong type) is thrown as before.
+ */
+export function unavailable(e: unknown): boolean {
+  const err = e as { name?: string; message?: string } | null;
+  if (err?.name !== "UpstashError") return true; // fetch failures, timeouts, an unparsable answer
+  return /limit|exceeded|quota|unavailable|timeout|overload|\b5\d\d\b/i.test(err.message ?? "");
 }
 function memGet<T>(key: string): T | null {
   const hit = mem.get(key);
@@ -81,8 +109,9 @@ function memGet<T>(key: string): T | null {
 }
 /** Run a Redis call; when Redis is (or just went) down, run `fallback` on this instance's memory instead. */
 async function viaRedis<T>(op: () => Promise<T>, fallback: () => T | Promise<T>, force = false): Promise<T> {
-  // Writes always try (`force`): one blip must not turn the next minute's saves into memory-only copies.
-  if (!force && Date.now() < down.until) return fallback();
+  // Writes try anyway (`force`): one blip must not turn the next minute's saves into memory-only copies;
+  // but at most every WRITE_RETRY_MS, so a request writing several keys doesn't wait on each.
+  if (Date.now() < down.until && !(force && Date.now() - down.lastFail >= WRITE_RETRY_MS)) return fallback();
   try {
     const out = await op();
     down.until = 0;
@@ -93,12 +122,14 @@ async function viaRedis<T>(op: () => Promise<T>, fallback: () => T | Promise<T>,
     }
     return out;
   } catch (e) {
+    if (!unavailable(e)) throw e;
     const msg = ((e as Error)?.message ?? String(e)).slice(0, 200);
     if (!down.since) {
       down.since = Date.now();
       console.error(`store: Redis refused, serving from memory for now: ${msg}`);
     }
     down.error = msg;
+    down.lastFail = Date.now();
     down.until = Date.now() + DOWN_MS;
     return fallback();
   }
@@ -120,7 +151,7 @@ export const lostWrites = () => !!memoAls.getStore()?.has(LOST);
 
 /** Tests: forget the down mark and the memory copy. */
 export function resetStoreGuard() {
-  down.until = down.since = 0;
+  down.until = down.since = down.lastFail = 0;
   down.error = "";
   mem.clear();
 }
@@ -175,7 +206,7 @@ export async function getJSON<T>(key: string): Promise<T | null> {
       async () => {
         count();
         const got = (await r.get<T>(key)) ?? null;
-        memSet(key, got);
+        keepRead(key, got);
         return got;
       },
       () => memGet<T>(key),
@@ -207,7 +238,7 @@ export async function getMany<T>(keys: string[]): Promise<(T | null)[]> {
         async () => {
           count();
           const res = await r.mget<(T | null)[]>(...want);
-          want.forEach((k, i) => memSet(k, res[i] ?? null));
+          want.forEach((k, i) => keepRead(k, res[i] ?? null));
           return res;
         },
         () => want.map((k) => memGet<T>(k)),
@@ -237,7 +268,7 @@ export async function prefetch(keys: string[]): Promise<void> {
 export async function setJSON<T>(key: string, value: T, ttlSec?: number): Promise<void> {
   if (redis) {
     const r = redis;
-    memSet(key, value, ttlSec);
+    keepWrite(key, value, ttlSec);
     await viaRedis(
       async () => {
         count();
@@ -272,7 +303,7 @@ export async function incrWindow(key: string, ttlSec: number): Promise<number> {
       },
       () => {
         const n = (memGet<number>(key) ?? 0) + 1; // this instance's count only: limits hold per instance while Redis is down
-        memSet(key, n, ttlSec);
+        keepWrite(key, n, ttlSec);
         return n;
       },
     );
@@ -319,7 +350,7 @@ export async function takeLock(key: string, ttlSec: number): Promise<string | nu
       () => {
         // This instance only: callers that spend anything check storeDown() first.
         if (memGet(key) != null) return null;
-        memSet(key, token, ttlSec);
+        keepWrite(key, token, ttlSec);
         return token;
       },
     );

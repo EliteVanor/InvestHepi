@@ -13,6 +13,7 @@ simEnv();
 process.env.APP_PASSWORD = "pw"; // single-user owner writes need the password on a deployment
 
 let refusing = false;
+let wrongType = false;
 let redisCalls = 0;
 let aiCalls = 0;
 globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
@@ -20,6 +21,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   if (url.startsWith(FAKE_URL)) {
     redisCalls++;
     // What Upstash answers once the monthly allowance is used up.
+    if (wrongType) return new Response(JSON.stringify({ error: "WRONGTYPE Operation against a key holding the wrong kind of value" }), { status: 400 });
     if (refusing) return new Response(JSON.stringify({ error: "ERR max requests limit exceeded. Limit: 500000, Usage: 500000." }), { status: 400 });
   }
   if (url.includes("api.groq.com") || url.includes("generativelanguage")) aiCalls++;
@@ -34,12 +36,19 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   const newsRoute = await import("../../src/app/api/news/route");
   const statusRoute = await import("../../src/app/api/status/route");
   const settingsRoute = await import("../../src/app/api/settings/route");
+  const users = await import("../../src/lib/users");
   const req = (p: string) => new Request(`http://localhost/api/${p}`, { headers: { "x-app-password": "pw" } });
 
   /* healthy: a stored value reads back, nothing is down */
   await store.setJSON("k", { n: 1 });
   assert.deepEqual(await store.getJSON("k"), { n: 1 });
   assert.equal(store.storeDown(), null);
+
+  /* a command error that isn't about availability is a bug to see, not an outage */
+  wrongType = true;
+  await assert.rejects(store.getJSON("k"), /WRONGTYPE/, "a WRONGTYPE answer is thrown");
+  assert.equal(store.storeDown(), null, "and does not mark the store down");
+  wrongType = false;
 
   /* Redis starts refusing */
   refusing = true;
@@ -50,7 +59,10 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   await store.getMany(["k", "x"]);
   assert.equal(redisCalls, before, "while marked down, reads don't go to Redis");
   await store.setJSON("k2", 5);
-  assert.equal(redisCalls, before + 1, "a write still tries it (a blip must not drop a minute of saves)");
+  assert.equal(redisCalls, before, "a write right after a refusal doesn't wait on Redis again");
+  clock.ms += 5_000;
+  await store.setJSON("k2", 5);
+  assert.equal(redisCalls, before + 1, "5 s later a write tries it (a blip must not drop a minute of saves)");
   assert.equal(await store.getJSON("k2"), 5, "a write while down is kept in memory");
   assert.equal(await store.getJSON("never"), null, "a key this instance never saw is null, not an error");
   assert.deepEqual(await store.getMany(["k", "never"]), [{ n: 1 }, null], "MGET falls back too");
@@ -86,11 +98,20 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   assert.ok(!JSON.stringify(sj).includes("max requests"), "the cause stays in the server log");
 
   /* a change that can't be saved is reported, not acknowledged; writes still try Redis each time */
+  clock.ms += 5_000; // the news route's own write just failed; a write retries 5 s after the last refusal
   const w0 = redisCalls;
   const put = await settingsRoute.PUT(new Request("http://localhost/api/settings", { method: "PUT", headers: { "x-app-password": "pw" }, body: JSON.stringify({ timeZone: "Asia/Ho_Chi_Minh" }) }));
   assert.equal(put.status, 503, "the reader is told the change didn't save");
   assert.equal(((await put.json()) as { error: string }).error, "store");
   assert.ok(redisCalls > w0, "the write tried Redis although it was marked down");
+
+  /* a request that only reads (or spent AI on an answer) still gets its answer when a side write is lost */
+  clock.ms += 5_000;
+  const ask = await users.gate(new Request("http://localhost/api/ask", { method: "POST", headers: { "x-app-password": "pw" } }), {}, async () => {
+    await store.setJSON("side", 1);
+    return Response.json({ answer: "paid for" });
+  });
+  assert.equal(ask.status, 200, "an answer isn't thrown away for a lost cache write");
 
   /* nothing is spent while down */
   const ai0 = aiCalls;
