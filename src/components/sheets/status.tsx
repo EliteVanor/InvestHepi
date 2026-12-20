@@ -18,6 +18,8 @@ interface Status {
   /** Admin only: today's use per model against its free allowance. */
   /** Admin only: today's Redis commands against the daily target. */
   redis?: { today: number; projected: number; target: number } | null;
+  /** Admin only: readers' "Report a problem" notes, newest first. */
+  reports?: { at: string; section: string; title: string; kind: "fact" | "translation" | "other"; note?: string; lang: string }[];
   aiUsage?: { key: string; model: string; tokens: number; tokensPerDay?: number; requests: number; requestsPerDay?: number; byRoute: Record<string, number>; cooldownUntil?: string; lastError?: string }[];
 }
 
@@ -74,6 +76,29 @@ function RedisUsage({ r }: { r: NonNullable<Status["redis"]> }) {
         </div>
       </div>
       <p className="hint">{t("st.redisHint")}</p>
+    </div>
+  );
+}
+
+/** Readers' reports on story cards (last 7 days): which card, what was wrong, their note. */
+function Reports({ rows }: { rows: NonNullable<Status["reports"]> }) {
+  const { t, timeAt } = usePrefs();
+  return (
+    <div className="sheet-section">
+      <h3>{t("st.reports")}</h3>
+      <div className="group">
+        {rows.map((r, i) => (
+          <div className="row" key={`${r.at}-${i}`}>
+            <span className="label">
+              <span>{r.title || r.section}</span>
+              <small className="muted">
+                {t(`report.${r.kind}`)} · {r.section} · {r.lang} · {timeAt(r.at, { day: true })}
+              </small>
+              {r.note && <small>{r.note}</small>}
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -137,6 +162,7 @@ export function StatusTab() {
       </div>
       {s.aiUsage?.length ? <AiUsage rows={s.aiUsage} /> : null}
       {s.redis ? <RedisUsage r={s.redis} /> : null}
+      {s.reports?.length ? <Reports rows={s.reports} /> : null}
       <div className="sheet-section">
         <h3>{t("st.last")}</h3>
         <div className="group">

@@ -224,3 +224,13 @@ export function nextPredictionRuns(market: SlotMarket, now: number, n = 1): { at
   }
   return out.slice(0, n);
 }
+
+/**
+ * When a section's briefing next runs after `now` ("next update about 12:30" at the end of the stories).
+ * My Interests uses everyone's slots (the admin's extra one is left out). Pure, so the browser uses it too.
+ */
+export function nextBriefingRun(section: "world" | "us" | "vn" | "interests", now: number): number | null {
+  const item: BriefItem = section === "interests" ? "interests:all" : section;
+  for (const o of rawOccurrences(now, now + 2 * DAY)) if (o.start > now && o.slot.items.includes(item)) return o.start;
+  return null;
+}
