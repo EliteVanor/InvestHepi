@@ -472,6 +472,7 @@ export const zh: Dict = {
   "ai.showRules": "查看最新新闻的基础规则摘要",
   "ai.rulesBanner": "您正在查看基于规则的摘要：按简单关键词规则整理的最新新闻和价格，没有 AI 分析。其中的判断较为粗略。",
   "ai.pausedBanner": "AI 简报暂时暂停。本摘要根据最新标题和价格按简单规则生成，未使用 AI。",
+  "store.unsaved": "暂时无法保存。请几分钟后再试。",
   "ai.backToAi": "返回 AI 简报",
   "trend.span": "近几周",
   "strip.est": "估算值：最近官方收盘价按同时段交易的 {etf} ETF 涨跌推算",

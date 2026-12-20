@@ -80,10 +80,12 @@ function memGet<T>(key: string): T | null {
   return clone(hit.v) as T;
 }
 /** Run a Redis call; when Redis is (or just went) down, run `fallback` on this instance's memory instead. */
-async function viaRedis<T>(op: () => Promise<T>, fallback: () => T | Promise<T>): Promise<T> {
-  if (Date.now() < down.until) return fallback();
+async function viaRedis<T>(op: () => Promise<T>, fallback: () => T | Promise<T>, force = false): Promise<T> {
+  // Writes always try (`force`): one blip must not turn the next minute's saves into memory-only copies.
+  if (!force && Date.now() < down.until) return fallback();
   try {
     const out = await op();
+    down.until = 0;
     if (down.since) {
       console.warn(`store: Redis answers again after ${Math.round((Date.now() - down.since) / 1000)} s`);
       down.since = 0;
@@ -105,6 +107,17 @@ async function viaRedis<T>(op: () => Promise<T>, fallback: () => T | Promise<T>)
 export function storeDown(): { since: string; error: string } | null {
   return redis && down.since && Date.now() < down.until ? { since: new Date(down.since).toISOString(), error: down.error } : null;
 }
+/*
+ * A write that only reached memory is "lost" for this request (memo-scoped): `gate` turns a write
+ * request (PUT, POST, DELETE) with one into a 503, so a reader is told their change didn't save.
+ */
+const LOST = "\u0000lost";
+function markLost() {
+  memoAls.getStore()?.set(LOST, { v: true, at: Infinity });
+}
+/** Whether a write in this request (inside `withMemo`) failed to reach Redis. */
+export const lostWrites = () => !!memoAls.getStore()?.has(LOST);
+
 /** Tests: forget the down mark and the memory copy. */
 export function resetStoreGuard() {
   down.until = down.since = 0;
@@ -230,7 +243,8 @@ export async function setJSON<T>(key: string, value: T, ttlSec?: number): Promis
         count();
         await (ttlSec ? r.set(key, value, { ex: ttlSec }) : r.set(key, value));
       },
-      () => {},
+      markLost,
+      true,
     );
     memoPut(key, value, true);
     return;
@@ -280,7 +294,8 @@ export async function delJSON(key: string): Promise<void> {
         count();
         await r.del(key);
       },
-      () => {},
+      markLost,
+      true,
     );
     return;
   }

@@ -472,6 +472,7 @@ export const vi: Dict = {
   "ai.showRules": "Xem tin mới nhất với bản tóm tắt cơ bản theo quy tắc",
   "ai.rulesBanner": "Bạn đang xem bản tóm tắt theo quy tắc: tin và giá mới nhất được sắp xếp bằng quy tắc từ khóa đơn giản, không có phân tích AI. Các nhận định ở đây chỉ mang tính tham khảo sơ bộ.",
   "ai.pausedBanner": "Bản tin AI đang tạm dừng một lúc. Bản tóm tắt này được dựng từ tin và giá mới nhất bằng quy tắc đơn giản, không dùng AI.",
+  "store.unsaved": "Chưa lưu được lúc này. Vui lòng thử lại sau vài phút.",
   "ai.backToAi": "Quay lại bản tin AI",
   "trend.span": "vài tuần gần đây",
   "strip.est": "Ước tính: giá đóng cửa chính thức gần nhất cộng biến động của quỹ ETF {etf} (giao dịch cùng giờ)",

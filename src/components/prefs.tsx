@@ -133,6 +133,8 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const t = useMemo(() => makeT(lang), [lang]);
+  const tRef = useRef(t);
+  tRef.current = t;
   const setTz = useCallback((z: string) => {
     if (!isZone(z)) return;
     setTzSetting(z);
@@ -177,6 +179,8 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
       throw new Error("401");
     }
     const j = await res.json().catch(() => ({}));
+    // "store": the server couldn't save the change (its database refused); say so in the reader's language.
+    if ((j as { error?: string }).error === "store") throw new Error(tRef.current("store.unsaved"));
     if (!res.ok) throw new Error((j as { error?: string }).error ?? `HTTP ${res.status}`);
     return j as R;
   }, []);

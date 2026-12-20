@@ -10,6 +10,7 @@ import { clock, fakeFetch, FAKE_URL, installClock, simEnv } from "../redis-sim";
 
 installClock("2026-12-18T15:00:00Z");
 simEnv();
+process.env.APP_PASSWORD = "pw"; // single-user owner writes need the password on a deployment
 
 let refusing = false;
 let redisCalls = 0;
@@ -32,7 +33,8 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   const digestRoute = await import("../../src/app/api/digest/route");
   const newsRoute = await import("../../src/app/api/news/route");
   const statusRoute = await import("../../src/app/api/status/route");
-  const req = (p: string) => new Request(`http://localhost/api/${p}`);
+  const settingsRoute = await import("../../src/app/api/settings/route");
+  const req = (p: string) => new Request(`http://localhost/api/${p}`, { headers: { "x-app-password": "pw" } });
 
   /* healthy: a stored value reads back, nothing is down */
   await store.setJSON("k", { n: 1 });
@@ -45,8 +47,10 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   assert.ok(store.storeDown(), "the refusal is noticed");
   const before = redisCalls;
   await store.getJSON("k");
+  await store.getMany(["k", "x"]);
+  assert.equal(redisCalls, before, "while marked down, reads don't go to Redis");
   await store.setJSON("k2", 5);
-  assert.equal(redisCalls, before, "while marked down, no call goes to Redis");
+  assert.equal(redisCalls, before + 1, "a write still tries it (a blip must not drop a minute of saves)");
   assert.equal(await store.getJSON("k2"), 5, "a write while down is kept in memory");
   assert.equal(await store.getJSON("never"), null, "a key this instance never saw is null, not an error");
   assert.deepEqual(await store.getMany(["k", "never"]), [{ n: 1 }, null], "MGET falls back too");
@@ -81,6 +85,13 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   assert.ok(sj.storeDown, "and says since when Redis refuses");
   assert.ok(!JSON.stringify(sj).includes("max requests"), "the cause stays in the server log");
 
+  /* a change that can't be saved is reported, not acknowledged; writes still try Redis each time */
+  const w0 = redisCalls;
+  const put = await settingsRoute.PUT(new Request("http://localhost/api/settings", { method: "PUT", headers: { "x-app-password": "pw" }, body: JSON.stringify({ timeZone: "Asia/Ho_Chi_Minh" }) }));
+  assert.equal(put.status, 503, "the reader is told the change didn't save");
+  assert.equal(((await put.json()) as { error: string }).error, "store");
+  assert.ok(redisCalls > w0, "the write tried Redis although it was marked down");
+
   /* nothing is spent while down */
   const ai0 = aiCalls;
   const tick = await S.runTick({ sleep: async () => {} });
@@ -97,6 +108,8 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   assert.deepEqual(await store.getJSON("k"), { n: 1 }, "read from Redis again");
   assert.ok(redisCalls > r0, "the call went to Redis");
   assert.equal(store.storeDown(), null, "back to normal");
+  const put2 = await settingsRoute.PUT(new Request("http://localhost/api/settings", { method: "PUT", headers: { "x-app-password": "pw" }, body: JSON.stringify({ timeZone: "Asia/Ho_Chi_Minh" }) }));
+  assert.equal(put2.status, 200, "saves work again");
   const d2 = (await (await digestRoute.GET(req("digest?section=world&lang=en"))).json()) as { storeDown?: boolean };
   assert.equal(d2.storeDown, undefined, "the normal reply");
 

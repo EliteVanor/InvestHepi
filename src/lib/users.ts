@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import { authorized, ownerOnly, passwordRequired, role, unauthorized } from "./auth";
 import { multiUser } from "./mode";
 import { GUEST, OWNER, withUser } from "./context";
-import { flushMeter, getJSON, setJSON, withMemo } from "./store";
+import { flushMeter, getJSON, lostWrites, setJSON, withMemo } from "./store";
 
 export interface User {
   uid: string;
@@ -91,7 +91,10 @@ export async function gate(req: Request, opts: { user?: boolean }, fn: (user: Us
   return withMemo(() =>
     asCaller(req, async (user) => {
       if (opts.user && multiUser() && !user) return signInRequired();
-      return fn(user);
+      const res = await fn(user);
+      // A change that couldn't be saved (Redis refused) is reported, not acknowledged.
+      if (req.method !== "GET" && lostWrites()) return Response.json({ error: "store" }, { status: 503 });
+      return res;
     }),
   ).finally(() => flushMeter(25).catch(() => {}));
 }
