@@ -1,6 +1,7 @@
 import { gate } from "@/lib/users";
 import { z } from "zod";
-import { DEFAULT_ALERTS, emailBlocked, loadAlertLog, loadAlertSettings, saveAlertSettings } from "@/lib/alerts";
+import { DEFAULT_ALERTS, MAIL_SECTIONS, emailBlocked, loadAlertLog, loadAlertSettings, saveAlertSettings } from "@/lib/alerts";
+import { syncMailSub } from "@/lib/morning-mail";
 import { emailProvider } from "@/lib/email";
 import { multiUser } from "@/lib/mode";
 
@@ -30,6 +31,8 @@ const Settings = z.object({
   catalysts: z.boolean(),
   /** Optional so a page from before the digest (no such field) keeps the saved choice. */
   digest: z.boolean().optional(),
+  /** Optional so a page from before section subscriptions keeps the saved choice. */
+  sections: z.object({ world: z.boolean(), us: z.boolean(), vn: z.boolean() }).optional(),
   priceAlerts: z.array(PriceAlert).max(50),
 });
 
@@ -49,8 +52,30 @@ export async function PUT(req: Request) {
     if (multiUser() && user && !user.admin && parsed.data.email && parsed.data.email.toLowerCase() !== (user.email ?? "").toLowerCase()) {
       return Response.json({ error: "email" }, { status: 400 });
     }
-    const settings = { ...parsed.data, digest: parsed.data.digest ?? (await loadAlertSettings()).digest };
+    const saved = await loadAlertSettings();
+    const settings = { ...parsed.data, digest: parsed.data.digest ?? saved.digest, sections: parsed.data.sections ?? saved.sections };
     await saveAlertSettings(settings);
+    await syncMailSub();
     return Response.json({ settings, emailBlocked: await emailBlocked(parsed.data.email) });
+  });
+}
+
+const Subscribe = z.object({ section: z.enum(MAIL_SECTIONS), on: z.boolean() });
+
+/**
+ * The "Subscribe" button on World, US and Vietnam: that section's briefing by email at 07:00 in the
+ * reader's time zone. Subscribing fills in the account's own address when none is saved.
+ */
+export async function PATCH(req: Request) {
+  return gate(req, { user: true, saves: true }, async (user) => {
+    const parsed = Subscribe.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) return Response.json({ error: "invalid" }, { status: 400 });
+    const cur = await loadAlertSettings();
+    const email = cur.email || (parsed.data.on ? (user?.email ?? "") : "");
+    if (parsed.data.on && !email) return Response.json({ error: "email" }, { status: 400 });
+    const settings = { ...cur, email, sections: { ...cur.sections, [parsed.data.section]: parsed.data.on } };
+    await saveAlertSettings(settings);
+    await syncMailSub();
+    return Response.json({ sections: settings.sections, emailBlocked: await emailBlocked(settings.email) });
   });
 }

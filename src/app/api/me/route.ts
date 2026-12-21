@@ -1,4 +1,5 @@
 import { background } from "@/lib/background";
+import { loadAlertSettings } from "@/lib/alerts";
 import { withUser } from "@/lib/context";
 import { interestBriefingStale } from "@/lib/briefings";
 import { currentInterestSet } from "@/lib/interests";
@@ -26,6 +27,8 @@ export async function GET(req: Request) {
       // Refresh button: users get 5 a day (90 min apart) for My Interests; the admin 10 for any section.
       refresh: !user ? null : user.admin ? { ...(await peek("refresh", limits.refresh())), nextAt: null } : await userRefreshQuota(),
       catchUp: await catchUp(user),
+      // Which sections this reader gets by email at 07:00 (the "Subscribe" buttons).
+      mail: user || !multiUser() ? (await loadAlertSettings().catch(() => null))?.sections : undefined,
     });
   });
 }

@@ -16,6 +16,8 @@ export interface Account {
   refresh?: { left: number; limit: number; nextAt: string | null } | null;
   /** Set when the server is refreshing an old interest briefing: the old version's time. */
   catchUp?: string;
+  /** Sections this reader gets by email at 07:00 ("Subscribe" on World, US and Vietnam). */
+  mail?: { world: boolean; us: boolean; vn: boolean };
 }
 
 export const AccountCtx = createContext<Account>({ mode: "single", user: null, admin: false });

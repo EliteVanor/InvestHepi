@@ -667,3 +667,23 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Now / Next / Later.**
 - Now: the morning "today in 3 lines" email from the big picture (email only). After the Upstash reset: check `/api/status` ("Database use today") and Facebook's sharing debugger.
 - Next and Later: unchanged from round 3 above.
+
+## Dec 21 2026: 07:00 emails and section subscriptions (branch `V_29-morning-email`, includes V_28)
+
+**Owner decisions (Dec 21).** The My Interests morning email goes out at 07:00 in the reader's own time zone (it waited for a refresh between 7:30 and 9:30 New York, which is evening in Hanoi). World, US and Vietnam get a "Subscribe" button: that section's briefing by email, a separate email per section (2 B), at 07:00 the reader's time. Recommended options taken for the rest: signed-in readers only, to their Google address; weekdays, skipping that market's holidays; the button next to the section title plus switches in the Alerts tab. Content and the buy/hold/sell wording unchanged.
+
+**What changed.**
+- `src/lib/morning-mail.ts` (new): the reader's zone (`mailZone`: chosen, else the device's, else Hanoi for Vietnamese and New York for the rest), when an email is due (`mailDue`: weekdays 07:00-10:00 local, once per local date, a failed send retried after 10 min, 4 tries), holidays per section (`holidayZone`), the subscriber list `mail:subs` (`syncMailSub`) and the record `mail:sent`, and the tick's pass `runMorningMail`.
+- `alerts.ts`: `sections` in the alert settings (default all off); the morning branch removed from `afterRefresh`; one template `briefingMail` behind `renderMorning` and the new `renderSectionMail` (dates in the reader's zone; the stories heading is left out when there are none).
+- `scheduler.ts`: the tick runs the pass after the alert digest; `mail:subs` and `mail:sent` join its first MGET. `timetable.ts`: `MORNING_MAIL_AT` 07:00 and `MORNING_MAIL_UNTIL` 10:00, the one place for the times.
+- Routes: `PATCH /api/alerts {section, on}` (the button; fills in the account's own address; signed-out 401 opens sign-in); `PUT /api/alerts` keeps `sections` when a page sends none; `PUT /api/settings` takes `deviceZone`; `/api/me` returns `mail` (which sections are on). The page saves the device's zone when it changes.
+- UI: `components/subscribe.tsx` next to the section title (World, US, Vietnam; signed-out readers see it too), three switches in the Alerts tab, new strings in all 8 languages, "al.morningHint" now says 07:00 your time. Privacy page: the 07:00 and section emails, and the device's zone.
+- Tests: `scripts/v19/morning-mail.ts` (new); `v3test` moved off the old 7:30-9:30 ET timing (a refresh sends nothing now; the template checks kept); `redis-budget.ts` seeds `mail:subs` as it already seeds the digest mark.
+
+**Verified.** `npm test` (20 suites), typecheck, both builds. Local production build, multi-user with fake sign-in: the button on US in English (wide, light) and Vietnamese (phone, dark) turns into "Subscribed" with the toast; signed out it opens the sign-in sheet; not shown on My Interests; no horizontal overflow, no page errors. A Vietnam section email rendered in Vietnamese at phone width.
+
+**Not verified.** A real send on production (the store is down until Upstash resets, and Resend's test sender reaches only the Resend account owner, so readers get nothing until a domain is verified). The device-zone save from a real phone.
+
+**Cost.** No AI. Email: one per reader per subscribed kind per weekday (Resend free: 100 a day). Redis: the two keys ride in the tick's existing MGET (0 extra on an idle tick); a send costs about 8 commands per email; the first tick after the deploy builds the list once (about 3 reads per user seen in 30 days). Simulated weekday: 4,084 commands.
+
+**Open.** Verify a domain on Resend so readers outside the owner's inbox get emails. Check `/api/status` after the Upstash reset.

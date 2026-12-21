@@ -99,6 +99,7 @@ simEnv();
   for (const s of ["world", "us", "vn"]) await store.setJSON(`news:${s}`, fresh);
   await store.setJSON("sched:graded", { at: new Date(t).toISOString() }); // graded this hour
   await store.setJSON("sched:digest", { at: new Date(t).toISOString() }); // today's alert digest already sent (V_24: prefetched with the tick state)
+  await store.setJSON("mail:subs", {}); // the 07:00 email list exists (V_29: built once on the first tick, then prefetched with the tick state)
   await store.flushMeter();
   const idle = snap();
   const r = await S.runTick({ sleep: async () => {} });
