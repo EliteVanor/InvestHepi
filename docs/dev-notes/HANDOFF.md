@@ -719,4 +719,4 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 
 **Cost.** AI: no new call; one line (about 40 tokens) per re-explained story. Redis: simulated weekday 4,010 commands (was 4,084); a quick check adds one MGET when a reader starts it, once per term and page view.
 
-**Now / Next / Later.** Next: a shared link keeps working for the card's 3 days (serve the stored card by id; today it only finds stories still in the list). Later: a per-story share image for Zalo and Facebook.
+**Now / Next / Later.** The next seven rounds are planned in [`docs/rounds-plan.md`](../rounds-plan.md) and logged in [`docs/rounds-log.md`](../rounds-log.md). Next: a shared link keeps working for the card's 3 days (serve the stored card by id; today it only finds stories still in the list). Later: a per-story share image for Zalo and Facebook.
