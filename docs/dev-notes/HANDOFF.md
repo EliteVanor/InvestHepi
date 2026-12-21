@@ -697,3 +697,26 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Verified.** `npm test` (20 suites), typecheck, both builds. The same CSS injected into production: iPhone 13 (390 px) and 360 px stay at the screen width on Vietnam, US and World.
 
 **Not verified / found.** At 320 px (first-generation iPhone SE) the top bar's icon buttons and the tab bar run 32 px past the screen on every tab. That predates V_29 and is not fixed here.
+
+## Dec 21 2026: read and remember (branch `V_31-read-and-remember`)
+
+**Asked.** One improvement round: research what readers want, plan, build, merge when the tests pass. The approval covered the plan and the merge.
+
+**Research** (search summaries only, the pages were not opened). News avoidance is at a record in the Reuters Digital News Report 2026 (https://reutersinstitute.politics.ox.ac.uk/digital-news-report/2026/dnr-executive-summary). Rivals add story timelines and "what changed" (Signal News, DayStart on the App Store) and count what is new since the last visit (https://www.newser.com/whatsnew.aspx). Quizzes help people remember news, not judge whether it is true (https://link.springer.com/article/10.1186/s41235-023-00488-9). Facebook and Zalo lead in Vietnam (https://www.decisionlab.co/blog/vietnams-digital-landscape-q3-2025), so sharing one story matters more than a feed.
+
+**What changed.**
+- First load 249 kB to 168 kB: the page carried all 8 language files and the past-event library. Now one language file, and the library loads apart. A sheet whose file can't be fetched says so in a toast (it used to be an uncaught error). The server's English words no longer flash before the reader's language.
+- Phones: compact big picture (the first story's title is above the tab bar at 390 px; before, it started below it), Subscribe beside the title, no clipped buttons. The top bar no longer pushes Settings off the screen (320 px on every tab, noted in V_30; also 360 px signed out in vi, de, es, fr, ja, found here). The sector map no longer widens a 320 px page in es, fr, de.
+- "New" / "Updated" marks and "Since your last visit" per section, from this device only.
+- Share one story, with a link that opens its section and scrolls to the card. A story that has left the list says so.
+- Quick check: up to 3 questions built from the cards in the browser. No AI, nothing stored.
+- The AI is told what readers were last told about a story it writes again, so the new text leads with what changed.
+- Concept cards and card translations are read with one MGET each. Suites run 4 at a time, each with its own store: about 60 s to about 25 s.
+
+**Verified.** `npm test` (20 suites), typecheck, both builds. Real browser on both local builds with made-up stories: marks between two briefings, the quick check in 8 languages, sharing, story links (found and gone), a blocked file, signed in and out, light and dark. 336 phone views (8 languages, 320-430 px, 3 sections, signed in and out, clock set to an open Hanoi session): none too wide.
+
+**Not verified.** Real AI text with the `Last told readers` line (no AI keys here): read a re-explained card on production. A shared link opened from Zalo or Messenger on a phone. The cloud sandbox can't reach production.
+
+**Cost.** AI: no new call; one line (about 40 tokens) per re-explained story. Redis: simulated weekday 4,010 commands (was 4,084); a quick check adds one MGET when a reader starts it, once per term and page view.
+
+**Now / Next / Later.** Next: a shared link keeps working for the card's 3 days (serve the stored card by id; today it only finds stories still in the list). Later: a per-story share image for Zalo and Facebook.

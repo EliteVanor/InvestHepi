@@ -8,9 +8,11 @@ import { readFileSync } from "node:fs";
 const css = readFileSync("src/app/styles/1-core.css", "utf8");
 const phone = css.slice(css.indexOf(".tabbar { display: none; }"), css.indexOf("@media (min-width: 720px) { .mobile-only"));
 assert.match(phone, /\.page-head-side \{ display: contents; \}/);
+assert.match(phone, /\.status-pill \{ max-width: 100%; white-space: normal; \}/, "the long market line may wrap, never run past the screen");
 assert.match(phone, /\.page-title \{ flex: 1 1 50%; \}/);
 assert.ok(Number(/\.hero-headline \{ font-size: (\d+)px/.exec(phone)?.[1]) <= 22);
-assert.match(phone, /@media \(max-width: 359px\) \{[^@]*\.brand \{ font-size: 0/, "the top bar fits 320 px with the sign-in button");
+// At 360 px a long "Sign in" (vi, de, es, fr, ja) pushed Settings up to 32 px off the screen.
+assert.match(phone, /\.topbar-inner \.brand \{ flex: 0 1 auto; flex-wrap: wrap;[^}]*min-width: 24px;[^}]*clip-path/, "the site name gives way to the top bar's buttons");
 
 // Long sector names (es "Semiconductores", fr "Conso. discrétionnaire") made a 320 px page up to 377 px wide.
 const tools = readFileSync("src/app/styles/2-tools.css", "utf8");

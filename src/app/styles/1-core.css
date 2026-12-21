@@ -184,6 +184,7 @@ input, select, textarea { font: inherit; color: inherit; }
 }
 .topbar-inner { max-width: 1120px; margin: 0 auto; height: var(--topbar-h); padding: 0 16px; display: flex; align-items: center; gap: 12px; }
 .brand { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 17px; letter-spacing: -0.022em; white-space: nowrap; }
+.brand > span:last-child { line-height: 24px; }
 .brand-mark { width: 24px; height: 24px; border-radius: 7px; background: conic-gradient(from 210deg, #0a84ff, #5e5ce6, #bf5af2, #0a84ff); box-shadow: 0 0 16px var(--glow-a); position: relative; flex: none; }
 .brand-mark::after { content: ""; position: absolute; inset: 6px; border-radius: 3px; background: var(--surface); opacity: 0.92; clip-path: polygon(0 100%, 35% 45%, 60% 70%, 100% 0, 100% 100%); }
 .spacer { flex: 1; }
@@ -555,6 +556,7 @@ footer.foot { text-align: center; font-size: 12px; color: var(--label-3); margin
   .page-title { flex: 1 1 50%; }
   .page-head { padding-top: 10px; gap: 8px; }
   .page-head-side { display: contents; }
+  .status-pill { max-width: 100%; white-space: normal; }
   .card { padding: 18px; }
   /* Compact big picture (V_31): the first story shows without scrolling on a usual phone. */
   .hero { padding: 14px 16px 12px; }
@@ -566,12 +568,14 @@ footer.foot { text-align: center; font-size: 12px; color: var(--label-3); margin
   .hero-actions { margin-left: 0; width: 100%; }
   .hero-actions .pill-btn:not(.catch-btn) { width: 44px; padding: 0; justify-content: center; }
 }
-/* The smallest phones (320 px): the top bar keeps its buttons, the site name gives way. */
+/* The top bar keeps its buttons: when the site name doesn't fit beside them (a long "Sign in" on a 360 px phone),
+   it wraps under the mark and is clipped away, at whatever width that happens. */
+@media (max-width: 719px) {
+  .topbar-inner .brand { flex: 0 1 auto; flex-wrap: wrap; row-gap: 20px; min-width: 24px; height: 24px; clip-path: inset(-14px); }
+}
 @media (max-width: 359px) {
   .topbar-inner { padding: 0 8px; }
-  .topbar-inner .brand { font-size: 0; gap: 0; }
   .topbar-inner .icon-btn { width: 34px; }
-  .status-pill { max-width: 100%; white-space: normal; }
 }
 @media (min-width: 720px) { .mobile-only { display: none !important; } }
 
