@@ -649,6 +649,21 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Not verified.** How Zalo and Facebook actually show the preview (needs the deployed URL; their debuggers can't reach a sandbox). The timeline on real data (needs Redis back and two runs of the same story). The concept-term check.
 
 **Now / Next / Later after the three rounds.**
-- Now (owner): merge #19 (store guard kept, Dec 20), #20, #21 in that order; Vietnam call wording; morning email channel. After the merges and the Upstash reset: check `/api/status` (the meter) and run Facebook's sharing debugger on the site URL.
+- Now (owner): merge #19 (store guard kept, Dec 20), #20, #21 in that order (all merged Dec 20); Vietnam call wording (kept as is, Dec 21, see below); morning email channel (email only, Dec 21). After the merges and the Upstash reset: check `/api/status` (the meter) and run Facebook's sharing debugger on the site URL.
 - Next: Vietnamese finance-term check of concept cards; phone first screen (the big-picture card is ~350 px, the first story sits at the fold); give the prompt the earlier line so a re-explained card says what is new.
 - Later: explain-simpler toggle, weekly recap with the track record, web push, quiz.
+
+## Dec 21 2026: call wording kept (branch `V_28-keep-call-wording`, docs only)
+
+**Owner decisions (Dec 21).**
+- **Keep Buy / Add / Hold / Wait / Trim / Sell / Avoid as they are, in every market, Vietnam included.** No reword of the card, triggers, scenarios' "Do:" line, alerts, the digest email or Ask AI; holdings still go to the My Interests prediction prompt. This closes research "Now 2" (reframe the Vietnam calls) and replaces the Dec 20 "reword now" decision. Don't raise it again unless the owner does.
+- The model keeps returning and storing `action` (answer 3 B); the track record's results by action stay.
+- Morning email (research "Now 3"): **email only** for now, no web push.
+
+**Risk the owner accepted (for the record, not to re-argue).** Press reports say Vietnam's SSC treats buy/sell/hold posts on named stocks as licensed advice and fined a company for them; commentators say a "not advice" disclaimer doesn't remove that. The About and Terms pages already have a "Not financial advice" section.
+
+**Changed.** This section only. No code, no tests, no AI or Redis cost.
+
+**Now / Next / Later.**
+- Now: the morning "today in 3 lines" email from the big picture (email only). After the Upstash reset: check `/api/status` ("Database use today") and Facebook's sharing debugger.
+- Next and Later: unchanged from round 3 above.
