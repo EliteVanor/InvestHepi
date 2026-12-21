@@ -1,14 +1,13 @@
 /**
- * Runs every offline suite, one after another (they share the local store, so never in parallel),
- * keeps going when one fails, prints a summary and exits non-zero if any failed.
+ * Runs every offline suite, a few at a time (each has its own store directory; scripts/pool.ts), keeps
+ * going when one fails, prints a summary and exits non-zero if any failed. `v19test` runs its own parts
+ * in parallel, so it goes last, alone. TEST_JOBS=1 runs everything one after another.
  * This list is the one place suites are registered: add a new suite here.
  * `npm test`, or `npx tsx scripts/run-tests.ts v18test selftest` to run only some.
  */
-import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { runAll, type Ran } from "./pool";
 
 const SUITES = [
   "i18ntest",
@@ -37,7 +36,7 @@ const dir = __dirname;
 // A suite that hangs (an unmocked fetch, a pending timer) fails after this instead of blocking CI.
 const SUITE_TIMEOUT_MS = 120_000;
 
-function main() {
+async function main() {
   // A suite file that isn't in the list would never run in CI: fail loudly.
   const unlisted = readdirSync(dir)
     .filter((f) => /test\.ts$/.test(f))
@@ -57,15 +56,17 @@ function main() {
   }
   const todo = only.length ? SUITES.filter((n) => only.includes(n)) : SUITES;
 
-  const results: { name: string; ok: boolean; secs: number }[] = [];
-  for (const name of todo) {
-    const t0 = Date.now();
-    // Each suite gets a fresh store directory: no state shared between suites or with other worktrees.
-    const r = spawnSync(process.execPath, ["--import", "tsx", path.join(dir, `${name}.ts`)], { stdio: "inherit", env: { ...process.env, STORE_DIR: mkdtempSync(path.join(tmpdir(), "ih-store-")) }, timeout: SUITE_TIMEOUT_MS });
-    const ok = r.status === 0;
-    results.push({ name, ok, secs: (Date.now() - t0) / 1000 });
-    if (!ok) console.error(`\n>>> ${name} FAILED (${r.signal ?? `exit ${r.status}`})\n`);
-  }
+  const nameOf = (r: Ran) => path.basename(r.file, ".ts");
+  const show = (r: Ran) => {
+    process.stdout.write(r.out);
+    if (r.status !== 0) console.error(`\n>>> ${nameOf(r)} FAILED (${r.signal ?? `exit ${r.status}`})\n`);
+  };
+  const file = (n: string) => path.join(dir, `${n}.ts`);
+  const ran = [
+    ...(await runAll(todo.filter((n) => n !== "v19test").map(file), SUITE_TIMEOUT_MS, show)),
+    ...(await runAll(todo.filter((n) => n === "v19test").map(file), SUITE_TIMEOUT_MS, show)),
+  ];
+  const results = ran.map((r) => ({ name: nameOf(r), ok: r.status === 0, secs: r.secs }));
 
   console.log("\nSuite summary");
   for (const r of results) console.log(`  ${r.ok ? "ok  " : "FAIL"} ${r.name} (${r.secs.toFixed(1)}s)`);
@@ -74,4 +75,4 @@ function main() {
   process.exit(failed.length ? 1 : 0);
 }
 
-main();
+void main();
