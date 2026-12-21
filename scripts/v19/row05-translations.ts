@@ -26,6 +26,8 @@ let inFlight = 0;
 let maxInFlight = 0;
 let failMarker: string | null = null;
 let delayMs = 0;
+/** The first call answers only once this many calls have arrived (or after 5 s, so a real fault fails instead of hanging). */
+let holdFirstFor = 0;
 globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const url = String(input instanceof Request ? input.url : input);
   const gemini = url.includes("generativelanguage.googleapis.com");
@@ -36,6 +38,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   inFlight++;
   maxInFlight = Math.max(maxInFlight, inFlight);
   if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
+  if (holdFirstFor && calls.length === 1) for (const end = Date.now() + 5000; calls.length < holdFirstFor && Date.now() < end; ) await new Promise((r) => setTimeout(r, 2));
   inFlight--;
   if (failMarker && arr.some((s) => s.includes(failMarker!))) return new Response(JSON.stringify({ choices: [{ message: { content: "sorry, no" } }] }), { status: 200 });
   return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(arr.map((s) => `tr:${s}`)) } }] }), { status: 200 });
@@ -121,7 +124,9 @@ const digest = (generatedAt: string, strings = 3, len = 40) => ({
   vt += 2 * 60_000; // a fresh pacing window
   failMarker = "Sentence 3 ";
   delayMs = 20;
+  holdFirstFor = 2; // both workers' requests are in before the first one answers
   await assert.rejects(() => B.translateSet(h2, "vi", { waitMs: 0 }), /translat|providers/i);
+  holdFirstFor = 0;
   const first = calls.length;
   assert.equal(maxInFlight, 2, "two chunks in flight at most");
   const fail = await getJSON<{ at: number; v: string; backoff: number }>(`tr:ib:${h2}:vi:failed`);
@@ -201,7 +206,11 @@ const digest = (generatedAt: string, strings = 3, len = 40) => ({
   calls.length = 0;
   vt += 2 * 60_000;
   const start = vt;
+  // The fake clock jumps as soon as a chunk waits. Without the hold, chunk 1 could finish and chunk 3 start waiting
+  // before chunk 2's request got here, which stamped chunk 2 a minute late on a slow machine.
+  holdFirstFor = 2;
   await B.translateSet(hp, "vi", { waitMs: 0, budgetMs: 10 * 60_000, onFull: "wait" }); // the scheduler path
+  holdFirstFor = 0;
   const offs = calls.map((c) => c.at - start);
   assert.ok(calls.length >= 5, `several chunks (${calls.length})`);
   assert.deepEqual(offs.slice(0, 2), [0, 0], "two chunks start together");

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Product goals, the owner's decisions and working preferences, and open items are in `docs/dev-notes/HANDOFF.md`. Read it at the start of a session.
+Product goals, the owner's decisions and working preferences, and open items are in `docs/dev-notes/HANDOFF.md`. Read it at the start of a session. The planned rounds are in `docs/rounds-plan.md`, and each finished round adds an entry to `docs/rounds-log.md`.
 
 
 InvestHepi: a Next.js 15 (App Router, React 19, TypeScript) market-news site deployed on Vercel Hobby. It pulls headlines and prices, has an LLM write a briefing per section (summary, trend, events, movers, scenarios), runs a separate prediction job that makes buy/hold/wait calls twice a weekday per market, and grades those calls at each market's close. Sections are `interests` (per user), `world`, `us`, `vn` (Vietnam). Everything is designed to run on free tiers (Groq/Gemini, Upstash Redis, GitHub Actions), and that constraint drives much of the architecture.
