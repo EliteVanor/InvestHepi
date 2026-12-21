@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { langInfo } from "./languages";
 import { complete } from "./llm";
 import { modelDef } from "./llm/models";
-import { getJSON, setJSON } from "./store";
+import { getJSON, getMany, setJSON } from "./store";
 import type { StoryCard } from "./stories/types";
 import type { Analysis, Digest, NewsItem, Outlook } from "./types";
 
@@ -41,17 +41,16 @@ const CARD_TR_TTL_SEC = 3 * 86400;
 
 /** Fill cards (in place) from their cached translations; returns the slots of the cards that still need one. */
 async function fillCachedCards(cards: StoryCard[], lang: string): Promise<{ card: StoryCard; slots: Slot[] }[]> {
-  const todo: { card: StoryCard; slots: Slot[] }[] = [];
-  await Promise.all(
-    cards.map(async (card) => {
-      const slots = cardSlots(card);
-      if (!slots.length || card.lang === lang) return;
-      const cached = await getJSON<string[]>(cardTrKey(card, lang)).catch(() => null);
-      if (cached && cached.length === slots.length) slots.forEach((sl, i) => sl.set(cached[i]));
-      else todo.push({ card, slots });
-    }),
-  );
-  return todo;
+  const foreign = cards.filter((c) => c.lang !== lang).map((card) => ({ card, slots: cardSlots(card) })).filter((c) => c.slots.length);
+  if (!foreign.length) return [];
+  // One MGET for every card's translation (one billed command, not one a card).
+  const cached = await getMany<string[]>(foreign.map((c) => cardTrKey(c.card, lang))).catch(() => [] as (string[] | null)[]);
+  return foreign.filter(({ slots }, i) => {
+    const hit = cached[i];
+    if (!hit || hit.length !== slots.length) return true;
+    slots.forEach((sl, j) => sl.set(hit[j]));
+    return false;
+  });
 }
 
 /** Copies of `cards` with every cached translation into `lang` applied (no AI call). */

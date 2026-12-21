@@ -73,6 +73,24 @@ simEnv();
   assert.ok(![...big.counts.keys()].some((k) => k.includes("story:world") || k.startsWith("MGET")), `no card reads when no story qualifies: ${top(big.counts)}`);
   assert.ok(big.total <= 2, `big-story check with 100 ordinary stories: ${big.total} commands`);
 
+  /* ---------------- concept cards and card translations: one MGET each (V_31; were one or two GETs apiece) */
+  const { loadConcepts, writeConcepts, conceptKey, conceptTrKey } = await import("../../src/lib/stories/concepts");
+  const terms = ["bond yield", "tariff", "margin debt"];
+  for (const [i, s] of ["bond-yield", "tariff", "margin-debt"].entries()) {
+    await store.setJSON(conceptKey(s), { slug: s, term: terms[i], plain: "p", lang: "en", writtenAt: "" });
+    await store.setJSON(conceptTrKey(s, "vi"), { slug: s, term: `vi ${terms[i]}`, plain: "p", lang: "vi", writtenAt: "" });
+  }
+  let got: { term: string }[] = [];
+  assert.equal(await used(async () => void (got = await loadConcepts(["bond-yield", "tariff", "margin-debt", "unknown"], "vi"))), 1, "three translated concepts: one MGET");
+  assert.deepEqual(got.map((c) => c.term), terms.map((t) => `vi ${t}`), "in order, unknown ones left out");
+  assert.ok((await used(() => writeConcepts(terms, "en", "shared", new Date()))) <= 2, "nothing to write: one MGET and today's count");
+  const { cachedCards, cardTrKey } = await import("../../src/lib/translate");
+  const trCards = ["a", "b", "c", "d"].map((id) => ({ id, scope: "world", lang: "en", explainedAt: "t", title: `T${id}`, what: "", why: "", world: "", markets: [], past: null, concepts: [], memberIds: [], outlets: [] }) as never);
+  await store.setJSON(cardTrKey(trCards[1], "vi"), ["Vi b"]);
+  let shown: { title: string }[] = [];
+  assert.equal(await used(async () => void (shown = await cachedCards(trCards, "vi"))), 1, "four cards' translations: one MGET");
+  assert.deepEqual(shown.map((c) => c.title), ["Ta", "Vi b", "Tc", "Td"]);
+
   /* ---------------- reader routes */
   const route = async (p: string) => {
     const m = (await import(`../../src/app/api/${p.split("?")[0]}/route`)) as { GET: (r: Request) => Promise<Response> };
