@@ -3,7 +3,7 @@
  * macro names) mapped to the reader's language. Anything unknown is shown as it came: proper names
  * (S&P 500, VN-Index, tickers) and the user's own interest names need no translation.
  */
-import type { MsgKey, T } from "@/lib/i18n";
+import type { MsgKey, T } from "@/lib/i18n/core";
 import { symLabel } from "@/lib/symbols";
 import type { CalendarEvent } from "@/lib/types";
 

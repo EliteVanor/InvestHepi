@@ -5,7 +5,7 @@ import type { SVGProps } from "react";
 import { AccountButton } from "@/components/account";
 import { IconFlag, IconGear, IconGlobe, IconNews, IconRefresh, IconSearch, IconSidebar, IconSparkles, IconStar, IconTarget } from "@/components/Icons";
 import { usePrefs } from "@/components/prefs";
-import { relTime, type MsgKey } from "@/lib/i18n";
+import { relTime, type MsgKey } from "@/lib/i18n/core";
 import { SECTION_IDS, type NewsItem, type SectionId } from "@/lib/types";
 import type { RefreshUi } from "./hooks";
 import { safeHttpUrl } from "@/lib/safe-url";

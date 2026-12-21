@@ -6,11 +6,11 @@
  */
 import { isNewsItems, isString, isStringArray, isStringOrNull, oneOf, parseShaped, type Guard } from "@/lib/ls-shape";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { makeT, type T } from "@/lib/i18n";
+import type { MsgKey, T } from "@/lib/i18n/core";
+import { dictT, englishT, loadDict } from "@/lib/i18n/load";
 import { isLang, langInfo, type LangCode } from "@/lib/languages";
 import type { NewsItem } from "@/lib/types";
 import { NAMED_ZONES, clockIn, dayClockIn, isZone, resolveZone, sameClock, zoneCity } from "@/lib/zones";
-import type { MsgKey } from "@/lib/i18n";
 
 export type Theme = "system" | "light" | "dark";
 
@@ -42,6 +42,14 @@ function detectLang(): LangCode {
   const code = navigator.language?.slice(0, 2).toLowerCase();
   return isLang(code) ? code : "en";
 }
+
+/** The language this device chose, else the browser's. */
+function startLang(): LangCode {
+  const l = lsGet<string | null>(K.lang, null, isStringOrNull);
+  return isLang(l) ? l : detectLang();
+}
+// Fetch the reader's language while React is still starting, so it is usually here by the first render.
+if (typeof window !== "undefined") loadDict(startLang()).catch(() => {});
 
 export function applyTheme(theme: Theme) {
   const root = document.documentElement;
@@ -86,6 +94,16 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [theme, setThemeState] = useState<Theme>("system");
   const [lang, setLangState] = useState<LangCode>("en");
+  // The words on screen: they change once the chosen language's file is here (the old ones stay until then).
+  const [t, setT] = useState<T>(() => englishT);
+  const wantLang = useRef<LangCode>("en");
+  const showLang = useCallback((l: LangCode) => {
+    wantLang.current = l;
+    return loadDict(l).then(
+      (d) => void (wantLang.current === l && setT(() => dictT(d))),
+      () => void (wantLang.current === l && setT(() => englishT)),
+    );
+  }, []);
   const [tzSetting, setTzSetting] = useState<string>("auto");
   const pwRef = useRef("");
   const [needPassword, setNeedPassword] = useState(false);
@@ -94,15 +112,16 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setThemeState(lsGet<Theme>(K.theme, "system", oneOf<Theme>("system", "light", "dark")));
-    const l = lsGet<string | null>(K.lang, null, isStringOrNull);
-    setLangState(isLang(l) ? l : detectLang());
+    const l = startLang();
+    setLangState(l);
     const z = lsGet<string>(K.tz, "auto", isString);
     setTzSetting(isZone(z) ? z : "auto");
     pwRef.current = lsGet<string>(K.pw, "", isString);
     setSeen(new Set(lsGet<string[]>(K.seen, [], isStringArray)));
     setSaved(lsGet<NewsItem[]>(K.saved, [], isNewsItems));
-    setReady(true);
-  }, []);
+    // The page stays on its skeleton until the words are here, so nobody sees a flash of English.
+    showLang(l).then(() => setReady(true));
+  }, [showLang]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -129,10 +148,10 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   }, [setTheme]);
   const setLang = useCallback((l: LangCode) => {
     setLangState(l);
+    showLang(l);
     lsSet(K.lang, l);
-  }, []);
+  }, [showLang]);
 
-  const t = useMemo(() => makeT(lang), [lang]);
   const tRef = useRef(t);
   tRef.current = t;
   const setTz = useCallback((z: string) => {

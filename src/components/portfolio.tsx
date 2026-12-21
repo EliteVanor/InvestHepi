@@ -3,7 +3,7 @@
 /** The watchlist, the holdings card and editor, and the ticker search they use. */
 import { isBoolean } from "@/lib/ls-shape";
 import { useEffect, useMemo, useState } from "react";
-import { type MsgKey } from "@/lib/i18n";
+import { type MsgKey } from "@/lib/i18n/core";
 import { type Holding, type Outlook, type Quote } from "@/lib/types";
 import { IconEye, IconPlus, IconSearch, IconTarget, IconX } from "./Icons";
 import { lsGet, lsSet, usePrefs } from "./prefs";

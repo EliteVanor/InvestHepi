@@ -6,19 +6,19 @@
  * tab bar) in components/shell/chrome.tsx; this file loads data, wires actions, and lays out the
  * section's content.
  */
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccountCtx, InterestsGate, SignInCard, SignInSheet, type Account } from "@/components/account";
 import { ChartCard, MoodGaugeCard, ScenariosCard, SectorHeatmap, useSectorQuotes } from "@/components/cards";
 import { liveMood } from "@/lib/heatmap-view";
-import { CatchUp, SinceLastVisit } from "@/components/catchup";
+import { SinceLastVisit } from "@/components/since";
 import { IconAlert, IconPanelRight, IconSearch, IconSparkles } from "@/components/Icons";
 import { useLiveQuotes, withLive } from "@/components/live";
 import type { PaletteActions } from "@/components/palette";
+import { onDemand } from "@/components/on-demand";
 import { PortfolioCard, Watchlist } from "@/components/portfolio";
 import { PrefsProvider, lsGet, usePrefs } from "@/components/prefs";
 import { isStringOrNull } from "@/lib/ls-shape";
-import { FollowButton, StockSearchSheet, useFollow } from "@/components/search";
+import { FollowButton, useFollow } from "@/components/search";
 import { Briefing } from "@/components/sections/briefing";
 import { Events } from "@/components/sections/events";
 import { Headlines } from "@/components/sections/headlines";
@@ -44,14 +44,16 @@ import { SECTION_IDS, type CalendarEvent, type Digest, type Holding, type Intere
 
 /* Everything that opens on demand (sheets, the command palette, Ask AI) loads when first needed, not with the
    first screen. Nothing renders until its code arrives (browser-only, so no server render). */
-const SettingsSheet = dynamic(() => import("@/components/sheets/settings").then((m) => m.SettingsSheet), { ssr: false });
-const TickerSheet = dynamic(() => import("@/components/sheets/ticker").then((m) => m.TickerSheet), { ssr: false });
-const HistorySheet = dynamic(() => import("@/components/sheets/history").then((m) => m.HistorySheet), { ssr: false });
-const PasswordSheet = dynamic(() => import("@/components/sheets/password").then((m) => m.PasswordSheet), { ssr: false });
-const TrackSheet = dynamic(() => import("@/components/track").then((m) => m.TrackSheet), { ssr: false });
-const CommandPalette = dynamic(() => import("@/components/palette").then((m) => m.CommandPalette), { ssr: false });
-const AskPanel = dynamic(() => import("@/components/ask").then((m) => m.AskPanel), { ssr: false });
-const AskSheet = dynamic(() => import("@/components/ask").then((m) => m.AskSheet), { ssr: false });
+const SettingsSheet = onDemand(() => import("@/components/sheets/settings").then((m) => m.SettingsSheet));
+const TickerSheet = onDemand(() => import("@/components/sheets/ticker").then((m) => m.TickerSheet));
+const HistorySheet = onDemand(() => import("@/components/sheets/history").then((m) => m.HistorySheet));
+const PasswordSheet = onDemand(() => import("@/components/sheets/password").then((m) => m.PasswordSheet));
+const TrackSheet = onDemand(() => import("@/components/track").then((m) => m.TrackSheet));
+const CommandPalette = onDemand(() => import("@/components/palette").then((m) => m.CommandPalette));
+const AskPanel = onDemand(() => import("@/components/ask").then((m) => m.AskPanel));
+const CatchUp = onDemand(() => import("@/components/catchup").then((m) => m.CatchUp));
+const StockSearchSheet = onDemand(() => import("@/components/sheets/search").then((m) => m.StockSearchSheet));
+const AskSheet = onDemand(() => import("@/components/ask").then((m) => m.AskSheet));
 
 export default function Page() {
   return (

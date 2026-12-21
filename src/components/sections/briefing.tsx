@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { relTime } from "@/lib/i18n";
+import { relTime } from "@/lib/i18n/core";
 import { langInfo } from "@/lib/languages";
 import type { Digest } from "@/lib/types";
 import { IconCopy, IconHistory, IconShare, IconSparkles, IconSpeaker, IconStop } from "../Icons";

@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { Account } from "@/components/account";
-import type { T } from "@/lib/i18n";
+import type { T } from "@/lib/i18n/core";
 import { SECTION_IDS, type NewsItem, type SectionId } from "@/lib/types";
 
 export type Api = <R = unknown>(url: string, init?: RequestInit) => Promise<R>;

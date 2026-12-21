@@ -48,6 +48,7 @@ const call = (ticker: string, interest: string): Outlook => ({ interest, ticker,
 (async () => {
   await fs.rm(process.env.STORE_DIR || "/tmp/invest-helper", { recursive: true, force: true });
   const V = await import("../../src/lib/stories/view");
+  const PV = await import("../../src/lib/stories/past-view");
   const C = await import("../../src/lib/stories/concepts");
   const { headlineMentions } = await import("../../src/lib/movers");
   const { mentionsIn } = await import("../../src/lib/mentions");
@@ -68,12 +69,12 @@ const call = (ticker: string, interest: string): Outlook => ({ interest, ticker,
   assert.equal(V.conceptSlug("???"), "", "a chip with no slug (disabled in the UI)");
 
   /* ---------------- past-event block: library fields from resolve(), "no close precedent" otherwise */
-  assert.deepEqual(V.pastView(null), { kind: "none" });
-  assert.deepEqual(V.pastView({ id: "unknown", different: "x" }), { kind: "none" }, "the library is empty today: an id reads as no precedent");
+  assert.deepEqual(PV.pastView(null), { kind: "none" });
+  assert.deepEqual(PV.pastView({ id: "unknown", different: "x" }), { kind: "none" }, "the library is empty today: an id reads as no precedent");
   const ev = { id: "fed-2022", type: "rates", date: "2022-06-15", region: "us", event: "Fed raises rates 75 bp", move: "S&P 500 +1.5% that day", source: "https://www.federalreserve.gov/x", lesson: "l", keywords: [] };
   const lib = (id: string) => (id === ev.id ? ev : undefined);
-  assert.deepEqual(V.pastView({ id: "fed-2022", different: "Inflation is lower." }, lib), { kind: "event", date: ev.date, event: ev.event, move: ev.move, source: ev.source, lesson: "l", different: "Inflation is lower." });
-  assert.equal((V.pastView({ id: "fed-2022", different: "" }, (id) => (id === ev.id ? { ...ev, source: "javascript:alert(1)" } : undefined)) as { source: string }).source, "", "unsafe source link dropped");
+  assert.deepEqual(PV.pastView({ id: "fed-2022", different: "Inflation is lower." }, lib), { kind: "event", date: ev.date, event: ev.event, move: ev.move, source: ev.source, lesson: "l", different: "Inflation is lower." });
+  assert.equal((PV.pastView({ id: "fed-2022", different: "" }, (id) => (id === ev.id ? { ...ev, source: "javascript:alert(1)" } : undefined)) as { source: string }).source, "", "unsafe source link dropped");
 
   /* ---------------- related stories for a prediction call (decision 11) */
   const news = [

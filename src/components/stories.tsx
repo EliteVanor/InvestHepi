@@ -8,15 +8,19 @@
  */
 import { useEffect, useState } from "react";
 import { safeHttpUrl } from "@/lib/safe-url";
-import { cardMembers, conceptSlug, marketChange, pastView, storyDomId } from "@/lib/stories/view";
+import { cardMembers, conceptSlug, marketChange, storyDomId } from "@/lib/stories/view";
 import type { StoryCard } from "@/lib/stories/types";
 import type { Digest, Quote } from "@/lib/types";
 import { REPORT_KINDS, type ReportKind } from "@/lib/reports-view";
 import { nextBriefingRun } from "@/lib/timetable";
 import { IconArrow, IconEye, IconGlobe, IconHistory, IconNews } from "./Icons";
 import { symName } from "./labels";
+import { optionalPart } from "./on-demand";
 import { usePrefs } from "./prefs";
 import { Sheet, arrow, fmtPct } from "./primitives";
+
+const loadPast = () => import("./story-past").then((m) => m.Past);
+const Past = optionalPart(loadPast);
 
 /** Scroll to a story card and flash it (prediction rows' "Related stories" links). */
 export function focusStory(id: string) {
@@ -145,39 +149,6 @@ function MarketLine({ m, quote, onTicker }: { m: StoryCard["markets"][number]; q
       {quote?.proxy && <span className="via" title={t("strip.via", { etf: quote.proxy })}>{t("strip.viaShort", { etf: quote.proxy })}</span>}
       <span className="story-mkt-text">{m.text}</span>
     </li>
-  );
-}
-
-function Past({ past }: { past: StoryCard["past"] }) {
-  const { t } = usePrefs();
-  const v = pastView(past);
-  return (
-    <div className="analog story-past">
-      <div className="analog-label">
-        <IconHistory /> {t("story.past")}
-        {v.kind === "event" && <> · {v.date}</>}
-      </div>
-      {v.kind === "none" ? (
-        <span className="muted">{t("story.noPast")}</span>
-      ) : (
-        <>
-          <b>{v.event}.</b> {v.move}
-          {v.source && (
-            <>
-              {" "}
-              <a href={v.source} target="_blank" rel="noreferrer">
-                {t("story.source")}
-              </a>
-            </>
-          )}
-          {v.different && (
-            <p className="story-diff">
-              <b>{t("story.different")}:</b> {v.different}
-            </p>
-          )}
-        </>
-      )}
-    </div>
   );
 }
 

@@ -9,8 +9,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CalendarEvent, Digest, Outlook } from "@/lib/types";
-import type { T } from "@/lib/i18n";
-import { relTime } from "@/lib/i18n";
+import type { T } from "@/lib/i18n/core";
+import { relTime } from "@/lib/i18n/core";
 import { useAccount } from "./account";
 import { IconPanelRight, IconSparkles, IconX } from "./Icons";
 import { calTitle, groupName, symName } from "./labels";

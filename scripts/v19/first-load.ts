@@ -1,0 +1,60 @@
+/**
+ * V_31: what the first screen downloads. The page carried all 8 language files and the past-event library
+ * (page chunk 473 kB, 147 kB gzipped); now only English comes with it, the reader's language is one file of
+ * its own, and the library loads with an open card. This walks the page's static imports and fails when a
+ * heavy module is reachable again. Also: loading a language (once, one retry, never stuck on a failure) and
+ * a sheet whose file can't be fetched.
+ */
+import assert from "node:assert/strict";
+import path from "node:path";
+import { SRC, staticClosure } from "../imports";
+
+const rel = (f: string) => path.relative(SRC, f);
+const first = new Set([...staticClosure(path.join(SRC, "app/page.tsx"))].map(rel));
+assert.ok(first.has("components/stories.tsx") && first.has("lib/i18n/en.ts") && first.has("lib/i18n/load.ts"), "the walk follows the page's imports");
+const LATER = [
+  ...["index", "vi", "zh", "ja", "ko", "es", "fr", "de"].map((f) => `lib/i18n/${f}.ts`),
+  "lib/stories/past-events.ts",
+  "components/catchup.tsx",
+  "components/sheets/search.tsx",
+  "components/sheets/settings.tsx",
+  "components/sheets/ticker.tsx",
+  "components/ask.tsx",
+  "components/track.tsx",
+];
+assert.deepEqual(LATER.filter((f) => first.has(f)), [], "these load on demand, never with the first screen");
+assert.deepEqual([...first].filter((f) => /^lib\/(store|llm|translate|pipeline)/.test(f)), [], "no server code in the browser");
+
+(async () => {
+  const { loadDict, dictT, englishT } = await import("../../src/lib/i18n/load");
+  const { makeT } = await import("../../src/lib/i18n");
+  const vi = dictT(await loadDict("vi"));
+  assert.equal(vi("story.more"), makeT("vi")("story.more"), "the loaded language says what the full set says");
+  assert.notEqual(vi("story.more"), englishT("story.more"));
+  assert.equal(dictT({})("story.more"), englishT("story.more"), "a missing key falls back to English");
+  assert.equal(vi("story.outlets", { n: 3 }).includes("3"), true, "placeholders are filled");
+
+  // A dropped connection: one retry, then a rejection (the page goes on in English), and the next try starts over.
+  let tries = 0;
+  const flaky = (failures: number) => ({ ko: async () => { if (++tries <= failures) throw new Error("ChunkLoadError"); return { "story.more": "더 보기" }; } });
+  assert.equal((await loadDict("ko", flaky(1)))["story.more"], "더 보기", "the second try answers");
+  assert.equal(tries, 2);
+  await loadDict("ko", flaky(0));
+  assert.equal(tries, 2, "a loaded language is not fetched again");
+  tries = 0;
+  const dead = { ja: async () => { tries++; throw new Error("ChunkLoadError"); } };
+  await assert.rejects(loadDict("ja", dead));
+  await assert.rejects(loadDict("ja", dead));
+  assert.equal(tries, 4, "a failure is forgotten, so choosing the language again tries again");
+
+  const { loadOr } = await import("../../src/components/on-demand");
+  const Real = () => null;
+  const Failed = () => null;
+  let n = 0;
+  assert.equal(await loadOr(async () => { if (++n === 1) throw new Error("ChunkLoadError"); return Real; }, Failed, 1), Real, "a sheet's file is tried twice");
+  assert.equal(await loadOr(async () => { throw new Error("ChunkLoadError"); }, Failed, 1), Failed, "then the stand-in says so instead of the page crashing");
+  console.log("FIRST LOAD OK");
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

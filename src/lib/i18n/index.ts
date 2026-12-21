@@ -1,11 +1,13 @@
 /**
- * UI strings. English (en.ts) is the source of truth; other languages fall back to English per key
- * (i18ntest makes sure none are missing). Dates and relative times use Intl, so they localize
- * automatically. One file per language.
+ * UI strings with every language loaded: for the server (alert emails) and tests. Browser code uses
+ * `core.ts` and `load.ts`, which fetch only the reader's language. English (en.ts) is the source of
+ * truth; other languages fall back to English per key (i18ntest makes sure none are missing). Dates and
+ * relative times use Intl, so they localize automatically. One file per language.
  */
-import { langInfo, type LangCode } from "../languages";
+import type { LangCode } from "../languages";
+import { translator, type Dict, type MsgKey, type T } from "./core";
 import { de } from "./de";
-import { en, type Dict, type MsgKey } from "./en";
+import { en } from "./en";
 import { es } from "./es";
 import { fr } from "./fr";
 import { ja } from "./ja";
@@ -13,30 +15,12 @@ import { ko } from "./ko";
 import { vi } from "./vi";
 import { zh } from "./zh";
 
-export type { MsgKey };
+export { relTime } from "./core";
+export type { MsgKey, T };
 
 const DICTS: Record<LangCode, Dict> = { en, vi, zh, ja, ko, es, fr, de };
 
-export type T = (key: MsgKey, vars?: Record<string, string | number>) => string;
-
-export function makeT(lang: LangCode): T {
-  const d = DICTS[lang] ?? en;
-  return (key, vars) => {
-    let s = d[key] ?? en[key] ?? key;
-    if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
-    return s;
-  };
-}
-
-export function relTime(iso: string, lang: LangCode): string {
-  const diff = (new Date(iso).getTime() - Date.now()) / 1000;
-  const rtf = new Intl.RelativeTimeFormat(langInfo(lang).locale, { numeric: "auto", style: "short" });
-  const abs = Math.abs(diff);
-  if (abs < 60) return rtf.format(0, "second");
-  if (abs < 3600) return rtf.format(Math.round(diff / 60), "minute");
-  if (abs < 86400) return rtf.format(Math.round(diff / 3600), "hour");
-  return rtf.format(Math.round(diff / 86400), "day");
-}
+export const makeT = (lang: LangCode): T => translator(DICTS[lang] ?? en, en);
 
 /** For tests: every language must translate every key. */
 export function missingKeys(): Record<string, string[]> {

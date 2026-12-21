@@ -13,7 +13,7 @@ import { isBooleanFlags } from "@/lib/ls-shape";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { IChartApi, ISeriesApi, ISeriesMarkersPluginApi, IPriceLine, SeriesMarker, Time, UTCTimestamp } from "lightweight-charts";
 import type { ChartData, ChartRange } from "@/lib/chart";
-import type { MsgKey } from "@/lib/i18n";
+import type { MsgKey } from "@/lib/i18n/core";
 import { langInfo } from "@/lib/languages";
 import { headerQuote, levelLabel, liveHours, type CurrentQuote } from "@/lib/quote-view";
 import { exchangeTz, priceDigits } from "@/lib/symbols";

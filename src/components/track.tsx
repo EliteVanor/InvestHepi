@@ -6,7 +6,7 @@
  */
 import { isString } from "@/lib/ls-shape";
 import { useEffect, useState } from "react";
-import { relTime, type MsgKey } from "@/lib/i18n";
+import { relTime, type MsgKey } from "@/lib/i18n/core";
 import { exchangeTz, symLabel } from "@/lib/symbols";
 import { type CategoryStats, type Rate, type TrackStats } from "@/lib/track";
 import { CATEGORIES, type Category } from "@/lib/track-view";

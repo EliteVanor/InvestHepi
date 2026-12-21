@@ -482,6 +482,7 @@ export const es: Dict = {
   "ai.rulesBanner": "Estás viendo un resumen basado en reglas: los últimos titulares y precios ordenados con reglas simples de palabras clave, sin análisis de IA. Las recomendaciones son aproximadas.",
   "ai.pausedBanner": "Los resúmenes con IA están en pausa por un tiempo. Este resumen se arma con los titulares y precios más recientes mediante reglas simples, sin IA.",
   "store.unsaved": "No se pudo guardar ahora. Inténtalo de nuevo en unos minutos.",
+  "ui.loadFailed": "No se pudo abrir. Revisa tu conexión o recarga la página.",
   "ai.backToAi": "Volver al resumen con IA",
   "trend.span": "últimas semanas",
   "strip.est": "Estimación: el último cierre oficial ajustado con el movimiento del ETF {etf}, que cotiza en el mismo horario",

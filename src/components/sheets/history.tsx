@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { type MsgKey } from "@/lib/i18n";
+import { type MsgKey } from "@/lib/i18n/core";
 import { type SectionId } from "@/lib/types";
 import { IconCheck } from "../Icons";
 import { usePrefs } from "../prefs";
