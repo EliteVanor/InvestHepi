@@ -3,6 +3,7 @@
  * anything (an old version, another tab, a hand edit), so every read is checked for the shape the
  * code expects and falls back to the default when it doesn't match; JSON.parse not throwing is not enough.
  */
+import type { OwnCalls } from "./own-calls";
 import type { NewsItem } from "./types";
 
 export type Guard<T> = (v: unknown) => v is T;
@@ -37,3 +38,6 @@ export const isVisitSnapshot = (v: unknown): v is { at: string; digestAt: string
     (v.bases === undefined || recordOf(v.bases, (x) => typeof x === "string")) && isStringArray(v.events));
 /** Which story versions this device has read: section → story id → the version's time. */
 export const isStoriesSeen: Guard<Record<string, Record<string, string>>> = (v): v is Record<string, Record<string, string>> => recordOf(v, (s) => recordOf(s, (x) => typeof x === "string"));
+/** The reader's own calls (own-calls.ts). */
+export const isOwnCalls: Guard<OwnCalls> = (v): v is OwnCalls =>
+  isObj(v) && typeof v.on === "boolean" && recordOf(v.picks, (x) => isObj(x) && (x.d === "up" || x.d === "down" || x.d === "flat") && typeof x.at === "string" && Number.isFinite(Date.parse(x.at)));

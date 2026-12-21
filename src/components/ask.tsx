@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CalendarEvent, Digest, Outlook } from "@/lib/types";
 import type { T } from "@/lib/i18n/core";
+import { storyQuestions } from "@/lib/stories/questions";
 import { relTime } from "@/lib/i18n/core";
 import { useAccount } from "./account";
 import { IconPanelRight, IconSparkles, IconX } from "./Icons";
@@ -24,6 +25,19 @@ export interface AskMsg {
   sources?: { n: number; title: string; link: string; source: string }[];
   provider?: string;
   error?: boolean;
+}
+
+/** A question from elsewhere on the page. `story`: the card it is about; `draft`: type it in, don't send it (a link must never spend a question). */
+export interface AskRequest {
+  q?: string;
+  n: number;
+  story?: AskAbout;
+  draft?: boolean;
+}
+export interface AskAbout {
+  section: string;
+  id: string;
+  title: string;
 }
 
 interface ChatMeta {
@@ -85,7 +99,7 @@ export function AskPanel({
   calendar?: CalendarEvent[];
   section?: string;
   /** A question sent from elsewhere on the page ("explain this headline", the palette). */
-  request?: { q?: string; n: number } | null;
+  request?: AskRequest | null;
   docked?: boolean;
   onClose?: () => void;
   /** Label for the close button (the dock hides rather than closes). */
@@ -100,6 +114,8 @@ export function AskPanel({
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<"chat" | "history">("chat");
+  // The story the conversation is about: sent with every question until the reader drops it or starts over.
+  const [about, setAbout] = useState<AskAbout | null>(null);
   const [chats, setChats] = useState<ChatMeta[] | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -140,7 +156,7 @@ export function AskPanel({
   };
 
   const send = useCallback(
-    async (question: string) => {
+    async (question: string, story: AskAbout | null = about) => {
       const text = question.trim();
       if (!text || busy) return;
       setView("chat");
@@ -151,7 +167,7 @@ export function AskPanel({
       try {
         const r = await api<{ answer: string; sources: AskMsg["sources"]; provider: string; chatId?: string }>("/api/ask", {
           method: "POST",
-          body: JSON.stringify({ question: text, history, lang, chatId, section }),
+          body: JSON.stringify({ question: text, history, lang, chatId, section, ...(story ? { story: { section: story.section, id: story.id } } : {}) }),
         });
         setMsgs((m) => [...m, { role: "assistant", content: r.answer, sources: r.sources, provider: r.provider }]);
         if (r.chatId) {
@@ -168,7 +184,7 @@ export function AskPanel({
         inputRef.current?.focus();
       }
     },
-    [api, busy, lang, msgs, t, chatId, section],
+    [about, api, busy, lang, msgs, t, chatId, section],
   );
 
   // Questions from elsewhere on the page.
@@ -176,7 +192,12 @@ export function AskPanel({
   useEffect(() => {
     if (request?.q && request.n !== lastReq.current) {
       lastReq.current = request.n;
-      send(request.q);
+      setAbout(request.story ?? null);
+      if (request.draft) {
+        setView("chat");
+        setQ(request.q);
+        inputRef.current?.focus();
+      } else send(request.q, request.story ?? null);
     } else if (request && request.n !== lastReq.current) {
       lastReq.current = request.n;
       inputRef.current?.focus();
@@ -185,6 +206,7 @@ export function AskPanel({
 
   const newChat = () => {
     setMsgs([]);
+    setAbout(null);
     setChatId(undefined);
     remember(undefined);
     setView("chat");
@@ -201,6 +223,7 @@ export function AskPanel({
       .then((j) => {
         setChatId(j.chat.id);
         setMsgs(j.chat.messages);
+        setAbout(null);
         remember(j.chat.id);
         setView("chat");
       })
@@ -214,7 +237,8 @@ export function AskPanel({
       })
       .catch(() => {});
 
-  const suggestions = suggestionsFor(t, digest, calendar, section, calls);
+  const aboutCard = about && digest?.stories?.find((c) => c.id === about.id);
+  const suggestions = aboutCard ? storyQuestions(aboutCard, t) : suggestionsFor(t, digest, calendar, section, calls);
   const lastAi = [...msgs].reverse().find((m) => m.role === "assistant" && !m.error);
 
   return (
@@ -312,6 +336,15 @@ export function AskPanel({
         )}
       </div>
 
+      {about && view === "chat" && (
+        <div className="ask-about">
+          <span>{t("ask.storyOn", { title: about.title })}</span>
+          <button className="icon-btn" onClick={() => setAbout(null)} aria-label={t("ask.storyOff")} title={t("ask.storyOff")}>
+            <IconX />
+          </button>
+        </div>
+      )}
+
       <form
         className="composer"
         onSubmit={(e) => {
@@ -331,9 +364,9 @@ export function AskPanel({
 }
 
 /** Phones and narrow windows: the same chat in a sheet. */
-export function AskSheet({ onClose, initial, digest, calls, calendar, section }: { onClose: () => void; initial?: string; digest?: Digest | null; calls?: Outlook[]; calendar?: CalendarEvent[]; section?: string }) {
+export function AskSheet({ onClose, initial, story, draft, digest, calls, calendar, section }: { onClose: () => void; initial?: string; story?: AskAbout; draft?: boolean; digest?: Digest | null; calls?: Outlook[]; calendar?: CalendarEvent[]; section?: string }) {
   const { t } = usePrefs();
-  const [req] = useState(() => (initial ? { q: initial, n: Date.now() } : null));
+  const [req] = useState(() => (initial ? { q: initial, n: Date.now(), story, draft } : null));
   return (
     <Sheet
       title={

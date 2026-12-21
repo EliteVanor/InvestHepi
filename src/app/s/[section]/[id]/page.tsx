@@ -1,0 +1,266 @@
+/**
+ * A story's own page (V_33): the whole card, rendered on the server, so it opens without the app, its preview
+ * shows the story, and search engines and "print" get plain text. Reads the store only (lib/stories/page.ts):
+ * no AI, no news fetch. An id that has no card answers 404 (not-found.tsx).
+ */
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { IconArrow, IconEye, IconGlobe, IconHistory } from "@/components/Icons";
+import { symName } from "@/components/labels";
+import { arrow, fmtPct } from "@/lib/format";
+import { LocalTime, StoryActions, StoryTerms } from "@/components/story-page";
+import { appUrl } from "@/lib/app-url";
+import { makeT, type MsgKey } from "@/lib/i18n";
+import { isLang, langInfo, type LangCode } from "@/lib/languages";
+import { safeHttpUrl } from "@/lib/safe-url";
+import { appStoryPath, linkSection, storyPath, type LinkSection } from "@/lib/stories/link";
+import { pageLang, publicReading, readStory } from "@/lib/stories/page";
+import { pastView } from "@/lib/stories/past-view";
+import { storyQuestions } from "@/lib/stories/questions";
+import { CARD_TTL_SEC } from "@/lib/stories/store";
+import { storyText } from "@/lib/stories/text";
+import { clip } from "@/lib/stories/view";
+
+export const dynamic = "force-dynamic";
+
+type Props = { params: Promise<{ section: string; id: string }>; searchParams: Promise<{ lang?: string | string[] }> };
+
+/** One read for the tags and the page. */
+const read = cache((section: LinkSection, id: string, lang: string) => readStory(section, id, lang));
+
+async function open({ params, searchParams }: Props) {
+  const { section: s, id: raw } = await params;
+  const section = linkSection(s);
+  if (!section || !publicReading()) notFound();
+  let id = raw;
+  try {
+    id = decodeURIComponent(raw);
+  } catch {}
+  const q = (await searchParams).lang;
+  const lang = pageLang(typeof q === "string" ? q : undefined, (await headers()).get("accept-language"), isLang) as LangCode;
+  const r = await read(section, id, lang);
+  if (r.kind === "gone") notFound();
+  return { section, id, lang, r };
+}
+
+const sectionKey = (s: LinkSection) => `sec.${s}` as MsgKey;
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { section, id, lang, r } = await open(props);
+  const t = makeT(lang);
+  if (r.kind === "down") return { title: `${t("sp.down")} · InvestHepi`, robots: { index: false } };
+  const { card } = r.view;
+  const description = clip(card.what, 200);
+  const image = { url: `/s/${section}/${encodeURIComponent(id)}/image?lang=${lang}&v=${Date.parse(card.explainedAt) || 0}`, width: 1200, height: 630, alt: card.title };
+  return {
+    title: `${card.title} · InvestHepi`,
+    description,
+    ...(appUrl() ? { alternates: { canonical: storyPath(section, id) } } : {}),
+    openGraph: { type: "article", siteName: "InvestHepi", title: card.title, description, url: storyPath(section, id, lang), locale: langInfo(lang).locale.replace("-", "_"), publishedTime: card.explainedAt, section: t(sectionKey(section)), images: [image] },
+    twitter: { card: "summary_large_image", title: card.title, description, images: [image] },
+    // The card is deleted after 3 days, so search engines are told when to drop the page.
+    robots: { index: true, unavailable_after: new Date(Date.parse(card.explainedAt) + CARD_TTL_SEC * 1000).toISOString() },
+  };
+}
+
+export default async function StoryPage(props: Props) {
+  const { section, id, lang, r } = await open(props);
+  const t = makeT(lang);
+  const home = `/?s=${section}`;
+  const top = (
+    <nav className="sp-top" aria-label="InvestHepi">
+      <a href={r.kind === "ok" && r.view.current ? appStoryPath(section, id) : home} className="legal-back">
+        ← {t("sp.back")}
+      </a>
+      <span>{t(sectionKey(section))}</span>
+    </nav>
+  );
+  if (r.kind === "down")
+    return (
+      <main className="legal story-page" lang={lang}>
+        {top}
+        <h1>{t("sp.down")}</h1>
+        <p>{t("sp.downBody")}</p>
+      </main>
+    );
+  const { card, current, prev, next, sources } = r.view;
+  const n = card.outlets.length;
+  const past = pastView(card.past);
+  const when = new Intl.DateTimeFormat(langInfo(lang).locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(card.explainedAt));
+  return (
+    <main className="legal story-page" lang={lang}>
+      {top}
+      <article lang={card.lang}>
+        <div className="story-tags" lang={lang}>
+          {card.kind === "interesting" && <span className="chip accent">{t("story.interesting")}</span>}
+          <span className="chip">{n === 1 ? t("story.outlet1") : t("story.outlets", { n })}</span>
+        </div>
+        <h1>{card.title}</h1>
+        <p className="legal-updated" lang={lang}>
+          <LocalTime at={card.explainedAt} lang={lang} text={t("sp.written")} />
+        </p>
+        {!current && (
+          <p className="sp-note" lang={lang}>
+            {t("sp.old", { date: when })} <a href={home}>{t("sp.today")} ›</a>
+          </p>
+        )}
+        {card.lang !== lang && isLang(card.lang) && (
+          <p className="sp-note" lang={lang}>
+            {t("sp.otherLang", { lang: langInfo(lang).native, orig: langInfo(card.lang).native })}
+          </p>
+        )}
+        <p className="sp-lead">{card.what}</p>
+        <h2 lang={lang}>{t("story.why")}</h2>
+        <p>{card.why}</p>
+        {!!card.earlier?.length && (
+          <>
+            <h2 lang={lang}>
+              <IconHistory /> {t("story.soFar")}
+            </h2>
+            <ol className="story-sofar">
+              {[...card.earlier].reverse().map((e) => (
+                <li key={e.at}>
+                  <LocalTime at={e.at} lang={lang} />
+                  <p>{e.what}</p>
+                </li>
+              ))}
+              <li className="now">
+                <time dateTime={card.explainedAt} lang={lang}>{t("story.soFarNow")}</time>
+                <p>{card.what}</p>
+              </li>
+            </ol>
+          </>
+        )}
+        {card.markets.length > 0 && (
+          <>
+            <h2 lang={lang}>{t("story.markets")}</h2>
+            <p className="legal-updated" lang={lang}>{t("sp.snapshot")}</p>
+            <ul className="story-mkts sp-mkts">
+              {card.markets.map((m) => (
+                <li className="story-mkt" key={m.symbol}>
+                  <b className="story-mkt-name">{symName(t, m.symbol)}</b>
+                  {typeof m.changePct === "number" && Number.isFinite(m.changePct) ? <span className={`chip num ${m.changePct >= 0 ? "up" : "down"}`}>{fmtPct(m.changePct)}</span> : <span className={`chip ${m.direction}`}>{arrow(m.direction)}</span>}
+                  <span className="story-mkt-text">{m.text}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {card.world && (
+          <>
+            <h2 lang={lang}>
+              <IconGlobe /> {t("story.world")}
+            </h2>
+            <p>{card.world}</p>
+          </>
+        )}
+        {past.kind === "event" && (
+          <>
+            <h2 lang={lang}>
+              <IconHistory /> {t("story.past")}
+            </h2>
+            <p>
+              <b lang="en">
+                {past.date} · {past.event}.
+              </b>{" "}
+              <span lang="en">{past.move}</span>
+              {past.source && (
+                <>
+                  {" "}
+                  <a href={past.source} target="_blank" rel="noreferrer" lang={lang}>
+                    {t("story.source")}
+                  </a>
+                </>
+              )}
+            </p>
+            {past.different && (
+              <p>
+                <b lang={lang}>{t("story.different")}:</b> {past.different}
+              </p>
+            )}
+          </>
+        )}
+        {card.watch && (
+          <>
+            <h2 lang={lang}>
+              <IconEye /> {t("story.watch")}
+            </h2>
+            <p>{card.watch}</p>
+          </>
+        )}
+        {card.concepts.length > 0 && (
+          <div className="sp-screen" lang={lang}>
+            <h2>{t("story.concepts")}</h2>
+            <StoryTerms concepts={card.concepts} lang={lang} words={{ loading: t("concept.loading"), missing: t("concept.missing"), failed: t("concept.failed") }} />
+          </div>
+        )}
+        <h2 lang={lang}>{t("story.sources")}</h2>
+        {sources.length ? (
+          <ul className="story-sources">
+            {sources.map((s, i) => {
+              const href = safeHttpUrl(s.link);
+              return (
+                <li key={i}>
+                  <span className="story-outlet">{s.source}</span>
+                  {href ? (
+                    <a href={href} target="_blank" rel="noreferrer">
+                      {s.title}
+                    </a>
+                  ) : (
+                    <span>{s.title}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p>{card.outlets.join(" · ")}</p>
+        )}
+      </article>
+      <p className="story-trust">
+        {t("story.trust")} <a href={lang === "vi" ? "/about?lang=vi#honest" : "/about#honest"}>{t("story.howMade")}</a>
+      </p>
+      <StoryActions
+        title={card.title}
+        text={`${card.title}\n\n${card.what}`}
+        full={storyText(card, t)}
+        url={storyPath(section, id, lang)}
+        lang={lang}
+        words={{ share: t("story.share"), copy: t("sp.copy"), print: t("sp.print"), copied: t("nav.copied") }}
+      />
+      {/* Ask AI answers from the current briefing's cards, so only a current story offers questions. */}
+      {current && (
+        <section className="sp-ask sp-screen" aria-labelledby="sp-ask">
+          <h2 id="sp-ask">{t("ask.story")}</h2>
+          <ul>
+            {storyQuestions(card, t).map((q, i) => (
+              <li key={q}>
+                <a href={appStoryPath(section, id, i)} rel="nofollow">
+                  {q} <IconArrow />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {(prev || next) && (
+        <nav className="sp-near sp-screen" aria-label={t("story.heading")}>
+          {[prev && { ...prev, label: t("sp.prev") }, next && { ...next, label: t(current ? "sp.next" : "sp.today") }].map(
+            (x) =>
+              x && (
+                <a key={x.id} href={storyPath(section, x.id, lang)}>
+                  <small>{x.label}</small>
+                  {x.title}
+                </a>
+              ),
+          )}
+        </nav>
+      )}
+      <footer className="legal-foot">
+        <a href={lang === "vi" ? "/about?lang=vi" : "/about"}>{t("foot.about")}</a> · <a href="/privacy">{t("foot.privacy")}</a> · <a href="/terms">{t("foot.terms")}</a> · <a href="/">InvestHepi</a>
+      </footer>
+    </main>
+  );
+}

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { relTime } from "@/lib/i18n/core";
 import { langInfo } from "@/lib/languages";
+import { isPlain } from "@/lib/stories/view";
 import type { Digest } from "@/lib/types";
 import { IconCopy, IconHistory, IconShare, IconSparkles, IconSpeaker, IconStop } from "../Icons";
 import { usePrefs } from "../prefs";
@@ -17,6 +18,12 @@ export function briefingText(d: Digest, t: ReturnType<typeof usePrefs>["t"]): st
   const lines = [headline, "", ...summary.map((s) => `• ${s}`)];
   if (a.watchNext.length) lines.push("", t("watch.title"), ...a.watchNext.map((w) => `• ${w}`));
   return lines.join("\n");
+}
+
+/** Without AI the hero counts what follows (the story titles are right below it). */
+function plainHeadline(d: Digest, t: ReturnType<typeof usePrefs>["t"]): string {
+  const stories = d.plainStories ?? [];
+  return t("plain.headline", { n: stories.length, m: new Set(stories.flatMap((s) => s.outlets)).size });
 }
 
 /** v19 digests lead with "The big picture" (its first line as the headline, the rest below); older ones with the briefing headline and summary. */
@@ -39,7 +46,8 @@ export function Briefing({
 }) {
   const { t, lang, timeAt } = usePrefs();
   const a = digest.analysis;
-  const hero = heroLines(digest);
+  const plain = isPlain(digest);
+  const hero = plain ? { big: false, headline: plainHeadline(digest, t), summary: [] } : heroLines(digest);
   const [speaking, setSpeaking] = useState(false);
   const [copied, setCopied] = useState(false);
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
@@ -107,16 +115,18 @@ export function Briefing({
       )}
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <span className="chip accent">
-          <IconSparkles width={13} height={13} /> {t(hero.big ? "story.bigPicture" : "brief.title")}
+          {!plain && <IconSparkles width={13} height={13} />} {t(hero.big ? "story.bigPicture" : "brief.title")}
         </span>
         <span className={`chip mood ${a.mood}`}>{t(`mood.${a.mood}`)}</span>
       </div>
       <h2 id="brief-h" className="hero-headline">{hero.headline}</h2>
-      <ul className="hero-summary">
-        {hero.summary.map((s, i) => (
-          <li key={i}>{s}</li>
-        ))}
-      </ul>
+      {hero.summary.length > 0 && (
+        <ul className="hero-summary">
+          {hero.summary.map((s, i) => (
+            <li key={i}>{s}</li>
+          ))}
+        </ul>
+      )}
       {viewingOld && (
         <div className="banner info">
           <IconHistory />
@@ -134,7 +144,7 @@ export function Briefing({
         <span title={timeAt(digest.generatedAt, { date: true })}>
           {t("brief.updated", { t: relTime(digest.generatedAt, lang) })} · {timeAt(digest.generatedAt)}
         </span>
-        <span>{digest.provider === "rules" ? t("brief.rules") : providerName(digest.provider)}</span>
+        <span>{digest.provider === "rules" ? t(plain ? "plain.noAi" : "brief.rules") : providerName(digest.provider)}</span>
         {/* The story count jumps to the headlines list at the end of the page. */}
         <button className="meta-link" onClick={() => document.getElementById("headlines")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
           {t("brief.stories", { n: digest.news.length })}

@@ -6,6 +6,18 @@ export type { Story, StoryIndex } from "./cluster";
 /** Where a story run belongs: a shared section, or one interest set (`ib:<hash>`). */
 export type StoryScope = "world" | "us" | "vn" | `ib:${string}`;
 
+/** A story without AI (V_33): what the outlets published, grouped. `headId` is its headline in Digest.news (which may be translated). */
+export interface PlainStory {
+  id: string;
+  kind: "important" | "interesting";
+  title: string;
+  headId: string;
+  outlets: string[];
+  at: string;
+  links: { source: string; title: string; link: string; at: string }[];
+  symbols: string[];
+}
+
 /** One explained story, as the page shows it. Numbers in `markets` come from the price snapshot, never the model. */
 export interface StoryCard {
   id: string;

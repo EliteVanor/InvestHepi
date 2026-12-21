@@ -46,6 +46,16 @@ export function layoutOf(d: Pick<Digest, "stories" | "bigPicture"> | null | unde
   return d && ((d.stories?.length ?? 0) > 0 || (d.bigPicture?.length ?? 0) > 0) ? "stories" : "classic";
 }
 
+/** Text cut at a word, with "…", for a preview or an image. */
+export function clip(s: string, max: number): string {
+  const t = s.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  // Never half of a two-unit character (an emoji).
+  const cut = t.slice(0, max - 1).replace(/[\ud800-\udbff]$/, "");
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.]+$/, "")}…`;
+}
+
 export interface NewsItemView {
   key: string;
   title: string;
@@ -64,6 +74,9 @@ export function newsItemsOf(d: Pick<Digest, "stories" | "analysis"> | null | und
   if (d.stories?.length) return d.stories.map((c) => ({ key: c.id, title: c.title, detail: c.what, why: c.why }));
   return (d.analysis?.events ?? []).map((e) => ({ key: e.title, title: e.title, detail: e.whyItMatters, why: e.whyItMatters }));
 }
+
+/** A rule-based digest that carries the stories without AI: the page shows them where the explained cards would be. */
+export const isPlain = (d: Pick<Digest, "stories" | "bigPicture" | "plainStories"> | null | undefined): boolean => layoutOf(d) === "classic" && !!d?.plainStories?.length;
 
 /** The element id a story card is rendered with (prediction rows link to it). */
 export const storyDomId = (id: string) => `story-${id.replace(/[^A-Za-z0-9_-]/g, "_")}`;

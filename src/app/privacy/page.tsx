@@ -37,7 +37,9 @@ export default function Privacy() {
           language for 30 days. Reports aren&apos;t linked to your account; don&apos;t put personal details in the note.
         </li>
         <li>
-          <b>In your browser only:</b> theme, language, which headlines you&apos;ve read and saved, and which stories you&apos;ve seen (for the New and Updated marks). These stay on your device.
+          <b>In your browser only:</b> theme, language, which headlines you&apos;ve read and saved, which stories you&apos;ve seen (for the New
+          and Updated marks), your text size, your own up, flat or down picks, and the last World, US and Vietnam briefings so the app opens
+          offline. These stay on your device.
         </li>
       </ul>
 

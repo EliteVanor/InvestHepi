@@ -9,8 +9,9 @@ import { useEffect, useState } from "react";
 import { relTime, type MsgKey } from "@/lib/i18n/core";
 import { exchangeTz, symLabel } from "@/lib/symbols";
 import { type CategoryStats, type Rate, type TrackStats } from "@/lib/track";
-import { CATEGORIES, type Category } from "@/lib/track-view";
-import { SECTION_IDS, type Call, type SectionId } from "@/lib/types";
+import { CATEGORIES, judge, type Category } from "@/lib/track-view";
+import { SECTION_IDS, type Call, type Direction, type SectionId } from "@/lib/types";
+import { loadOwnCalls } from "./own-calls";
 import { lsGet, usePrefs } from "./prefs";
 import { Sheet, arrow, fmtPct } from "./primitives";
 import { useToast } from "./toast";
@@ -47,6 +48,7 @@ export function TrackSheet({ onClose, section = "interests" }: { onClose: () => 
   const [market, setMarket] = useState<MarketTab>("all");
   const [s, setS] = useState<TrackStats | null>(null);
   const [err, setErr] = useState("");
+  const [picks] = useState(() => loadOwnCalls().picks);
   useEffect(() => {
     setS(null);
     setErr("");
@@ -118,6 +120,7 @@ export function TrackSheet({ onClose, section = "interests" }: { onClose: () => 
                     </div>
                     <div className="tr-sub">
                       <span className="tr-made">{madeLabel(t, lang, p)}</span> · {marketTime(p.madeAt, exchangeTz(p.ticker), { day: p.horizon === "w" })} · {t("track.gradedClose", { when: marketTime(p.closesAt ?? p.gradesAfter, exchangeTz(p.ticker), { day: true }) })}
+                      <Yours pick={picks[p.id]?.d} />
                     </div>
                   </div>
                 ))}
@@ -153,6 +156,7 @@ export function TrackSheet({ onClose, section = "interests" }: { onClose: () => 
                       {c.noLiveBase && !c.closed && !c.expired && <> · {t("track.uncountedOne")}</>}
                       {c.provisional && <> · {t("track.provisional")}</>}
                       {c.baseChg != null && <> · {t("track.fromNow", { chg: fmtPct(c.baseChg) })}</>}
+                      <Yours pick={picks[c.id]?.d} r={c.closed || c.expired || c.band == null ? undefined : c.returnPct} band={c.band} />
                     </div>
                   </div>
                 ))}
@@ -162,6 +166,20 @@ export function TrackSheet({ onClose, section = "interests" }: { onClose: () => 
         </>
       )}
     </Sheet>
+  );
+}
+
+/** What the reader picked for this call (V_33, this device only), with its result once there is one. */
+function Yours({ pick, r, band }: { pick?: Direction; r?: number; band?: number }) {
+  const { t } = usePrefs();
+  if (!pick) return null;
+  const right = r == null || band == null ? undefined : judge(pick, r, band);
+  return (
+    <>
+      {" "}
+      · <b className="own-you">{t("own.you", { dir: `${arrow(pick)} ${t(`dir.${pick}`)}` })}</b>
+      {right !== undefined && <span className={right === null ? "muted" : right ? "ok" : "bad"}> {right === null ? "–" : right ? "✓" : "✗"}</span>}
+    </>
   );
 }
 

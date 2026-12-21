@@ -1,0 +1,92 @@
+/** V_33: opening the app without a network. The worker keeps the page and its files only; the page keeps shared briefings only. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import type { Digest } from "../../src/lib/types";
+
+/** A small Cache API: enough for sw.js and offline.ts. */
+class FakeCache {
+  m = new Map<string, Response>();
+  k = (r: unknown) => new URL(typeof r === "string" ? r : (r as Request).url, "https://x.test").href;
+  async match(r: unknown) { return this.m.get(this.k(r))?.clone(); }
+  async put(r: unknown, res: Response) { this.m.set(this.k(r), res); }
+  async keys() { return [...this.m.keys()]; }
+  async delete(r: unknown) { return this.m.delete(this.k(r)); }
+}
+const all = new Map<string, FakeCache>();
+const caches = { open: async (n: string) => all.get(n) ?? (all.set(n, new FakeCache()), all.get(n)!), keys: async () => [...all.keys()], delete: async (n: string) => all.delete(n) };
+
+let online = true;
+let hits = 0;
+const fetchIt = async (r: unknown) => {
+  hits++;
+  if (!online) throw new TypeError("Failed to fetch");
+  return new Response(`body of ${typeof r === "string" ? r : (r as { url: string }).url}`);
+};
+const on: Record<string, (e: unknown) => void> = {};
+const scope = { location: { origin: "https://x.test" }, addEventListener: (k: string, f: (e: unknown) => void) => (on[k] = f), skipWaiting() {}, clients: { claim: async () => {} } };
+vm.runInNewContext(readFileSync("public/sw.js", "utf8"), { self: scope, caches, fetch: fetchIt, URL, Promise, Array, Math });
+
+/** What the worker answers, or null when it leaves the request alone. */
+const ask = async (url: string, o: { mode?: string; method?: string } = {}): Promise<Response | null> => {
+  let got: Promise<Response> | null = null;
+  on.fetch({ request: { url, mode: o.mode ?? "cors", method: o.method ?? "GET" }, respondWith: (p: Promise<Response>) => (got = p) });
+  return got;
+};
+const X = "https://x.test";
+
+(async () => {
+  /* never touched: the API, story pages, sign-in, other sites, writes */
+  for (const [u, o] of [["/api/digest?section=world", {}], ["/api/me", {}], ["/s/world/a", { mode: "navigate" }], ["/api/auth/signin", { mode: "navigate" }], ["/admin", { mode: "navigate" }], ["/", { mode: "navigate", method: "POST" }]] as const)
+    assert.equal(await ask(X + u, o), null, u);
+  assert.equal(await ask("https://other.test/_next/static/a.js"), null);
+
+  /* the page: from the network while there is one, else the last copy */
+  assert.match(await (await ask(`${X}/`, { mode: "navigate" }))!.text(), /body of/);
+  await new Promise((r) => setTimeout(r, 5));
+  online = false;
+  assert.equal((await ask(`${X}/?s=us&story=a`, { mode: "navigate" }))!.status, 200, "a link into the app opens the saved page");
+  all.get("ih-page-1")!.m.clear();
+  await assert.rejects(ask(`${X}/`, { mode: "navigate" }), /Failed to fetch/, "nothing saved: the browser's own offline page");
+  online = true;
+
+  /* files: asked for once, and old releases don't pile up */
+  await ask(`${X}/_next/static/a.js`);
+  const h = hits;
+  await ask(`${X}/_next/static/a.js`);
+  assert.equal(hits, h, "a kept file is not downloaded again");
+  let done: Promise<unknown> = Promise.resolve();
+  on.message({ data: { type: "keep", urls: Array.from({ length: 200 }, (_, i) => `${X}/_next/static/f${i}.js`).concat("https://evil.test/_next/static/x.js", `${X}/api/me`) }, waitUntil: (p: Promise<unknown>) => (done = p) });
+  await done;
+  const files = await all.get("ih-files-1")!.keys();
+  assert.ok(files.length <= 120, `${files.length} files kept`);
+  assert.ok(files.every((f) => f.startsWith(`${X}/_next/static/`)));
+
+  /* the page's own part */
+  (globalThis as unknown as { caches: unknown }).caches = caches;
+  const O = await import("../../src/lib/offline");
+  const d = (section: string) => ({ section, generatedAt: "2026-12-21T09:00:00Z", news: [], quotes: [], analysis: {} }) as unknown as Digest;
+  await O.saveBriefing("world", "en", d("world"));
+  await O.saveBriefing("interests", "en", d("interests"));
+  assert.equal((await O.savedBriefing("world", "en"))?.section, "world");
+  assert.equal(await O.savedBriefing("world", "vi"), null, "per language");
+  assert.equal(await O.savedBriefing("interests", "en"), null, "My Interests is personal: never kept");
+  assert.ok(![...all.get("ih-briefings-1")!.m.keys()].some((k) => k.includes("interests")));
+  for (const bad of ["{", "null", '{"section":"us"}', '{"section":"world","generatedAt":1}']) {
+    await all.get("ih-briefings-1")!.put("/offline/us/en", new Response(bad));
+    assert.equal(await O.savedBriefing("us", "en"), null, `damaged: ${bad}`);
+  }
+  assert.ok(O.noAnswer(new TypeError("Failed to fetch")) && !O.noAnswer(new Error("500")), "an error answer is not 'offline'");
+
+  /* an update of the worker keeps the briefings */
+  await caches.open("ih-files-0");
+  on.activate({ waitUntil: (p: Promise<unknown>) => (done = p) });
+  await done;
+  assert.deepEqual([...all.keys()].sort(), ["ih-briefings-1", "ih-files-1", "ih-page-1"]);
+  delete (globalThis as unknown as { caches?: unknown }).caches;
+  assert.equal(await O.savedBriefing("world", "en"), null, "a browser without the Cache API");
+  console.log("OFFLINE OK");
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

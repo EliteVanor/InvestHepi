@@ -2,15 +2,19 @@
 
 import { useMemo } from "react";
 import { langInfo } from "@/lib/languages";
-import type { CalendarEvent } from "@/lib/types";
-import { IconArrow, IconCalendar, IconEye } from "../Icons";
+import type { CalendarEvent, SectionId } from "@/lib/types";
+import { IconArrow, IconCalendar, IconEye, IconPlus } from "../Icons";
+import { useAccount } from "../account";
 import { usePrefs } from "../prefs";
 import { calNotes, calTitle, calWhen } from "../labels";
 import { dayIn } from "@/lib/dates";
 
 
-export function UpNext({ events, notes, timeZone = "America/New_York" }: { events: CalendarEvent[]; notes: string[]; timeZone?: string }) {
+export function UpNext({ events, notes, timeZone = "America/New_York", section }: { events: CalendarEvent[]; notes: string[]; timeZone?: string; section: SectionId }) {
   const { t, lang } = usePrefs();
+  // Calendar files are plain links, which carry a sign-in cookie but not an app password: accounts mode only.
+  const files = useAccount().mode === "multi" && events.length > 0;
+  const ics = (e?: CalendarEvent) => `/api/calendar/ics?${new URLSearchParams({ section, lang, ...(e ? { date: e.date, title: e.title } : {}) })}`;
   // "Today" in the tab's market (Hanoi for Vietnam), not always New York.
   const today = dayIn(timeZone);
   const tomorrow = new Date(new Date(today + "T12:00:00Z").getTime() + 86400_000).toISOString().slice(0, 10);
@@ -36,10 +40,20 @@ export function UpNext({ events, notes, timeZone = "America/New_York" }: { event
               <span className={`bar i${e.importance}`} />
               <span>{calTitle(t, e)}</span>
               <span className="when">{calWhen(t, e.time)}</span>
+              {files && (
+                <a className="icon-btn cal-add" href={ics(e)} aria-label={`${t("cal.add")}: ${calTitle(t, e)}`} title={t("cal.add")}>
+                  <IconPlus />
+                </a>
+              )}
             </div>
           ))}
         </div>
       ))}
+      {files && (
+        <a className="meta-link cal-all" href={ics()}>
+          {t("cal.addAll")}
+        </a>
+      )}
       {calNotes(t, notes).length > 0 && <div className="note">{calNotes(t, notes).join(" ")}</div>}
     </section>
   );

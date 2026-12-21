@@ -170,6 +170,8 @@ export interface Digest {
   /** v19b: the explained story cards, best first, and "The big picture" (3 lines). Missing on older digests and rule-based ones. */
   stories?: import("./stories/types").StoryCard[];
   bigPicture?: string[];
+  /** V_33: the same stories without AI (headlines, outlets, links), on rule-based digests only. */
+  plainStories?: import("./stories/types").PlainStory[];
 }
 
 export interface DigestMeta {

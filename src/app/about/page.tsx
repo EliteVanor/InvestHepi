@@ -36,7 +36,11 @@ export default async function About({ searchParams }: Props) {
         </li>
         <li>
           <b>Dự đoán</b> là phần phụ: hai lần mỗi ngày giao dịch cho từng thị trường, theo giờ địa phương, và được chấm đúng sai sau mỗi phiên.
-          Kết quả được công khai trong mục Thành tích.
+          Kết quả được công khai trong mục Thành tích. Bạn có thể tự dự đoán trước khi xem dự đoán của AI.
+        </li>
+        <li>
+          <b>Khi không dùng được AI</b>, mỗi mục hiển thị tiêu đề của các báo gom theo từng câu chuyện, kèm đường dẫn và giá, và ghi rõ là AI
+          chưa giải thích.
         </li>
       </ul>
       <h2 id="honest">AI được giữ trung thực thế nào</h2>
@@ -83,7 +87,11 @@ export default async function About({ searchParams }: Props) {
         </li>
         <li>
           <b>Predictions</b> are a side feature: twice each trading day per market, on that market&apos;s clock, graded right or wrong at its close.
-          The results are public in the track record.
+          The results are public in the track record. You can choose to make your own call before you see the AI&apos;s.
+        </li>
+        <li>
+          <b>When no AI is available</b>, a section shows the headlines grouped by story, with links and prices, and says that AI has not
+          explained them.
         </li>
       </ul>
       <h2 id="honest">How the AI is kept honest</h2>

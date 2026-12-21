@@ -21,7 +21,7 @@
 import { freshenQuotes, getQuotes } from "./market";
 import { isHoliday } from "./holidays";
 import { WORLD_GROUPS } from "./config";
-import { CATEGORIES, type Category } from "./track-view";
+import { CATEGORIES, judge, type Category } from "./track-view";
 import { SETTLE_MINS, WORLD_MARKETS, calendarKey, closeUtc, dailyTarget, localNow, nextTradingDay, nthWeekday, sessionClosed, type Phase } from "./markets";
 import { exchangeTz } from "./symbols";
 import { getJSON, setJSON } from "./store";
@@ -231,8 +231,9 @@ export async function gradeCalls(now = new Date(), key = KEY): Promise<number> {
     c.correct = undefined;
     c.noResult = undefined;
     // A move inside the band says nothing about an up/down call: graded, but "no result" (not a miss).
-    if (c.direction !== "flat" && Math.abs(r) < band) c.noResult = true;
-    else c.correct = c.direction === "up" ? r > 0 : c.direction === "down" ? r < 0 : Math.abs(r) < band;
+    const right = judge(c.direction, r, band);
+    if (right === null) c.noResult = true;
+    else c.correct = right;
     if (viaIntraday) c.provisional = viaIntraday;
     else delete c.provisional;
     c.gradedAt = now.toISOString();

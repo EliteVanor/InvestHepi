@@ -5,7 +5,7 @@
  * or "Mid-day" with the time on the market's clock and the reader's) and the weekly calls, each with
  * when it's graded. Links to the track record. Calls come from /api/predictions (predictions.ts).
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { SECTION_GROUPS } from "@/lib/config";
 import type { MsgKey } from "@/lib/i18n/core";
 import { localNow, type SlotMarket } from "@/lib/markets";
@@ -13,9 +13,11 @@ import type { PredictionSet, PredRun } from "@/lib/predictions-view";
 import { nextPredictionRuns } from "@/lib/timetable";
 import type { StoryCard } from "@/lib/stories/types";
 import { mainCall } from "@/lib/stories/view";
-import type { Outlook, SectionId } from "@/lib/types";
+import { askFirst, ownCallId, type OwnCalls } from "@/lib/own-calls";
+import type { Direction, Outlook, SectionId } from "@/lib/types";
 import { IconTarget } from "./Icons";
 import { groupName, symName } from "./labels";
+import { useOwnCalls } from "./own-calls";
 import { usePrefs } from "./prefs";
 import { Ring, arrow } from "./primitives";
 
@@ -63,7 +65,9 @@ export function PredictionsCard({ sets, section, onTicker, onTrack, translating,
     // My Interests shows only the parts the set has; markets without a run yet say when the first one is.
     return SECTION_MARKETS[section].filter((m) => section !== "interests" || have.has(m)).map((m) => ({ market: m, set: have.get(m) }));
   }, [sets, section]);
+  const { own, pick, setOn } = useOwnCalls();
   if (sets === undefined) return null;
+  const mine: Mine = { own, pick, now };
   const multi = markets.length > 1;
   const folded = !!foldable && !unfolded;
   const groups = section === "interests" ? [] : SECTION_GROUPS[section];
@@ -79,6 +83,16 @@ export function PredictionsCard({ sets, section, onTicker, onTrack, translating,
           {t("pred.track")} ›
         </button>
       </h2>
+      {/* No calls to hide yet, or all of them graded: nothing to ask. */}
+      {markets.some(({ set }) => set?.daily?.items.some((o) => ownCallId(o) && Date.parse(o.gradesAt ?? "") > now)) && (
+        <label className="own-toggle">
+          <input type="checkbox" checked={own.on} onChange={(e) => setOn(e.target.checked)} />
+          <span>
+            {t("own.toggle")}
+            {own.on && <small className="muted">{t("own.hint")}</small>}
+          </span>
+        </label>
+      )}
       {translating && <p className="hint pred-note">{t("pred.translating")}</p>}
       {!markets.length && (
         <p className="hint pred-note">{section === "interests" ? t("pred.noneYetSet", { when: nextLabel(next("ius") ?? next("ivn")) }) : t("pred.none")}</p>
@@ -98,7 +112,7 @@ export function PredictionsCard({ sets, section, onTicker, onTrack, translating,
             ) : (
               <>
                 {set.unavailable && (!set.daily || set.unavailable.at > set.daily.at) && <Unavailable u={set.unavailable} tz={tz} />}
-                {set.daily && <Run run={set.daily} tz={tz} today={local.date} onTicker={onTicker} stories={stories} only={folded ? mainCall(set.daily.items, groups) : undefined} />}
+                {set.daily && <Run mine={mine} run={set.daily} tz={tz} today={local.date} onTicker={onTicker} stories={stories} only={folded ? mainCall(set.daily.items, groups) : undefined} />}
                 {set.weekly && (!folded || !set.daily) && <Run run={set.weekly} tz={tz} today={local.date} weekly onTicker={onTicker} stories={stories} only={folded ? mainCall(set.weekly.items, groups) : undefined} />}
                 {(weekend || (set.daily && set.daily.date < local.date)) && n && (
                   <p className="hint pred-note">{weekend ? t("pred.weekend", { when: nextLabel(n) }) : t("pred.next", { when: nextLabel(n) })}</p>
@@ -140,7 +154,7 @@ function Unavailable({ u, tz }: { u: NonNullable<PredictionSet["unavailable"]>; 
   );
 }
 
-function Run({ run, tz, today, weekly, onTicker, stories, only }: { run: PredRun; tz: string; today: string; weekly?: boolean; onTicker: (s: string) => void; stories?: StoryLinks; only?: Outlook }) {
+function Run({ run, tz, today, weekly, onTicker, stories, only, mine }: { mine?: Mine; run: PredRun; tz: string; today: string; weekly?: boolean; onTicker: (s: string) => void; stories?: StoryLinks; only?: Outlook }) {
   const { t, marketTime, lang } = usePrefs();
   const gradesAt = run.items[0]?.gradesAt;
   const past = gradesAt ? new Date(gradesAt).getTime() < Date.now() : false;
@@ -157,18 +171,58 @@ function Run({ run, tz, today, weekly, onTicker, stories, only }: { run: PredRun
       </div>
       <div className="pred-list">
         {(only ? [only] : run.items).map((o) => (
-          <PredRow key={`${o.ticker}:${o.horizon}`} o={o} onTicker={onTicker} stories={stories} />
+          <PredRow key={`${o.ticker}:${o.horizon}`} o={o} onTicker={onTicker} stories={stories} mine={mine} />
         ))}
       </div>
     </div>
   );
 }
 
-function PredRow({ o, onTicker, stories }: { o: Outlook; onTicker: (s: string) => void; stories?: StoryLinks }) {
+/** The reader's own calls (V_33): daily calls only. */
+interface Mine {
+  own: OwnCalls;
+  pick: (id: string, d: Direction) => void;
+  now: number;
+}
+const PICKS: Direction[] = ["up", "flat", "down"];
+
+function PredRow({ o, onTicker, stories, mine }: { o: Outlook; onTicker: (s: string) => void; stories?: StoryLinks; mine?: Mine }) {
   const { t } = usePrefs();
+  const row = useRef<HTMLDetailsElement>(null);
+  const picked = useRef(false);
   const related = stories?.related(o.ticker) ?? [];
+  const id = ownCallId(o);
+  const ask = !!mine && askFirst(o, mine.own, mine.now);
+  const yours = mine && id ? mine.own.picks[id] : undefined;
+  // The buttons are gone after a pick: the keyboard goes on from the call they uncovered.
+  useEffect(() => {
+    if (!ask && picked.current) {
+      picked.current = false;
+      row.current?.querySelector("summary")?.focus();
+    }
+  }, [ask]);
+  if (ask)
+    return (
+      <div className="pred-row own-ask" role="group" aria-label={t("own.ask", { name: symName(t, o.ticker) })}>
+        <b>{t("own.ask", { name: symName(t, o.ticker) })}</b>
+        <span className="own-picks">
+          {PICKS.map((d) => (
+            <button
+              key={d}
+              className="pill-btn"
+              onClick={() => {
+                picked.current = true;
+                mine!.pick(id!, d);
+              }}
+            >
+              <span className={d}>{arrow(d)}</span> {t(`dir.${d}`)}
+            </button>
+          ))}
+        </span>
+      </div>
+    );
   return (
-    <details className="pred-row">
+    <details className="pred-row" ref={row}>
       <summary>
         <Ring value={o.confidence} direction={o.direction} size={38} />
         <span className="pred-name">
@@ -176,6 +230,11 @@ function PredRow({ o, onTicker, stories }: { o: Outlook; onTicker: (s: string) =
           <span className="call-sub">
             {symName(t, o.ticker)} · <span className={o.direction}>{arrow(o.direction)} {t(`dir.${o.direction}`)}</span>
           </span>
+          {yours && (
+            <span className="call-sub own-you">
+              {t("own.you", { dir: "" }).trim()} <span className={yours.d}>{arrow(yours.d)} {t(`dir.${yours.d}`)}</span>
+            </span>
+          )}
         </span>
         <span className={`action ${o.action}`}>{t(`act.${o.action}`)}</span>
       </summary>

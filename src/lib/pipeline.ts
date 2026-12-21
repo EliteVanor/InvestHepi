@@ -19,6 +19,7 @@ import { computeMood } from "./mood";
 import { fetchSectionItems, newsKey, saveHeadlines, storyScope } from "./headlines";
 import { clusterStories, toHeadlines } from "./stories/cluster";
 import { runStories } from "./stories/job";
+import { plainStories } from "./stories/plain";
 import { loadHoldings, positionsAsText } from "./portfolio";
 import { getJSON, releaseLock, setJSON, takeLock } from "./store";
 import { waitUntil } from "./lock-wait";
@@ -112,10 +113,17 @@ async function buildDigest(o: BuildOptions): Promise<Digest> {
   const breadth = cov.sectors ? sectors : quotes.filter((q) => cov.breadth.includes(q.symbol));
   const gauge = computeMood({ spy: technicals[cov.bench], sectors: breadth, macro, quotes, benchSymbol: cov.bench });
   // One headline per story, newest first (the story run clusters again with the saved ids).
-  const news = toHeadlines(clusterStories(newsRes.items, null, o.now)).slice(0, MAX_ITEMS_PER_SECTION);
+  const clusters = clusterStories(newsRes.items, null, o.now);
+  const news = toHeadlines(clusters).slice(0, MAX_ITEMS_PER_SECTION);
   const hash = o.section === "interests" ? interestHash(o.interests, "en") : undefined;
   const base = { section: o.section, generatedAt: o.now.toISOString(), quotes, macro, sectors, technicals, gauge, strip: cov.strip, feedErrors: newsRes.errors };
-  const rules = (note: string, items = news): Digest => ({ ...base, provider: "rules", providerNote: note, analysis: analyzeWithRules(items, o.interests, quotes), news, language: "en" });
+  // No AI: the day's stories as the outlets reported them lead the page, and the briefing's own lines are their titles.
+  const rules = (note: string, items = news): Digest => {
+    const analysis = analyzeWithRules(items, o.interests, quotes);
+    const plain = plainStories(clusters, quotes, macro, o.section === "interests");
+    if (plain.length) Object.assign(analysis, { headline: plain[0].title, summary: plain.slice(1, 5).map((s) => s.title), ...(gauge ? { mood: moodOf(gauge.score) } : {}) });
+    return { ...base, provider: "rules", providerNote: note, analysis, plainStories: plain, news, language: "en" };
+  };
   if (o.rulesOnly) return rules("Rule-based summary of the latest headlines (no AI).");
   // The headlines just fetched also refresh the live list readers see (no extra requests).
   await saveHeadlines(newsKey(o.section, hash), { items: news, errors: newsRes.errors }, o.now).catch(() => {});

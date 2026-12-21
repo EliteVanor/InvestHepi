@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { appUrl } from "@/lib/app-url";
+import { multiUser } from "@/lib/mode";
 // One stylesheet in four parts, in cascade order (later parts override earlier ones: keep this order).
 import "./styles/1-core.css";
 import "./styles/2-tools.css";
@@ -20,6 +21,8 @@ export const metadata: Metadata = {
   ...(base ? { metadataBase: new URL(base) } : {}),
   openGraph: { type: "website", siteName: "InvestHepi", title: "InvestHepi", description: DESCRIPTION, locale: "vi_VN", alternateLocale: ["en_US"] },
   twitter: { card: "summary_large_image", title: "InvestHepi", description: DESCRIPTION },
+  // Feed readers find the sections' feeds from any page address (accounts mode: a password app publishes nothing).
+  ...(multiUser() ? { alternates: { types: { "application/rss+xml": [["world", "World"], ["us", "US"], ["vn", "Việt Nam"]].map(([s, name]) => ({ url: `/rss/${s}`, title: `InvestHepi · ${name}` })) } } } : {}),
   appleWebApp: { capable: true, title: "InvestHepi", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
 };
@@ -31,8 +34,8 @@ export const viewport: Viewport = {
   themeColor: "#f5f5f7",
 };
 
-// Apply the saved theme before first paint so there's no light/dark flash.
-const themeScript = `(function(){try{var t=JSON.parse(localStorage.getItem('ih-theme')||'"system"');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t)}var d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',d?'#000000':'#f5f5f7')}catch(e){}})()`;
+// Apply the saved theme and text size before first paint, so nothing flashes or moves.
+const themeScript = `(function(){try{var t=JSON.parse(localStorage.getItem('ih-theme')||'"system"');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t)}var d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',d?'#000000':'#f5f5f7');var z=JSON.parse(localStorage.getItem('ih-size')||'null');if(z==='large'||z==='largest')document.documentElement.setAttribute('data-size',z)}catch(e){}})()`;
 
 // The page arrives with English words on the first tab; they stay hidden (`data-words`, 1-core.css) until the
 // reader's language and tab are set (prefs.tsx clears it), or 5 s, so a script that fails never hides them for good.
