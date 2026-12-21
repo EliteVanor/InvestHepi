@@ -27,16 +27,18 @@ It runs on free plans only: Vercel Hobby, Upstash Redis, and the Groq and Gemini
 Each section shows, top to bottom:
 
 1. **The big picture**: three lines on what matters today.
-2. **Story cards**: the 5 most important stories and 2 interesting ones. A story is one event as reported by several outlets. Each card says what happened, why it matters, the effect on markets (today's moves from real prices), the effect on the world, a similar past event from a checked library, the terms you may not know, and every source. Cards that are new or changed since your last visit are marked, any card can be shared with a link, and a 3-question quick check at the end helps you remember what you read.
+2. **Story cards**: the 5 most important stories and 2 interesting ones. A story is one event as reported by several outlets. Each card says what happened, why it matters, the effect on markets (today's moves from real prices), the effect on the world, a similar past event from a checked library, the terms you may not know, and every source. Cards that are new or changed since your last visit are marked, every card has its own page with a share image, you can ask Ask AI about it, and a 3-question quick check at the end helps you remember what you read.
 3. **Markets**: the price strip, the biggest movers (with a reason only when a headline names the company) and a market mood gauge.
-4. **Predictions**: per market, the calls made before the open and at mid-day, and the weekly calls, each with its trigger, reasons and risks.
+4. **Predictions**: per market, the calls made before the open and at mid-day, and the weekly calls, each with its trigger, reasons and risks. Turn on "Make my own call first" to pick up, flat or down before you see the AI's call, and find both next to the result later.
 5. **Headlines**: the live list, refreshed every 15 minutes without AI.
 
 <p align="center">
   <img src="docs/screenshots/desktop-dark.png" width="68%" alt="US section, dark mode" />
 </p>
 
-More: catch-up mode (`C`, the briefing as full-screen cards), a stock page with live charts and technicals, stock search by name or symbol with accents optional ("vinamilk", "hoa phat"), Ask AI for follow-up questions, email alerts, an optional holdings card, a command palette (`⌘K`), and every time shown in your time zone with the zone named.
+When no AI is available, the section shows the day's headlines grouped by story, with links and prices, and says that AI has not explained them.
+
+More: catch-up mode (`C`, the briefing as full-screen cards), a stock page with live charts and technicals, stock search by name or symbol with accents optional ("vinamilk", "hoa phat"), Ask AI for follow-up questions, email alerts, an optional holdings card, a command palette (`⌘K`), an RSS feed per section (`/rss/world`, `/rss/us`, `/rss/vn`), events you can add to your phone's calendar, three text sizes, the last briefing when you are offline, and every time shown in your time zone with the zone named.
 
 <p align="center">
   <img src="docs/screenshots/ticker.png" width="49%" alt="Stock page with live chart and technicals" />
