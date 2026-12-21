@@ -26,13 +26,14 @@ import { Movers } from "@/components/sections/movers";
 import { MarketStrip, StatusPill } from "@/components/sections/strip";
 import { UpNext, WatchNext } from "@/components/sections/upnext";
 import { PredictionsCard, type StoryLinks } from "@/components/predictions";
-import { StoryList, focusStory } from "@/components/stories";
+import { StoryList } from "@/components/stories";
+import { focusStory } from "@/components/story-links";
 import { callsOf } from "@/lib/predictions-view";
 import { layoutOf, relatedStories, providerNoteFor } from "@/lib/stories/view";
 import { SetupChecklist } from "@/components/setup";
 import type { Tab as SettingsTab } from "@/components/sheets/settings";
 import { Ambient, Footer, Sidebar, Skeleton, TabBar, TopBar, sectionName, type FrameActions } from "@/components/shell/chrome";
-import { refreshState, savedTab, useNewHeadlines, useSavedTab, useShortcuts, useTitleHidden, useViewport, useWideLayout, type RefreshUi } from "@/components/shell/hooks";
+import { refreshState, savedTab, useNewHeadlines, useSavedTab, useShortcuts, useStoryLink, useTitleHidden, useViewport, useWideLayout, type RefreshUi } from "@/components/shell/hooks";
 import { newsFor, useSectionData } from "@/components/shell/section-data";
 import { chartSymbols as chartSymbolsFor, planSymbols, stripPlan, stripRows as buildStripRows } from "@/components/shell/strip";
 import { ToastProvider, useToast } from "@/components/toast";
@@ -173,6 +174,7 @@ function App() {
   });
   const shown = oldDigest?.section === tab ? oldDigest.digest : active;
   // Headlines: the live list (refreshed every 15/30 min without AI), titles translated where the briefing has them.
+  useStoryLink({ digests, tab, open: setTab, onGone: useCallback(() => toast(t("story.linkGone")), [toast, t]) });
   const lists = useMemo(() => Object.fromEntries(SECTION_IDS.map((s) => [s, newsFor(digests[s], liveNews[s])])), [digests, liveNews]);
   const activeList = useMemo(() => (oldDigest?.section === tab ? { at: oldDigest.digest.generatedAt, items: oldDigest.digest.news } : newsFor(active, liveNews[tab])), [oldDigest, tab, active, liveNews]);
   const { newIds, interestsNew, badge, markAllRead } = useNewHeadlines({ ready, seen, markSeen, lists, active: activeList, tab });
@@ -459,7 +461,7 @@ function App() {
               />
               {v19 && (
                 <>
-                  <StoryList digest={shown} quotes={storyQuotes} onTicker={openTicker} />
+                  <StoryList digest={shown} quotes={storyQuotes} onTicker={openTicker} past={!!oldDigest} />
                   <section className="markets" aria-labelledby="markets-h">
                     <h2 className="section-label" id="markets-h">
                       {t("story.marketsTitle")}

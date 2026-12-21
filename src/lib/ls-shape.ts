@@ -35,3 +35,5 @@ export const isVisitSnapshot = (v: unknown): v is { at: string; digestAt: string
   v === null ||
   (isObj(v) && typeof v.at === "string" && typeof v.digestAt === "string" && recordOf(v.calls, (c) => isObj(c) && typeof c.action === "string" && typeof c.direction === "string") && recordOf(v.prices, (x) => typeof x === "number") &&
     (v.bases === undefined || recordOf(v.bases, (x) => typeof x === "string")) && isStringArray(v.events));
+/** Which story versions this device has read: section → story id → the version's time. */
+export const isStoriesSeen: Guard<Record<string, Record<string, string>>> = (v): v is Record<string, Record<string, string>> => recordOf(v, (s) => recordOf(s, (x) => typeof x === "string"));

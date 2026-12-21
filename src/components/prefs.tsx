@@ -5,7 +5,7 @@
  * Everything here lives in localStorage (wrapped in try/catch so private mode still works).
  */
 import { isNewsItems, isString, isStringArray, isStringOrNull, oneOf, parseShaped, type Guard } from "@/lib/ls-shape";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { MsgKey, T } from "@/lib/i18n/core";
 import { dictT, englishT, loadDict } from "@/lib/i18n/load";
 import { isLang, langInfo, type LangCode } from "@/lib/languages";
@@ -126,6 +126,10 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+  // Before the paint that has the right words: show them (set in layout.tsx).
+  useLayoutEffect(() => {
+    if (ready) document.documentElement.removeAttribute("data-words");
+  }, [ready]);
 
   useEffect(() => {
     if (!ready) return;

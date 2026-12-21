@@ -6,12 +6,17 @@
  * a sheet whose file can't be fetched.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { SRC, staticClosure } from "../imports";
 
 const rel = (f: string) => path.relative(SRC, f);
 const first = new Set([...staticClosure(path.join(SRC, "app/page.tsx"))].map(rel));
 assert.ok(first.has("components/stories.tsx") && first.has("lib/i18n/en.ts") && first.has("lib/i18n/load.ts"), "the walk follows the page's imports");
+// The server's English words stay hidden until the reader's language is set, and never for good.
+const layout = readFileSync(path.join(SRC, "app/layout.tsx"), "utf8");
+assert.match(layout, /setAttribute\('data-words','wait'\);setTimeout\(function\(\)\{r\.removeAttribute\('data-words'\)\},5000\)/);
+assert.match(readFileSync(path.join(SRC, "components/prefs.tsx"), "utf8"), /if \(ready\) document\.documentElement\.removeAttribute\("data-words"\)/);
 const LATER = [
   ...["index", "vi", "zh", "ja", "ko", "es", "fr", "de"].map((f) => `lib/i18n/${f}.ts`),
   "lib/stories/past-events.ts",

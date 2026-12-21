@@ -6,8 +6,10 @@
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { Account } from "@/components/account";
+import { focusStory } from "@/components/story-links";
 import type { T } from "@/lib/i18n/core";
-import { SECTION_IDS, type NewsItem, type SectionId } from "@/lib/types";
+import { readStoryLink, type StoryLink } from "@/lib/stories/link";
+import { SECTION_IDS, type Digest, type NewsItem, type SectionId } from "@/lib/types";
 
 export type Api = <R = unknown>(url: string, init?: RequestInit) => Promise<R>;
 
@@ -87,6 +89,31 @@ export function savedTab(): string | null {
   let saved: string | null = null;
   lsTry(() => (saved = localStorage.getItem(TAB_KEY)));
   return saved;
+}
+
+/**
+ * A shared link to one story (lib/stories/link.ts): open its section, then scroll to the card once that
+ * briefing is here; `onGone` when the story has left the list. The address is cleaned at once, so a
+ * reload doesn't jump again.
+ */
+export function useStoryLink(o: { digests: Partial<Record<SectionId, Digest | null>>; tab: SectionId; open: (s: SectionId) => void; onGone: () => void }) {
+  const { digests, tab, open, onGone } = o;
+  const [link, setLink] = useState<StoryLink | null>(null);
+  useEffect(() => {
+    const l = readStoryLink(window.location.search);
+    if (!l) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    setLink(l);
+    open(l.section);
+  }, [open]);
+  const digest = link ? digests[link.section] : undefined;
+  useEffect(() => {
+    if (!link || tab !== link.section || digest === undefined) return;
+    setLink(null);
+    if (!digest?.stories?.some((c) => c.id === link.id)) return onGone();
+    // After the cards are on the page and the first layout has settled.
+    window.setTimeout(() => focusStory(link.id), 300);
+  }, [link, tab, digest, onGone]);
 }
 
 /** iOS-style collapsing title: true once the large title has scrolled under the top bar. */
