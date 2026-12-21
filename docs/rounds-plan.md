@@ -59,6 +59,8 @@ What was read: the code of Kagi News (`kagisearch/kite-public`, MIT, the closest
 ## The rounds
 
 ### V_33: a story has its own page
+**First: a useful page while the store is down.** Production is in that state now (checked Dec 21 22:00 UTC): every section shows the rule-based copy with no story cards. Group the live headlines into stories in code (`clusterStories`, already there), and show each as a plain card: headline, outlets, links, today's move of a named market. No AI and no store, clearly labeled as not explained by AI.
+
 **Core.** `/s/<section>/<id>`: a server-rendered page with the whole card (no "More" tap), in the reader's language when a translation is cached, a link back to today's news, and previous and next. V_31's `/?s=&story=` links go there. Title, description and a share image per story (headline, section, date; Vietnamese letters checked). A story past its 3 days says so and offers today's. "Ask about this story": two or three questions made from the card in code, answered by Ask AI with that card as its context.
 **Stretch.** A print style. A sitemap of the stories still stored.
 **Done when** a link works with the story gone from the list, the tags are in the first HTML, an unknown or malformed id gives a plain 404, and a crawler loop over ids costs one Redis read each and no AI.
@@ -84,7 +86,7 @@ What was read: the code of Kagi News (`kagisearch/kite-public`, MIT, the closest
 
 ### V_37: Vietnam in depth
 **Core.** A "Today in Vietnam" block: foreign net buying and selling, market breadth and turnover against the 20-day average, gold (SJC against world gold), the dong, and bank rates. Each number has its date and source and one line on what it means. The FTSE phase-in dates join the calendar. Terms link to V_34.
-**First step** is testing the data sources. The sandbox refuses the Vietnamese hosts today, so this needs Khoi to allow them (see below). Without that, the round builds the block on the sources already in production (VNDirect, DNSE, Vietcap), tests it with recorded shapes, and says so.
+**First step** is testing the data sources. The session's environment allows the main Vietnamese hosts. A number with no reliable free source is left out, not estimated.
 **Stretch.** The same block for the US (yields, dollar, breadth).
 **Cost.** No AI. A few HTTP calls a session, cached 10 minutes or longer.
 
@@ -108,11 +110,12 @@ No new features. Every reader path end to end in 8 languages, phones from 320 px
 
 ## Risks
 
-- **Production may still be paused.** Upstash's free monthly limit ran out around Dec 16, and earlier notes expect it back only at the monthly reset. Until then readers get the rule-based copy, so most of this stays invisible. Every round has to behave well in that state.
+- **Production is paused.** Checked Dec 21 22:00 UTC: the database refuses every call (`storeDown`), no briefing or prediction ran in the last day, and readers get the rule-based copy. Upstash's free monthly limit ran out around Dec 16. Earlier notes expect it back at the monthly reset; the exact day is not confirmed. Until then the card features are invisible to readers, so every round has to behave well in that state.
 - **No AI keys in the sandbox.** Prompts are tested with stand-in replies. Real output needs a look on production.
 - **Seven merges in 30 hours.** Little soak time between them. V_39 is there for that, and each round can be reverted alone.
 
 ## What would help, from Khoi
 
-- Allow `investhepi.vercel.app` in this environment, so each round can check production read-only.
-- Allow the Vietnamese data hosts before Dec 22 23:00 UTC (the ones in `src/lib/vnmarket.ts`: `api-finfo.vndirect.com.vn`, `dstock.vndirect.com.vn`, `services.entrade.com.vn`, `banggia.dnse.com.vn`, `trading.vietcap.com.vn`), for V_37.
+- The database back before the monthly reset: only Upstash's pay-as-you-go plan does that ($0.20 per 100K commands according to its pricing page, summary only). It breaks the free-tiers-only rule, so it is Khoi's call.
+
+Network access is settled: since Dec 21 this session runs on the `invest-helper` environment, which allows the live site, VNDirect (`api-finfo`), DNSE (`services.entrade.com.vn`), Vietcap, SSI and CafeF.

@@ -715,7 +715,7 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 
 **Verified.** `npm test` (20 suites), typecheck, both builds. Real browser on both local builds with made-up stories: marks between two briefings, the quick check in 8 languages, sharing, story links (found and gone), a blocked file, signed in and out, light and dark. 336 phone views (8 languages, 320-430 px, 3 sections, signed in and out, clock set to an open Hanoi session): none too wide.
 
-**Not verified.** Real AI text with the `Last told readers` line (no AI keys here): read a re-explained card on production. A shared link opened from Zalo or Messenger on a phone. The cloud sandbox can't reach production.
+**Not verified.** Real AI text with the `Last told readers` line (no AI keys here): read a re-explained card on production. A shared link opened from Zalo or Messenger on a phone. Checked on production after the merge (read-only): the build is live and nothing is cut off at 320, 360, 390 and 1440 px, but the store is still down, so no story cards, marks or quick check there yet.
 
 **Cost.** AI: no new call; one line (about 40 tokens) per re-explained story. Redis: simulated weekday 4,010 commands (was 4,084); a quick check adds one MGET when a reader starts it, once per term and page view.
 
