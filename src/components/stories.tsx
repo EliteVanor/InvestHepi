@@ -18,7 +18,7 @@ import { REPORT_KINDS, type ReportKind } from "@/lib/reports-view";
 import { nextBriefingRun } from "@/lib/timetable";
 import { IconArrow, IconEye, IconGlobe, IconHistory, IconNews, IconShare } from "./Icons";
 import { symName } from "./labels";
-import { optionalPart } from "./on-demand";
+import { onDemand, optionalPart } from "./on-demand";
 import { usePrefs } from "./prefs";
 import { Sheet, arrow, fmtPct } from "./primitives";
 import { shareText } from "./share";
@@ -28,7 +28,7 @@ import { useToast } from "./toast";
 
 const loadPast = () => import("./story-past").then((m) => m.Past);
 const Past = optionalPart(loadPast);
-const Quiz = optionalPart(() => import("./quiz").then((m) => m.Quiz));
+const Quiz = onDemand(() => import("./quiz").then((m) => m.Quiz));
 
 /** `past`: an older briefing opened from the history (no New / Updated marks, no quick check). */
 export function StoryList({ digest, quotes, onTicker, past = false }: { digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; past?: boolean }) {
@@ -88,6 +88,7 @@ function QuickCheck({ digest, quotes }: { digest: Digest; quotes: Quote[] }) {
       <h2 className="card-title" id="quiz-h">{t("quiz.title")}</h2>
       {started ? (
         <Quiz
+          onClose={() => setStarted(false)}
           questions={questions}
           titles={Object.fromEntries((digest.stories ?? []).map((c) => [c.id, c.title]))}
           changeOf={(symbol, snapshot) => marketChange({ changePct: snapshot }, quotes.find((q) => q.symbol === symbol))}

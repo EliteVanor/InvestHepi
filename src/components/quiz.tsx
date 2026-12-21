@@ -15,7 +15,15 @@ const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest"
 
 const DIRECTIONS: Direction[] = ["up", "down", "flat"];
 
-export function Quiz({ questions, titles, changeOf }: { questions: QuizQuestion[]; titles: Record<string, string>; changeOf: (symbol: string, snapshot?: number) => number | undefined }) {
+export interface QuizProps {
+  questions: QuizQuestion[];
+  titles: Record<string, string>;
+  changeOf: (symbol: string, snapshot?: number) => number | undefined;
+  /** Back to the Start button: called by `onDemand` when this file can't be loaded. */
+  onClose: () => void;
+}
+
+export function Quiz({ questions, titles, changeOf }: QuizProps) {
   const { t, api, lang } = usePrefs();
   const [concept, setConcept] = useState<ConceptView | null | undefined>(undefined);
   const [at, setAt] = useState(0);
