@@ -17,6 +17,7 @@ import { isStringArray, parseShaped } from "@/lib/ls-shape";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Api } from "@/components/shell/hooks";
 import type { PredictionSet } from "@/lib/predictions-view";
+import { noAnswer, saveBriefing, savedBriefing } from "@/lib/offline";
 import { SECTION_IDS, type Digest, type NewsItem, type SectionId } from "@/lib/types";
 
 export type Digests = Partial<Record<SectionId, Digest | null>>;
@@ -138,6 +139,8 @@ export function useSectionData(o: Opts) {
   const [aiFail, setAiFail] = useState<Partial<Record<SectionId, string | null>>>({});
   // The server's store refused and this briefing is the rule-based copy from live headlines (V_25).
   const [paused, setPaused] = useState<Partial<Record<SectionId, boolean>>>({});
+  // The section's last request got no answer (offline): what it shows is what this device has.
+  const [offline, setOffline] = useState<Partial<Record<SectionId, boolean>>>({});
   const [news, setNews] = useState<LiveNewsMap>({});
   const newsSig = useRef<Record<string, string>>({});
   const [preds, setPreds] = useState<PredSets>({});
@@ -158,13 +161,28 @@ export function useSectionData(o: Opts) {
   const loadDigest = useCallback(async (s: SectionId) => {
     const lang = cur.current.lang;
     // ?lang= lets signed-out visitors read shared sections in their language.
-    const j = await tracked(last.current, "digest", s, Date.now(), () => cur.current.api<{ digest: Digest | null; aiFailedAt?: string | null; storeDown?: boolean }>(`/api/digest?section=${s}&lang=${lang}`), failures.current);
+    let j: { digest: Digest | null; aiFailedAt?: string | null; storeDown?: boolean };
+    try {
+      j = await tracked(last.current, "digest", s, Date.now(), () => cur.current.api<typeof j>(`/api/digest?section=${s}&lang=${lang}`), failures.current);
+    } catch (e) {
+      if (!noAnswer(e)) throw e;
+      // One dropped request (a phone waking up) while the page holds a briefing: nothing to say, it is retried.
+      if (seenAt.current[s] && navigator.onLine) return;
+      // No network: the briefing saved on this device, with a note saying so (the load itself is retried as usual).
+      const saved = await savedBriefing(s, lang);
+      setOffline((o) => ({ ...o, [s]: true }));
+      setDigests((d) => (d[s] === undefined ? { ...d, [s]: saved } : d));
+      return;
+    }
+    setOffline((o) => (o[s] ? { ...o, [s]: false } : o));
     const at = j.digest?.generatedAt;
     if (at && seenAt.current[s] && seenAt.current[s] !== at) setRulesDigests((all) => (all[s] === undefined ? all : { ...all, [s]: undefined }));
     if (at) seenAt.current[s] = at;
     setDigests((d) => (keepHeld(d[s], j.digest, lang) ? d : { ...d, [s]: j.digest }));
     setAiFail((a) => (a[s] === (j.aiFailedAt ?? null) ? a : { ...a, [s]: j.aiFailedAt ?? null }));
     setPaused((p) => (!!p[s] === !!j.storeDown ? p : { ...p, [s]: !!j.storeDown }));
+    // Kept for opening offline. While AI is paused, an AI briefing already kept is worth more than the headlines.
+    if (j.digest && (!j.storeDown || !(await savedBriefing(s, lang)))) void saveBriefing(s, lang, j.digest);
   }, []);
   const loadNews = useCallback(function loadNews(s: SectionId, retry = 0): Promise<void> {
     return tracked(last.current, "news", s, Date.now(), () => cur.current.api<{ at: string | null; items: NewsItem[]; refreshing?: boolean; translating?: boolean }>(`/api/news?section=${s}&lang=${cur.current.lang}`), failures.current)
@@ -237,10 +255,17 @@ export function useSectionData(o: Opts) {
       else evaluate();
     };
     document.addEventListener("visibilitychange", onVisibility);
+    // Back online: don't wait out the retry delay.
+    const onOnline = () => {
+      failures.current = { digest: {}, news: {}, predictions: {} };
+      evaluate();
+    };
+    window.addEventListener("online", onOnline);
     const pending = timers.current;
     return () => {
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("online", onOnline);
       pending.forEach((t) => window.clearTimeout(t));
       pending.clear();
     };
@@ -365,5 +390,5 @@ export function useSectionData(o: Opts) {
   const active = rulesView ? rulesDigests[tab] : digests[tab];
   const translateFailedNow = !viewingOld && !!active && translateFailed.has(translateKey(tab, lang, active.generatedAt, rulesView));
 
-  return { active, digests, aiFail, paused, liveNews: news, preds, rulesView, toggleRules, translatingTab, translateFailed: translateFailedNow, translatingPreds, reloadDigest, waitForBriefing };
+  return { active, digests, aiFail, paused, offline: !!offline[tab], liveNews: news, preds, rulesView, toggleRules, translatingTab, translateFailed: translateFailedNow, translatingPreds, reloadDigest, waitForBriefing };
 }

@@ -719,4 +719,26 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 
 **Cost.** AI: no new call; one line (about 40 tokens) per re-explained story. Redis: simulated weekday 4,010 commands (was 4,084); a quick check adds one MGET when a reader starts it, once per term and page view.
 
-**Now / Next / Later.** The next seven rounds are planned in [`docs/rounds-plan.md`](../rounds-plan.md) and logged in [`docs/rounds-log.md`](../rounds-log.md). Next: a shared link keeps working for the card's 3 days (serve the stored card by id; today it only finds stories still in the list). Later: a per-story share image for Zalo and Facebook.
+**Now / Next / Later.** The next rounds are planned in [`docs/rounds-plan.md`](../rounds-plan.md) and logged in [`docs/rounds-log.md`](../rounds-log.md). Next: a shared link keeps working for the card's 3 days (serve the stored card by id; today it only finds stories still in the list). Later: a per-story share image for Zalo and Facebook.
+
+## Dec 21 2026: a story has its own page (branch `V_33-story-pages`)
+
+**Asked.** Start the next round of [`docs/rounds-plan.md`](../rounds-plan.md) at once and size the rest so they use most of the usage limit. The approval covers the plan and the merges.
+
+**What changed.**
+- Without AI (the store refuses, or every model fails) a section shows the day's headlines grouped into stories, with a link per outlet and the markets a headline names, labeled as not explained by AI. Before, it was one list with no stories.
+- `/s/<section>/<id>`: the whole card on its own page, for its 3 days, with a title, description and share image per story. A gone or mistyped id is a real 404. "Share" sends this address in accounts mode. Print, copy as text, previous and next, a sitemap and `robots.txt`.
+- "Ask about this story": three questions from the card. The server reads the card itself. A link types the question in and never sends it.
+- "Make my own call first": open daily calls stay hidden until the reader picks up, flat or down. Both stand next to the result in the track record. This device only, no totals.
+- RSS per section, calendar files, three text sizes, and the last shared briefings open without a network (`public/sw.js`).
+- Fixed on the way: at 720-1023 px the section tabs pushed "Sign in" and Settings off the screen; a long card title button widened a 320 px page in German; printing from the dark theme gave black on black; `clip` could cut an emoji in half.
+
+**Verified.** `npm test` (20 suites, 7 new parts), typecheck, both builds. Real browser on local production builds with made-up stories, one server with a dead store: 960 views (8 languages, 320-1440 px, two text sizes, light and dark, six page kinds) with none too wide; the ask, share, offline, own-call and calendar flows; share images in Vietnamese, Chinese, Japanese and Korean.
+
+**Not verified.** Previews in Zalo, Messenger and Facebook. Real AI answers about a story (no AI keys here). Adding a file to a real phone's calendar. Installing and opening offline on a real iPhone.
+
+**Cost.** No new AI call on a schedule. A story page: one MGET per section and language, or one read per other story, each kept 5 minutes per instance. Simulated weekday: 4,010 commands, unchanged (page views by crawlers are not in it). First load 172 kB (was 168).
+
+**If the offline worker misbehaves.** Replace `public/sw.js` with a file whose `activate` handler calls `self.registration.unregister()`. Removing the file alone leaves the old worker on devices that have it.
+
+**Next.** V_34 (`docs/rounds-plan.md`).

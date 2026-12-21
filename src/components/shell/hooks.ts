@@ -9,6 +9,7 @@ import type { Account } from "@/components/account";
 import { focusStory } from "@/components/story-links";
 import type { T } from "@/lib/i18n/core";
 import { readStoryLink, type StoryLink } from "@/lib/stories/link";
+import type { StoryCard } from "@/lib/stories/types";
 import { SECTION_IDS, type Digest, type NewsItem, type SectionId } from "@/lib/types";
 
 export type Api = <R = unknown>(url: string, init?: RequestInit) => Promise<R>;
@@ -93,11 +94,11 @@ export function savedTab(): string | null {
 
 /**
  * A shared link to one story (lib/stories/link.ts): open its section, then scroll to the card once that
- * briefing is here; `onGone` when the story has left the list. The address is cleaned at once, so a
+ * briefing is here; `onGone` when the story has left the list, `onAsk` for a link that carries a question. The address is cleaned at once, so a
  * reload doesn't jump again.
  */
-export function useStoryLink(o: { digests: Partial<Record<SectionId, Digest | null>>; tab: SectionId; open: (s: SectionId) => void; onGone: () => void }) {
-  const { digests, tab, open, onGone } = o;
+export function useStoryLink(o: { digests: Partial<Record<SectionId, Digest | null>>; tab: SectionId; open: (s: SectionId) => void; onGone: () => void; onAsk: (section: SectionId, card: StoryCard, n: number) => void }) {
+  const { digests, tab, open, onGone, onAsk } = o;
   const [link, setLink] = useState<StoryLink | null>(null);
   useEffect(() => {
     const l = readStoryLink(window.location.search);
@@ -110,10 +111,12 @@ export function useStoryLink(o: { digests: Partial<Record<SectionId, Digest | nu
   useEffect(() => {
     if (!link || tab !== link.section || digest === undefined) return;
     setLink(null);
-    if (!digest?.stories?.some((c) => c.id === link.id)) return onGone();
+    const card = digest?.stories?.find((c) => c.id === link.id);
+    if (!card) return onGone();
+    if (link.ask !== undefined) onAsk(link.section, card, link.ask);
     // After the cards are on the page and the first layout has settled.
     window.setTimeout(() => focusStory(link.id), 300);
-  }, [link, tab, digest, onGone]);
+  }, [link, tab, digest, onGone, onAsk]);
 }
 
 /** iOS-style collapsing title: true once the large title has scrolled under the top bar. */

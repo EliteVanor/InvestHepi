@@ -214,7 +214,8 @@ export function TabBar(p: { tab: SectionId; badge: (s: SectionId) => number; rea
   );
 }
 
-export function Footer() {
+/** `feed`: the shared section on screen, whose stories are also an RSS feed (accounts mode only: a password app publishes nothing). */
+export function Footer({ feed }: { feed?: string | null }) {
   const { t, lang } = usePrefs();
   return (
     <footer className="foot">
@@ -235,6 +236,14 @@ export function Footer() {
       <a href="/terms" style={{ color: "inherit" }}>
         {t("foot.terms")}
       </a>
+      {feed && (
+        <>
+          {" · "}
+          <a href={`/rss/${feed}?lang=${lang}`} style={{ color: "inherit" }}>
+            RSS
+          </a>
+        </>
+      )}
     </footer>
   );
 }

@@ -1,0 +1,16 @@
+import type { MetadataRoute } from "next";
+import { appUrl } from "@/lib/app-url";
+import { LINK_SECTIONS, storyPath } from "@/lib/stories/link";
+import { publicReading, sectionBriefing } from "@/lib/stories/page";
+
+export const dynamic = "force-dynamic";
+
+/** The public pages and the current stories of the three shared sections (their briefings, kept 5 minutes; no other read). */
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const base = appUrl();
+  if (!base) return [];
+  const pages = ["/", "/about", "/privacy", "/terms"].map((p) => ({ url: `${base}${p}` }));
+  if (!publicReading()) return pages;
+  const digests = await Promise.all(LINK_SECTIONS.map((s) => sectionBriefing(s, s === "vn" ? "vi" : "en").catch(() => null)));
+  return [...pages, ...digests.flatMap((d, i) => (d?.stories ?? []).map((c) => ({ url: `${base}${storyPath(LINK_SECTIONS[i], c.id)}`, lastModified: c.explainedAt })))];
+}

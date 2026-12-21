@@ -77,7 +77,7 @@ const until = async (cond: () => Promise<boolean>, ms = 8000) => {
   };
   await walk(path.join(ROOT, "src/app/api"));
   assert.deepEqual(routes.sort(), [
-    "api/alerts", "api/alerts/test", "api/ask", "api/auth/[...nextauth]", "api/calendar", "api/chart", "api/chats", "api/concepts", "api/cron/tick",
+    "api/alerts", "api/alerts/test", "api/ask", "api/auth/[...nextauth]", "api/calendar", "api/calendar/ics", "api/chart", "api/chats", "api/concepts", "api/cron/tick",
     "api/digest", "api/history", "api/interests", "api/me", "api/news", "api/portfolio", "api/predictions", "api/quotes", "api/refresh", "api/report", "api/search", "api/settings",
     "api/status", "api/track", "api/translate",
   ], "API surface unchanged (add new routes here on purpose)");
@@ -93,7 +93,8 @@ const until = async (cond: () => Promise<boolean>, ms = 8000) => {
     }
   };
   await scan(path.join(ROOT, "src"));
-  const undocumented = [...read].filter((v) => !new RegExp(`\\b${v}\\b`).test(envDoc));
+  // NODE_ENV is set by Next.js itself, never by the owner.
+  const undocumented = [...read].filter((v) => v !== "NODE_ENV" && !new RegExp(`\\b${v}\\b`).test(envDoc));
   assert.deepEqual(undocumented, [], "add these to .env.example");
   assert.ok(read.size > 30, "the scan found the env reads");
 

@@ -26,8 +26,8 @@ assert.deepEqual(remember(seen, [], Date.parse(T1) + SEEN_KEEP_MS), {}, "a week-
 assert.ok(isStoriesSeen({ world: seen }) && isStoriesSeen({}));
 for (const bad of [null, [], { world: 1 }, { world: { a: 1 } }]) assert.ok(!isStoriesSeen(bad), "a damaged value is ignored");
 
-// Links: there and back, and nothing from outside gets through.
-for (const id of ["1a2b3c", "1a2b3c~4"]) assert.deepEqual(readStoryLink(new URL(storyUrl("https://x.test", "us", id)).search), { section: "us", id });
-assert.equal(storyUrl("https://x.test", "interests", "abc"), "https://x.test/", "a personal card's link is the site, never the card");
+// Links: the app's address there and back, and nothing from outside gets through (the page's own link: story-page.ts).
+for (const id of ["1a2b3c", "1a2b3c~4"]) assert.deepEqual(readStoryLink(new URL(storyUrl("https://x.test", "us", id, { pages: false })).search), { section: "us", id });
+assert.equal(storyUrl("https://x.test", "interests", "abc", { pages: true }), "https://x.test/", "a personal card's link is the site, never the card");
 for (const q of ["", "?s=us", "?story=a", "?s=interests&story=a", "?s=xx&story=a", "?s=us&story=%22%3E%3Cimg", `?s=us&story=${"a".repeat(65)}`]) assert.equal(readStoryLink(q), null, q);
 console.log("STORY MARKS OK");

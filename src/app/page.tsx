@@ -13,6 +13,7 @@ import { liveMood } from "@/lib/heatmap-view";
 import { SinceLastVisit } from "@/components/since";
 import { IconAlert, IconPanelRight, IconSearch, IconSparkles } from "@/components/Icons";
 import { useLiveQuotes, withLive } from "@/components/live";
+import type { AskAbout, AskRequest } from "@/components/ask";
 import type { PaletteActions } from "@/components/palette";
 import { onDemand } from "@/components/on-demand";
 import { PortfolioCard, Watchlist } from "@/components/portfolio";
@@ -26,10 +27,13 @@ import { Movers } from "@/components/sections/movers";
 import { MarketStrip, StatusPill } from "@/components/sections/strip";
 import { UpNext, WatchNext } from "@/components/sections/upnext";
 import { PredictionsCard, type StoryLinks } from "@/components/predictions";
+import { PlainStories } from "@/components/plain-stories";
 import { StoryList } from "@/components/stories";
 import { focusStory } from "@/components/story-links";
 import { callsOf } from "@/lib/predictions-view";
-import { layoutOf, relatedStories, providerNoteFor } from "@/lib/stories/view";
+import { isPlain, layoutOf, relatedStories, providerNoteFor } from "@/lib/stories/view";
+import { storyQuestions } from "@/lib/stories/questions";
+import type { StoryCard } from "@/lib/stories/types";
 import { SetupChecklist } from "@/components/setup";
 import type { Tab as SettingsTab } from "@/components/sheets/settings";
 import { Ambient, Footer, Sidebar, Skeleton, TabBar, TopBar, sectionName, type FrameActions } from "@/components/shell/chrome";
@@ -38,6 +42,8 @@ import { newsFor, useSectionData } from "@/components/shell/section-data";
 import { chartSymbols as chartSymbolsFor, planSymbols, stripPlan, stripRows as buildStripRows } from "@/components/shell/strip";
 import { ToastProvider, useToast } from "@/components/toast";
 import { isLang, langInfo } from "@/lib/languages";
+import { linkSection } from "@/lib/stories/link";
+import { startOffline } from "@/lib/offline";
 import { deviceZone } from "@/lib/zones";
 import { SubscribeButton } from "@/components/subscribe";
 import { symLabel } from "@/lib/symbols";
@@ -74,14 +80,14 @@ type Sheet =
   | { kind: "ticker"; symbol: string; back?: "search" }
   | { kind: "search" }
   | { kind: "history" }
-  | { kind: "ask"; q?: string }
+  | { kind: "ask"; q?: string; story?: AskAbout; draft?: boolean }
   | { kind: "catchup" }
   | { kind: "palette" };
 
 const marketTz = (tab: SectionId) => (tab === "vn" ? "Asia/Ho_Chi_Minh" : "America/New_York");
 
 function App() {
-  const { ready, t, lang, setLang, api, needPassword, seen, markSeen, toggleTheme, tz, tzSetting, setTz } = usePrefs();
+  const { ready, t, lang, setLang, api, timeAt, needPassword, seen, markSeen, toggleTheme, tz, tzSetting, setTz } = usePrefs();
   const toast = useToast();
   const [tab, setTab] = useSavedTab();
   const { isMobile, isWide } = useViewport();
@@ -109,6 +115,9 @@ function App() {
     window.addEventListener("ih-signin", on);
     return () => window.removeEventListener("ih-signin", on);
   }, []);
+
+  // The app opens offline (accounts mode: a password-protected page is never kept on the device).
+  useEffect(() => (account.mode === "multi" && process.env.NODE_ENV === "production" ? startOffline() : undefined), [account.mode]);
 
   // The calendar follows the tab (shared tabs: their market groups, not personal earnings dates).
   const calTab = useRef<SectionId>("interests");
@@ -164,7 +173,7 @@ function App() {
   const onDataError = useCallback((e: Error) => {
     if (!["401", "signin"].includes(e.message)) setError(e.message);
   }, []);
-  const { active, digests, aiFail, paused, liveNews, preds, rulesView, toggleRules, translatingTab, translateFailed, translatingPreds, reloadDigest, waitForBriefing } = useSectionData({
+  const { active, digests, aiFail, paused, offline, liveNews, preds, rulesView, toggleRules, translatingTab, translateFailed, translatingPreds, reloadDigest, waitForBriefing } = useSectionData({
     enabled: ready && !needPassword,
     api,
     lang,
@@ -174,7 +183,15 @@ function App() {
   });
   const shown = oldDigest?.section === tab ? oldDigest.digest : active;
   // Headlines: the live list (refreshed every 15/30 min without AI), titles translated where the briefing has them.
-  useStoryLink({ digests, tab, open: setTab, onGone: useCallback(() => toast(t("story.linkGone")), [toast, t]) });
+  // A story page's "Ask about this story" link (`&ask=<n>`): kept until we know who is reading, then typed in, not sent.
+  const [askLink, setAskLink] = useState<{ section: SectionId; card: StoryCard; n: number } | null>(null);
+  useStoryLink({
+    digests,
+    tab,
+    open: setTab,
+    onGone: useCallback(() => toast(t("story.linkGone")), [toast, t]),
+    onAsk: useCallback((section: SectionId, card: StoryCard, n: number) => setAskLink({ section, card, n }), []),
+  });
   const lists = useMemo(() => Object.fromEntries(SECTION_IDS.map((s) => [s, newsFor(digests[s], liveNews[s])])), [digests, liveNews]);
   const activeList = useMemo(() => (oldDigest?.section === tab ? { at: oldDigest.digest.generatedAt, items: oldDigest.digest.news } : newsFor(active, liveNews[tab])), [oldDigest, tab, active, liveNews]);
   const { newIds, interestsNew, badge, markAllRead } = useNewHeadlines({ ready, seen, markSeen, lists, active: activeList, tab });
@@ -184,6 +201,9 @@ function App() {
   const isHome = tab === "interests";
   // v19 digests (story cards) read news first: big picture, stories, markets, predictions. Older ones keep the v18 layout.
   const v19 = layoutOf(shown) === "stories";
+  // Without AI (V_33) the same layout holds the stories as the outlets reported them.
+  const plain = isPlain(shown);
+  const newsFirst = v19 || plain;
   const storyLinks = useMemo<StoryLinks | undefined>(() => (v19 && shown ? { related: (tk) => relatedStories(tk, shown.stories, shown.news), open: focusStory } : undefined), [v19, shown]);
   // Multi-user mode: My Interests is personal, so signed-out visitors get a sign-in invitation there.
   const gated = isHome && account.mode === "multi" && !account.user && accountKnown;
@@ -220,16 +240,23 @@ function App() {
     [setTab],
   );
   // One way to start a question: the docked panel on wide screens (reopened if hidden), the sheet elsewhere.
-  const [askReq, setAskReq] = useState<{ q?: string; n: number } | null>(null);
+  const [askReq, setAskReq] = useState<AskRequest | null>(null);
   const openAsk = useCallback(
-    (q?: string) => {
+    (q?: string, story?: AskAbout, draft?: boolean) => {
       if (isWide) {
         toggleDock(true);
-        setAskReq({ q, n: Date.now() });
-      } else setSheet({ kind: "ask", q });
+        setAskReq({ q, n: Date.now(), story, draft });
+      } else setSheet({ kind: "ask", q, story, draft });
     },
     [isWide, toggleDock],
   );
+  useEffect(() => {
+    if (!askLink || !accountKnown) return;
+    setAskLink(null);
+    if (readOnly) return account.mode === "multi" ? setSignIn(true) : undefined;
+    const { section, card, n } = askLink;
+    openAsk(storyQuestions(card, t)[n], { section, id: card.id, title: card.title }, true);
+  }, [askLink, accountKnown, readOnly, account.mode, openAsk, t]);
   // The headlines list sits at the end of the page: jump there from the sidebar, the top bar or "N".
   const jumpToNews = useCallback(() => document.getElementById("headlines")?.scrollIntoView({ behavior: "smooth", block: "start" }), []);
   const openTicker = useCallback((symbol: string) => setSheet({ kind: "ticker", symbol }), []);
@@ -356,7 +383,7 @@ function App() {
   );
   const aheadCards = shown && (
     <>
-      <UpNext events={calendar.events} notes={calendar.notes} timeZone={marketTz(tab)} />
+      <UpNext events={calendar.events} notes={calendar.notes} timeZone={marketTz(tab)} section={tab} />
       <WatchNext items={shown.analysis.watchNext} />
     </>
   );
@@ -394,7 +421,7 @@ function App() {
             </div>
           </div>
 
-          {shown && !gated && !v19 && <MarketStrip groups={strip.groups} macro={strip.macro} onOpen={openTicker} />}
+          {shown && !gated && !newsFirst && <MarketStrip groups={strip.groups} macro={strip.macro} onOpen={openTicker} />}
           {isHome && !gated && !readOnly && (
             <button className="ss-bar" onClick={frame.search}>
               <IconSearch />
@@ -402,6 +429,12 @@ function App() {
             </button>
           )}
 
+          {offline && !oldDigest && (
+            <div className="banner info" role="status">
+              <IconAlert />
+              <span>{active ? t("off.banner", { time: timeAt(active.generatedAt, { date: true }) }) : t("off.none")}</span>
+            </div>
+          )}
           {error && (
             <div className="banner">
               <IconAlert />
@@ -421,7 +454,8 @@ function App() {
           ) : gated ? (
             <InterestsGate onBrowse={() => switchTab(lang === "vi" ? "vn" : "world")} />
           ) : !shown ? (
-            !rs.can ? (
+            // Offline with nothing saved: the note above says it; "on its way" would not be true.
+            offline ? null : !rs.can ? (
               <div className="card empty">
                 <div className="empty-orb" />
                 <h2>{t("empty.waitTitle")}</h2>
@@ -459,9 +493,9 @@ function App() {
                 onHistory={() => setSheet({ kind: "history" })}
                 onCatchUp={() => setSheet({ kind: "catchup" })}
               />
-              {v19 && (
+              {newsFirst && (
                 <>
-                  <StoryList digest={shown} quotes={storyQuotes} onTicker={openTicker} past={!!oldDigest} />
+                  {plain ? <PlainStories digest={shown} quotes={storyQuotes} onTicker={openTicker} /> : <StoryList digest={shown} quotes={storyQuotes} onTicker={openTicker} past={!!oldDigest} onAsk={readOnly || oldDigest ? undefined : (q, c) => openAsk(q, { section: tab, id: c.id, title: c.title })} />}
                   <section className="markets" aria-labelledby="markets-h">
                     <h2 className="section-label" id="markets-h">
                       {t("story.marketsTitle")}
@@ -471,14 +505,14 @@ function App() {
                   </section>
                 </>
               )}
-              {!oldDigest && <PredictionsCard sets={preds[tab]} section={tab} onTicker={openTicker} onTrack={frame.track} translating={translatingPreds === tab} foldable={v19 && isMobile} stories={storyLinks} />}
+              {!oldDigest && <PredictionsCard sets={preds[tab]} section={tab} onTicker={openTicker} onTrack={frame.track} translating={translatingPreds === tab} foldable={newsFirst && isMobile} stories={storyLinks} />}
               <ScenariosCard scenarios={shown.analysis.scenarios} />
               {isHome && <ChartCard symbols={chartSymbols} quotes={liveQuotes} onOpen={openTicker} />}
               {isHome && <Watchlist symbols={watchSymbols} quotes={liveQuotes} technicals={shown.technicals} outlook={callsOf(preds.interests ?? [])} onOpen={openTicker} />}
               <div className="grid">
                 <div>
-                  {isMobile && !v19 && marketCards}
-                  {!v19 && <Events events={shown.analysis.events} news={shown.news} />}
+                  {isMobile && !newsFirst && marketCards}
+                  {!newsFirst && <Events events={shown.analysis.events} news={shown.news} />}
                   {isMobile && aheadCards}
                   <Headlines
                     digest={shown}
@@ -492,7 +526,7 @@ function App() {
                 </div>
                 {!isMobile && (
                   <aside className="rail">
-                    {!v19 && marketCards}
+                    {!newsFirst && marketCards}
                     {aheadCards}
                   </aside>
                 )}
@@ -500,7 +534,7 @@ function App() {
             </>
           )}
 
-          <Footer />
+          <Footer feed={account.mode === "multi" ? linkSection(tab) : null} />
         </main>
         {/* Ask AI stays mounted when hidden, so it slides away and back (and keeps the conversation);
             folded, it's a slim rail whose button sits where the close button was. */}
@@ -555,7 +589,7 @@ function App() {
         />
       )}
       {sheet?.kind === "search" && <StockSearchSheet onClose={closeSearch} onOpen={(symbol) => setSheet({ kind: "ticker", symbol, back: "search" })} follow={follow} readOnly={readOnly} />}
-      {sheet?.kind === "ask" && <AskSheet onClose={() => setSheet(null)} initial={sheet.q} digest={shown} calls={callsOf(preds[tab] ?? [])} calendar={calendar.events} section={tab} />}
+      {sheet?.kind === "ask" && <AskSheet onClose={() => setSheet(null)} initial={sheet.q} story={sheet.story} draft={sheet.draft} digest={shown} calls={callsOf(preds[tab] ?? [])} calendar={calendar.events} section={tab} />}
       {sheet?.kind === "catchup" && shown && (
         <CatchUp
           digest={shown}

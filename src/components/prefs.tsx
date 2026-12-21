@@ -59,6 +59,16 @@ export function applyTheme(theme: Theme) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#000000" : "#f5f5f7");
 }
 
+export type TextSize = "standard" | "large" | "largest";
+export const TEXT_SIZES: TextSize[] = ["standard", "large", "largest"];
+/** The device's text size (`data-size` on the page, set before first paint in layout.tsx). */
+export const textSize = (): TextSize => lsGet<TextSize>("ih-size", "standard", oneOf<TextSize>("standard", "large", "largest"));
+export function setTextSize(s: TextSize) {
+  if (s === "standard") document.documentElement.removeAttribute("data-size");
+  else document.documentElement.setAttribute("data-size", s);
+  lsSet("ih-size", s);
+}
+
 interface Prefs {
   ready: boolean;
   theme: Theme;

@@ -5,7 +5,7 @@ import { type MsgKey } from "@/lib/i18n/core";
 import { LANGUAGES, langInfo, type LangCode } from "@/lib/languages";
 import { type Holding, type Interest } from "@/lib/types";
 import { IconArrow, IconBolt, IconChart, IconCheck, IconGear, IconMoon, IconPlus, IconStar, IconX } from "../Icons";
-import { usePrefs, type Theme } from "../prefs";
+import { TEXT_SIZES, setTextSize, textSize, usePrefs, type Theme } from "../prefs";
 import { Sheet } from "../primitives";
 import { AlertsTab } from "../alerts-tab";
 import { useAccount } from "../account";
@@ -103,6 +103,7 @@ function GeneralTab() {
     if (canSave) api("/api/settings", { method: "PUT", body: JSON.stringify({ briefingLanguage: l }) }).catch(() => {});
   };
 
+  const [size, setSize] = useState(textSize);
   const themes: [Theme, MsgKey][] = [
     ["system", "set.system"],
     ["light", "set.light"],
@@ -117,6 +118,24 @@ function GeneralTab() {
           {themes.map(([id, key]) => (
             <button key={id} aria-pressed={theme === id} onClick={() => setTheme(id)} style={{ flex: 1 }}>
               {t(key)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="sheet-section">
+        <h3 id="size-h">{t("set.size")}</h3>
+        <div className="segmented" role="group" aria-labelledby="size-h" style={{ display: "flex" }}>
+          {TEXT_SIZES.map((s, i) => (
+            <button
+              key={s}
+              aria-pressed={size === s}
+              style={{ flex: 1 }}
+              onClick={() => {
+                setTextSize(s);
+                setSize(s);
+              }}
+            >
+              {t(`set.size${i + 1}` as MsgKey)}
             </button>
           ))}
         </div>

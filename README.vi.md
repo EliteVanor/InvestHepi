@@ -24,9 +24,9 @@
 Mỗi mục có, từ trên xuống:
 
 1. **Bức tranh chung**: ba dòng về điều quan trọng nhất hôm nay.
-2. **Thẻ câu chuyện**: 5 câu chuyện quan trọng nhất và 2 câu chuyện thú vị. Mỗi thẻ cho biết chuyện gì xảy ra, vì sao quan trọng, tác động lên thị trường (biến động hôm nay theo giá thật), tác động lên thế giới, một sự kiện tương tự trong quá khứ (từ thư viện đã kiểm chứng), các thuật ngữ cần biết và mọi nguồn tin.
+2. **Thẻ câu chuyện**: 5 câu chuyện quan trọng nhất và 2 câu chuyện thú vị. Mỗi thẻ cho biết chuyện gì xảy ra, vì sao quan trọng, tác động lên thị trường (biến động hôm nay theo giá thật), tác động lên thế giới, một sự kiện tương tự trong quá khứ (từ thư viện đã kiểm chứng), các thuật ngữ cần biết và mọi nguồn tin. Mỗi thẻ có trang riêng để chia sẻ, và bạn có thể hỏi AI về đúng câu chuyện đó.
 3. **Thị trường**: dải giá, các mã biến động mạnh (chỉ kèm lý do khi có bài báo nêu tên công ty) và chỉ báo tâm lý thị trường.
-4. **Dự đoán**: cho từng thị trường, các nhận định trước giờ mở cửa, giữa phiên và theo tuần, kèm điều kiện, lý do và rủi ro.
+4. **Dự đoán**: cho từng thị trường, các nhận định trước giờ mở cửa, giữa phiên và theo tuần, kèm điều kiện, lý do và rủi ro. Bật "Tôi tự dự đoán trước" để tự chọn tăng, đi ngang hay giảm trước khi xem dự đoán của AI.
 5. **Tin mới**: danh sách cập nhật mỗi 15 phút, không dùng AI.
 
 ## AI được giữ trung thực thế nào

@@ -8,7 +8,8 @@
  */
 import { useEffect, useState } from "react";
 import { safeHttpUrl } from "@/lib/safe-url";
-import { storyUrl } from "@/lib/stories/link";
+import { linkSection, storyPath, storyUrl } from "@/lib/stories/link";
+import { storyQuestions } from "@/lib/stories/questions";
 import { buildQuiz } from "@/lib/stories/quiz";
 import type { Mark } from "@/lib/stories/seen";
 import { cardMembers, conceptSlug, marketChange, storyDomId } from "@/lib/stories/view";
@@ -16,7 +17,8 @@ import type { StoryCard } from "@/lib/stories/types";
 import type { Digest, Quote } from "@/lib/types";
 import { REPORT_KINDS, type ReportKind } from "@/lib/reports-view";
 import { nextBriefingRun } from "@/lib/timetable";
-import { IconArrow, IconEye, IconGlobe, IconHistory, IconNews, IconShare } from "./Icons";
+import { IconArrow, IconEye, IconGlobe, IconHistory, IconNews, IconShare, IconSparkles } from "./Icons";
+import { useAccount } from "./account";
 import { symName } from "./labels";
 import { onDemand, optionalPart } from "./on-demand";
 import { usePrefs } from "./prefs";
@@ -30,8 +32,8 @@ const loadPast = () => import("./story-past").then((m) => m.Past);
 const Past = optionalPart(loadPast);
 const Quiz = onDemand(() => import("./quiz").then((m) => m.Quiz));
 
-/** `past`: an older briefing opened from the history (no New / Updated marks, no quick check). */
-export function StoryList({ digest, quotes, onTicker, past = false }: { digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; past?: boolean }) {
+/** `past`: an older briefing opened from the history (no New / Updated marks, no quick check). `onAsk`: missing for readers who can't use Ask AI. */
+export function StoryList({ digest, quotes, onTicker, past = false, onAsk }: { digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; past?: boolean; onAsk?: (q: string, c: StoryCard) => void }) {
   const { t, lang } = usePrefs();
   const [concept, setConcept] = useState<{ term: string; slug: string } | null>(null);
   const cards = digest.stories ?? [];
@@ -52,7 +54,7 @@ export function StoryList({ digest, quotes, onTicker, past = false }: { digest: 
       </p>
       <SinceLastRead cards={cards} marks={marks} />
       {cards.map((c) => (
-        <Story key={c.id} card={c} mark={marks[c.id]} digest={digest} quotes={quotes} onTicker={onTicker} onConcept={(term) => setConcept({ term, slug: conceptSlug(term) })} />
+        <Story key={c.id} card={c} mark={marks[c.id]} digest={digest} quotes={quotes} onTicker={onTicker} onAsk={onAsk} onConcept={(term) => setConcept({ term, slug: conceptSlug(term) })} />
       ))}
       {!past && <QuickCheck key={`${digest.section}:${digest.generatedAt}:${digest.language}`} digest={digest} quotes={quotes} />}
       <CaughtUp digest={digest} />
@@ -103,13 +105,16 @@ function QuickCheck({ digest, quotes }: { digest: Digest; quotes: Quote[] }) {
   );
 }
 
-function Story({ card, mark, digest, quotes, onTicker, onConcept }: { card: StoryCard; mark?: Mark; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; onConcept: (term: string) => void }) {
-  const { t } = usePrefs();
+function Story({ card, mark, digest, quotes, onTicker, onAsk, onConcept }: { card: StoryCard; mark?: Mark; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; onAsk?: (q: string, c: StoryCard) => void; onConcept: (term: string) => void }) {
+  const { t, lang } = usePrefs();
   const toast = useToast();
   const [open, setOpen] = useState(false);
+  // Story pages are public only in accounts mode (lib/stories/page.ts publicReading).
+  const pages = useAccount().mode === "multi";
+  const section = linkSection(digest.section);
   const n = card.outlets.length;
   const share = async () => {
-    const r = await shareText({ title: card.title, text: `${card.title}\n\n${card.what}`, url: storyUrl(window.location.origin, digest.section, card.id) });
+    const r = await shareText({ title: card.title, text: `${card.title}\n\n${card.what}`, url: storyUrl(window.location.origin, digest.section, card.id, { pages, lang }) });
     if (r === "copied") toast(t("nav.copied"));
   };
   const bodyId = `${storyDomId(card.id)}-more`;
@@ -181,6 +186,25 @@ function Story({ card, mark, digest, quotes, onTicker, onConcept }: { card: Stor
             </div>
           )}
           <Sources card={card} digest={digest} />
+          {onAsk && (
+            <div className="story-part">
+              <h4>
+                <IconSparkles /> {t("ask.story")}
+              </h4>
+              <div className="suggest">
+                {storyQuestions(card, t).map((q) => (
+                  <button key={q} onClick={() => onAsk(q, card)}>
+                    {q}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {pages && section && (
+            <a className="meta-link" href={storyPath(section, card.id, lang)}>
+              {t("sp.page")} ›
+            </a>
+          )}
           <ReportProblem card={card} section={digest.section} />
         </div>
       )}
