@@ -1,6 +1,6 @@
 import { role } from "@/lib/auth";
 import { BENCHMARKS } from "@/lib/config";
-import { aiFailedSince, loadDigest } from "@/lib/briefings";
+import { aiFailedSince, isStaleBriefing, loadDigest } from "@/lib/briefings";
 import { loadInterests } from "@/lib/interests";
 import { rulesVariant } from "@/lib/pipeline";
 import { hit, limits } from "@/lib/ratelimit";
@@ -25,11 +25,15 @@ export async function GET(req: Request) {
       return Response.json({ digest: rules, store: storeKind });
     }
     let digest = await loadDigest(section, at, lang);
-    // Redis refusing (free limit used up, an outage): nothing stored can be read, so readers get the
-    // rule-based copy built from live headlines and prices (no AI; kept in this instance's memory 15 min).
-    if (!digest && !at && storeDown()) {
-      digest = await rulesVariant(section, lang, async () => (await hit("rules", limits.rules())).ok).catch(() => null);
-      return Response.json({ digest, store: storeKind, aiFailedAt: null, storeDown: true });
+    // Nothing stored can be read (Redis refuses: free limit used up, an outage), or a shared section's briefing is
+    // over a day old: readers get the rule-based copy built from live headlines and prices. No AI, and rebuilt at
+    // most every 15 minutes per instance, so it needs no daily cap (the cap ran out within a day of an outage).
+    const down = !!storeDown();
+    const stale = !!digest && isStaleBriefing(digest);
+    if (!at && (stale || (!digest && down))) {
+      const live = await rulesVariant(section, lang).catch(() => null);
+      // No headlines either: an old briefing is still better than an empty page.
+      if (live?.news.length || !digest) return Response.json({ digest: live, store: storeKind, aiFailedAt: null, paused: true, ...(down ? { storeDown: true } : {}) });
     }
     if (digest && role(req) === "viewer") {
       // Single-user guest password: hide tickers that are only there because the owner holds them.

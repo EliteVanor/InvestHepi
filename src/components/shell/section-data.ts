@@ -161,7 +161,7 @@ export function useSectionData(o: Opts) {
   const loadDigest = useCallback(async (s: SectionId) => {
     const lang = cur.current.lang;
     // ?lang= lets signed-out visitors read shared sections in their language.
-    let j: { digest: Digest | null; aiFailedAt?: string | null; storeDown?: boolean };
+    let j: { digest: Digest | null; aiFailedAt?: string | null; paused?: boolean };
     try {
       j = await tracked(last.current, "digest", s, Date.now(), () => cur.current.api<typeof j>(`/api/digest?section=${s}&lang=${lang}`), failures.current);
     } catch (e) {
@@ -180,9 +180,9 @@ export function useSectionData(o: Opts) {
     if (at) seenAt.current[s] = at;
     setDigests((d) => (keepHeld(d[s], j.digest, lang) ? d : { ...d, [s]: j.digest }));
     setAiFail((a) => (a[s] === (j.aiFailedAt ?? null) ? a : { ...a, [s]: j.aiFailedAt ?? null }));
-    setPaused((p) => (!!p[s] === !!j.storeDown ? p : { ...p, [s]: !!j.storeDown }));
+    setPaused((p) => (!!p[s] === !!j.paused ? p : { ...p, [s]: !!j.paused }));
     // Kept for opening offline. While AI is paused, an AI briefing already kept is worth more than the headlines.
-    if (j.digest && (!j.storeDown || !(await savedBriefing(s, lang)))) void saveBriefing(s, lang, j.digest);
+    if (j.digest && (!j.paused || !(await savedBriefing(s, lang)))) void saveBriefing(s, lang, j.digest);
   }, []);
   const loadNews = useCallback(function loadNews(s: SectionId, retry = 0): Promise<void> {
     return tracked(last.current, "news", s, Date.now(), () => cur.current.api<{ at: string | null; items: NewsItem[]; refreshing?: boolean; translating?: boolean }>(`/api/news?section=${s}&lang=${cur.current.lang}`), failures.current)

@@ -315,7 +315,7 @@ td.num.stale { opacity: 0.6; text-decoration: underline dotted; }
 .refresh-left { position: absolute; top: 2px; right: 2px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; line-height: 15px; text-align: center; }
 
 /* ---------- Calls ---------- */
-.calls { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.calls { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 12px; }
 .call { padding: 16px; border-radius: 16px; background: var(--surface-2); border: 0.5px solid var(--sep); display: grid; gap: 10px; align-content: start; }
 .call-head { display: flex; align-items: center; gap: 12px; }
 .call-name { font-weight: 600; font-size: 16px; letter-spacing: -0.015em; }
@@ -634,7 +634,7 @@ footer.foot { text-align: center; font-size: 12px; color: var(--label-3); margin
 .quiz-q { scroll-margin-top: calc(var(--safe-top) + var(--topbar-h) + 48px); }
 .quiz-q:focus { outline: none; }
 .quiz-text { margin: 0 0 14px; padding: 2px 0 2px 12px; border-left: 3px solid var(--sep); font-size: calc(15px * var(--read)); line-height: 1.5; color: var(--label); }
-.quiz-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.quiz-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); gap: 8px; }
 .quiz-opts.market { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .quiz-opts.why { grid-template-columns: 1fr; }
 .quiz-opt { min-width: 0; overflow-wrap: anywhere; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 10px 14px; border-radius: 12px; background: var(--fill-2); font-size: calc(15px * var(--read)); line-height: 1.35; text-align: left; }

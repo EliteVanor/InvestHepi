@@ -62,6 +62,11 @@ function memoPut(key: string, v: unknown, written = false) {
  * instance. While down, `storeDown()` tells the scheduler and the AI routes to spend nothing (no usage
  * counters, no locks shared between instances), and the digest route serves the rule-based copy built
  * from live headlines. The first call after DOWN_MS tries Redis again.
+ *
+ * Reads and writes are marked down apart (V_33): on Dec 21 2026 Upstash answered reads again while something
+ * else was still refused, and each refusal hid every stored value for a minute, so readers flipped between
+ * two versions of the page. Reads stop only when a read is refused. A value that reached only this instance's
+ * memory (`unsaved`) is read from there until a write gets through.
  */
 const DOWN_MS = 60_000;
 /** While down, a write tries Redis again only this long after the last failure (a request writing several keys waits once). */
@@ -69,7 +74,10 @@ const WRITE_RETRY_MS = 5_000;
 const MEM_MAX = 500;
 /** A value read while Redis answered is kept this long (Redis may expire it sooner; locks are never read this way). */
 const READ_KEEP_MS = 6 * 3600_000;
-const down = { until: 0, since: 0, error: "", lastFail: 0 };
+const mark = () => ({ until: 0, since: 0, error: "", lastFail: 0 });
+const down = { read: mark(), write: mark() };
+type Way = keyof typeof down;
+const unsaved = new Set<string>();
 const mem = new Map<string, { v: unknown; exp: number }>();
 /** What readers need first in an outage: the live headline lists and the rule-based copy are evicted last. */
 const pinned = (key: string) => key.startsWith("news:") || key.endsWith(":rules");
@@ -107,36 +115,45 @@ function memGet<T>(key: string): T | null {
   }
   return clone(hit.v) as T;
 }
-/** Run a Redis call; when Redis is (or just went) down, run `fallback` on this instance's memory instead. */
-async function viaRedis<T>(op: () => Promise<T>, fallback: () => T | Promise<T>, force = false): Promise<T> {
+/** Run a Redis call; when Redis is (or just went) down for reads or for writes, run `fallback` on this instance's memory instead. */
+async function viaRedis<T>(way: Way, op: () => Promise<T>, fallback: () => T | Promise<T>, force = false): Promise<T> {
+  const m = down[way];
   // Writes try anyway (`force`): one blip must not turn the next minute's saves into memory-only copies;
   // but at most every WRITE_RETRY_MS, so a request writing several keys doesn't wait on each.
-  if (Date.now() < down.until && !(force && Date.now() - down.lastFail >= WRITE_RETRY_MS)) return fallback();
+  if (Date.now() < m.until && !(force && Date.now() - m.lastFail >= WRITE_RETRY_MS)) return fallback();
   try {
     const out = await op();
-    down.until = 0;
-    if (down.since) {
-      console.warn(`store: Redis answers again after ${Math.round((Date.now() - down.since) / 1000)} s`);
-      down.since = 0;
-      down.error = "";
+    // A write that gets through also proves reads (a plan that refuses reads refuses writes); not the other way round.
+    for (const w of way === "write" ? (["write", "read"] as const) : (["read"] as const)) {
+      if (down[w].since) console.warn(`store: Redis answers ${w}s again after ${Math.round((Date.now() - down[w].since) / 1000)} s`);
+      down[w] = mark();
     }
+    if (way === "write") unsaved.clear();
     return out;
   } catch (e) {
     if (!unavailable(e)) throw e;
     const msg = ((e as Error)?.message ?? String(e)).slice(0, 200);
-    if (!down.since) {
-      down.since = Date.now();
-      console.error(`store: Redis refused, serving from memory for now: ${msg}`);
-    }
-    down.error = msg;
-    down.lastFail = Date.now();
-    down.until = Date.now() + DOWN_MS;
+    if (!m.since) console.error(`store: Redis refused a ${way}, using memory for now: ${msg}`);
+    // What refuses a read refuses a write too (an outage, a plan that is switched off); a refused write says nothing about reads.
+    const now = Date.now();
+    for (const w of way === "read" ? (["read", "write"] as const) : (["write"] as const)) down[w] = { since: down[w].since || now, error: msg, lastFail: now, until: now + DOWN_MS };
     return fallback();
   }
 }
-/** Redis is configured but refusing: since when and why. Null when it answers (or isn't used). */
+/** This instance's copy of a key whose last write Redis refused, or undefined (then Redis holds the truth). */
+function unsavedCopy<T>(key: string): T | undefined {
+  if (!unsaved.has(key)) return undefined;
+  const v = memGet<T>(key);
+  if (v === null) unsaved.delete(key);
+  return v ?? undefined;
+}
+/** Redis is configured but refusing reads or writes: since when and why. Null when it answers (or isn't used). */
 export function storeDown(): { since: string; error: string } | null {
-  return redis && down.since && Date.now() < down.until ? { since: new Date(down.since).toISOString(), error: down.error } : null;
+  const now = Date.now();
+  const refused = [down.read, down.write].filter((m) => m.since && now < m.until);
+  if (!redis || !refused.length) return null;
+  const first = refused.reduce((a, b) => (b.since < a.since ? b : a));
+  return { since: new Date(first.since).toISOString(), error: first.error };
 }
 /*
  * A write that only reached memory is "lost" for this request (memo-scoped): `gate` turns a write
@@ -151,8 +168,9 @@ export const lostWrites = () => !!memoAls.getStore()?.has(LOST);
 
 /** Tests: forget the down mark and the memory copy. */
 export function resetStoreGuard() {
-  down.until = down.since = down.lastFail = 0;
-  down.error = "";
+  down.read = mark();
+  down.write = mark();
+  unsaved.clear();
   mem.clear();
 }
 
@@ -166,7 +184,7 @@ export const meterKey = (day: string) => `redis:cmds:${day}`;
 /** Commands this instance made since the last flush (tests). */
 export const meterPending = () => meter.pending;
 export async function flushMeter(min = 1): Promise<void> {
-  if (!redis || meter.pending < min || Date.now() < down.until) return;
+  if (!redis || meter.pending < min || Date.now() < down.write.until) return;
   const n = meter.pending + 1; // + this INCRBY
   meter.pending = 0;
   const key = meterKey(new Date().toISOString().slice(0, 10));
@@ -202,7 +220,9 @@ export async function getJSON<T>(key: string): Promise<T | null> {
   let v: T | null;
   if (redis) {
     const r = redis;
-    v = await viaRedis(
+    const mine = unsavedCopy<T>(key);
+    v = mine !== undefined ? mine : await viaRedis(
+      "read",
       async () => {
         count();
         const got = (await r.get<T>(key)) ?? null;
@@ -228,13 +248,16 @@ export async function getMany<T>(keys: string[]): Promise<(T | null)[]> {
   const want: string[] = [];
   for (const k of new Set(keys)) {
     const hit = memoGet(k);
+    const mine = hit ? undefined : unsavedCopy<T>(k);
     if (hit) out.set(k, hit.v as T | null);
+    else if (mine !== undefined) out.set(k, mine);
     else want.push(k);
   }
   if (want.length) {
     if (redis) {
       const r = redis;
       const got = await viaRedis(
+        "read",
         async () => {
           count();
           const res = await r.mget<(T | null)[]>(...want);
@@ -270,11 +293,15 @@ export async function setJSON<T>(key: string, value: T, ttlSec?: number): Promis
     const r = redis;
     keepWrite(key, value, ttlSec);
     await viaRedis(
+      "write",
       async () => {
         count();
         await (ttlSec ? r.set(key, value, { ex: ttlSec }) : r.set(key, value));
       },
-      markLost,
+      () => {
+        unsaved.add(key);
+        markLost();
+      },
       true,
     );
     memoPut(key, value, true);
@@ -296,6 +323,7 @@ export async function incrWindow(key: string, ttlSec: number): Promise<number> {
   if (redis) {
     const r = redis;
     return viaRedis(
+      "write",
       async () => {
         count(2);
         const [n] = await r.pipeline().incr(key).expire(key, ttlSec).exec<[number, number]>(); // one request, atomic
@@ -304,6 +332,7 @@ export async function incrWindow(key: string, ttlSec: number): Promise<number> {
       () => {
         const n = (memGet<number>(key) ?? 0) + 1; // this instance's count only: limits hold per instance while Redis is down
         keepWrite(key, n, ttlSec);
+        unsaved.add(key);
         return n;
       },
     );
@@ -321,6 +350,7 @@ export async function delJSON(key: string): Promise<void> {
     const r = redis;
     mem.delete(key);
     await viaRedis(
+      "write",
       async () => {
         count();
         await r.del(key);
@@ -343,6 +373,7 @@ export async function takeLock(key: string, ttlSec: number): Promise<string | nu
   if (redis) {
     const r = redis;
     return viaRedis(
+      "write",
       async () => {
         count();
         return (await r.set(key, token, { nx: true, ex: ttlSec })) === "OK" ? token : null;
@@ -405,6 +436,7 @@ export async function releaseLock(key: string, token: string): Promise<void> {
     const r = redis;
     if (memGet(key) === token) mem.delete(key);
     await viaRedis(
+      "write",
       async () => {
         count();
         await r.eval(RELEASE_SCRIPT, [key], [token]);

@@ -741,4 +741,12 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 
 **If the offline worker misbehaves.** Replace `public/sw.js` with a file whose `activate` handler calls `self.registration.unregister()`. Removing the file alone leaves the old worker on devices that have it.
 
+**Found on production right after the merge (branch `V_33-no-stale-news`).**
+- Upstash started to answer some reads again, but the tick had not run since Dec 17. Readers flipped between the Dec 17 World briefing and the day's headlines, and the World headline list was 4 days old. Now a shared briefing over a day old (`STALE_BRIEFING_MS`) gives way to the day's headlines, its stories open as old ones and leave the sitemap, and a list nobody refreshed for 2 hours is fetched live.
+- The store marks reads and writes down apart. A refused write no longer hides stored values for a minute.
+- The rule-based page has no daily cap during an outage: it is built at most every 15 minutes per instance.
+- The loading placeholder made a 320 px page 325 px wide. Grid columns are capped at their box, with a test.
+- Regression test: `scripts/v19/old-news.ts`.
+- Branch number: this is a follow-up to V_33, because V_34 to V_40 are reserved by the scheduled rounds.
+
 **Next.** V_34 (`docs/rounds-plan.md`).

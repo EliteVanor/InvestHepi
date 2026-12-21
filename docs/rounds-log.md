@@ -9,6 +9,7 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Checked:** 20 suites with 7 new parts, types, both builds, 960 browser views with none too wide, and every new flow in a real browser with made-up stories.
 - **Not checked:** previews in Zalo and Messenger, real AI answers about a story, a real phone's calendar and home-screen app.
 - **Size:** about 75 files, 11 reader features. Started 22:25 UTC. This is the measure for the next rounds, once Khoi gives a new meter reading.
+- **Follow-up the same evening:** old news no longer passes for the day's, and one refused write no longer hides stored values (`V_33-no-stale-news`).
 - **Learned:** checking only phones and desktops missed tablets. Every browser pass now includes 720 to 1023 px.
 
 ## V_31: read and remember (Dec 21 2026, PR #25)

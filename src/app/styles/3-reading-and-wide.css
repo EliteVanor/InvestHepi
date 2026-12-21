@@ -22,7 +22,7 @@
 .since { border-color: color-mix(in srgb, var(--accent) 35%, var(--sep)); background: linear-gradient(180deg, var(--accent-tint), transparent 70%), var(--surface); }
 .since .card-title { margin-bottom: 12px; color: var(--accent); }
 .since-when { color: var(--label-2); text-transform: none; letter-spacing: 0; font-weight: 500; }
-.since-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 24px; }
+.since-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 14px 24px; }
 .since-label { font-size: 12px; font-weight: 600; color: var(--label-2); margin-bottom: 6px; }
 .since-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 15px; }
 .since-row .action { font-size: 12px; padding: 3px 9px; }
@@ -74,7 +74,7 @@
 /* ---------- Scenarios ---------- */
 .scen-title { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 14px; }
 .scen-when { font-size: 13px; color: var(--label-2); text-transform: none; letter-spacing: 0; font-weight: 500; }
-.scen-cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.scen-cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
 .scen-case { padding: 14px; border-radius: 14px; background: var(--surface-2); border: 0.5px solid var(--sep); }
 .scen-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; }
 .scen-head b { font-weight: 600; }
@@ -152,7 +152,7 @@
 .chart-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .chart-tools { display: flex; gap: 6px; }
 .chart-tools .filter { height: 28px; font-size: 12px; padding: 0 10px; }
-.levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 8px; }
 .level { padding: 10px 12px; border-radius: 12px; background: var(--fill-2); display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: baseline; }
 .level span { grid-column: 1 / -1; font-size: 12px; color: var(--label-2); }
 .level b { font-size: 15px; font-weight: 600; }
