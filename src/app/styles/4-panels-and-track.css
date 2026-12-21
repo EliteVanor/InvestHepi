@@ -96,7 +96,7 @@ input:-webkit-autofill, input:-webkit-autofill:focus { -webkit-text-fill-color: 
 .pred-markets.multi .pred-market + .pred-market { margin-top: 16px; padding-top: 14px; border-top: 0.5px solid var(--sep); }
 /* World: one block per market, side by side when there's room */
 @media (min-width: 1000px) {
-  .pred-markets.multi { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px 22px; }
+  .pred-markets.multi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 18px 22px; }
   .pred-markets.multi .pred-market + .pred-market { margin-top: 0; padding-top: 0; border-top: 0; }
   .pred-markets.multi .pred-list { grid-template-columns: 1fr; }
 }
@@ -104,7 +104,7 @@ input:-webkit-autofill, input:-webkit-autofill:focus { -webkit-text-fill-color: 
 .pred-run + .pred-run { margin-top: 12px; }
 .pred-run.old { opacity: 0.72; }
 .pred-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; color: var(--label-2); margin-bottom: 8px; }
-.pred-list { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
+.pred-list { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); align-items: start; }
 .pred-row { border-radius: 14px; background: var(--surface-2); border: 0.5px solid var(--sep); }
 .pred-row > summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; list-style: none; }
 .pred-row > summary::-webkit-details-marker { display: none; }

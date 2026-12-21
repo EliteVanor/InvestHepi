@@ -73,14 +73,18 @@ export async function saveHeadlines(key: string, r: { items: NewsItem[]; errors:
 
 export const loadHeadlines = (section: SectionId, hash?: string) => getJSON<LiveNews>(newsKey(section, hash));
 
+/** The tick refreshes a shared list every 15 minutes: this long without one and it has stopped. */
+const STOPPED_MS = 2 * 3600_000;
 const liveFetches = new Map<string, Promise<LiveNews | null>>();
 /**
  * While Redis refuses, the tick doesn't run, so nothing refreshes the stored lists: a reader's request
  * fetches the section's feeds itself (no AI), at most every 15 minutes per instance (the list is kept in
- * the store's memory copy) and once at a time. Null when Redis answers (the stored list is the truth).
+ * the store's memory copy) and once at a time. The same when the stored list is hours old (the tick has stopped,
+ * whatever the reason): an old list must not pass for the live one. Otherwise the stored list is the truth.
  */
 export async function liveWhileStoreDown(section: SectionId, stored: LiveNews | null, now = new Date()): Promise<LiveNews | null> {
-  if (!storeDown() || section === "interests") return stored;
+  if (section === "interests") return stored;
+  if (!storeDown() && (!stored || now.getTime() - Date.parse(stored.at) < STOPPED_MS)) return stored;
   if (stored && !due(stored, SHARED_EVERY_MIN, now)) return stored;
   const key = newsKey(section);
   const job =

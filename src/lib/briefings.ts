@@ -70,6 +70,15 @@ export async function loadDigest(section: SectionId, at?: string, langOverride?:
   return getJSON<Digest>(`digest:${section}`);
 }
 
+/**
+ * A shared section is written 4 or 5 times every day, so one older than a day means several updates in a row
+ * failed. It is not today's news any more: readers get the day's headlines instead (V_33; on Dec 21 2026 the
+ * World tab showed a briefing from Dec 17). My Interests is left alone: a reader who comes back after days gets
+ * a new one from /api/me.
+ */
+export const STALE_BRIEFING_MS = 24 * 3600_000;
+export const isStaleBriefing = (d: Pick<Digest, "section" | "generatedAt">, now = Date.now()): boolean => d.section !== "interests" && now - Date.parse(d.generatedAt) > STALE_BRIEFING_MS;
+
 const translating = new Map<string, Promise<Digest>>();
 
 /**

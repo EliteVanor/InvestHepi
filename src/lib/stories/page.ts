@@ -4,7 +4,7 @@
  * nothing more; any other id is one read (its card), a hit or a miss kept as long. A card in another language is
  * one more read (its cached translation). A crawler walking ids can't start a model.
  */
-import { loadDigest } from "../briefings";
+import { isStaleBriefing, loadDigest } from "../briefings";
 import { multiUser } from "../mode";
 import { storeDown, withMemo } from "../store";
 import { cachedCards } from "../translate";
@@ -56,12 +56,14 @@ export async function readStory(section: LinkSection, id: string, lang: string, 
   if (!STORY_ID_RE.test(id)) return { kind: "gone" };
   const d = await sectionBriefing(section, lang, now).catch(() => null);
   const cards = d?.stories ?? [];
+  // A briefing over a day old is not "today's list": its stories open, marked with their date.
+  const fresh = !!d && !isStaleBriefing(d, now);
   const i = cards.findIndex((c) => c.id === id);
   const near = (c?: StoryCard) => (c ? { id: c.id, title: c.title } : null);
   if (d && i >= 0) {
     const sources = cardMembers(cards[i], d.news).map((n) => ({ source: n.source, title: n.title, link: n.link }));
     // The translated briefing's cards keep the language they were written in as `lang`: the text is the briefing's.
-    return { kind: "ok", view: { card: { ...cards[i], lang: d.language ?? cards[i].lang }, current: true, prev: near(cards[i - 1]), next: near(cards[i + 1]), sources } };
+    return { kind: "ok", view: { card: { ...cards[i], lang: d.language ?? cards[i].lang }, current: fresh, prev: fresh ? near(cards[i - 1]) : null, next: fresh ? near(cards[i + 1]) : null, sources } };
   }
   const card = await keep(`c:${section}:${id}:${lang}`, now, async () => {
     const c = (await loadCards(section, [id], new Date(now)))[id];
@@ -70,7 +72,7 @@ export async function readStory(section: LinkSection, id: string, lang: string, 
     return t.what === c.what ? c : { ...t, lang };
   }).catch(() => null);
   if (!card) return { kind: storeDown() ? "down" : "gone" };
-  return { kind: "ok", view: { card, current: false, prev: null, next: near(cards[0]), sources: [] } };
+  return { kind: "ok", view: { card, current: false, prev: null, next: fresh ? near(cards[0]) : null, sources: [] } };
 }
 
 /** The reader's language for a server-rendered page: the link's, else the browser's first one we speak. */

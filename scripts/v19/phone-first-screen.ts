@@ -22,6 +22,8 @@ assert.match(tablet, /^[^@]*@media[^@]*nav\.segmented \{ min-width: 0; overflow-
 
 // A card title can hold a long button (de "Alle als gelesen markieren" made a 320 px page 340 px wide): it wraps.
 assert.match(css, /\.card-title \{ display: flex; flex-wrap: wrap;/);
+// A grid column is never wider than its box: `.calls` (290 px) pushed the loading page to 325 px on a 320 px phone.
+assert.deepEqual(css.match(/repeat\(auto-fi(?:ll|t), minmax\(\d+px[^)]*\)/g) ?? [], [], "write minmax(min(Npx, 100%), 1fr)");
 
 // Long sector names (es "Semiconductores", fr "Conso. discrétionnaire") made a 320 px page up to 377 px wide.
 const tools = readFileSync("src/app/styles/2-tools.css", "utf8");
