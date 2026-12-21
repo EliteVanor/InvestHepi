@@ -37,6 +37,7 @@ import { delJSON, flushMeter, getJSON, getMany, prefetch, releaseLock, setJSON, 
 import { LATE_AFTER_MIN, lastDigestMark, isPred, itemEnd, occurrences, openOccurrences, predParts, runKey, type Occurrence, type SlotItem } from "./timetable";
 import type { Interest, SectionId } from "./types";
 import { activeUsers } from "./users";
+import { runMorningMail, SENT_KEY, SUBS_KEY } from "./morning-mail";
 
 const MIN = 60_000;
 const GAP_MS = 65_000;
@@ -412,6 +413,8 @@ export interface TickResult {
   alerts?: number;
   /** Daily digest emails sent this tick. */
   digests?: number;
+  /** 07:00 emails (My Interests, subscribed sections) sent this tick. */
+  morning?: number;
   graded?: number;
   /** Grading failed this pass (recorded at `sched:gradeFail`, retried after a short back-off). */
   gradeError?: string;
@@ -432,7 +435,7 @@ export function runTick(opts: TickOptions = {}): Promise<TickResult> {
 function tickStateKeys(now: Date): string[] {
   const ms = now.getTime();
   return [
-    ALERTS_KEY, DIGEST_KEY, GRADE_KEY, GRADE_FAIL_KEY, "sched:lastUnit:pred", "sched:lastUnit:brief",
+    ALERTS_KEY, DIGEST_KEY, SUBS_KEY, SENT_KEY, GRADE_KEY, GRADE_FAIL_KEY, "sched:lastUnit:pred", "sched:lastUnit:brief",
     ...headlineStateKeys(), ...FEED_STATE_KEYS, ...bigStateKeys(BIG_SCOPES, now),
     ...(["world", "us", "vn"] as const).map((s) => `digest:${s}:en:last`),
     ...openOccurrences(ms).map((o) => runKey(o)),
@@ -471,6 +474,9 @@ async function tickOnce(opts: TickOptions): Promise<TickResult> {
       const failed = res.filter((r) => r.error).length;
       if (failed) await setJSON(DIGEST_KEY, { at: now.toISOString(), failed, tries: retry ? (digestRun!.tries ?? 1) + 1 : 1 } satisfies DigestRun);
     }
+    // The 07:00 emails, in each reader's own zone (no AI; nothing more to read when none is due).
+    const morning = await runMorningMail(now).catch(() => ({ sent: 0, failed: 0 }));
+    if (morning.sent) out.morning = morning.sent;
     // Grade calls whose session has closed, at most hourly (no AI; prices only when something is due),
     // so results show up within the hour after each market closes, not at the next run.
     await gradeIfDue(now, out).catch((e) => void (out.gradeError = (e as Error).message.slice(0, 120)));

@@ -4,8 +4,9 @@
  * Two entry points:
  *  - checkPriceAlerts(): cheap, no AI. Run by the scheduler every ~15 min during US hours.
  *  - predictionAlerts(): runs after an interest set's prediction run: call changes and high-confidence calls.
- *  - afterRefresh(): runs after briefings refresh: catalyst reminders, the morning briefing email
- *    (with the latest predictions) and the Sunday weekly recap.
+ *  - afterRefresh(): runs after briefings refresh: catalyst reminders and the Sunday weekly recap.
+ * The 07:00 emails (My Interests, and each section a reader subscribed to) are sent by the scheduler
+ * tick at 07:00 in the reader's own time zone (morning-mail.ts); their templates live here.
  * Every alert has a de-dupe key per ET day. With the daily digest on (the default, `digest`), alerts
  * are queued (`alerts:pending`) and go out as one email a day at ALERT_DIGEST_AT (timetable.ts),
  * sent by the scheduler (`sendAlertDigest`); with it off, all alerts from one check go out as one
@@ -25,7 +26,6 @@ import { newsItemsOf } from "./stories/view";
 import { delJSON, getJSON, setJSON } from "./store";
 import type { CalendarEvent, Digest, Interest, Outlook } from "./types";
 import { dayIn, NY } from "./dates";
-import { isHoliday } from "./holidays";
 import { nextTradingDay } from "./markets";
 
 export type PriceOp = "above" | "below" | "pct_up" | "pct_down";
@@ -47,8 +47,11 @@ export interface PriceAlert {
 export interface AlertSettings {
   email: string;
   enabled: boolean;
+  /** The My Interests email at 07:00 in the reader's time zone (morning-mail.ts). */
   morningBriefing: boolean;
   weeklyRecap: boolean;
+  /** Sections the reader subscribed to ("Subscribe" on the section): one email each at 07:00 their time. */
+  sections: Record<MailSection, boolean>;
   bigMove: { enabled: boolean; pct: number };
   callChanges: boolean;
   highConfidence: { enabled: boolean; min: number };
@@ -59,6 +62,10 @@ export interface AlertSettings {
 }
 
 export type AlertKind = "price" | "move" | "call" | "confidence" | "catalyst" | "morning" | "weekly" | "test";
+
+/** The shared sections a reader can subscribe to by email. */
+export const MAIL_SECTIONS = ["world", "us", "vn"] as const;
+export type MailSection = (typeof MAIL_SECTIONS)[number];
 
 export interface AlertEvent {
   key: string; // de-dupe key
@@ -94,6 +101,7 @@ export const DEFAULT_ALERTS: AlertSettings = {
   enabled: false,
   morningBriefing: true,
   weeklyRecap: true,
+  sections: { world: false, us: false, vn: false },
   bigMove: { enabled: true, pct: 3 },
   callChanges: true,
   highConfidence: { enabled: true, min: 75 },
@@ -112,6 +120,7 @@ export async function loadAlertSettings(): Promise<AlertSettings> {
     email: s.email ?? process.env.ALERT_EMAIL ?? "",
     bigMove: { ...DEFAULT_ALERTS.bigMove, ...s.bigMove },
     highConfidence: { ...DEFAULT_ALERTS.highConfidence, ...s.highConfidence },
+    sections: { ...DEFAULT_ALERTS.sections, ...s.sections },
     priceAlerts: s.priceAlerts ?? [],
   };
 }
@@ -208,7 +217,7 @@ async function loadLedger(now: Date): Promise<Ledger> {
 
 /* -------------------------------------------------------------- language */
 
-async function mailLang(): Promise<LangCode> {
+export async function mailLang(): Promise<LangCode> {
   const s = await getJSON<{ briefingLanguage?: string }>(ukey("settings"));
   return isLang(s?.briefingLanguage) ? s!.briefingLanguage! : "en";
 }
@@ -429,17 +438,6 @@ export async function afterRefresh(ctx: RefreshContext, now = new Date()) {
     out.alerts = (await dispatch(events, settings, lang, now)).sentKeys.length;
   }
 
-  // Morning briefing: first refresh between 7:30 and 9:30 ET on a weekday, once per day.
-  const weekdayOk = !["Sat", "Sun"].includes(weekday) && !isHoliday(NY, date); // no "before the open" email on a NYSE holiday
-  if (settings.morningBriefing && weekdayOk && mins >= 7 * 60 + 30 && mins < 9 * 60 + 30 && interests) {
-    const key = `morning:${date}`;
-    const ledger = await loadLedger(now);
-    if (!ledger.keys.includes(key)) {
-      const mail = renderMorning(ctx, t, lang, now);
-      out.morning = await sendTracked(settings, key, "morning", mail.subject, mail, now);
-    }
-  }
-
   // Weekly recap: Sunday evening ET.
   if (settings.weeklyRecap && weekday === "Sun" && mins >= 17 * 60) {
     const key = `weekly:${date}`;
@@ -482,7 +480,7 @@ async function dispatch(events: AlertEvent[], settings: AlertSettings, lang: Lan
   return { sentKeys: batch.map((e) => e.key) };
 }
 
-async function sendTracked(settings: AlertSettings, key: string, kind: AlertKind, title: string, mail: { subject: string; html: string; text: string }, now: Date) {
+export async function sendTracked(settings: AlertSettings, key: string, kind: AlertKind, title: string, mail: { subject: string; html: string; text: string }, now: Date) {
   const res = await sendToAccount(settings.email, mail);
   await appendLog([{ at: now.toISOString(), kind, title, ok: res.ok, error: res.error }]);
   if (res.ok) {
@@ -620,41 +618,69 @@ export function renderDigest(queued: PendingAlert[], t: T, lang: LangCode, now: 
   return { subject, html, text };
 }
 
-export function renderMorning(ctx: RefreshContext, t: T, lang: LangCode, now: Date) {
-  const d = ctx.digests.interests!;
+/** What a 07:00 briefing email shows besides its briefing. */
+interface BriefingMailOpts {
+  title: string;
+  subject: string;
+  calls?: Outlook[];
+  /** Other sections' headlines (My Interests shows World and US). */
+  others?: Digest[];
+  calendar?: CalendarEvent[];
+  /** A last line saying why this email came (section subscriptions). */
+  why?: string;
+}
+
+/** A briefing as an email: big picture, calls, scenario, movers, stories, other sections, calendar. Dates in `zone`. */
+function briefingMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now: Date, zone: string) {
   const a = d.analysis;
-  const dateStr = new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "long", month: "long", day: "numeric", timeZone: "America/New_York" }).format(now);
+  const dateStr = new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(now);
   const summary = `<ul style="margin:0;padding:0 0 0 18px">${a.summary.map((s) => `<li class="tx" style="margin:0 0 8px;font-size:15px;line-height:1.5">${esc(s)}</li>`).join("")}</ul>`;
   const calls = table(
-    (ctx.calls ?? [])
-      .map((o) =>
+    (o.calls ?? [])
+      .map((c) =>
         row(
-          `<b style="font-weight:600">${esc(o.interest)}</b> <span class="mu" style="color:#6e6e73">${esc(o.ticker)} · ${o.confidence}%</span><br><span style="font-size:14px">${esc(o.actionTrigger)}</span>`,
-          esc(t(`act.${o.action}` as MsgKey)),
-          ACTION_TONE[o.action],
+          `<b style="font-weight:600">${esc(c.interest)}</b> <span class="mu" style="color:#6e6e73">${esc(c.ticker)} · ${c.confidence}%</span><br><span style="font-size:14px">${esc(c.actionTrigger)}</span>`,
+          esc(t(`act.${c.action}` as MsgKey)),
+          ACTION_TONE[c.action],
         ),
       )
       .join(""),
   );
   const movers = a.movers?.length ? section(t("movers.title"), table(a.movers.map((m) => row(`<b style="font-weight:600">${esc(m.ticker)}</b> <span class="mu" style="color:#6e6e73;font-size:14px">${esc(m.why)}</span>`, fmtPct(m.changePct), m.changePct >= 0 ? "up" : "down")).join(""))) : "";
-  const events = section(t(d.stories?.length ? "story.heading" : "events.title"), table(newsItemsOf(d).slice(0, 3).map((e) => row(`<b style="font-weight:600">${esc(e.title)}</b><br><span class="mu" style="color:#6e6e73;font-size:14px">${esc(e.why)}</span>`)).join("")));
-  const others = (["world", "us"] as const)
-    .map((s) => ctx.digests[s])
-    .filter((x): x is Digest => !!x)
-    .map((x) => row(`<span class="mu" style="color:#6e6e73;font-size:13px">${esc(t(`sec.${x.section}` as MsgKey))}</span><br>${esc(x.analysis.headline)}`))
-    .join("");
+  const items = newsItemsOf(d).slice(0, 3);
+  const events = items.length ? section(t(d.stories?.length ? "story.heading" : "events.title"), table(items.map((e) => row(`<b style="font-weight:600">${esc(e.title)}</b><br><span class="mu" style="color:#6e6e73;font-size:14px">${esc(e.why)}</span>`)).join(""))) : "";
+  const others = (o.others ?? []).map((x) => row(`<span class="mu" style="color:#6e6e73;font-size:13px">${esc(t(`sec.${x.section}` as MsgKey))}</span><br>${esc(x.analysis.headline)}`)).join("");
   const sc = a.scenarios?.[0];
   const scenarios = sc
     ? section(`${t("scen.title")}: ${sc.catalyst} · ${sc.when}`, table(sc.cases.map((c) => row(`<b style="font-weight:600">${esc(c.label)}</b> <span class="mu" style="color:#6e6e73;font-size:14px">${esc(c.reaction)}</span><br><span style="font-size:14px">${esc(c.action)}</span>`, `${c.probability}%`)).join("")))
     : "";
   const mood = d.gauge ? ` · ${esc(t("mood.title"))} ${d.gauge.score}/100 (${esc(t(`mood.${d.gauge.label}` as MsgKey))})` : "";
-  const cal = ctx.calendar.slice(0, 5).map((e) => row(esc(e.title), esc(calWhen(e, lang)))).join("");
+  const cal = (o.calendar ?? []).slice(0, 5).map((e) => row(esc(e.title), esc(calWhen(e, lang)))).join("");
+  const why = o.why ? `<div class="mu" style="margin-top:22px;font-size:13px;line-height:1.5;color:#6e6e73">${esc(o.why)}</div>` : "";
   const body = `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 14px">${esc(dateStr)} · ${esc(t(`mood.${a.mood}` as MsgKey))}${mood}</div>
 <div class="tx" style="font-size:18px;line-height:1.4;font-weight:600;margin:0 0 14px">${esc(a.headline)}</div>
-${summary}${ctx.calls?.length ? section(t("pred.title"), calls) : ""}${scenarios}${movers}${events}${others ? section(t("mail.worldUs"), table(others)) : ""}${cal ? section(t("cal.title"), table(cal)) : ""}`;
-  const subject = t("mail.morningSubject", { headline: a.headline.length > 90 ? a.headline.slice(0, 88) + "…" : a.headline });
-  const text = [a.headline, "", ...a.summary.map((s) => `• ${s}`), "", ...(ctx.calls ?? []).map((o) => `${o.interest} (${o.ticker}): ${t(`act.${o.action}` as MsgKey)} ${o.confidence}%: ${o.actionTrigger}`)].join("\n");
-  return { subject, html: shell({ lang, preheader: a.summary[0] ?? a.headline, title: t("mail.morningTitle"), body, t }), text };
+${summary}${o.calls?.length ? section(t("pred.title"), calls) : ""}${scenarios}${movers}${events}${others ? section(t("mail.worldUs"), table(others)) : ""}${cal ? section(t("cal.title"), table(cal)) : ""}${why}`;
+  const text = [a.headline, "", ...a.summary.map((s) => `• ${s}`), "", ...(o.calls ?? []).map((c) => `${c.interest} (${c.ticker}): ${t(`act.${c.action}` as MsgKey)} ${c.confidence}%: ${c.actionTrigger}`), ...(o.why ? ["", o.why] : [])].join("\n");
+  return { subject: o.subject, html: shell({ lang, preheader: a.summary[0] ?? a.headline, title: o.title, body, t }), text };
+}
+
+const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 2) + "…" : s);
+
+/** The My Interests email at 07:00 (with World and US headlines and the calendar). */
+export function renderMorning(ctx: RefreshContext, t: T, lang: LangCode, now: Date, zone: string = NY) {
+  const d = ctx.digests.interests!;
+  const others = (["world", "us"] as const).map((s) => ctx.digests[s]).filter((x): x is Digest => !!x);
+  return briefingMail(d, { title: t("mail.morningTitle"), subject: t("mail.morningSubject", { headline: cut(d.analysis.headline, 90) }), calls: ctx.calls, others, calendar: ctx.calendar }, t, lang, now, zone);
+}
+
+/** A subscribed section's email at 07:00: that section's briefing and its predictions. */
+export function renderSectionMail(sectionId: MailSection, d: Digest, calls: Outlook[], t: T, lang: LangCode, now: Date, zone: string = NY) {
+  const name = t(`sec.${sectionId}` as MsgKey);
+  return briefingMail(
+    d,
+    { title: t("mail.sectionTitle", { section: name }), subject: t("mail.sectionSubject", { section: name, headline: cut(d.analysis.headline, 80) }), calls, why: t("mail.sectionWhy", { section: name }) },
+    t, lang, now, zone,
+  );
 }
 
 export function renderWeekly(ctx: RefreshContext, t: T, lang: LangCode, _now: Date) {

@@ -1,5 +1,5 @@
 /**
- * Offline tests for v3: alert rules, de-dupe, email delivery (mocked Resend), morning-email timing,
+ * Offline tests for v3: alert rules, de-dupe, email delivery (mocked Resend), the morning template,
  * chart parsing, and Ask AI grounding. `npx tsx scripts/v3test.ts`
  */
 import assert from "node:assert/strict";
@@ -125,35 +125,32 @@ async function main() {
   const off = await A.checkPriceAlerts(interests);
   assert.equal(off.skipped, "alerts disabled");
 
-  // ---- morning email timing: 8:10 ET weekday sends once; 10:30 ET doesn't
+  // ---- the morning email moved to the scheduler (07:00 in the reader's zone): scripts/v19/morning-mail.ts.
+  // A refresh no longer sends it.
   await A.saveAlertSettings({ ...base, callChanges: false, highConfidence: { enabled: false, min: 75 }, catalysts: false });
   const digest = (section: "interests" | "world" | "us") => ({
     section, generatedAt: new Date().toISOString(), provider: "groq:x", news: [], quotes: [], feedErrors: [],
     analysis: { headline: `${section} <headline> & more`, mood: "risk-on", summary: ["one", "two"], events: [], outlook: [o("SOXX", "ADD", 66)], watchNext: [], movers: [] },
   }) as never;
   const ctx = { interests, calls: [o("SOXX", "ADD", 66)], digests: { interests: digest("interests"), world: digest("world"), us: digest("us") }, calendar: [], trackSummary: { graded: 10, hitRate: 0.6, weekGraded: 5, weekHits: 3 } };
-  const mon0810 = new Date("2026-11-16T13:10:00Z"); // Monday 8:10 ET
-  await A.afterRefresh(ctx, mon0810);
-  assert.equal(sent.length, 3, "morning briefing sent");
-  assert.ok(sent[2].subject.startsWith("Briefing: interests"), sent[2].subject);
-  assert.ok(sent[2].html.includes("&lt;headline&gt; &amp; more"), "HTML is escaped");
-  assert.ok(sent[2].html.includes("World") && sent[2].html.includes("world &lt;headline&gt;"), "includes World/US headlines");
-  await A.afterRefresh(ctx, new Date("2026-11-16T13:40:00Z"));
-  assert.equal(sent.length, 3, "morning briefing only once per day");
-  await A.afterRefresh(ctx, new Date("2026-11-17T15:30:00Z")); // Tue 10:30 ET
-  assert.equal(sent.length, 3, "no morning email after the open");
+  await A.afterRefresh(ctx, new Date("2026-11-16T13:10:00Z")); // Monday 8:10 ET: the old send time
+  assert.equal(sent.length, 2, "a refresh sends no morning email");
+  const m = A.renderMorning(ctx, t, "en", new Date("2026-11-16T13:10:00Z"));
+  assert.ok(m.subject.startsWith("Briefing: interests"), m.subject);
+  assert.ok(m.html.includes("&lt;headline&gt; &amp; more"), "HTML is escaped");
+  assert.ok(m.html.includes("World") && m.html.includes("world &lt;headline&gt;"), "includes World/US headlines");
 
   // ---- weekly recap Sunday evening
   await A.afterRefresh(ctx, new Date("2026-11-22T22:40:00Z")); // Sun 17:40 ET
-  assert.equal(sent.length, 4, "weekly recap sent");
-  assert.ok(sent[3].subject.includes("60%"), `weekly subject has hit rate (${sent[3].subject})`);
+  assert.equal(sent.length, 3, "weekly recap sent");
+  assert.ok(sent[2].subject.includes("60%"), `weekly subject has hit rate (${sent[2].subject})`);
 
   // ---- localization of emails follows briefing language
   const { saveSettings } = await import("../src/lib/interests");
   await saveSettings({ briefingLanguage: "vi" });
   const res = await A.sendTestEmail("me@example.com");
   assert.ok(res.ok);
-  assert.equal(sent[4].subject, "Email thử từ InvestHepi", "test email localized to briefing language");
+  assert.equal(sent[3].subject, "Email thử từ InvestHepi", "test email localized to briefing language");
   await saveSettings({ briefingLanguage: "en" });
 
   // ---- chart parsing + live quotes

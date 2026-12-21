@@ -649,6 +649,41 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Not verified.** How Zalo and Facebook actually show the preview (needs the deployed URL; their debuggers can't reach a sandbox). The timeline on real data (needs Redis back and two runs of the same story). The concept-term check.
 
 **Now / Next / Later after the three rounds.**
-- Now (owner): merge #19 (store guard kept, Dec 20), #20, #21 in that order; Vietnam call wording; morning email channel. After the merges and the Upstash reset: check `/api/status` (the meter) and run Facebook's sharing debugger on the site URL.
+- Now (owner): merge #19 (store guard kept, Dec 20), #20, #21 in that order (all merged Dec 20); Vietnam call wording (kept as is, Dec 21, see below); morning email channel (email only, Dec 21). After the merges and the Upstash reset: check `/api/status` (the meter) and run Facebook's sharing debugger on the site URL.
 - Next: Vietnamese finance-term check of concept cards; phone first screen (the big-picture card is ~350 px, the first story sits at the fold); give the prompt the earlier line so a re-explained card says what is new.
 - Later: explain-simpler toggle, weekly recap with the track record, web push, quiz.
+
+## Dec 21 2026: call wording kept (branch `V_28-keep-call-wording`, docs only)
+
+**Owner decisions (Dec 21).**
+- **Keep Buy / Add / Hold / Wait / Trim / Sell / Avoid as they are, in every market, Vietnam included.** No reword of the card, triggers, scenarios' "Do:" line, alerts, the digest email or Ask AI; holdings still go to the My Interests prediction prompt. This closes research "Now 2" (reframe the Vietnam calls) and replaces the Dec 20 "reword now" decision. Don't raise it again unless the owner does.
+- The model keeps returning and storing `action` (answer 3 B); the track record's results by action stay.
+- Morning email (research "Now 3"): **email only** for now, no web push.
+
+**Risk the owner accepted (for the record, not to re-argue).** Press reports say Vietnam's SSC treats buy/sell/hold posts on named stocks as licensed advice and fined a company for them; commentators say a "not advice" disclaimer doesn't remove that. The About and Terms pages already have a "Not financial advice" section.
+
+**Changed.** This section only. No code, no tests, no AI or Redis cost.
+
+**Now / Next / Later.**
+- Now: the morning "today in 3 lines" email from the big picture (email only). After the Upstash reset: check `/api/status` ("Database use today") and Facebook's sharing debugger.
+- Next and Later: unchanged from round 3 above.
+
+## Dec 21 2026: 07:00 emails and section subscriptions (branch `V_29-morning-email`, includes V_28)
+
+**Owner decisions (Dec 21).** The My Interests morning email goes out at 07:00 in the reader's own time zone (it waited for a refresh between 7:30 and 9:30 New York, which is evening in Hanoi). World, US and Vietnam get a "Subscribe" button: that section's briefing by email, a separate email per section (2 B), at 07:00 the reader's time. Recommended options taken for the rest: signed-in readers only, to their Google address; weekdays, skipping that market's holidays; the button next to the section title plus switches in the Alerts tab. Content and the buy/hold/sell wording unchanged.
+
+**What changed.**
+- `src/lib/morning-mail.ts` (new): the reader's zone (`mailZone`: chosen, else the device's, else Hanoi for Vietnamese and New York for the rest), when an email is due (`mailDue`: weekdays 07:00-10:00 local, once per local date, a failed send retried after 10 min, 4 tries), holidays per section (`holidayZone`), the subscriber list `mail:subs` (`syncMailSub`) and the record `mail:sent`, and the tick's pass `runMorningMail`.
+- `alerts.ts`: `sections` in the alert settings (default all off); the morning branch removed from `afterRefresh`; one template `briefingMail` behind `renderMorning` and the new `renderSectionMail` (dates in the reader's zone; the stories heading is left out when there are none).
+- `scheduler.ts`: the tick runs the pass after the alert digest; `mail:subs` and `mail:sent` join its first MGET. `timetable.ts`: `MORNING_MAIL_AT` 07:00 and `MORNING_MAIL_UNTIL` 10:00, the one place for the times.
+- Routes: `PATCH /api/alerts {section, on}` (the button; fills in the account's own address; signed-out 401 opens sign-in); `PUT /api/alerts` keeps `sections` when a page sends none; `PUT /api/settings` takes `deviceZone`; `/api/me` returns `mail` (which sections are on). The page saves the device's zone when it changes.
+- UI: `components/subscribe.tsx` next to the section title (World, US, Vietnam; signed-out readers see it too), three switches in the Alerts tab, new strings in all 8 languages, "al.morningHint" now says 07:00 your time. Privacy page: the 07:00 and section emails, and the device's zone.
+- Tests: `scripts/v19/morning-mail.ts` (new); `v3test` moved off the old 7:30-9:30 ET timing (a refresh sends nothing now; the template checks kept); `redis-budget.ts` seeds `mail:subs` as it already seeds the digest mark.
+
+**Verified.** `npm test` (20 suites), typecheck, both builds. Local production build, multi-user with fake sign-in: the button on US in English (wide, light) and Vietnamese (phone, dark) turns into "Subscribed" with the toast; signed out it opens the sign-in sheet; not shown on My Interests; no horizontal overflow, no page errors. A Vietnam section email rendered in Vietnamese at phone width.
+
+**Not verified.** A real send on production (the store is down until Upstash resets, and Resend's test sender reaches only the Resend account owner, so readers get nothing until a domain is verified). The device-zone save from a real phone.
+
+**Cost.** No AI. Email: one per reader per subscribed kind per weekday (Resend free: 100 a day). Redis: the two keys ride in the tick's existing MGET (0 extra on an idle tick); a send costs about 8 commands per email; the first tick after the deploy builds the list once (about 3 reads per user seen in 30 days). Simulated weekday: 4,084 commands.
+
+**Open.** Verify a domain on Resend so readers outside the owner's inbox get emails. Check `/api/status` after the Upstash reset.

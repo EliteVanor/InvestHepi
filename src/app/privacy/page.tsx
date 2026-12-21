@@ -20,10 +20,12 @@ export default function Privacy() {
         <li>
           <b>What you enter:</b> the interests and tickers you follow, your settings (language, alert preferences), holdings you choose to add
           (shares and cost), alert settings, and your Ask AI conversations (the last 30, kept so you can come back to them; you can delete
-          any of them in Ask AI). Alert emails go only to the address of the Google account you signed in with.
+          any of them in Ask AI). Alert emails, the 07:00 My Interests email and the section emails you subscribe to (World, US,
+          Vietnam) go only to the address of the Google account you signed in with.
         </li>
         <li>
-          <b>Basic usage:</b> when you last visited (used to decide which briefings to keep up to date), your time zone and language settings,
+          <b>Basic usage:</b> when you last visited (used to decide which briefings to keep up to date), your time zone and language settings
+          (and your device&apos;s time zone, so the 07:00 emails arrive at 07:00 where you are),
           and anonymous page-view statistics from Vercel Web Analytics, which uses no cookies and doesn&apos;t identify you.
         </li>
         <li>

@@ -76,6 +76,14 @@ export const TIMETABLE: Slot[] = [
  */
 export const ALERT_DIGEST_AT = "22:30";
 
+/**
+ * The 07:00 emails (morning-mail.ts): My Interests and each subscribed section go out at this local
+ * time in the reader's own time zone, weekdays, until MORNING_MAIL_UNTIL (a tick that runs later skips
+ * the day rather than mail at noon). Ticks run every 15 min, so an email lands 07:00-07:15.
+ */
+export const MORNING_MAIL_AT = "07:00";
+export const MORNING_MAIL_UNTIL = "10:00";
+
 /** The latest digest time at or before `nowMs` (today's when it has passed, else yesterday's). */
 export function lastDigestMark(nowMs: number): number {
   const [h, m] = ALERT_DIGEST_AT.split(":").map(Number);

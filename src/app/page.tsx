@@ -37,6 +37,8 @@ import { newsFor, useSectionData } from "@/components/shell/section-data";
 import { chartSymbols as chartSymbolsFor, planSymbols, stripPlan, stripRows as buildStripRows } from "@/components/shell/strip";
 import { ToastProvider, useToast } from "@/components/toast";
 import { isLang, langInfo } from "@/lib/languages";
+import { deviceZone } from "@/lib/zones";
+import { SubscribeButton } from "@/components/subscribe";
 import { symLabel } from "@/lib/symbols";
 import { SECTION_IDS, type CalendarEvent, type Digest, type Holding, type Interest, type SectionId } from "@/lib/types";
 
@@ -122,7 +124,7 @@ function App() {
       // One language per account: a device with no explicit choice adopts the saved one; otherwise the
       // device's choice is saved (it drives alert emails and which translations the scheduler keeps).
       if (me?.user || (me?.mode === "single" && st?.role !== "viewer")) {
-        api<{ briefingLanguage: string; timeZone?: string }>("/api/settings")
+        api<{ briefingLanguage: string; timeZone?: string; deviceZone?: string }>("/api/settings")
           .then((s) => {
             const chosen = lsGet<string | null>("ih-lang", null, isStringOrNull);
             if (!chosen && isLang(s.briefingLanguage) && s.briefingLanguage !== lang) setLang(s.briefingLanguage);
@@ -131,6 +133,9 @@ function App() {
             const zoneChosen = lsGet<string | null>("ih-tz", null, isStringOrNull);
             if (!zoneChosen && s.timeZone && s.timeZone !== tzSetting) setTz(s.timeZone);
             else if (zoneChosen && s.timeZone !== tzSetting) api("/api/settings", { method: "PUT", body: JSON.stringify({ timeZone: tzSetting }) }).catch(() => {});
+            // The device's own zone, for "auto": the 07:00 emails go out at 07:00 there (saved only when it changes).
+            const dz = deviceZone();
+            if (dz !== s.deviceZone) api("/api/settings", { method: "PUT", body: JSON.stringify({ deviceZone: dz }) }).catch(() => {});
           })
           .catch(() => {});
       }
@@ -375,8 +380,14 @@ function App() {
                 {t(sectionName(tab))}
               </h1>
             </div>
-            {/* World spans many exchanges with different hours, so there's no single open/closed. */}
-            {tab !== "world" && <StatusPill market={tab === "vn" ? "vn" : "us"} />}
+            <div className="page-head-side">
+              {/* Signed-out readers see it too (tapping asks them to sign in); a read-only guest in password mode doesn't. */}
+              {tab !== "interests" && accountKnown && (account.mode === "multi" || !readOnly) && (
+                <SubscribeButton section={tab} on={!!account.mail?.[tab]} onChange={(mail) => setAccount((a) => ({ ...a, mail }))} />
+              )}
+              {/* World spans many exchanges with different hours, so there's no single open/closed. */}
+              {tab !== "world" && <StatusPill market={tab === "vn" ? "vn" : "us"} />}
+            </div>
           </div>
 
           {shown && !gated && !v19 && <MarketStrip groups={strip.groups} macro={strip.macro} onOpen={openTicker} />}

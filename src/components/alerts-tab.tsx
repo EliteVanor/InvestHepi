@@ -120,6 +120,16 @@ export function AlertsTab({ prefillSymbol }: { prefillSymbol?: string }) {
         <div className="group">
           {ruleRow(t("al.morning"), t("al.morningHint"), s.morningBriefing, (v) => up({ morningBriefing: v }))}
           {ruleRow(t("al.weekly"), t("al.weeklyHint"), s.weeklyRecap, (v) => up({ weeklyRecap: v }))}
+          {/* Section emails ("Subscribe" on the page) don't need alerts on: they only need an address. */}
+          {(["world", "us", "vn"] as const).map((k) => (
+            <div className="row" key={k}>
+              <span className="label">
+                {t("al.section", { section: t(`sec.${k}`) })}
+                <span className="sub">{t("sub.hint")}</span>
+              </span>
+              <Toggle checked={!!s.sections?.[k]} onChange={(v) => up({ sections: { ...{ world: false, us: false, vn: false }, ...s.sections, [k]: v } })} label={t("al.section", { section: t(`sec.${k}`) })} />
+            </div>
+          ))}
           {ruleRow(
             t("al.bigMove"),
             t("al.bigMoveHint", { pct: s.bigMove.pct }),

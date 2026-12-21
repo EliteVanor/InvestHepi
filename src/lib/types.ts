@@ -193,6 +193,8 @@ export interface Settings {
   briefingLanguage: string;
   /** IANA time zone the person reads times in; "auto" (or missing) = the device's. */
   timeZone?: string;
+  /** The device's own zone, sent by the page, for "auto": the 07:00 emails go out at 07:00 there. */
+  deviceZone?: string;
 }
 
 /** A logged call, graded later against real prices (track.ts). */
