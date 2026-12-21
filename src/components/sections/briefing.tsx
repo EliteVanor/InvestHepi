@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { relTime } from "@/lib/i18n";
+import { relTime } from "@/lib/i18n/core";
 import { langInfo } from "@/lib/languages";
 import type { Digest } from "@/lib/types";
 import { IconCopy, IconHistory, IconShare, IconSparkles, IconSpeaker, IconStop } from "../Icons";
 import { usePrefs } from "../prefs";
+import { shareText } from "../share";
 
 
 /* -------------------------------------------------------------- Briefing */
@@ -69,16 +70,9 @@ export function Briefing({
   };
 
   const share = async () => {
-    const text = briefingText(digest, t);
-    try {
-      if (navigator.share && window.matchMedia("(max-width: 719px)").matches) {
-        await navigator.share({ title: "InvestHepi", text });
-        return;
-      }
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
-    } catch {}
+    if ((await shareText({ title: "InvestHepi", text: briefingText(digest, t) })) !== "copied") return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
   };
 
   // Keyboard shortcut "L" dispatches this event.
@@ -151,14 +145,14 @@ export function Briefing({
             {t("catch.button")}
           </button>
           {canSpeak && (
-            <button className={`pill-btn ${speaking ? "active" : ""}`} onClick={speak} aria-pressed={speaking}>
-              {speaking ? <IconStop /> : <IconSpeaker />} {speaking ? t("nav.stop") : t("nav.listen")}
+            <button className={`pill-btn ${speaking ? "active" : ""}`} onClick={speak} aria-pressed={speaking} aria-label={speaking ? t("nav.stop") : t("nav.listen")}>
+              {speaking ? <IconStop /> : <IconSpeaker />} <span className="desktop-only">{speaking ? t("nav.stop") : t("nav.listen")}</span>
             </button>
           )}
-          <button className="pill-btn" onClick={share}>
-            {copied ? <IconCopy /> : <IconShare />} {copied ? t("nav.copied") : t("nav.share")}
+          <button className="pill-btn" onClick={share} aria-label={copied ? t("nav.copied") : t("nav.share")}>
+            {copied ? <IconCopy /> : <IconShare />} <span className="desktop-only">{copied ? t("nav.copied") : t("nav.share")}</span>
           </button>
-          <button className="pill-btn" onClick={onHistory}>
+          <button className="pill-btn" onClick={onHistory} aria-label={t("brief.history")}>
             <IconHistory /> <span className="desktop-only">{t("brief.history")}</span>
           </button>
         </div>

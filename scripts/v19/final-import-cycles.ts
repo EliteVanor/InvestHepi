@@ -6,45 +6,9 @@
  * does (it hides the cycle, it doesn't remove it). Offline, reads the source files only.
  */
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
-
-const ROOT = path.join(__dirname, "../..");
-const SRC = path.join(ROOT, "src");
-
-function files(dir: string): string[] {
-  return readdirSync(dir).flatMap((n) => {
-    const p = path.join(dir, n);
-    return statSync(p).isDirectory() ? files(p) : /\.tsx?$/.test(n) ? [p] : [];
-  });
-}
-
-function resolve(from: string, spec: string): string | null {
-  const base = spec.startsWith("@/") ? path.join(SRC, spec.slice(2)) : spec.startsWith(".") ? path.resolve(path.dirname(from), spec) : null;
-  if (!base) return null; // a package
-  for (const c of [base, `${base}.ts`, `${base}.tsx`, path.join(base, "index.ts"), path.join(base, "index.tsx")]) if (existsSync(c) && statSync(c).isFile()) return c;
-  return null;
-}
-
-/** Local modules a file loads at run time: value imports, re-exports of values, and dynamic `import()` calls. */
-export function runtimeImports(file: string, text: string): string[] {
-  const out = new Set<string>();
-  const add = (spec: string) => {
-    const r = resolve(file, spec);
-    if (r) out.add(r);
-  };
-  for (const m of text.matchAll(/^\s*(import|export)\s+([^;]*?)\s+from\s+["']([^"']+)["']/gms)) {
-    const clause = m[2].trim();
-    if (/^type\s/.test(clause)) continue; // import type / export type
-    const named = clause.match(/\{([^}]*)\}/);
-    const onlyTypes = named && !clause.replace(named[0], "").replace(/,/g, "").trim() && named[1].split(",").map((s) => s.trim()).filter(Boolean).every((s) => s.startsWith("type "));
-    if (onlyTypes) continue;
-    add(m[3]);
-  }
-  for (const m of text.matchAll(/^\s*import\s+["']([^"']+)["']/gm)) add(m[1]); // side-effect import
-  for (const m of text.matchAll(/await\s+import\(\s*["']([^"']+)["']\s*\)/g)) add(m[1]);
-  return [...out];
-}
+import { SRC, files, runtimeImports } from "../imports";
 
 function cycles(graph: Map<string, string[]>): string[][] {
   const found: string[][] = [];

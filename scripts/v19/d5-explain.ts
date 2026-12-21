@@ -127,6 +127,10 @@ const card = (o: Record<string, unknown> = {}) => ({ story: "S1", title: "Oil ju
   assert.equal(r.provider.startsWith("gemini"), true);
   // cards: S1 kept (st2m0 dropped from sources), S2 dropped (oil1 isn't its member), S3 kept, duplicate S3 dropped
   assert.deepEqual(r.cards.map((c) => c.id), ["oil", "st2"]);
+  // V_31: what the last card said reaches the prompt but is no source: a number that stands only there is dropped.
+  const again = await E.explainStories(base({ told: { oil: "Oil stood near 9,999 dollars." } }), "shared");
+  assert.ok(sent.at(-1)!.user.includes("Last told readers: Oil stood near 9,999 dollars."));
+  assert.equal(again.cards[0].what, "OPEC+ cut output by 1,700 barrels.", "9,999 is still untraceable");
   const c0 = r.cards[0];
   assert.deepEqual(c0.markets, [{ symbol: "CL=F", direction: "up", changePct: 3.9, text: "Oil rose about 4%." }]);
   assert.equal(c0.what, "OPEC+ cut output by 1,700 barrels.", "the 9,999 sentence is dropped");

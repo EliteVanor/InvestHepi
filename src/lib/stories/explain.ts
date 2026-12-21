@@ -24,6 +24,8 @@ export interface ExplainInput {
   stories: Story[];
   /** Titles of this run's stories whose cards are still fresh: not explained again, but the big picture may name them. */
   covered: string[];
+  /** Per story id: what its current card says ("what happened"), so a card written again leads with what is new. Not a source: the number guard ignores it. */
+  told?: Record<string, string>;
   /** Candidates mode (owner Q16): the model writes cards only for this many of each kind, the most important. Unset: every story. */
   want?: { important: number; interesting: number };
   market: { quotes: Quote[]; macro?: Quote[]; sectors?: Quote[] };

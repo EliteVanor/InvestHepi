@@ -17,6 +17,7 @@ How to write:
 - Plain, short sentences. When you use a term a newcomer may not know (bond yield, rate cut, tariff, margin), define it in a few words or list it in "concepts" (0-3 short terms per story).
 - No hype, no drama. Rank by real impact; a story covered by many outlets is usually bigger.
 - Use only facts from the story's headlines and snippets, the market snapshot and the calendar. If the reports don't say something (a cause, a figure, what comes next), write "not clear from the reports" instead of guessing.
+- A story may start with "Last told readers": what our card said earlier. Those readers come back for what is new, so open "what" with the newest development in the reports, then one short sentence of background. If the reports add nothing new, state where things stand now. Never write "previously we said", and never take a number from that line.
 - why: the consequence for readers (who is affected, what changes for them, what it could lead to), not a second telling of "what". If the reports don't show why it matters, say "not clear from the reports".
 - Numbers: only write a number that appears in the story's reports, the snapshot or the calendar. Never a number from memory. Sentences with other numbers are removed.
 - markets: name tickers from the MARKET SNAPSHOT only, with the direction this story pushes them (up, down or flat) and one sentence why. Don't write their % moves: the app adds them from the snapshot. List a market only when the reports name it or the link is direct (an oil-supply story and oil, a central-bank decision and bond yields). Never tie a story to an index just because the index moved today: a vague link ("adds to uncertainty", "keeps traders attentive") misleads; leave markets empty instead.
@@ -40,6 +41,8 @@ export interface PromptParts {
   market: { quotes: Quote[]; macro?: Quote[]; sectors?: Quote[] };
   calendar: CalendarEvent[];
   covered: string[];
+  /** Per story id: what its current card says, for a story explained again. */
+  told?: Record<string, string>;
   want?: { important: number; interesting: number };
 }
 
@@ -68,11 +71,11 @@ UPCOMING CATALYSTS (next 3 weeks):
 ${calendarAsText(p.calendar)}`;
 }
 
-/** One story: its number, outlet count, every member as `[id] outlet: title | snippet`, and its past-event candidates. */
-export function storyBlock(s: Story, i: number, cands: PastEvent[]): string {
+/** One story: its number, outlet count, what its last card said (a story explained again), every member as `[id] outlet: title | snippet`, and its past-event candidates. */
+export function storyBlock(s: Story, i: number, cands: PastEvent[], told?: string): string {
   const members = s.members.map((m) => `[${m.id}] ${m.source}: ${m.title}${m.summary ? ` | ${m.summary}` : ""}`).join("\n");
   const past = cands.length ? `\nPast-event candidates:\n${cands.map((e) => `P:${e.id} ${e.date}: ${e.event} — ${e.move}`).join("\n")}` : "";
-  return `S${i + 1} (${s.outlets.length} outlet${s.outlets.length === 1 ? "" : "s"}, ${s.kind}):\n${members}${past}`;
+  return `S${i + 1} (${s.outlets.length} outlet${s.outlets.length === 1 ? "" : "s"}, ${s.kind}):\n${told ? `Last told readers: ${told}\n` : ""}${members}${past}`;
 }
 
 export function buildExplainUser(p: PromptParts, stories: Story[], cands: PastEvent[][], context = contextText(p)): string {
@@ -82,7 +85,7 @@ export function buildExplainUser(p: PromptParts, stories: Story[], cands: PastEv
   return `${context}${covered}
 
 STORIES (most important first; cite headline ids in source_ids):
-${stories.map((s, i) => storyBlock(s, i, cands[i] ?? [])).join("\n\n")}
+${stories.map((s, i) => storyBlock(s, i, cands[i] ?? [], p.told?.[s.id])).join("\n\n")}
 
 ${
     p.want

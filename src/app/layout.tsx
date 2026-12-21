@@ -34,11 +34,15 @@ export const viewport: Viewport = {
 // Apply the saved theme before first paint so there's no light/dark flash.
 const themeScript = `(function(){try{var t=JSON.parse(localStorage.getItem('ih-theme')||'"system"');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t)}var d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',d?'#000000':'#f5f5f7')}catch(e){}})()`;
 
+// The page arrives with English words on the first tab; they stay hidden (`data-words`, 1-core.css) until the
+// reader's language and tab are set (prefs.tsx clears it), or 5 s, so a script that fails never hides them for good.
+const wordsScript = `(function(){if(location.pathname!=='/')return;var r=document.documentElement;r.setAttribute('data-words','wait');setTimeout(function(){r.removeAttribute('data-words')},5000)})()`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: `${themeScript};${wordsScript}` }} />
       </head>
       <body>
         {children}

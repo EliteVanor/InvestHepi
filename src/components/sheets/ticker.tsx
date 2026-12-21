@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { relTime, type MsgKey } from "@/lib/i18n";
+import { relTime, type MsgKey } from "@/lib/i18n/core";
 import { langInfo } from "@/lib/languages";
 import type { AlertSettings } from "@/lib/alerts";
 import { tickerMatcher } from "@/lib/tickers";

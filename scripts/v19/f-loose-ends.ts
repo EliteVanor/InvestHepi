@@ -84,7 +84,8 @@ const trCalls = () => ai.filter((a) => a.system.startsWith("You translate"));
   const seen = newsItemsOf(v19).slice(0, 1).map((i) => i.title);
   assert.deepEqual(newsItemsOf(v19).filter((e) => !seen.includes(e.title)).map((e) => e.title), ["Oil slips"], "a new story is listed");
   const cu = await fs.readFile("src/components/catchup.tsx", "utf8");
-  assert.ok(cu.includes("newsItemsOf(digest)") && cu.includes("newsItemsOf(d)") && cu.includes("digest.stories"), "catch-up diff and slides read stories");
+  const since = await fs.readFile("src/components/since.tsx", "utf8");
+  assert.ok(since.includes("newsItemsOf(digest)") && since.includes("newsItemsOf(d)") && cu.includes("digest.stories"), "catch-up diff and slides read stories");
 
   // ---- F1c. morning email
   const { renderMorning } = await import("../../src/lib/alerts");

@@ -27,12 +27,14 @@
 .sym-chip[aria-pressed="true"] small { color: inherit; opacity: 0.85; }
 
 /* ---------- Sector heatmap ---------- */
-.heat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.heat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .heat-tile { border-radius: 12px; padding: 10px 10px 9px; min-height: 58px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; transition: transform 0.15s ease; }
 .heat-note { margin: -4px 0 10px; }
 .heat-tile.stale { opacity: 0.6; outline: 1px dashed var(--separator, currentColor); outline-offset: -1px; }
+/* The smallest phones: long sector names (Semiconductores) need two columns. */
+@media (max-width: 359px) { .heat { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .heat-tile:hover { transform: scale(1.03); }
-.heat-tile b { font-size: 12px; font-weight: 600; line-height: 1.2; }
+.heat-tile b { font-size: 12px; font-weight: 600; line-height: 1.2; max-width: 100%; hyphens: auto; overflow-wrap: anywhere; }
 .heat-tile span { font-family: var(--mono); font-size: 13px; font-weight: 700; }
 
 /* ---------- iOS toggle ---------- */
@@ -111,7 +113,6 @@
 @media (max-width: 719px) {
   .ask-fab { display: none; }
   .chart-price { font-size: 30px; }
-  .heat { grid-template-columns: repeat(3, 1fr); }
 }
 
 .stats-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }

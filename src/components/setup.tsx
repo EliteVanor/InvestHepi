@@ -2,7 +2,7 @@
 
 /** First-run checklist (single-user mode or the admin): which keys and services are configured. */
 import { useEffect, useState } from "react";
-import { type MsgKey } from "@/lib/i18n";
+import { type MsgKey } from "@/lib/i18n/core";
 import { usePrefs } from "./prefs";
 
 interface StatusLite {

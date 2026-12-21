@@ -3,7 +3,7 @@
 /** Settings → Alerts: price and big-move rules, briefing alerts, the morning/weekly emails and the alert log. */
 import { type ReactNode, useEffect, useState } from "react";
 import { type AlertLogEntry, type AlertSettings, type PriceAlert, type PriceOp } from "@/lib/alerts";
-import { type MsgKey, relTime } from "@/lib/i18n";
+import { type MsgKey, relTime } from "@/lib/i18n/core";
 import { IconX } from "./Icons";
 import { usePrefs } from "./prefs";
 import { Toggle } from "./primitives";

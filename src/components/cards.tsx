@@ -2,7 +2,7 @@
 
 /** Side cards beside a briefing: the benchmark chart, the US sector heatmap, scenarios and the mood gauge. */
 import { useEffect, useState } from "react";
-import { type MsgKey } from "@/lib/i18n";
+import { type MsgKey } from "@/lib/i18n/core";
 import { type Quote, type Scenario } from "@/lib/types";
 import { IconBolt, IconCalendar, IconChart, IconEye } from "./Icons";
 import { LiveChart } from "./LiveChart";

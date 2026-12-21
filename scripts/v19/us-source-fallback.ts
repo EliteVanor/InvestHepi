@@ -76,7 +76,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
 }) as typeof fetch;
 
 (async () => {
-await fs.rm("/tmp/invest-helper", { recursive: true, force: true });
+await fs.rm(process.env.STORE_DIR || "/tmp/invest-helper", { recursive: true, force: true });
 
 const { parseFinnhubQuote, clearFinnhub } = await import("../../src/lib/finnhub");
 const { upToDate, mergeFinnhub, getChart, clearPriceCaches } = await import("../../src/lib/chart");

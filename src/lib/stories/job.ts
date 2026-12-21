@@ -91,7 +91,8 @@ export async function runStories(scope: StoryScope, o: RunOpts): Promise<StoryRu
   // Candidates mode (owner Q16): the model picks the most important among the candidates and scores them;
   // a big-story run explains only its story.
   const want = o.only ? undefined : { important: opts.important, interesting: opts.interests ? 0 : opts.interesting };
-  const r = await explainStories({ scope, section: o.section, stories: explain, covered: [...keep.map((c) => c.title), ...skipped], want, market: o.market, calendar: o.calendar, lang: storyLang(o.section), now: o.now }, o.route);
+  const told = Object.fromEntries(explain.flatMap((s) => (cards[s.id]?.what ? [[s.id, cards[s.id].what]] : [])));
+  const r = await explainStories({ scope, section: o.section, stories: explain, told, covered: [...keep.map((c) => c.title), ...skipped], want, market: o.market, calendar: o.calendar, lang: storyLang(o.section), now: o.now }, o.route);
   const slugs = await writeConcepts(r.cards.flatMap((c) => c.concepts), storyLang(o.section), o.route, o.now).catch(() => [] as string[]);
   // A chip only for a concept that has a card (the daily cap or a failed call leaves some unwritten).
   const written = new Set(slugs);

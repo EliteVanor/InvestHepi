@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { type MsgKey } from "@/lib/i18n";
+import { type MsgKey } from "@/lib/i18n/core";
 import { LANGUAGES, langInfo, type LangCode } from "@/lib/languages";
 import { type Holding, type Interest } from "@/lib/types";
 import { IconArrow, IconBolt, IconChart, IconCheck, IconGear, IconMoon, IconPlus, IconStar, IconX } from "../Icons";

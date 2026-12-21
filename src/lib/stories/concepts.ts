@@ -11,7 +11,7 @@
  */
 import { z } from "zod";
 import { generateJSON, type Route } from "../llm";
-import { getJSON, releaseLock, setJSON, takeLock } from "../store";
+import { getJSON, getMany, noMemo, releaseLock, setJSON, takeLock } from "../store";
 import { waitUntil } from "../lock-wait";
 import { translateSlots } from "../translate";
 import { conceptSlug } from "./view";
@@ -60,16 +60,11 @@ export async function writeConcepts(terms: string[], lang: "en" | "vi", route: R
       if (slug && !bySlug.has(slug)) bySlug.set(slug, String(t).trim());
     }
     const order = [...bySlug.keys()];
-    const have = new Set<string>();
-    const missing: [string, string][] = [];
-    await Promise.all(
-      [...bySlug].map(async ([slug, term]) => {
-        const stored = await getJSON<Concept>(conceptKey(slug)).catch(() => null);
-        if (stored) have.add(slug);
-        else missing.push([slug, term]);
-      }),
-    );
-    missing.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
+    if (!order.length) return [];
+    // One MGET (one billed command) for all of them, never a GET each.
+    const stored = await getMany<Concept>(order.map(conceptKey)).catch(() => [] as (Concept | null)[]);
+    const have = new Set(order.filter((_, i) => stored[i]));
+    const missing = order.filter((s) => !have.has(s)).map((s) => [s, bySlug.get(s)!] as const);
     const used = (await getJSON<{ n: number }>(conceptCountKey(now)).catch(() => null))?.n ?? 0;
     const todo = missing.slice(0, Math.max(0, conceptsDailyLimit() - used));
     if (!todo.length) return order.filter((s) => have.has(s));
@@ -118,23 +113,23 @@ export async function loadConcepts(slugs: string[], lang: string): Promise<Conce
   const unique = [...new Set(slugs)];
   const out = new Map<string, Concept>();
   const todo: Concept[] = [];
-  await Promise.all(
-    unique.map(async (slug) => {
-      const base = await getJSON<Concept>(conceptKey(slug)).catch(() => null);
-      if (!base) return;
-      if (base.lang === lang) return void out.set(slug, base);
-      const cached = await getJSON<Concept>(conceptTrKey(slug, lang)).catch(() => null);
-      if (cached) return void out.set(slug, cached);
-      todo.push(JSON.parse(JSON.stringify(base)));
-    }),
-  );
+  if (!unique.length) return [];
+  // The originals and their translations in one MGET (one billed command; it was up to two GETs a concept).
+  const got = await getMany<Concept>([...unique.map(conceptKey), ...unique.map((s) => conceptTrKey(s, lang))]).catch(() => [] as (Concept | null)[]);
+  unique.forEach((slug, i) => {
+    const base = got[i];
+    if (!base) return;
+    const hit = base.lang === lang ? base : got[unique.length + i];
+    if (hit) out.set(slug, hit);
+    else todo.push(JSON.parse(JSON.stringify(base)));
+  });
   if (todo.length) {
     // One translation per slug and language across instances: take a lock per concept; the ones another
     // instance holds are read from its cached result after ours is done.
     const locks = await Promise.all(todo.map(async (c) => ({ c, key: `${conceptTrKey(c.slug, lang)}:lock`, token: await takeLock(`${conceptTrKey(c.slug, lang)}:lock`, 90) })));
     const mine: typeof locks = [];
     for (const l of locks.filter((l) => l.token)) {
-      const done = await getJSON<Concept>(conceptTrKey(l.c.slug, lang)).catch(() => null); // finished just before our lock
+      const done = await noMemo(() => getJSON<Concept>(conceptTrKey(l.c.slug, lang))).catch(() => null); // finished just before our lock
       if (done) out.set(l.c.slug, done);
       mine.push(l);
     }
@@ -160,12 +155,9 @@ export async function loadConcepts(slugs: string[], lang: string): Promise<Conce
     if (theirs.length) {
       const cachedAll = async () => (await Promise.all(theirs.map((s) => getJSON(conceptTrKey(s, lang))))).every(Boolean);
       await waitUntil(cachedAll);
-      await Promise.all(
-        theirs.map(async (slug) => {
-          const cached = await getJSON<Concept>(conceptTrKey(slug, lang)).catch(() => null);
-          if (cached) out.set(slug, cached);
-        }),
-      );
+      // Past the memo: this request already read these keys as missing.
+      const cached = await noMemo(() => getMany<Concept>(theirs.map((s) => conceptTrKey(s, lang)))).catch(() => [] as (Concept | null)[]);
+      theirs.forEach((slug, i) => cached[i] && out.set(slug, cached[i]!));
     }
   }
   return unique.flatMap((s) => (out.has(s) ? [out.get(s)!] : []));

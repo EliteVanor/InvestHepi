@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { fmtDuration, marketClock, vnMarketClock } from "@/lib/marketTime";
 import type { Quote } from "@/lib/types";
-import type { MsgKey } from "@/lib/i18n";
+import type { MsgKey } from "@/lib/i18n/core";
 import { usePrefs } from "../prefs";
 import { Sparkline, fmtPct, fmtPrice } from "../primitives";
 import { isPercentQuote } from "@/lib/symbols";

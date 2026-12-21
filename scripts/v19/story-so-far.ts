@@ -2,6 +2,8 @@
  * V_27 "story so far": when a story's card is re-explained (new outlets joined, or it went stale), the new
  * card keeps what the old one said, newest first, at most EARLIER_MAX lines, so a reader who saw the
  * story this morning sees how it moved. The lines are translated with the card.
+ * V_31: the model sees what the last card said and is told to lead with what is new; that line is not a
+ * source, so a number that only stands there is still dropped.
  */
 import assert from "node:assert/strict";
 import { pinClock } from "../clock";
@@ -35,6 +37,16 @@ pinClock("2026-12-20T09:00:00Z");
 
   const slots = cardSlots(JSON.parse(JSON.stringify(v4)));
   for (const e of v4.earlier!) assert.ok(slots.some((s) => s.text === e.what), "earlier lines are translated with the card");
+
+  // --- V_31: the prompt carries the last card's line, only on the story it belongs to
+  const { storyBlock, buildExplainUser, EXPLAIN_RULES } = await import("../../src/lib/stories/explain-prompt");
+  const story = (id: string) => ({ id, members: [{ id: `${id}m`, title: "Oil eases", source: "AP", link: "https://x", publishedAt: "2026-12-20T08:00:00Z" }], outlets: ["AP"], firstSeen: "", lastSeen: "", lang: "en" as const, kind: "important" as const });
+  assert.ok(storyBlock(story("a"), 0, [], "Oil rose 2%.").includes("Last told readers: Oil rose 2%.\n[am] AP: Oil eases"));
+  assert.ok(!storyBlock(story("a"), 0, []).includes("Last told"), "a new story has no such line");
+  const user = buildExplainUser({ section: "world", lang: "en", now: new Date(), market: { quotes: [] }, calendar: [], covered: [], told: { b: "Oil rose 2%." } }, [story("a"), story("b")] as never, [[], []], "CTX");
+  assert.equal(user.split("Last told readers:").length, 2);
+  assert.ok(user.indexOf("Last told readers:") > user.indexOf("S2 ("), "on the second story");
+  assert.ok(EXPLAIN_RULES.includes("Last told readers"), "the rules say what to do with it");
 
   console.log("STORY SO FAR OK");
 })().catch((e) => {

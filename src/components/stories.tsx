@@ -8,33 +8,39 @@
  */
 import { useEffect, useState } from "react";
 import { safeHttpUrl } from "@/lib/safe-url";
-import { cardMembers, conceptSlug, marketChange, pastView, storyDomId } from "@/lib/stories/view";
+import { storyUrl } from "@/lib/stories/link";
+import { buildQuiz } from "@/lib/stories/quiz";
+import type { Mark } from "@/lib/stories/seen";
+import { cardMembers, conceptSlug, marketChange, storyDomId } from "@/lib/stories/view";
 import type { StoryCard } from "@/lib/stories/types";
 import type { Digest, Quote } from "@/lib/types";
 import { REPORT_KINDS, type ReportKind } from "@/lib/reports-view";
 import { nextBriefingRun } from "@/lib/timetable";
-import { IconArrow, IconEye, IconGlobe, IconHistory, IconNews } from "./Icons";
+import { IconArrow, IconEye, IconGlobe, IconHistory, IconNews, IconShare } from "./Icons";
 import { symName } from "./labels";
+import { onDemand, optionalPart } from "./on-demand";
 import { usePrefs } from "./prefs";
 import { Sheet, arrow, fmtPct } from "./primitives";
+import { shareText } from "./share";
+import { cachedConcept, focusStory, loadConcept, type ConceptView } from "./story-links";
+import { useStoryMarks } from "./story-marks";
+import { useToast } from "./toast";
 
-/** Scroll to a story card and flash it (prediction rows' "Related stories" links). */
-export function focusStory(id: string) {
-  const el = document.getElementById(storyDomId(id));
-  if (!el) return;
-  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-  el.classList.remove("flash");
-  void el.offsetWidth; // restart the animation when the same card is picked twice
-  el.classList.add("flash");
-  window.setTimeout(() => el.classList.remove("flash"), 2200);
-  el.focus({ preventScroll: true });
-}
+const loadPast = () => import("./story-past").then((m) => m.Past);
+const Past = optionalPart(loadPast);
+const Quiz = onDemand(() => import("./quiz").then((m) => m.Quiz));
 
-export function StoryList({ digest, quotes, onTicker }: { digest: Digest; quotes: Quote[]; onTicker: (s: string) => void }) {
+/** `past`: an older briefing opened from the history (no New / Updated marks, no quick check). */
+export function StoryList({ digest, quotes, onTicker, past = false }: { digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; past?: boolean }) {
   const { t, lang } = usePrefs();
   const [concept, setConcept] = useState<{ term: string; slug: string } | null>(null);
   const cards = digest.stories ?? [];
+  const marks = useStoryMarks(digest, !past);
+  // The past-event block's code and library come once the page is quiet, so opening a card doesn't wait for them.
+  useEffect(() => {
+    const id = window.setTimeout(() => void loadPast().catch(() => {}), 3000);
+    return () => window.clearTimeout(id);
+  }, []);
   if (!cards.length) return null;
   return (
     <section className="stories" aria-labelledby="stories-h">
@@ -44,23 +50,73 @@ export function StoryList({ digest, quotes, onTicker }: { digest: Digest; quotes
       <p className="story-trust">
         {t("story.trust")} <a href={lang === "vi" ? "/about?lang=vi#honest" : "/about#honest"}>{t("story.howMade")}</a>
       </p>
+      <SinceLastRead cards={cards} marks={marks} />
       {cards.map((c) => (
-        <Story key={c.id} card={c} digest={digest} quotes={quotes} onTicker={onTicker} onConcept={(term) => setConcept({ term, slug: conceptSlug(term) })} />
+        <Story key={c.id} card={c} mark={marks[c.id]} digest={digest} quotes={quotes} onTicker={onTicker} onConcept={(term) => setConcept({ term, slug: conceptSlug(term) })} />
       ))}
+      {!past && <QuickCheck key={`${digest.section}:${digest.generatedAt}:${digest.language}`} digest={digest} quotes={quotes} />}
       <CaughtUp digest={digest} />
       {concept && <ConceptSheet term={concept.term} slug={concept.slug} onClose={() => setConcept(null)} />}
     </section>
   );
 }
 
-function Story({ card, digest, quotes, onTicker, onConcept }: { card: StoryCard; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; onConcept: (term: string) => void }) {
+/** "Since your last visit: 2 new · 1 updated", a tap jumps to the first one. */
+function SinceLastRead({ cards, marks }: { cards: StoryCard[]; marks: Record<string, Mark> }) {
   const { t } = usePrefs();
+  const marked = cards.filter((c) => marks[c.id]);
+  if (!marked.length) return null;
+  const n = marked.filter((c) => marks[c.id] === "new").length;
+  const list = [n && t("story.sinceNew", { n }), marked.length - n && t("story.sinceUpdated", { n: marked.length - n })].filter(Boolean).join(" · ");
+  return (
+    <button className="story-since" onClick={() => focusStory(marked[0].id)}>
+      <span>{t("story.sinceVisit", { list })}</span>
+      <IconArrow />
+    </button>
+  );
+}
+
+/** The end of the read: up to 3 questions built from these cards (lib/stories/quiz.ts). Its code loads on Start. */
+function QuickCheck({ digest, quotes }: { digest: Digest; quotes: Quote[] }) {
+  const { t } = usePrefs();
+  const [started, setStarted] = useState(false);
+  // Fixed when it appears: a price tick or a re-render must not change a question being answered.
+  const [questions] = useState(() => buildQuiz(digest.stories ?? [], digest.generatedAt));
+  if (!questions.length) return null;
+  return (
+    <section className="card quiz" aria-labelledby="quiz-h">
+      <h2 className="card-title" id="quiz-h">{t("quiz.title")}</h2>
+      {started ? (
+        <Quiz
+          onClose={() => setStarted(false)}
+          questions={questions}
+          titles={Object.fromEntries((digest.stories ?? []).map((c) => [c.id, c.title]))}
+          changeOf={(symbol, snapshot) => marketChange({ changePct: snapshot }, quotes.find((q) => q.symbol === symbol))}
+        />
+      ) : (
+        <div className="quiz-intro">
+          <p>{t("quiz.intro", { n: questions.length })}</p>
+          <button className="btn-primary" onClick={() => setStarted(true)}>{t("quiz.start")}</button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Story({ card, mark, digest, quotes, onTicker, onConcept }: { card: StoryCard; mark?: Mark; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; onConcept: (term: string) => void }) {
+  const { t } = usePrefs();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const n = card.outlets.length;
+  const share = async () => {
+    const r = await shareText({ title: card.title, text: `${card.title}\n\n${card.what}`, url: storyUrl(window.location.origin, digest.section, card.id) });
+    if (r === "copied") toast(t("nav.copied"));
+  };
   const bodyId = `${storyDomId(card.id)}-more`;
   return (
     <article className="card story" id={storyDomId(card.id)} tabIndex={-1} aria-labelledby={`${storyDomId(card.id)}-h`}>
       <div className="story-tags">
+        {mark && <span className={`chip mark ${mark}`}>{t(mark === "new" ? "story.new" : "story.updated")}</span>}
         {card.kind === "interesting" && <span className="chip accent">{t("story.interesting")}</span>}
         <span className="chip" title={card.outlets.join(", ")}>
           {n === 1 ? t("story.outlet1") : t("story.outlets", { n })}
@@ -73,10 +129,15 @@ function Story({ card, digest, quotes, onTicker, onConcept }: { card: StoryCard;
       <p className="kv">
         <b>{t("story.why")}:</b> {card.why}
       </p>
-      <button className="story-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((o) => !o)}>
-        {open ? t("story.less") : t("story.more")}
-        <IconArrow className={open ? "turned" : undefined} />
-      </button>
+      <div className="story-foot">
+        <button className="story-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((o) => !o)}>
+          {open ? t("story.less") : t("story.more")}
+          <IconArrow className={open ? "turned" : undefined} />
+        </button>
+        <button className="icon-btn story-share" onClick={share} aria-label={t("story.share")} title={t("story.share")}>
+          <IconShare />
+        </button>
+      </div>
       {open && (
         <div className="story-more" id={bodyId}>
           <SoFar card={card} />
@@ -145,39 +206,6 @@ function MarketLine({ m, quote, onTicker }: { m: StoryCard["markets"][number]; q
       {quote?.proxy && <span className="via" title={t("strip.via", { etf: quote.proxy })}>{t("strip.viaShort", { etf: quote.proxy })}</span>}
       <span className="story-mkt-text">{m.text}</span>
     </li>
-  );
-}
-
-function Past({ past }: { past: StoryCard["past"] }) {
-  const { t } = usePrefs();
-  const v = pastView(past);
-  return (
-    <div className="analog story-past">
-      <div className="analog-label">
-        <IconHistory /> {t("story.past")}
-        {v.kind === "event" && <> · {v.date}</>}
-      </div>
-      {v.kind === "none" ? (
-        <span className="muted">{t("story.noPast")}</span>
-      ) : (
-        <>
-          <b>{v.event}.</b> {v.move}
-          {v.source && (
-            <>
-              {" "}
-              <a href={v.source} target="_blank" rel="noreferrer">
-                {t("story.source")}
-              </a>
-            </>
-          )}
-          {v.different && (
-            <p className="story-diff">
-              <b>{t("story.different")}:</b> {v.different}
-            </p>
-          )}
-        </>
-      )}
-    </div>
   );
 }
 
@@ -306,34 +334,17 @@ function ReportProblem({ card, section }: { card: StoryCard; section: Digest["se
   );
 }
 
-interface ConceptView {
-  slug: string;
-  term: string;
-  plain: string;
-  example?: string;
-}
-/** Concepts fetched this page view, per language and slug (they never change once written). */
-const conceptCache = new Map<string, ConceptView | null>();
-
 function ConceptSheet({ term, slug, onClose }: { term: string; slug: string; onClose: () => void }) {
   const { t, api, lang } = usePrefs();
-  const key = `${lang}:${slug}`;
-  const [state, setState] = useState<{ c?: ConceptView | null; failed?: boolean }>(() => (conceptCache.has(key) ? { c: conceptCache.get(key) } : {}));
+  const [state, setState] = useState<{ c?: ConceptView | null; failed?: boolean }>(() => ({ c: cachedConcept(slug, lang) }));
   useEffect(() => {
-    if (conceptCache.has(key)) return setState({ c: conceptCache.get(key) });
     let live = true;
-    setState({});
-    api<{ concepts: ConceptView[] }>(`/api/concepts?slugs=${encodeURIComponent(slug)}&lang=${lang}`)
-      .then((j) => {
-        const c = j.concepts.find((x) => x.slug === slug) ?? null;
-        conceptCache.set(key, c);
-        if (live) setState({ c });
-      })
-      .catch(() => live && setState({ failed: true }));
+    setState({ c: cachedConcept(slug, lang) });
+    loadConcept(api, slug, lang).then((c) => live && setState({ c }), () => live && setState({ failed: true }));
     return () => {
       live = false;
     };
-  }, [api, key, slug, lang]);
+  }, [api, slug, lang]);
   const c = state.c;
   return (
     <Sheet title={c?.term ?? term} onClose={onClose}>

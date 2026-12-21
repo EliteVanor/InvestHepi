@@ -1,0 +1,38 @@
+"use client";
+
+/**
+ * Parts of the page that load when first opened (sheets, Ask AI, catch-up). Their file can fail to
+ * arrive (a dropped connection, or a deploy while the page was open), and an import that fails takes the
+ * whole page down, so it is tried twice and then answered with a message; the part closes itself.
+ */
+import dynamic from "next/dynamic";
+import { useEffect, type ComponentType } from "react";
+import { usePrefs } from "./prefs";
+import { useToast } from "./toast";
+
+const RETRY_MS = 800;
+
+function LoadFailed({ onClose }: { onClose?: () => void }) {
+  const { t } = usePrefs();
+  const toast = useToast();
+  useEffect(() => {
+    toast(t("ui.loadFailed"), "error");
+    onClose?.();
+    // Once per failed opening.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
+}
+
+/** `load` with one more try; when that fails too, `whenFailed` stands in for the component. */
+export const loadOr = <P,>(load: () => Promise<ComponentType<P>>, whenFailed: ComponentType<P>, retryMs = RETRY_MS): Promise<ComponentType<P>> =>
+  load()
+    .catch(() => new Promise<void>((r) => setTimeout(r, retryMs)).then(load))
+    .catch(() => whenFailed);
+
+/** A sheet or panel in its own file. Browser only; renders nothing until its code is here. */
+export const onDemand = <P extends object>(load: () => Promise<ComponentType<P>>) => dynamic<P>(() => loadOr(load, LoadFailed as ComponentType<P>), { ssr: false });
+
+const Nothing = () => null;
+/** The same for a block inside the page: left out quietly when it can't load. */
+export const optionalPart = <P extends object>(load: () => Promise<ComponentType<P>>) => dynamic<P>(() => loadOr(load, Nothing as ComponentType<P>), { ssr: false });

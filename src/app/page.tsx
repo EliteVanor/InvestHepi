@@ -6,19 +6,19 @@
  * tab bar) in components/shell/chrome.tsx; this file loads data, wires actions, and lays out the
  * section's content.
  */
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccountCtx, InterestsGate, SignInCard, SignInSheet, type Account } from "@/components/account";
 import { ChartCard, MoodGaugeCard, ScenariosCard, SectorHeatmap, useSectorQuotes } from "@/components/cards";
 import { liveMood } from "@/lib/heatmap-view";
-import { CatchUp, SinceLastVisit } from "@/components/catchup";
+import { SinceLastVisit } from "@/components/since";
 import { IconAlert, IconPanelRight, IconSearch, IconSparkles } from "@/components/Icons";
 import { useLiveQuotes, withLive } from "@/components/live";
 import type { PaletteActions } from "@/components/palette";
+import { onDemand } from "@/components/on-demand";
 import { PortfolioCard, Watchlist } from "@/components/portfolio";
 import { PrefsProvider, lsGet, usePrefs } from "@/components/prefs";
 import { isStringOrNull } from "@/lib/ls-shape";
-import { FollowButton, StockSearchSheet, useFollow } from "@/components/search";
+import { FollowButton, useFollow } from "@/components/search";
 import { Briefing } from "@/components/sections/briefing";
 import { Events } from "@/components/sections/events";
 import { Headlines } from "@/components/sections/headlines";
@@ -26,13 +26,14 @@ import { Movers } from "@/components/sections/movers";
 import { MarketStrip, StatusPill } from "@/components/sections/strip";
 import { UpNext, WatchNext } from "@/components/sections/upnext";
 import { PredictionsCard, type StoryLinks } from "@/components/predictions";
-import { StoryList, focusStory } from "@/components/stories";
+import { StoryList } from "@/components/stories";
+import { focusStory } from "@/components/story-links";
 import { callsOf } from "@/lib/predictions-view";
 import { layoutOf, relatedStories, providerNoteFor } from "@/lib/stories/view";
 import { SetupChecklist } from "@/components/setup";
 import type { Tab as SettingsTab } from "@/components/sheets/settings";
 import { Ambient, Footer, Sidebar, Skeleton, TabBar, TopBar, sectionName, type FrameActions } from "@/components/shell/chrome";
-import { refreshState, savedTab, useNewHeadlines, useSavedTab, useShortcuts, useTitleHidden, useViewport, useWideLayout, type RefreshUi } from "@/components/shell/hooks";
+import { refreshState, savedTab, useNewHeadlines, useSavedTab, useShortcuts, useStoryLink, useTitleHidden, useViewport, useWideLayout, type RefreshUi } from "@/components/shell/hooks";
 import { newsFor, useSectionData } from "@/components/shell/section-data";
 import { chartSymbols as chartSymbolsFor, planSymbols, stripPlan, stripRows as buildStripRows } from "@/components/shell/strip";
 import { ToastProvider, useToast } from "@/components/toast";
@@ -44,14 +45,16 @@ import { SECTION_IDS, type CalendarEvent, type Digest, type Holding, type Intere
 
 /* Everything that opens on demand (sheets, the command palette, Ask AI) loads when first needed, not with the
    first screen. Nothing renders until its code arrives (browser-only, so no server render). */
-const SettingsSheet = dynamic(() => import("@/components/sheets/settings").then((m) => m.SettingsSheet), { ssr: false });
-const TickerSheet = dynamic(() => import("@/components/sheets/ticker").then((m) => m.TickerSheet), { ssr: false });
-const HistorySheet = dynamic(() => import("@/components/sheets/history").then((m) => m.HistorySheet), { ssr: false });
-const PasswordSheet = dynamic(() => import("@/components/sheets/password").then((m) => m.PasswordSheet), { ssr: false });
-const TrackSheet = dynamic(() => import("@/components/track").then((m) => m.TrackSheet), { ssr: false });
-const CommandPalette = dynamic(() => import("@/components/palette").then((m) => m.CommandPalette), { ssr: false });
-const AskPanel = dynamic(() => import("@/components/ask").then((m) => m.AskPanel), { ssr: false });
-const AskSheet = dynamic(() => import("@/components/ask").then((m) => m.AskSheet), { ssr: false });
+const SettingsSheet = onDemand(() => import("@/components/sheets/settings").then((m) => m.SettingsSheet));
+const TickerSheet = onDemand(() => import("@/components/sheets/ticker").then((m) => m.TickerSheet));
+const HistorySheet = onDemand(() => import("@/components/sheets/history").then((m) => m.HistorySheet));
+const PasswordSheet = onDemand(() => import("@/components/sheets/password").then((m) => m.PasswordSheet));
+const TrackSheet = onDemand(() => import("@/components/track").then((m) => m.TrackSheet));
+const CommandPalette = onDemand(() => import("@/components/palette").then((m) => m.CommandPalette));
+const AskPanel = onDemand(() => import("@/components/ask").then((m) => m.AskPanel));
+const CatchUp = onDemand(() => import("@/components/catchup").then((m) => m.CatchUp));
+const StockSearchSheet = onDemand(() => import("@/components/sheets/search").then((m) => m.StockSearchSheet));
+const AskSheet = onDemand(() => import("@/components/ask").then((m) => m.AskSheet));
 
 export default function Page() {
   return (
@@ -171,6 +174,7 @@ function App() {
   });
   const shown = oldDigest?.section === tab ? oldDigest.digest : active;
   // Headlines: the live list (refreshed every 15/30 min without AI), titles translated where the briefing has them.
+  useStoryLink({ digests, tab, open: setTab, onGone: useCallback(() => toast(t("story.linkGone")), [toast, t]) });
   const lists = useMemo(() => Object.fromEntries(SECTION_IDS.map((s) => [s, newsFor(digests[s], liveNews[s])])), [digests, liveNews]);
   const activeList = useMemo(() => (oldDigest?.section === tab ? { at: oldDigest.digest.generatedAt, items: oldDigest.digest.news } : newsFor(active, liveNews[tab])), [oldDigest, tab, active, liveNews]);
   const { newIds, interestsNew, badge, markAllRead } = useNewHeadlines({ ready, seen, markSeen, lists, active: activeList, tab });
@@ -457,7 +461,7 @@ function App() {
               />
               {v19 && (
                 <>
-                  <StoryList digest={shown} quotes={storyQuotes} onTicker={openTicker} />
+                  <StoryList digest={shown} quotes={storyQuotes} onTicker={openTicker} past={!!oldDigest} />
                   <section className="markets" aria-labelledby="markets-h">
                     <h2 className="section-label" id="markets-h">
                       {t("story.marketsTitle")}

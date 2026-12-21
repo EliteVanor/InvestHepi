@@ -7,7 +7,7 @@
  */
 import { useMemo, useState } from "react";
 import { SECTION_GROUPS } from "@/lib/config";
-import type { MsgKey } from "@/lib/i18n";
+import type { MsgKey } from "@/lib/i18n/core";
 import { localNow, type SlotMarket } from "@/lib/markets";
 import type { PredictionSet, PredRun } from "@/lib/predictions-view";
 import { nextPredictionRuns } from "@/lib/timetable";
