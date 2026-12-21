@@ -206,7 +206,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .page-head { padding: 22px 0 6px; display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
 .page-title { flex: 1; min-width: 0; }
 .eyebrow { font-size: 13px; font-weight: 600; color: var(--label-2); text-transform: uppercase; letter-spacing: 0.04em; }
-.page-head-side { display: flex; align-items: center; gap: 8px; }
+.page-head-side { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; max-width: 100%; }
 .sub-btn:disabled { opacity: 0.6; }
 .large-title { font-size: 34px; line-height: 1.12; font-weight: 700; letter-spacing: -0.026em; margin: 2px 0 0; }
 

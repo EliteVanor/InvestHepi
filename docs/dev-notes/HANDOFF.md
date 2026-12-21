@@ -687,3 +687,13 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Cost.** No AI. Email: one per reader per subscribed kind per weekday (Resend free: 100 a day). Redis: the two keys ride in the tick's existing MGET (0 extra on an idle tick); a send costs about 8 commands per email; the first tick after the deploy builds the list once (about 3 reads per user seen in 30 days). Simulated weekday: 4,084 commands.
 
 **Open.** Verify a domain on Resend so readers outside the owner's inbox get emails. Check `/api/status` after the Upstash reset.
+
+## Dec 21 2026: page head on phones (branch `V_30-phone-head-wrap`)
+
+**Why.** The post-merge check of V_29 on production found the Vietnam tab 426 px wide on a 390 px phone (iPhone 13): the new Subscribe button and the market pill ("HOSE · Market open · Lunch break in 1h...") sat on one row that could not wrap, so the pill was cut off. US was 418 px wide at 360 px. The local check missed it because the local pill text was shorter.
+
+**What changed.** `.page-head-side` in `1-core.css` wraps (`flex-wrap: wrap; min-width: 0; max-width: 100%`). New test `scripts/v19/page-head-wrap.ts`: every flex row in the page head (`.page-head*`) must wrap; it fails on the old CSS.
+
+**Verified.** `npm test` (20 suites), typecheck, both builds. The same CSS injected into production: iPhone 13 (390 px) and 360 px stay at the screen width on Vietnam, US and World.
+
+**Not verified / found.** At 320 px (first-generation iPhone SE) the top bar's icon buttons and the tab bar run 32 px past the screen on every tab. That predates V_29 and is not fixed here.
