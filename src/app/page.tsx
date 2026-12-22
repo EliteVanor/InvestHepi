@@ -29,7 +29,8 @@ import { UpNext, WatchNext } from "@/components/sections/upnext";
 import { PredictionsCard, type StoryLinks } from "@/components/predictions";
 import { PlainStories } from "@/components/plain-stories";
 import { NewHere } from "@/components/new-here";
-import { StoryList } from "@/components/stories";
+import { ReadingFoot, ReadingLine } from "@/components/reading-picker";
+import { CalmEnd, StoryList } from "@/components/stories";
 import { focusStory } from "@/components/story-links";
 import { callsOf } from "@/lib/predictions-view";
 import { isPlain, layoutOf, relatedStories, providerNoteFor } from "@/lib/stories/view";
@@ -45,10 +46,11 @@ import { ToastProvider, useToast } from "@/components/toast";
 import { isLang, langInfo } from "@/lib/languages";
 import { linkSection } from "@/lib/stories/link";
 import { startOffline } from "@/lib/offline";
+import { CALM_INDEX, CALM_STORIES, READING_KEY, isReading } from "@/lib/reading";
 import { deviceZone } from "@/lib/zones";
 import { SubscribeButton } from "@/components/subscribe";
 import { symLabel } from "@/lib/symbols";
-import { SECTION_IDS, type CalendarEvent, type Digest, type Holding, type Interest, type SectionId } from "@/lib/types";
+import { SECTION_IDS, type CalendarEvent, type Digest, type Holding, type Interest, type SectionId, type Settings } from "@/lib/types";
 
 /* Everything that opens on demand (sheets, the command palette, Ask AI) loads when first needed, not with the
    first screen. Nothing renders until its code arrives (browser-only, so no server render). */
@@ -90,7 +92,7 @@ type Sheet =
 const marketTz = (tab: SectionId) => (tab === "vn" ? "Asia/Ho_Chi_Minh" : "America/New_York");
 
 function App() {
-  const { ready, t, lang, setLang, api, timeAt, needPassword, seen, markSeen, toggleTheme, tz, tzSetting, setTz } = usePrefs();
+  const { ready, t, lang, setLang, reading, setReading, api, timeAt, needPassword, seen, markSeen, toggleTheme, tz, tzSetting, setTz } = usePrefs();
   const toast = useToast();
   const [tab, setTab] = useSavedTab();
   const { isMobile, isWide } = useViewport();
@@ -139,7 +141,7 @@ function App() {
       // One language per account: a device with no explicit choice adopts the saved one; otherwise the
       // device's choice is saved (it drives alert emails and which translations the scheduler keeps).
       if (me?.user || (me?.mode === "single" && st?.role !== "viewer")) {
-        api<{ briefingLanguage: string; timeZone?: string; deviceZone?: string }>("/api/settings")
+        api<Settings>("/api/settings")
           .then((s) => {
             const chosen = lsGet<string | null>("ih-lang", null, isStringOrNull);
             if (!chosen && isLang(s.briefingLanguage) && s.briefingLanguage !== lang) setLang(s.briefingLanguage);
@@ -148,6 +150,10 @@ function App() {
             const zoneChosen = lsGet<string | null>("ih-tz", null, isStringOrNull);
             if (!zoneChosen && s.timeZone && s.timeZone !== tzSetting) setTz(s.timeZone);
             else if (zoneChosen && s.timeZone !== tzSetting) api("/api/settings", { method: "PUT", body: JSON.stringify({ timeZone: tzSetting }) }).catch(() => {});
+            // How much to read: same rule.
+            const mode = lsGet<string | null>(READING_KEY, null, isStringOrNull);
+            if (mode === null && isReading(s.reading)) setReading(s.reading);
+            else if (isReading(mode) && mode !== s.reading) api("/api/settings", { method: "PUT", body: JSON.stringify({ reading: mode }) }).catch(() => {});
             // The device's own zone, for "auto": the 07:00 emails go out at 07:00 there (saved only when it changes).
             const dz = deviceZone();
             if (dz !== s.deviceZone) api("/api/settings", { method: "PUT", body: JSON.stringify({ deviceZone: dz }) }).catch(() => {});
@@ -207,13 +213,15 @@ function App() {
   // Without AI (V_33) the same layout holds the stories as the outlets reported them.
   const plain = isPlain(shown);
   const newsFirst = v19 || plain;
+  // Calm (V_37): the big picture and three stories, then the end. None of the market blocks render or poll.
+  const calm = reading === "calm";
   const storyLinks = useMemo<StoryLinks | undefined>(() => (v19 && shown ? { related: (tk) => relatedStories(tk, shown.stories, shown.news), open: focusStory } : undefined), [v19, shown]);
   // Multi-user mode: My Interests is personal, so signed-out visitors get a sign-in invitation there.
   const gated = isHome && account.mode === "multi" && !account.user && accountKnown;
 
   /* -------------------------------------------------------- prices */
   const plan = useMemo(() => stripPlan(shown, tab), [shown, tab]);
-  const stripSyms = useMemo(() => planSymbols(plan), [plan]);
+  const stripSyms = useMemo(() => (calm ? planSymbols(plan).filter((s) => CALM_INDEX[tab].includes(s)) : planSymbols(plan)), [plan, calm, tab]);
   const live = useLiveQuotes(stripSyms);
   const strip = useMemo(() => buildStripRows(shown, plan, live), [shown, plan, live]);
   const liveQuotes = useMemo(() => (shown ? withLive(shown.quotes, live) : []), [shown, live]);
@@ -368,14 +376,15 @@ function App() {
   );
 
   /* -------------------------------------------------------- layout */
+  const unread = calm ? () => 0 : badge;
   const guestChip = readOnly && account.mode !== "multi";
   const editHoldings = () => setSheet({ kind: "settings", tab: "holdings" });
   // Side cards: in the right rail on larger screens, inline (between the briefing parts) on phones.
   // US sectors: the heatmap and, on tabs whose gauge breadth is US sectors, the gauge's live breadth.
   const usSectors = tab === "us" || tab === "interests";
-  const sectorLive = useSectorQuotes(usSectors && !!shown);
+  const sectorLive = useSectorQuotes(usSectors && !!shown && !calm);
   const gauge = useMemo(() => (usSectors ? liveMood(shown?.gauge, sectorLive) : shown?.gauge), [usSectors, shown, sectorLive]);
-  const marketCards = shown && (
+  const marketCards = shown && !calm && (
     <>
       <MoodGaugeCard gauge={gauge} />
       {isHome && !readOnly && <PortfolioCard holdings={holdings} onEdit={editHoldings} onOpen={openTicker} />}
@@ -394,7 +403,7 @@ function App() {
   return (
     <AccountCtx.Provider value={account}>
       <Ambient section={tab} />
-      {!isWide && <TopBar tab={tab} brand={isMobile && titleHidden ? t(sectionName(tab)) : "InvestHepi"} badge={badge} newCount={newIds.size} hasBriefing={!!shown} guestChip={guestChip} refresh={refreshUi} actions={frame} />}
+      {!isWide && <TopBar tab={tab} brand={isMobile && titleHidden ? t(sectionName(tab)) : "InvestHepi"} badge={unread} newCount={newIds.size} hasBriefing={!!shown} guestChip={guestChip} refresh={refreshUi} actions={frame} />}
 
       {refreshing && (
         <div className="progress" role="progressbar" aria-label={t("nav.refreshing")}>
@@ -403,7 +412,7 @@ function App() {
       )}
 
       <div className={isWide ? `shell${sideRail ? " rail" : ""}${readOnly ? " nodock" : !dockOpen ? " dockclosed" : ""}` : undefined}>
-        {isWide && <Sidebar tab={tab} rail={sideRail} toggleRail={toggleRail} badge={badge} newIds={newIds} news={activeList?.items ?? null} guestChip={guestChip} refresh={refreshUi} actions={frame} />}
+        {isWide && <Sidebar tab={tab} rail={sideRail} toggleRail={toggleRail} badge={unread} newIds={newIds} news={calm ? null : (activeList?.items ?? null)} guestChip={guestChip} refresh={refreshUi} actions={frame} />}
         <main className="page">
           <div className="page-head">
             <div className="page-title">
@@ -420,11 +429,11 @@ function App() {
                 <SubscribeButton section={tab} on={!!account.mail?.[tab]} onChange={(mail) => setAccount((a) => ({ ...a, mail }))} />
               )}
               {/* World spans many exchanges with different hours, so there's no single open/closed. */}
-              {tab !== "world" && <StatusPill market={tab === "vn" ? "vn" : "us"} />}
+              {tab !== "world" && !calm && <StatusPill market={tab === "vn" ? "vn" : "us"} />}
             </div>
           </div>
 
-          {shown && !gated && !newsFirst && <MarketStrip groups={strip.groups} macro={strip.macro} onOpen={openTicker} />}
+          {shown && !gated && !newsFirst && !calm && <MarketStrip groups={strip.groups} macro={strip.macro} onOpen={openTicker} />}
           {isHome && !gated && !readOnly && (
             <button className="ss-bar" onClick={frame.search}>
               <IconSearch />
@@ -433,6 +442,7 @@ function App() {
           )}
 
           {ready && <NewHere />}
+          {shown && !gated && <ReadingLine />}
 
           {offline && !oldDigest && (
             <div className="banner info" role="status">
@@ -480,13 +490,14 @@ function App() {
             )
           ) : (
             <>
-              {interestsDigest && (
+              {interestsDigest && !calm && (
                 <div style={{ display: isHome && !oldDigest ? undefined : "none" }}>
                   <SinceLastVisit digest={interestsDigest} calls={callsOf(preds.interests ?? [])} quotes={interestsLive} newCount={interestsNew} onTicker={openTicker} />
                 </div>
               )}
               <Briefing
                 digest={shown}
+                quotes={storyQuotes}
                 translating={translatingTab === tab}
                 translateFailed={translateFailed}
                 aiFailedAt={oldDigest ? null : (aiFail[tab] ?? null)}
@@ -499,45 +510,60 @@ function App() {
                 onCatchUp={() => setSheet({ kind: "catchup" })}
               />
               {/* A past briefing keeps its own day; these are today's numbers. */}
-              {(tab === "vn" || tab === "us") && !oldDigest && <DayCard key={tab} market={tab} />}
+              {(tab === "vn" || tab === "us") && !oldDigest && !calm && <DayCard key={tab} market={tab} short={isMobile} />}
               {newsFirst && (
                 <>
                   {plain ? <PlainStories digest={shown} quotes={storyQuotes} onTicker={openTicker} /> : <StoryList digest={shown} quotes={storyQuotes} onTicker={openTicker} past={!!oldDigest} onAsk={readOnly || oldDigest ? undefined : (q, c) => openAsk(q, { section: tab, id: c.id, title: c.title })} />}
-                  <section className="markets" aria-labelledby="markets-h">
-                    <h2 className="section-label" id="markets-h">
-                      {t("story.marketsTitle")}
-                    </h2>
-                    <MarketStrip groups={strip.groups} macro={strip.macro} onOpen={openTicker} />
-                    <div className="market-cards">{marketCards}</div>
-                  </section>
+                  {!calm && (
+                    <section className="markets" aria-labelledby="markets-h">
+                      <h2 className="section-label" id="markets-h">
+                        {t("story.marketsTitle")}
+                      </h2>
+                      <MarketStrip groups={strip.groups} macro={strip.macro} onOpen={openTicker} />
+                      <div className="market-cards">{marketCards}</div>
+                    </section>
+                  )}
                 </>
               )}
-              {!oldDigest && <PredictionsCard sets={preds[tab]} section={tab} onTicker={openTicker} onTrack={frame.track} translating={translatingPreds === tab} foldable={newsFirst && isMobile} stories={storyLinks} />}
-              <ScenariosCard scenarios={shown.analysis.scenarios} />
-              {isHome && <ChartCard symbols={chartSymbols} quotes={liveQuotes} onOpen={openTicker} />}
-              {isHome && <Watchlist symbols={watchSymbols} quotes={liveQuotes} technicals={shown.technicals} outlook={callsOf(preds.interests ?? [])} onOpen={openTicker} />}
-              <div className="grid">
-                <div>
-                  {isMobile && !newsFirst && marketCards}
-                  {!newsFirst && <Events events={shown.analysis.events} news={shown.news} />}
-                  {isMobile && aheadCards}
-                  <Headlines
-                    digest={shown}
-                    items={activeList?.items ?? shown.news}
-                    interests={interests}
-                    newIds={newIds}
-                    searchRef={searchRef}
-                    onExplain={readOnly ? undefined : (title) => openAsk(t("ask.explain", { title }))}
-                    onMarkRead={() => activeList && markAllRead(activeList)}
-                  />
-                </div>
-                {!isMobile && (
-                  <aside className="rail">
-                    {!newsFirst && marketCards}
-                    {aheadCards}
-                  </aside>
-                )}
-              </div>
+              {!oldDigest && !calm && <PredictionsCard sets={preds[tab]} section={tab} onTicker={openTicker} onTrack={frame.track} translating={translatingPreds === tab} foldable={newsFirst && isMobile && reading !== "full"} stories={storyLinks} />}
+              {calm ? (
+                // Older briefings have no story cards: their first events, then the same end.
+                !newsFirst && (
+                  <>
+                    <Events events={shown.analysis.events.slice(0, CALM_STORIES)} news={shown.news} />
+                    <CalmEnd more={0} />
+                  </>
+                )
+              ) : (
+                <>
+                  <ScenariosCard scenarios={shown.analysis.scenarios} />
+                  {isHome && <ChartCard symbols={chartSymbols} quotes={liveQuotes} onOpen={openTicker} />}
+                  {isHome && <Watchlist symbols={watchSymbols} quotes={liveQuotes} technicals={shown.technicals} outlook={callsOf(preds.interests ?? [])} onOpen={openTicker} />}
+                  <div className="grid">
+                    <div>
+                      {isMobile && !newsFirst && marketCards}
+                      {!newsFirst && <Events events={shown.analysis.events} news={shown.news} />}
+                      {isMobile && aheadCards}
+                      <Headlines
+                        digest={shown}
+                        items={activeList?.items ?? shown.news}
+                        interests={interests}
+                        newIds={newIds}
+                        searchRef={searchRef}
+                        onExplain={readOnly ? undefined : (title) => openAsk(t("ask.explain", { title }))}
+                        onMarkRead={() => activeList && markAllRead(activeList)}
+                      />
+                    </div>
+                    {!isMobile && (
+                      <aside className="rail">
+                        {!newsFirst && marketCards}
+                        {aheadCards}
+                      </aside>
+                    )}
+                  </div>
+                </>
+              )}
+              <ReadingFoot />
             </>
           )}
 
@@ -557,7 +583,7 @@ function App() {
         )}
       </div>
 
-      <TabBar tab={tab} badge={badge} readOnly={readOnly} sheet={sheet?.kind} section={switchTab} track={frame.track} ask={() => openAsk()} />
+      <TabBar tab={tab} badge={unread} readOnly={readOnly} sheet={sheet?.kind} section={switchTab} track={frame.track} ask={() => openAsk()} />
 
       {!readOnly && !isWide && (
         <button className="ask-fab" onClick={() => openAsk()} aria-label={t("ask.title")}>

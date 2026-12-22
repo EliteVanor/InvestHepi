@@ -389,6 +389,23 @@ export const en = {
   "term.inText": "Words in these headlines",
   "pred.showAll": "Show all {n} calls",
   "pred.showMain": "Show main calls only",
+  "read.ask": "How much do you want to read?",
+  "read.calm": "Calm",
+  "read.quick": "Quick",
+  "read.full": "Full",
+  "read.calmIs": "The big picture and three stories, then the end. No price colors, no predictions.",
+  "read.quickIs": "The whole page, with the cards closed.",
+  "read.fullIs": "The whole page, with every card open.",
+  "calm.plain": "Today's news, in {n} stories",
+  "calm.end": "That is all for today.",
+  "calm.more": "Quick and Full show {n} more.",
+  "calm.steady": "An ordinary day for the {name}: it moved {move}. On {k} of the {n} trading days before, it moved {usual} or less.",
+  "play.story": "Listen to this story",
+  "save.card": "Save this story",
+  "save.drop": "Remove from saved stories",
+  "save.open": "Saved stories",
+  "save.done": "Saved on this device. You find it at the end of the page.",
+  "save.failed": "This browser did not let us save it.",
 };
 
 export type MsgKey = keyof typeof en | keyof typeof enMore;

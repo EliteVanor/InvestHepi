@@ -11,6 +11,7 @@ import { isFraud } from "@/lib/guide/fraud";
 import { linkSection, storyPath, storyUrl } from "@/lib/stories/link";
 import { storyQuestions } from "@/lib/stories/questions";
 import type { Mark } from "@/lib/stories/seen";
+import { CALM_STORIES } from "@/lib/reading";
 import { cardMembers, conceptSlug, marketChange, storyDomId } from "@/lib/stories/view";
 import type { StoryCard } from "@/lib/stories/types";
 import type { Digest, Quote } from "@/lib/types";
@@ -36,10 +37,12 @@ const QuickCheck = optionalPart(() => import("./quick-check").then((m) => m.Quic
 
 /** `past`: an older briefing opened from the history (no New / Updated marks, no quick check). `onAsk`: missing for readers who can't use Ask AI. */
 export function StoryList({ digest, quotes, onTicker, past = false, onAsk }: { digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; past?: boolean; onAsk?: (q: string, c: StoryCard) => void }) {
-  const { t, lang } = usePrefs();
+  const { t, lang, reading } = usePrefs();
   const [openTerm, termSheet] = useTermSheet();
-  const cards = digest.stories ?? [];
-  const marks = useStoryMarks(digest, !past);
+  const all = digest.stories ?? [];
+  const calm = reading === "calm";
+  const cards = calm ? all.slice(0, CALM_STORIES) : all;
+  const marks = useStoryMarks(digest, !past && !calm);
   // The past-event block's code and library come once the page is quiet, so opening a card doesn't wait for them.
   useEffect(() => {
     const id = window.setTimeout(() => void loadPast().catch(() => {}), 3000);
@@ -56,10 +59,10 @@ export function StoryList({ digest, quotes, onTicker, past = false, onAsk }: { d
       </p>
       <SinceLastRead cards={cards} marks={marks} />
       {cards.map((c) => (
-        <Story key={c.id} card={c} mark={marks[c.id]} digest={digest} quotes={quotes} onTicker={onTicker} onAsk={onAsk} canSimplify={!past} textLang={digest.language ?? c.lang} onTerm={openTerm} />
+        <Story key={`${c.id}:${reading === "full"}`} card={c} startOpen={reading === "full"} mark={marks[c.id]} digest={digest} quotes={quotes} onTicker={onTicker} onAsk={onAsk} canSimplify={!past} textLang={digest.language ?? c.lang} onTerm={openTerm} />
       ))}
-      {!past && <QuickCheck key={`${digest.section}:${digest.generatedAt}:${digest.language}`} stories={cards} seed={digest.generatedAt} quotes={quotes} />}
-      <CaughtUp digest={digest} />
+      {!past && !calm && <QuickCheck key={`${digest.section}:${digest.generatedAt}:${digest.language}`} stories={cards} seed={digest.generatedAt} quotes={quotes} />}
+      {calm ? <CalmEnd more={all.length - cards.length} /> : <CaughtUp digest={digest} />}
       {termSheet}
     </section>
   );
@@ -80,10 +83,10 @@ function SinceLastRead({ cards, marks }: { cards: StoryCard[]; marks: Record<str
   );
 }
 
-function Story({ card, mark, digest, quotes, onTicker, onAsk, canSimplify, textLang, onTerm }: { card: StoryCard; mark?: Mark; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; onAsk?: (q: string, c: StoryCard) => void; canSimplify: boolean; textLang: string; onTerm: OpenTerm }) {
+function Story({ card, startOpen, mark, digest, quotes, onTicker, onAsk, canSimplify, textLang, onTerm }: { card: StoryCard; startOpen: boolean; mark?: Mark; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; onAsk?: (q: string, c: StoryCard) => void; canSimplify: boolean; textLang: string; onTerm: OpenTerm }) {
   const { t, lang } = usePrefs();
   const toast = useToast();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   // Story pages are public only in accounts mode (lib/stories/page.ts publicReading).
   const pages = useAccount().mode === "multi";
   const section = linkSection(digest.section);
@@ -98,7 +101,7 @@ function Story({ card, mark, digest, quotes, onTicker, onAsk, canSimplify, textL
   const marks = useMarks([easy.what, easy.why, ...card.markets.map((m) => m.text), card.world, card.watch], textLang);
   const after = 2 + card.markets.length;
   return (
-    <article className="card story" id={storyDomId(card.id)} tabIndex={-1} aria-labelledby={`${storyDomId(card.id)}-h`}>
+    <article className="card story" id={storyDomId(card.id)} data-place={card.id} tabIndex={-1} aria-labelledby={`${storyDomId(card.id)}-h`}>
       <div className="story-tags">
         {mark && <span className={`chip mark ${mark}`}>{t(mark === "new" ? "story.new" : "story.updated")}</span>}
         {card.kind === "interesting" && <span className="chip accent">{t("story.interesting")}</span>}
@@ -298,11 +301,21 @@ function CaughtUp({ digest }: { digest: Digest }) {
   const outlets = new Set(cards.flatMap((c) => c.outlets)).size;
   const next = nextBriefingRun(digest.section, Date.now());
   return (
-    <p className="story-done" role="note">
+    <p className="story-done" role="note" data-place="end">
       <b>{t("story.done")}</b> {t("story.doneCount", { n: cards.length, m: outlets })}{" "}
       {t("story.doneUpdated", { time: timeAt(digest.generatedAt, { date: Date.now() - Date.parse(digest.generatedAt) > 12 * 3600_000 }) })}
       {next ? ` ${t("story.doneNext", { time: timeAt(next) })}` : ""}
       <DayLink section={digest.section} />
+    </p>
+  );
+}
+
+/** Calm ends here (V_37): no next update, no count of what is new. `more`: stories the other two ways would show. */
+export function CalmEnd({ more }: { more: number }) {
+  const { t } = usePrefs();
+  return (
+    <p className="story-done" role="note" data-place="end">
+      <b>{t("calm.end")}</b> {more > 0 && t("calm.more", { n: more })}
     </p>
   );
 }

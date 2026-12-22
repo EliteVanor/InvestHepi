@@ -17,8 +17,8 @@
 .chart-err { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--label-2); font-size: 14px; }
 .chart-ranges { justify-self: start; }
 .chart-ranges button { padding: 5px 12px; font-family: var(--mono); font-size: 12px; }
-.flash-up { background: var(--green-tint); }
-.flash-down { background: var(--red-tint); }
+.flash-up { background: var(--up-tint); }
+.flash-down { background: var(--down-tint); }
 .sym-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: -4px 0 14px; }
 .sym-chips::-webkit-scrollbar { display: none; }
 .sym-chip { flex: none; display: inline-flex; align-items: baseline; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--fill-2); font-size: 13px; font-weight: 600; }

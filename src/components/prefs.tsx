@@ -6,13 +6,22 @@
  */
 import { isNewsItems, isString, isStringArray, isStringOrNull, oneOf, parseShaped, type Guard } from "@/lib/ls-shape";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import type { MsgKey, T } from "@/lib/i18n/core";
 import { dictT, englishT, loadDict } from "@/lib/i18n/load";
 import { isLang, langInfo, type LangCode } from "@/lib/languages";
+import { READING_KEY, isReading, type Reading } from "@/lib/reading";
 import type { NewsItem } from "@/lib/types";
 import { NAMED_ZONES, clockIn, dayClockIn, isZone, resolveZone, sameClock, zoneCity } from "@/lib/zones";
+import { keepPlace } from "./keep-place";
 
 export type Theme = "system" | "light" | "dark";
+
+/** Calm and Full mark the page (`data-mode`, set before first paint in layout.tsx); Quick is the plain page. */
+function markReading(r: Reading) {
+  if (r === "quick") document.documentElement.removeAttribute("data-mode");
+  else document.documentElement.setAttribute("data-mode", r);
+}
 
 const K = { theme: "ih-theme", lang: "ih-lang", pw: "ih-password", seen: "ih-seen", saved: "ih-saved", tz: "ih-tz" };
 const MAX_SEEN = 4000;
@@ -77,6 +86,9 @@ interface Prefs {
   lang: LangCode;
   setLang: (l: LangCode) => void;
   t: T;
+  /** How much of the day to show (lib/reading.ts). Switching keeps the reader's place on the page. */
+  reading: Reading;
+  setReading: (r: Reading) => void;
   /** Time zone setting ("auto" = the device's) and the zone it resolves to. */
   tzSetting: string;
   tz: string;
@@ -115,6 +127,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     );
   }, []);
   const [tzSetting, setTzSetting] = useState<string>("auto");
+  const [reading, setReadingState] = useState<Reading>("quick");
   const pwRef = useRef("");
   const [needPassword, setNeedPassword] = useState(false);
   const [seen, setSeen] = useState<Set<string>>(new Set());
@@ -126,6 +139,8 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     setLangState(l);
     const z = lsGet<string>(K.tz, "auto", isString);
     setTzSetting(isZone(z) ? z : "auto");
+    const r = lsGet<string | null>(READING_KEY, null, isStringOrNull);
+    if (isReading(r)) setReadingState(r);
     pwRef.current = lsGet<string>(K.pw, "", isString);
     setSeen(new Set(lsGet<string[]>(K.seen, [], isStringArray)));
     setSaved(lsGet<NewsItem[]>(K.saved, [], isNewsItems));
@@ -172,6 +187,13 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     if (!isZone(z)) return;
     setTzSetting(z);
     lsSet(K.tz, z);
+  }, []);
+  const setReading = useCallback((r: Reading) => {
+    lsSet(READING_KEY, r);
+    keepPlace(() => {
+      markReading(r);
+      flushSync(() => setReadingState(r));
+    });
   }, []);
   const tz = useMemo(() => resolveZone(tzSetting), [tzSetting]);
   const zoneName = useCallback((z: string) => (NAMED_ZONES[z] ? t(`tz.${NAMED_ZONES[z]}` as MsgKey) : zoneCity(z)), [t]);
@@ -250,7 +272,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   const isSaved = useCallback((id: string) => savedIds.has(id), [savedIds]);
 
   const value: Prefs = {
-    ready, theme, setTheme, toggleTheme, lang, setLang, t, tzSetting, tz, setTz, zoneName, timeAt, marketTime, needPassword, setPassword, forgetPassword, api, seen, markSeen, saved, toggleSaved, isSaved,
+    ready, theme, setTheme, toggleTheme, lang, setLang, t, reading, setReading, tzSetting, tz, setTz, zoneName, timeAt, marketTime, needPassword, setPassword, forgetPassword, api, seen, markSeen, saved, toggleSaved, isSaved,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

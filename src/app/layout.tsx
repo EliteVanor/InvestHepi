@@ -34,8 +34,8 @@ export const viewport: Viewport = {
   themeColor: "#f5f5f7",
 };
 
-// Apply the saved theme and text size before first paint, so nothing flashes or moves.
-const themeScript = `(function(){try{var t=JSON.parse(localStorage.getItem('ih-theme')||'"system"');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t)}var d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',d?'#000000':'#f5f5f7');var z=JSON.parse(localStorage.getItem('ih-size')||'null');if(z==='large'||z==='largest')document.documentElement.setAttribute('data-size',z)}catch(e){}})()`;
+// Apply the saved theme, text size and reading mode before first paint, so nothing flashes or moves.
+const themeScript = `(function(){try{var t=JSON.parse(localStorage.getItem('ih-theme')||'"system"');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t)}var d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',d?'#000000':'#f5f5f7');var z=JSON.parse(localStorage.getItem('ih-size')||'null');if(z==='large'||z==='largest')document.documentElement.setAttribute('data-size',z);var r=JSON.parse(localStorage.getItem('ih-mode')||'null');if(r==='calm'||r==='full')document.documentElement.setAttribute('data-mode',r)}catch(e){}})()`;
 
 // The page arrives with English words on the first tab; they stay hidden (`data-words`, 1-core.css) until the
 // reader's language and tab are set (prefs.tsx clears it), or 5 s, so a script that fails never hides them for good.

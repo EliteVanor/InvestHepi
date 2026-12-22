@@ -166,7 +166,7 @@ export function MoodGaugeCard({ gauge }: { gauge?: MoodGauge }) {
               <span>{t(`mood.part.${p.key}` as MsgKey)}</span>
               <span className="muted num">{moodDetail(t, p.detail)}</span>
               <div className="scen-bar">
-                <i style={{ width: `${p.score}%`, background: p.score < 45 ? "var(--red)" : p.score > 55 ? "var(--green)" : "var(--orange)" }} />
+                <i style={{ width: `${p.score}%`, background: p.score < 45 ? "var(--down)" : p.score > 55 ? "var(--up)" : "var(--flat)" }} />
               </div>
             </div>
           ))}

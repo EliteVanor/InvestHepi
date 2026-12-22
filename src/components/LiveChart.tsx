@@ -155,7 +155,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
         handleScale: false,
       });
       const area = chart.addSeries(lc.AreaSeries, { lineWidth: 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 4 });
-      const candle = chart.addSeries(lc.CandlestickSeries, { visible: false, priceLineVisible: false, borderVisible: false, upColor: cssVar("--green"), downColor: cssVar("--red"), wickUpColor: cssVar("--green"), wickDownColor: cssVar("--red") });
+      const candle = chart.addSeries(lc.CandlestickSeries, { visible: false, priceLineVisible: false, borderVisible: false, upColor: cssVar("--up"), downColor: cssVar("--down"), wickUpColor: cssVar("--up"), wickDownColor: cssVar("--down") });
       const lineOpts = { lineWidth: 1 as const, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false };
       ma20Ref.current = chart.addSeries(lc.LineSeries, { ...lineOpts, color: "#ff9f0a" });
       ma50Ref.current = chart.addSeries(lc.LineSeries, { ...lineOpts, color: "#bf5af2" });
@@ -193,7 +193,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
       if (!chart || !area || !vol) return;
       const ref = d.range === "1d" ? d.prevClose : d.bars[0]?.c ?? d.prevClose;
       const up = d.price >= ref;
-      const color = cssVar(up ? "--green" : "--red");
+      const color = cssVar(up ? "--up" : "--down");
       area.applyOptions({ lineColor: color, topColor: alpha(color, 0.26), bottomColor: alpha(color, 0), lastValueVisible: !d.proxy });
       // An ETF stand-in's chart is the ETF's series: no price axis or crosshair price, never its price as the level.
       chart.applyOptions({ rightPriceScale: { visible: !d.proxy }, crosshair: { horzLine: { labelVisible: !d.proxy } } });

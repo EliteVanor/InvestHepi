@@ -7,6 +7,7 @@ import { type Holding, type Interest } from "@/lib/types";
 import { IconArrow, IconBolt, IconChart, IconCheck, IconGear, IconMoon, IconPlus, IconStar, IconX } from "../Icons";
 import { TEXT_SIZES, setTextSize, textSize, usePrefs, type Theme } from "../prefs";
 import { Sheet } from "../primitives";
+import { ReadingPicker } from "../reading-picker";
 import { AlertsTab } from "../alerts-tab";
 import { useAccount } from "../account";
 import { VN_PRESET } from "@/lib/config";
@@ -112,6 +113,10 @@ function GeneralTab() {
 
   return (
     <>
+      <div className="sheet-section">
+        <h3>{t("read.ask")}</h3>
+        <ReadingPicker />
+      </div>
       <div className="sheet-section">
         <h3>{t("set.appearance")}</h3>
         <div className="segmented" style={{ display: "flex" }}>

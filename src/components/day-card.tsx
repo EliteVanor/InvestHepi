@@ -21,8 +21,12 @@ const MARKETS = {
   us: { title: "ud.title", tz: "America/New_York", view: (d: unknown, t: T, lang: LangCode) => ({ lines: usLines(d as UsDay, t, lang), missing: usMissing(d as UsDay, t, lang) }) },
 } as const;
 
-export function DayCard({ market }: { market: keyof typeof MARKETS }) {
-  const { t, lang, api, marketTime } = usePrefs();
+/** Phones: this many lines keep their sentence, the rest show label and number and open with a tap (plan review 1). */
+const WHOLE = 2;
+
+export function DayCard({ market, short = false }: { market: keyof typeof MARKETS; short?: boolean }) {
+  const { t, lang, api, marketTime, reading } = usePrefs();
+  const full = reading === "full";
   const [day, setDay] = useState<Day | "failed" | null>(null);
   const [openTerm, termSheet] = useTermSheet();
   useEffect(() => {
@@ -63,12 +67,12 @@ export function DayCard({ market }: { market: keyof typeof MARKETS }) {
         <>
           <p className="day-asof">{t("vd.asof", { time: marketTime(day.at, tz) })}</p>
           <div className="day-rows">
-            {lines.filter((l) => !FOLDED.has(l.id)).map((l) => (
-              <Row key={l.id} line={l} onTerm={openTerm} />
+            {lines.filter((l) => !FOLDED.has(l.id)).map((l, i) => (
+              <Row key={l.id} line={l} onTerm={openTerm} short={short && !full && i >= WHOLE} />
             ))}
           </div>
           {folded.length > 0 && (
-            <details className="day-fold">
+            <details className="day-fold" open={full}>
               <summary>
                 <span className="day-open">{folded.map((l) => l.label).join(" · ")}</span>
               </summary>
@@ -92,19 +96,17 @@ export function DayWait() {
   return <div className="card day-card day-wait" aria-hidden="true" />;
 }
 
-function Row({ line: l, onTerm }: { line: DayLine; onTerm: OpenTerm }) {
+function Row({ line: l, onTerm, short = false }: { line: DayLine; onTerm: OpenTerm; short?: boolean }) {
   const { t } = usePrefs();
   const src = [l.day, l.source].filter(Boolean).join(" · ");
-  return (
-    <div className="day-row">
-      <div className="day-head">
-        <h3>{l.term ? <TermLink id={l.term} onTerm={onTerm}>{l.label}</TermLink> : l.label}</h3>
-        {l.value && (
-          <p className={`day-value ${l.tone ?? ""}`}>
-            {l.value} {l.unit && <small>{l.unit}</small>}
-          </p>
-        )}
-      </div>
+  const value = l.value && (
+    <p className={`day-value ${l.tone ?? ""}`}>
+      {l.value} {l.unit && <small>{l.unit}</small>}
+    </p>
+  );
+  const word = l.term ? <TermLink id={l.term} onTerm={onTerm}>{l.label}</TermLink> : l.label;
+  const rest = (
+    <>
       <p className="day-text">{l.text.join(" ")}</p>
       {l.more.length > 0 || l.chart ? (
         <details className="day-more">
@@ -125,6 +127,26 @@ function Row({ line: l, onTerm }: { line: DayLine; onTerm: OpenTerm }) {
       ) : (
         <p className="day-src">{src}</p>
       )}
+    </>
+  );
+  if (short)
+    return (
+      <details className="day-row day-short">
+        <summary>
+          <h3>{l.label}</h3>
+          <span className="day-open">{value}</span>
+        </summary>
+        {l.term && <p className="day-src">{word}</p>}
+        {rest}
+      </details>
+    );
+  return (
+    <div className="day-row">
+      <div className="day-head">
+        <h3>{word}</h3>
+        {value}
+      </div>
+      {rest}
     </div>
   );
 }
