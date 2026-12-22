@@ -132,6 +132,22 @@ function HomeBody({ day, now, calm, full, short, onTab, onTicker }: { day: HomeD
         {missing && <p className="day-src">{missing}</p>}
       </>
     );
+  // On phones the block stays short, the news below it matters more: the foot goes into the last part that opens, and the tab bar already leads to the market's own tab.
+  const phone = short && !full;
+  const inside = phone && !!day.companies;
+  const foot = (
+    <div className="home-foot">
+      <p className="day-src">{t("vd.asof", { time: marketTime(day.at, tz) })}</p>
+      <a className="meta-link" href={`/api/home/ics?${new URLSearchParams({ market: day.market, lang })}`}>
+        {t("home.ics")}
+      </a>
+      {tab && !phone && (
+        <button className="meta-link" onClick={() => onTab(tab)}>
+          {t("home.tab", { tab: t(`sec.${tab}`) })} <IconArrow />
+        </button>
+      )}
+    </div>
+  );
   return (
     <>
       <p className="home-clock">{t(`home.${clock.state}`, { time: marketTime(clock.at, tz, { day: true }) })}</p>
@@ -140,7 +156,7 @@ function HomeBody({ day, now, calm, full, short, onTab, onTicker }: { day: HomeD
         {lines.map((l) => (
           <Row
             key={l.id}
-            fold={short && !full && l.id !== "index"}
+            fold={phone && l.id !== "index"}
             label={l.label}
             term={
               <TermLink id={l.term} onTerm={openTerm}>
@@ -159,9 +175,9 @@ function HomeBody({ day, now, calm, full, short, onTab, onTicker }: { day: HomeD
             </p>
           </Row>
         ))}
-        <HomeHeadlines day={day} full={full} />
+        <HomeHeadlines day={day} first={full ? undefined : phone ? 2 : FIRST_NEWS} />
         {day.companies && (
-          <Row fold={short && !full} label={t("home.companies")}>
+          <Row fold={phone} label={t("home.companies")}>
             <ul className="home-firms">
               {day.companies.map((c) => (
                 <li key={c.symbol}>
@@ -173,22 +189,13 @@ function HomeBody({ day, now, calm, full, short, onTab, onTicker }: { day: HomeD
               ))}
             </ul>
             <p className="day-src">{sayWith(t)(companies[0][0].endsWith(".VN") || day.market === "us" ? "home.shares" : "home.nyse", { day: homeDate(day.companies[0].session, lang) })} {day.companiesFrom}</p>
+            {inside && foot}
           </Row>
         )}
       </div>
       {!money && <p className="day-src">{t("home.noMoney")}</p>}
       {missing && <p className="day-src">{missing}</p>}
-      <div className="home-foot">
-        <p className="day-src">{t("vd.asof", { time: marketTime(day.at, tz) })}</p>
-        <a className="meta-link" href={`/api/home/ics?${new URLSearchParams({ market: day.market, lang })}`}>
-          {t("home.ics")}
-        </a>
-        {tab && (
-          <button className="meta-link" onClick={() => onTab(tab)}>
-            {t("home.tab", { tab: t(`sec.${tab}`) })} <IconArrow />
-          </button>
-        )}
-      </div>
+      {!inside && foot}
       {termSheet}
     </>
   );
@@ -218,12 +225,12 @@ function Row({ fold, label, term, value, children }: { fold: boolean; label: str
   );
 }
 
-function HomeHeadlines({ day, full }: { day: HomeDay; full: boolean }) {
+function HomeHeadlines({ day, first: some }: { day: HomeDay; first?: number }) {
   const { t, lang } = usePrefs();
   const news = day.news ?? [];
   // A source that did not answer is named under "No number right now"; a market without one says why.
   if (!news.length && day.missing.includes("news")) return null;
-  const first = full ? news.length : FIRST_NEWS;
+  const first = some ?? news.length;
   const list = (items: typeof news) => (
     <ul className="home-news">
       {items.map((n) => (

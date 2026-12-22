@@ -46,8 +46,13 @@ module.exports = [
       await fits();
       // A word she does not know, and a company.
       await box.locator("a.term").first().click();
-      await page.getByRole("dialog").waitFor();
+      const sheet = page.getByRole("dialog");
+      await sheet.waitFor();
+      assert.ok(await sheet.evaluate((e) => e.parentElement.parentElement === document.body), "a sheet opens over the page, not inside the card");
+      await sheet.locator(".concept-chip").first().click(); // reachable: nothing lies over it
+      await shot("word");
       await page.keyboard.press("Escape");
+      await sheet.waitFor({ state: "detached" });
       await box.locator("summary", { hasText: "大企業" }).click();
       assert.match(await box.innerText(), /トヨタ/);
       await fits();
@@ -106,8 +111,14 @@ module.exports = [
       assert.match(text, /Hanoi · .*your time/);
       assert.match(text, /These headlines are in: Vietnamese\./);
       assert.doesNotMatch(text, /undefined|NaN|[{}]|home\./);
+      const tall = Math.round((await block(page).boundingBox()).height);
+      assert.ok(tall < 800, `the news is not pushed far down: the block is ${tall} px high`);
       await shot("vietnam");
       await fits();
+      // On a phone the way to the market's own page is the tab bar, and the rest of the block opens with a tap.
+      await block(page).locator("summary", { hasText: "Large companies" }).click();
+      assert.match(await block(page).getByRole("link", { name: "Closing days for your calendar" }).getAttribute("href"), /market=vn&lang=en/);
+      await page.setViewportSize({ width: 1024, height: 800 });
       await block(page).getByRole("button", { name: /Open the page: Vietnam/ }).click();
       await page.getByRole("heading", { level: 1, name: "Vietnam" }).waitFor();
     },

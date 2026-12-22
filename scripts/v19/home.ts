@@ -220,6 +220,10 @@ assert.deepEqual(playItems("day", src("us"), makeT("en")).map((i) => i.id), ["he
   assert.match(file, /SUMMARY:증권거래소 휴장: 대한민국/);
   assert.equal((await (await import("../../src/app/api/home/ics/route")).GET(new Request("http://t/api/home/ics?market=zz"))).status, 400);
 
+  /* ---------------- a sheet opened from inside a card must not stay inside it (the card's blur traps fixed elements) */
+  const { readFileSync } = await import("node:fs");
+  assert.match(readFileSync("src/components/primitives.tsx", "utf8"), /createPortal\(sheet, document\.body\)/, "the walk \"Yuki: opens World\" checks it in a browser");
+
   /* ---------------- the route and the account */
   const { GET } = await import("../../src/app/api/home/route");
   assert.equal((await GET(new Request("http://t/api/home?market=xx"))).status, 400);

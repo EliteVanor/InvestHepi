@@ -838,3 +838,21 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Cost.** No AI, no new Redis command (the emails read the choice with the language). First load 167 kB of 175.
 
 **Next.** V_38 (`docs/rounds-plan.md`).
+
+## Dec 22 2026: your own market first (branch `V_38-home-market`)
+
+**Asked.** The scheduled round V_38 of [`docs/rounds-plan.md`](../rounds-plan.md). The approval covers the plan and the merge.
+
+**What changed.** The home block on World, its setting, the calendar file and the lines in the World email. The code map and the rules are in `CLAUDE.md`, "Home market (V_38)".
+
+**Decisions.** Headlines are read when a reader opens the market, not by the tick. The email uses only a chosen market, never the guess. The account's choice wins over a guess on the device.
+
+**Sources, measured Dec 22.** VNDirect's world table is a day late and can repeat a row: the pound showed Friday's value on Monday (`withoutRepeats`). Yahoo's spark reply has a wrong `previousClose` for five indexes, but a right `fulldayChange`. Production reads GSPC, N225, HSI, GDAXI, FTSE from Eastmoney, and KS11, Shanghai, CAC, NSEI from VNDirect.
+
+**Ruled out.** Yahoo Japan and Euronews feeds (terms), GDELT (timeouts, off-topic), RTVE (blocks outside apps from its podcasts, no terms found). INSEE and INE: not ruled out, their pages could not be opened from here.
+
+**Open question for the owner.** Google News says its feeds are only for personal feed readers and non-commercial use. The app uses them for several sections. V_38 adds none.
+
+**Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
+
+**Next.** V_39 (`docs/rounds-plan.md`).

@@ -61,9 +61,9 @@ export default async function About({ searchParams }: Props) {
       </ul>
       <h2>Nguồn tin và giá</h2>
       <p>
-        Tin từ các nguồn RSS công khai (VnExpress, CafeF, Vietstock, Tuổi Trẻ, BBC, NPR, CNBC, Al Jazeera, Google News và các báo khác). Giá từ
+        Tin từ các nguồn RSS công khai (VnExpress, CafeF, Vietstock, Tuổi Trẻ, BBC, NPR, CNBC, Al Jazeera, tagesschau.de, Google News và các báo khác). Giá từ
         các nguồn công khai, miễn phí và không chính thức, nên có thể chậm hoặc sai. Ô &quot;Hôm nay ở Việt Nam&quot; lấy số liệu từ VNDirect và
-        CafeF, ô &quot;Hôm nay ở Mỹ&quot; từ Bộ Tài chính Mỹ, Cục Thống kê Lao động Mỹ và VNDirect. Các câu ở đó do mã lệnh ghép từ số liệu, không do AI viết. AI chạy trên gói miễn phí của Google Gemini và Groq.
+        CafeF, ô &quot;Hôm nay ở Mỹ&quot; từ Bộ Tài chính Mỹ, Cục Thống kê Lao động Mỹ và VNDirect. Ô &quot;Thị trường của bạn&quot; ghi nguồn cạnh từng con số. Các câu ở đó do mã lệnh ghép từ số liệu, không do AI viết. AI chạy trên gói miễn phí của Google Gemini và Groq.
       </p>
       <h2>Không phải lời khuyên đầu tư</h2>
       <p>
@@ -121,9 +121,9 @@ export default async function About({ searchParams }: Props) {
       </ul>
       <h2>Where the news and prices come from</h2>
       <p>
-        News comes from public RSS feeds (BBC, NPR, CNBC, Al Jazeera, VnExpress, CafeF, Vietstock, Tuổi Trẻ, Google News and other outlets).
+        News comes from public RSS feeds (BBC, NPR, CNBC, Al Jazeera, VnExpress, CafeF, Vietstock, Tuổi Trẻ, tagesschau.de, Google News and other outlets).
         Prices come from free, public, unofficial sources, so they may be delayed or wrong. &quot;Today in Vietnam&quot; uses numbers from VNDirect
-        and CafeF, &quot;Today in the US&quot; from the US Treasury, the US Bureau of Labor Statistics and VNDirect. Code puts those sentences
+        and CafeF, &quot;Today in the US&quot; from the US Treasury, the US Bureau of Labor Statistics and VNDirect. &quot;Your home market&quot; names the source next to each number. Code puts those sentences
         together from the numbers, not AI. The AI runs on the free tiers of Google Gemini and
         Groq.
       </p>

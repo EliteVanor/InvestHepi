@@ -3,6 +3,7 @@
 import { nextBreaks, nextEarlyClose, type MarketBreak } from "@/lib/market-breaks";
 import type { MsgKey } from "@/lib/i18n/core";
 import { langInfo } from "@/lib/languages";
+import { addDays } from "@/lib/markets";
 import { usePrefs } from "../prefs";
 
 /** Days the tab's exchange is closed or closes early (V_34): a holiday soon, or a long break like Tết up to two months ahead. */
@@ -10,10 +11,11 @@ export function Closures({ timeZone, today, nextOnly = false }: { timeZone: stri
   const { t, lang } = usePrefs();
   const all = nextBreaks(timeZone, today);
   const soonest = nextEarlyClose(timeZone, today);
-  // `nextOnly`: just the nearest of them (the home block has a calendar file for the rest).
+  // `nextOnly`: just the nearest of them, from a week ahead (the home block has a calendar file for the rest).
   const earlyFirst = !!soonest && (!all.length || soonest.date < all[0].from);
-  const early = nextOnly && !earlyFirst ? null : soonest;
-  const off = nextOnly ? (earlyFirst ? [] : all.slice(0, 1)) : all;
+  const week = addDays(today, 7);
+  const early = nextOnly && (!earlyFirst || soonest!.date > week) ? null : soonest;
+  const off = nextOnly ? (earlyFirst ? [] : all.slice(0, 1).filter((b) => b.from <= week)) : all;
   if (!off.length && !early) return null;
   const day = (d: string) => new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(d + "T12:00:00Z"));
   // Short dates end in a full stop in some languages ("Jan."), and so does the sentence.

@@ -716,11 +716,11 @@ details[open] > summary > .day-open::after { margin-top: 3px; transform: rotate(
 .day-more > summary:focus-visible, .day-fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 .day-more[open] { padding-bottom: 8px; }
 /* The home market (V_38), first on World. */
-.home-wait { min-height: calc(540px * var(--read)); }
+.home-wait { min-height: calc(480px * var(--read)); }
 [data-mode="calm"] .home-wait { min-height: calc(250px * var(--read)); }
-.home-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.home-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px; }
 .home-head .card-title { margin: 0; }
-.home-head select { max-width: 100%; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--fill-2); color: var(--label); font-size: 16px; font-weight: 600; }
+.home-head select { max-width: 100%; min-height: 44px; padding: 0 6px; border: 0; border-radius: 10px; background: var(--fill-2); color: var(--label); font-size: 16px; font-weight: 600; }
 .home-head select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .home-guess { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin: 4px 0 0; font-size: calc(14px * var(--read)); color: var(--label-2); }
 .home-guess .meta-link, .home-foot .meta-link { min-height: 44px; color: var(--accent); }
