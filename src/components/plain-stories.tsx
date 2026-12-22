@@ -16,6 +16,7 @@ import { symName } from "./labels";
 import { usePrefs } from "./prefs";
 import { optionalPart } from "./on-demand";
 import { fmtPct } from "./primitives";
+import { DayLink } from "./stories";
 import { TermLink, useFinders, useTermSheet, type OpenTerm } from "./terms";
 
 /** No story to ask about here, only words due for another look (V_34). */
@@ -35,6 +36,7 @@ export function PlainStories({ digest, quotes, onTicker }: { digest: Digest; quo
         <Plain key={s.id} story={s} title={titles.get(s.headId) ?? s.title} quotes={quotes} onTicker={onTicker} written={digest.section === "vn" ? "vi" : "en"} onTerm={openTerm} />
       ))}
       <QuickCheck seed={digest.generatedAt} />
+      <DayLink section={digest.section} />
       {termSheet}
     </section>
   );

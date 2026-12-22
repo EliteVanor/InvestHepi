@@ -296,7 +296,20 @@ function CaughtUp({ digest }: { digest: Digest }) {
       <b>{t("story.done")}</b> {t("story.doneCount", { n: cards.length, m: outlets })}{" "}
       {t("story.doneUpdated", { time: timeAt(digest.generatedAt, { date: Date.now() - Date.parse(digest.generatedAt) > 12 * 3600_000 }) })}
       {next ? ` ${t("story.doneNext", { time: timeAt(next) })}` : ""}
+      <DayLink section={digest.section} />
     </p>
+  );
+}
+
+/** To the section's day on one page. Those pages are public only in accounts mode (lib/stories/page.ts publicReading). */
+export function DayLink({ section }: { section: Digest["section"] }) {
+  const { t, lang } = usePrefs();
+  const pages = useAccount().mode === "multi";
+  if (!pages || !linkSection(section)) return null;
+  return (
+    <a className="day-link" href={`/day/${section}?lang=${lang}`}>
+      {t("story.day")} ›
+    </a>
   );
 }
 

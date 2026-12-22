@@ -89,4 +89,46 @@ module.exports = [
       await context.setOffline(false);
     },
   },
+  {
+    who: "Minh",
+    does: "reads a story in Vietnamese with the English right under each part, and goes on to the next one the same way",
+    lang: "vi",
+    width: 390,
+    async steps(page, { base, shot, fits, assert }) {
+      await page.goto(`${base}/day/world`);
+      await page.locator(".day-title a").first().click();
+      await page.waitForURL(/\/s\/world\//);
+      assert.equal(await page.locator(".sp-twin").count(), 0);
+      await page.locator("select[name=with]").selectOption("en");
+      await page.locator(".sp-pair button").click();
+      await page.waitForURL(/with=en/);
+      const twins = page.locator(".sp-twin");
+      assert.ok((await twins.count()) >= 4, "title, what, why and the rest");
+      assert.equal(await twins.first().getAttribute("lang"), "en", "a screen reader changes its voice");
+      assert.notEqual(await twins.nth(1).innerText(), await page.locator(".sp-lead").innerText());
+      await fits();
+      await shot("pair");
+      await page.locator(".sp-near a").last().click();
+      await page.waitForFunction(() => location.search.includes("with=en") && document.querySelectorAll(".sp-twin").length > 3);
+    },
+  },
+  {
+    who: "Hung",
+    does: "reads the whole day on one page at the largest text, and prints it on paper without menus",
+    lang: "vi",
+    width: 360,
+    size: "largest",
+    tab: "world",
+    async steps(page, { base, shot, fits, assert }) {
+      await page.goto(base);
+      await page.locator(".day-link").click();
+      await page.waitForURL(/\/day\/world/);
+      assert.ok((await page.locator(".day-title").count()) >= 4, "every story");
+      await fits();
+      await shot("day");
+      await page.emulateMedia({ media: "print" });
+      for (const s of [".day-tabs", ".sp-actions", ".legal-foot"]) assert.ok(!(await page.locator(s).isVisible()), `${s} is not on paper`);
+      assert.ok(await page.locator(".day-title").first().isVisible());
+    },
+  },
 ];

@@ -1,6 +1,6 @@
 /**
  * V_33: the app opens without a network. This worker keeps on the device: the page ("/", the same for everyone),
- * its script and style files, and the glossary pages the reader opened (V_34, also the same for everyone; KEPT lists
+ * its script and style files, and the glossary and day pages the reader opened (V_34, also the same for everyone; KEPT lists
  * which addresses). It never touches the API, story pages or anything signed in; the last
  * briefings are saved by the page itself (src/lib/offline.ts). With a network, the page always comes from the network.
  * To switch it off for everyone, replace this file with one whose "activate" calls registration.unregister().
@@ -10,7 +10,7 @@ const FILES = "ih-files-1";
 const MAX_FILES = 120;
 const READ = "ih-read-1";
 const MAX_READ = 40;
-const KEPT = [/^\/learn(?:\/[a-z0-9-]+)?$/];
+const KEPT = [/^\/learn(?:\/[a-z0-9-]+)?$/, /^\/day\/(?:world|us|vn)$/];
 const isFile = (u) => u.origin === self.location.origin && u.pathname.startsWith("/_next/static/");
 
 self.addEventListener("install", () => self.skipWaiting());

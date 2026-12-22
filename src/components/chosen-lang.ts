@@ -18,3 +18,9 @@ export function useChosenLang(lang: LangCode) {
     window.location.replace(here.toString());
   }, [lang]);
 }
+
+/** The hook for a page that is all server otherwise. */
+export function ChosenLang({ lang }: { lang: LangCode }) {
+  useChosenLang(lang);
+  return null;
+}
