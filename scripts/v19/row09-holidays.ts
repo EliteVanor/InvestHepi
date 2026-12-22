@@ -252,7 +252,7 @@ globalThis.fetch = (async (input: string | URL | Request) => {
   assert.deepEqual(H.holidayGaps(at("2027-12-01T00:00:00Z"), sim), ["JPX 2028"]);
   assert.deepEqual(H.holidayGaps(at("2027-12-01T00:00:00Z"), Object.fromEntries(Object.entries(sim).map(([c, y]) => [c, { ...y, 2028: y[2027] }]))), []);
   // Every exchange the app has a clock for has a table (Seoul, Shanghai, Mumbai are weekends-only on purpose).
-  assert.deepEqual(Object.keys(H.CALENDAR_OF_TZ).sort(), ["America/New_York", "Asia/Ho_Chi_Minh", "Asia/Hong_Kong", "Asia/Tokyo", "Europe/Berlin", "Europe/London", "Europe/Paris"]);
+  assert.deepEqual(Object.keys(H.CALENDAR_OF_TZ).sort(), ["America/New_York", "Asia/Ho_Chi_Minh", "Asia/Hong_Kong", "Asia/Kolkata", "Asia/Seoul", "Asia/Shanghai", "Asia/Tokyo", "Europe/Berlin", "Europe/London", "Europe/Madrid", "Europe/Paris"]);
 
   // V_34: what "Up next" says about closing days.
   const B = await import("../../src/lib/market-breaks");
@@ -262,7 +262,22 @@ globalThis.fetch = (async (input: string | URL | Request) => {
   assert.deepEqual(B.nextBreaks(HANOI, "2026-12-22"), [{ from: "2027-01-01", to: "2027-01-01", opens: "2027-01-04", provisional: false }, { from: "2027-02-04", to: "2027-02-10", opens: "2027-02-11", provisional: true }], "Tết shows two months ahead, over its weekend, marked as expected");
   assert.deepEqual(B.nextBreaks(HANOI, "2027-02-08").map((b) => [b.from, b.opens]), [["2027-02-08", "2027-02-11"]], "during the break: what is left of it");
   assert.deepEqual(B.nextBreaks(NY, "2027-01-20"), [], "a single day a month away is no news yet");
-  assert.deepEqual(B.nextBreaks("Asia/Seoul", "2026-12-22"), [], "no table, no claim");
+  assert.deepEqual(B.nextBreaks("Australia/Sydney", "2026-12-22"), [], "no table, no claim");
+
+  // V_38: the home markets' calendars.
+  assert.deepEqual(B.nextBreaks("Asia/Seoul", "2026-12-28").map((b) => [b.from, b.to, b.opens]), [["2026-12-31", "2027-01-01", "2027-01-04"]], "Korea closes the year on Dec 30");
+  assert.equal(MK.openUtc("2027-01-04", "Asia/Seoul").toISOString(), "2027-01-04T01:00:00.000Z", "Korea's first day of the year opens at 10:00, not 09:00");
+  assert.equal(MK.openUtc("2027-01-05", "Asia/Seoul").toISOString(), "2027-01-05T00:00:00.000Z");
+  assert.equal(MK.closeUtc("2026-12-24", "Europe/Madrid").toISOString(), "2026-12-24T13:00:00.000Z", "Madrid: 14:00 on Christmas Eve");
+  assert.equal(MK.calendarKey("^IBEX"), "Europe/Madrid");
+  const weekdays = (cal: "KRX" | "SSE" | "BME" | "NSE", y: number) => H.HOLIDAYS[cal][y].closed.length;
+  assert.deepEqual([weekdays("KRX", 2026), weekdays("KRX", 2027), weekdays("NSE", 2026), weekdays("NSE", 2027), weekdays("BME", 2026), weekdays("BME", 2027)], [17, 16, 16, 10, 5, 3], "the counts the sources give");
+  // VNDirect repeats the old close on closed days: no session with "no move" may come out of that.
+  const { withoutClosedDays } = await import("../../src/lib/worldmarket");
+  const bar = (d: string, c: number) => ({ t: Date.parse(`${d}T12:00:00Z`) / 1000, o: c, h: c, l: c, c, v: 0 });
+  const days = (s: string, bars: ReturnType<typeof bar>[]) => withoutClosedDays(s, bars).map((b) => new Date(b.t * 1000).toISOString().slice(5, 10));
+  assert.deepEqual(days("000001.SS", [bar("2026-09-30", 100), bar("2026-10-01", 100), bar("2026-10-02", 100), bar("2026-10-08", 101), bar("2026-10-09", 101)]), ["09-30", "10-08", "10-09"], "National Day goes, a flat trading day stays");
+  assert.deepEqual(days("000001.SS", [bar("2026-09-30", 100), bar("2026-10-01", 103)]), ["09-30", "10-01"], "a new close on a day the calendar calls closed: the calendar is wrong, the price stays");
 
   console.log("ROW09 HOLIDAYS OK");
 })().catch((e) => {

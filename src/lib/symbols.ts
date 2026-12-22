@@ -17,6 +17,7 @@ export const SYMBOL_LABELS: Record<string, string> = {
   "^BSESN": "Sensex",
   "^NSEI": "Nifty 50",
   "^FCHI": "CAC 40",
+  "^IBEX": "IBEX 35",
   "BZ=F": "Brent",
   "005930.KS": "Samsung",
   "0700.HK": "Tencent",
@@ -48,6 +49,9 @@ export const SYMBOL_LABELS: Record<string, string> = {
   "EURUSD=X": "EUR/USD",
   "JPY=X": "USD/JPY",
   "CNY=X": "USD/CNY",
+  "KRW=X": "USD/KRW",
+  "HKD=X": "USD/HKD",
+  "GBPUSD=X": "GBP/USD",
 };
 
 /**
@@ -107,6 +111,7 @@ export function exchangeTz(s: string): string {
   if (s.endsWith(".L") || s === "^FTSE") return "Europe/London";
   if (s.endsWith(".DE") || s === "^GDAXI" || s === "^STOXX50E") return "Europe/Berlin";
   if (s.endsWith(".PA") || s === "^FCHI") return "Europe/Paris";
+  if (s.endsWith(".MC") || s === "^IBEX") return "Europe/Madrid";
   if (s.endsWith(".BO") || s.endsWith(".NS") || s === "^BSESN" || s === "^NSEI") return "Asia/Kolkata";
   return "America/New_York";
 }
