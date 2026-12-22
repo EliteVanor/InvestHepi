@@ -22,6 +22,8 @@ export interface ConceptView {
   term: string;
   plain: string;
   example?: string;
+  /** Built-in words only: what to read next, by name in the reader's language. */
+  see?: { id: string; name: string }[];
 }
 /** Concepts fetched this page view, per language and slug (they never change once written). */
 const conceptCache = new Map<string, ConceptView | null>();
@@ -30,12 +32,23 @@ const cacheKey = (slug: string, lang: string) => `${lang}:${slug}`;
 /** A concept already read in this language (null: it has no card), or undefined. */
 export const cachedConcept = (slug: string, lang: string) => conceptCache.get(cacheKey(slug, lang));
 
-/** One concept card in the reader's language; null when it isn't written yet. Rejects when it can't be read. */
+/**
+ * One word in the reader's language: the built-in glossary (lib/terms, no request), else the AI's concept card;
+ * null when that isn't written yet. Rejects when it can't be read.
+ */
 export async function loadConcept(api: Api, slug: string, lang: string): Promise<ConceptView | null> {
   const had = cachedConcept(slug, lang);
   if (had !== undefined) return had;
-  const j = await api<{ concepts: ConceptView[] }>(`/api/concepts?slugs=${encodeURIComponent(slug.slice(0, SLUG_MAX))}&lang=${lang}`);
-  const c = j.concepts.find((x) => x.slug === slug) ?? null;
+  const c = (await builtIn(slug, lang)) ?? (await api<{ concepts: ConceptView[] }>(`/api/concepts?slugs=${encodeURIComponent(slug.slice(0, SLUG_MAX))}&lang=${lang}`)).concepts.find((x) => x.slug === slug) ?? null;
   conceptCache.set(cacheKey(slug, lang), c);
   return c;
+}
+
+async function builtIn(slug: string, lang: string): Promise<ConceptView | null> {
+  const { termForSlug, termMeta } = await import("@/lib/terms/ids");
+  const id = termForSlug(slug);
+  if (!id) return null;
+  const { terms } = await (await import("@/lib/terms/load")).loadTerms(lang);
+  const { name, plain, example } = terms[id];
+  return { slug: id, term: name, plain, example, see: termMeta(id).see.map((x) => ({ id: x, name: terms[x].name })) };
 }

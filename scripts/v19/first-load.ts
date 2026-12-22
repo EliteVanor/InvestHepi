@@ -26,6 +26,11 @@ const LATER = [
   "components/sheets/ticker.tsx",
   "components/ask.tsx",
   "components/track.tsx",
+  // V_34: the glossary and the check, after the page is up.
+  ...["ids", "match", "all", "words", "page", "en", "vi", "zh", "ja", "ko", "es", "fr", "de"].map((f) => `lib/terms/${f}.ts`),
+  "components/term-sheet.tsx",
+  "components/quick-check.tsx",
+  "components/quiz.tsx",
 ];
 assert.deepEqual(LATER.filter((f) => first.has(f)), [], "these load on demand, never with the first screen");
 assert.deepEqual([...first].filter((f) => /^lib\/(store|llm|translate|pipeline)/.test(f)), [], "no server code in the browser");

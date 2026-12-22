@@ -1,12 +1,16 @@
 /**
- * V_33: the app opens without a network. This worker keeps two things on the device: the page ("/", the same for
- * everyone) and its script and style files. It never touches the API, story pages or anything signed in; the last
+ * V_33: the app opens without a network. This worker keeps on the device: the page ("/", the same for everyone),
+ * its script and style files, and the glossary pages the reader opened (V_34, also the same for everyone; KEPT lists
+ * which addresses). It never touches the API, story pages or anything signed in; the last
  * briefings are saved by the page itself (src/lib/offline.ts). With a network, the page always comes from the network.
  * To switch it off for everyone, replace this file with one whose "activate" calls registration.unregister().
  */
 const PAGE = "ih-page-1";
 const FILES = "ih-files-1";
 const MAX_FILES = 120;
+const READ = "ih-read-1";
+const MAX_READ = 40;
+const KEPT = [/^\/learn(?:\/[a-z0-9-]+)?$/];
 const isFile = (u) => u.origin === self.location.origin && u.pathname.startsWith("/_next/static/");
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -14,7 +18,7 @@ self.addEventListener("activate", (e) =>
   e.waitUntil(
     (async () => {
       // Only this worker's older caches: "ih-briefings-*" belongs to the page.
-      for (const k of await caches.keys()) if (/^ih-(page|files)-/.test(k) && k !== PAGE && k !== FILES) await caches.delete(k);
+      for (const k of await caches.keys()) if (/^ih-(page|files|read)-/.test(k) && ![PAGE, FILES, READ].includes(k)) await caches.delete(k);
       await self.clients.claim();
     })(),
   ),
@@ -49,10 +53,35 @@ async function page(req) {
   }
 }
 
+/** A page that says the same to everyone: from the network, else as last read. */
+async function readPage(req) {
+  try {
+    const res = await fetch(req);
+    if (res.ok && !res.redirected) {
+      const copy = res.clone();
+      caches
+        .open(READ)
+        .then(async (c) => {
+          await c.delete(req.url); // read again: the newest
+          await c.put(req.url, copy);
+          const keys = await c.keys();
+          for (const k of keys.slice(0, Math.max(0, keys.length - MAX_READ))) await c.delete(k);
+        })
+        .catch(() => {});
+    }
+    return res;
+  } catch (e) {
+    const had = await (await caches.open(READ)).match(req.url, { ignoreVary: true });
+    if (had) return had;
+    throw e;
+  }
+}
+
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const u = new URL(e.request.url);
   if (e.request.mode === "navigate" && u.origin === self.location.origin && u.pathname === "/") e.respondWith(page(e.request));
+  else if (e.request.mode === "navigate" && u.origin === self.location.origin && KEPT.some((k) => k.test(u.pathname))) e.respondWith(readPage(e.request));
   else if (isFile(u)) e.respondWith(keepFile(e.request.url).catch(() => fetch(e.request)));
 });
 

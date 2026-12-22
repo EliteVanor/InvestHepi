@@ -225,6 +225,10 @@ export function Footer({ feed }: { feed?: string | null }) {
         {t("foot.charts")}
       </a>
       {" · "}
+      <a href={`/learn?lang=${lang}`} style={{ color: "inherit" }}>
+        {t("term.all")}
+      </a>
+      {" · "}
       <a href={lang === "vi" ? "/about?lang=vi" : "/about"} style={{ color: "inherit" }}>
         {t("foot.about")}
       </a>

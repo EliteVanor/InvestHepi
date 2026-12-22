@@ -405,6 +405,15 @@ td.num.stale { opacity: 0.6; text-decoration: underline dotted; }
 .concept-example { padding: 12px 14px; border-radius: var(--radius-sm); background: var(--fill-2); border-left: 3px solid var(--accent); }
 .concept-example b { font-size: calc(12px * var(--read)); font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
 .concept-example p { margin: 4px 0 0; font-size: calc(15px * var(--read)); line-height: 1.5; }
+.concept-next { margin: 0 0 8px; font-size: calc(13px * var(--read)); font-weight: 600; color: var(--label-2); }
+.concept-back { justify-self: start; }
+.concept-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; }
+/* A glossary word inside a text (V_34): the text's own colour, so a card with six of them still reads as text. */
+.term { color: inherit; text-decoration: underline dotted; text-decoration-color: var(--label-2); text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; }
+.term:hover { color: var(--accent); text-decoration-color: currentColor; }
+.term:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.plain-terms { margin-top: 12px; }
+.plain-terms .concept-chip { display: inline-block; text-decoration: none; }
 .markets .market-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 0 16px; align-items: start; }
 .markets .market-cards > * { min-width: 0; }
 .pred-related { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 13px; color: var(--label-2); }

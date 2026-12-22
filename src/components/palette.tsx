@@ -3,7 +3,7 @@
 /** The ⌘K command palette. */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { type SectionId } from "@/lib/types";
-import { IconBolt, IconChart, IconFlag, IconGear, IconGlobe, IconMoon, IconRefresh, IconSearch, IconSparkles, IconStar, IconTarget } from "./Icons";
+import { IconBolt, IconBook, IconChart, IconFlag, IconGear, IconGlobe, IconMoon, IconRefresh, IconSearch, IconSparkles, IconStar, IconTarget } from "./Icons";
 import { usePrefs } from "./prefs";
 
 export interface PaletteActions {
@@ -30,7 +30,7 @@ interface Item {
 }
 
 export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClose: () => void; tickers: string[]; actions: PaletteActions; readOnly?: boolean }) {
-  const { t } = usePrefs();
+  const { t, lang } = usePrefs();
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
@@ -49,6 +49,23 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
     return () => clearTimeout(id);
   }, [q, api]);
 
+  // The glossary's words (V_34): its file is fetched with the first letters.
+  const [words, setWords] = useState<{ id: string; name: string }[]>([]);
+  const typing = q.trim().length >= 2;
+  useEffect(() => {
+    if (!typing) return;
+    let live = true;
+    Promise.all([import("@/lib/terms/load").then((l) => l.loadTerms(lang)), import("@/lib/terms/match")]).then(
+      ([f, m]) => {
+        const query = m.foldSearch(q);
+        const names = (Object.entries(f.terms) as [string, { name: string; forms: readonly string[] }][]).filter(([id, x]) => query && [x.name, ...x.forms, id.replace(/-/g, " ")].some((n) => ` ${m.foldSearch(n)}`.includes(/^[a-z0-9 ]+$/.test(query) ? ` ${query}` : query)));
+        if (live) setWords(names.slice(0, 4).map(([id, x]) => ({ id, name: x.name })));
+      },
+      () => {},
+    );
+    return () => void (live = false);
+  }, [q, typing, lang]);
+
   const items = useMemo<Item[]>(() => {
     const query = q.trim();
     const g = { sec: t("cmd.sections"), tk: t("cmd.tickers"), act: t("cmd.actions") };
@@ -64,6 +81,7 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
       { id: "a-alerts", group: g.act, label: t("set.alerts"), icon: <IconBolt />, run: () => actions.settings("alerts") },
       { id: "a-int", group: g.act, label: t("set.interests"), icon: <IconStar />, run: () => actions.settings("interests") },
       { id: "a-hold", group: g.act, label: t("pf.title"), icon: <IconChart />, run: () => actions.settings("holdings") },
+      { id: "a-learn", group: g.act, label: t("term.all"), icon: <IconBook />, run: () => window.location.assign(`/learn?lang=${lang}`) },
       { id: "a-theme", group: g.act, label: t("cmd.theme"), sub: "D", icon: <IconMoon />, run: actions.theme },
       { id: "a-set", group: g.act, label: t("nav.settings"), icon: <IconGear />, run: () => actions.settings() },
     ];
@@ -85,12 +103,13 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
       const s = query.toUpperCase();
       extra.push({ id: `t-any-${s}`, group: g.tk, label: t("cmd.chart", { s }), sub: s, icon: <IconChart />, run: () => actions.ticker(s) });
     }
+    if (typing) for (const w of words) extra.push({ id: `w-${w.id}`, group: t("term.all"), label: w.name, icon: <IconBook />, run: () => window.location.assign(`/learn/${w.id}?lang=${lang}`) });
     if (!readOnly) extra.push({ id: "q-ask", group: g.act, label: t("cmd.ask", { q: query }), icon: <IconSparkles />, run: () => actions.ask(query) });
     extra.push({ id: "q-news", group: g.act, label: t("cmd.searchNews", { q: query }), icon: <IconSearch />, run: () => actions.searchNews(query) });
     // Keep one header per group: sections, tickers, search results, actions.
-    const order = [g.sec, g.tk, t("cmd.search"), g.act];
+    const order = [g.sec, g.tk, t("cmd.search"), t("term.all"), g.act];
     return [...matches, ...extra].map((it, i) => ({ it, i })).sort((a, b) => order.indexOf(a.it.group) - order.indexOf(b.it.group) || a.i - b.i).map((x) => x.it);
-  }, [q, t, tickers, actions, hits, readOnly]);
+  }, [q, t, tickers, actions, hits, readOnly, words, typing, lang]);
 
   useEffect(() => setSel(0), [q]);
   useEffect(() => {

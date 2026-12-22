@@ -1,9 +1,10 @@
 /**
  * "Quick check" (V_31): up to 3 questions on the stories the reader just saw, built in the browser from the
- * cards themselves. No AI, nothing stored, no score kept. Recalling something helps people remember it
+ * cards themselves, and words due for another look (V_34, lib/terms/review.ts). No AI, no score kept. Recalling something helps people remember it
  * better than reading it again, and general knowledge is one of the product's goals. Pure.
  */
 import type { Direction } from "../types";
+import { termMeta, type TermFile, type TermId } from "../terms/ids";
 import type { StoryCard } from "./types";
 import { conceptSlug } from "./view";
 
@@ -13,7 +14,10 @@ export type QuizQuestion =
   /** Which story is this "why it matters" about? */
   | { kind: "why"; cardId: string; why: string; options: string[]; answer: number }
   /** Which term does this explanation describe? (The text comes from /api/concepts when the reader starts.) */
-  | { kind: "concept"; cardId: string; slug: string; options: string[]; answer: number };
+  | { kind: "concept"; cardId: string; slug: string; options: string[]; answer: number }
+  /** A built-in word this reader opened or missed before: which one is this? */
+  | { kind: "term"; id: TermId; names: string[]; plain: string; example: string; options: string[]; answer: number };
+type StoryQuestion = Exclude<QuizQuestion, { kind: "term" }>;
 
 export const QUIZ_MAX = 3;
 /** Under three stories there is nothing to choose between. */
@@ -49,20 +53,20 @@ const saysSomething = (s: string) => s.trim().length >= (/[\u3040-\u30ff\u4e00-\
  * different story where possible; a kind that isn't available gives its place to another. Empty when the
  * briefing has too little to ask at least two questions without the term (its text may fail to load).
  */
-export function buildQuiz(cards: StoryCard[], seed: string): QuizQuestion[] {
+export function buildQuiz(cards: StoryCard[], seed: string): StoryQuestion[] {
   if (cards.length < QUIZ_MIN_STORIES) return [];
   const rnd = sequence(seed);
   const used = new Set<string>();
-  const take = (q: QuizQuestion | undefined): QuizQuestion[] => (q && !used.has(q.cardId) ? (used.add(q.cardId), [q]) : []);
+  const take = (q: StoryQuestion | undefined): StoryQuestion[] => (q && !used.has(q.cardId) ? (used.add(q.cardId), [q]) : []);
 
-  const markets = cards.flatMap((c): QuizQuestion[] => {
+  const markets = cards.flatMap((c): StoryQuestion[] => {
     const m = c.markets.find((x) => x.text.trim());
     return m ? [{ kind: "market", cardId: c.id, title: c.title, symbol: m.symbol, changePct: m.changePct, text: m.text, answer: m.direction }] : [];
   });
   const titles = new Set(cards.map((c) => c.title));
-  const whys = titles.size < 3 ? [] : cards.filter((c) => saysSomething(c.why)).map((c): QuizQuestion => ({ kind: "why", cardId: c.id, why: c.why, ...options(c.title, [...titles].filter((t) => t !== c.title), rnd) }));
+  const whys = titles.size < 3 ? [] : cards.filter((c) => saysSomething(c.why)).map((c): StoryQuestion => ({ kind: "why", cardId: c.id, why: c.why, ...options(c.title, [...titles].filter((t) => t !== c.title), rnd) }));
   const terms = new Map(cards.flatMap((c) => c.concepts.map((t) => [conceptSlug(t), { term: t, cardId: c.id }] as const)).filter(([slug]) => slug));
-  const concepts = terms.size < 3 ? [] : [...terms].map(([slug, { term, cardId }]): QuizQuestion => ({ kind: "concept", cardId, slug, ...options(term, [...terms].filter(([s]) => s !== slug).map(([, o]) => o.term), rnd) }));
+  const concepts = terms.size < 3 ? [] : [...terms].map(([slug, { term, cardId }]): StoryQuestion => ({ kind: "concept", cardId, slug, ...options(term, [...terms].filter(([s]) => s !== slug).map(([, o]) => o.term), rnd) }));
 
   const first = take(markets[0]);
   const second = take(whys.find((q) => !used.has(q.cardId)));
@@ -72,6 +76,16 @@ export function buildQuiz(cards: StoryCard[], seed: string): QuizQuestion[] {
   // The term question may be about a story already asked about: it asks for the idea, not the news.
   const term = concepts.find((q) => !base.slice(0, QUIZ_MAX - 1).some((b) => b.cardId === q.cardId)) ?? concepts[0];
   return term ? [...base.slice(0, QUIZ_MAX - 1), term] : base;
+}
+
+/** One question a word: its explanation, and three names to choose from (words of its own theme are the likely mix-ups). */
+export function termQuestions(ids: TermId[], file: TermFile, seed: string): QuizQuestion[] {
+  return ids.map((id) => {
+    const { name, plain, example, forms, loose = [] } = file.terms[id];
+    const all = Object.keys(file.terms) as TermId[];
+    const near = all.filter((x) => x !== id && termMeta(x).theme === termMeta(id).theme);
+    return { kind: "term", id, names: [name, ...forms, ...loose], plain, example, ...options(name, near.map((x) => file.terms[x].name), sequence(`${seed}:${id}`)) };
+  });
 }
 
 /** A term's explanation with the term itself blanked out, in any letter case. */

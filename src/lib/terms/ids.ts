@@ -86,7 +86,8 @@ const META = {
 
 export type TermId = keyof typeof META;
 export const TERM_IDS = Object.keys(META) as TermId[];
-export const termMeta = (id: TermId): Meta & { see: readonly TermId[] } => META[id] as Meta & { see: readonly TermId[] };
+type TermMeta = Omit<Meta, "see"> & { see: readonly TermId[] };
+export const termMeta = (id: TermId): TermMeta => META[id] as TermMeta;
 export const isTermId = (s: string): s is TermId => Object.hasOwn(META, s);
 
 const bySlug = new Map<string, TermId>(TERM_IDS.flatMap((id) => [id, ...(termMeta(id).slugs ?? [])].map((s) => [s, id] as const)));

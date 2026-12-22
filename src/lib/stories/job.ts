@@ -8,6 +8,7 @@ import type { Route } from "../llm";
 import { cachedCards } from "../translate";
 import type { Analysis, CalendarEvent, NewsItem, Quote, SectionId } from "../types";
 import type { Story } from "./cluster";
+import { termForSlug } from "../terms/ids";
 import { conceptSlug, loadConcepts, writeConcepts } from "./concepts";
 import { explainStories } from "./explain";
 import { INTERESTS_PICK, SHARED_PICK, pickForRun, selectCards, storyCompanies } from "./pick";
@@ -93,9 +94,12 @@ export async function runStories(scope: StoryScope, o: RunOpts): Promise<StoryRu
   const want = o.only ? undefined : { important: opts.important, interesting: opts.interests ? 0 : opts.interesting };
   const told = Object.fromEntries(explain.flatMap((s) => (cards[s.id]?.what ? [[s.id, cards[s.id].what]] : [])));
   const r = await explainStories({ scope, section: o.section, stories: explain, told, covered: [...keep.map((c) => c.title), ...skipped], want, market: o.market, calendar: o.calendar, lang: storyLang(o.section), now: o.now }, o.route);
-  const slugs = await writeConcepts(r.cards.flatMap((c) => c.concepts), storyLang(o.section), o.route, o.now).catch(() => [] as string[]);
+  // The built-in glossary explains its own words (V_34): AI writes only the others.
+  const terms = r.cards.flatMap((c) => c.concepts);
+  const builtIn = terms.map(conceptSlug).filter(termForSlug);
+  const slugs = await writeConcepts(terms.filter((t) => !termForSlug(conceptSlug(t))), storyLang(o.section), o.route, o.now, scope === o.section).catch(() => [] as string[]);
   // A chip only for a concept that has a card (the daily cap or a failed call leaves some unwritten).
-  const written = new Set(slugs);
+  const written = new Set([...builtIn, ...slugs]);
   const fresh = r.cards.map((c) => carryEarlier({ ...c, concepts: c.concepts.filter((t) => written.has(conceptSlug(t))) }, cards[c.id]));
   await saveCards(fresh);
   // Owner decision 13: World and US concepts are pre-translated into Vietnamese now (cached for good), so Vietnamese

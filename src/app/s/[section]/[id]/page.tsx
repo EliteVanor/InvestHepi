@@ -10,6 +10,7 @@ import { cache } from "react";
 import { IconArrow, IconEye, IconGlobe, IconHistory } from "@/components/Icons";
 import { symName } from "@/components/labels";
 import { arrow, fmtPct } from "@/lib/format";
+import { LinkedText } from "@/components/linked-text";
 import { LocalTime, StoryActions, StoryTerms } from "@/components/story-page";
 import { appUrl } from "@/lib/app-url";
 import { makeT, type MsgKey } from "@/lib/i18n";
@@ -22,6 +23,7 @@ import { storyQuestions } from "@/lib/stories/questions";
 import { CARD_TTL_SEC } from "@/lib/stories/store";
 import { storyText } from "@/lib/stories/text";
 import { clip } from "@/lib/stories/view";
+import type { TermId } from "@/lib/terms/ids";
 
 export const dynamic = "force-dynamic";
 
@@ -88,6 +90,8 @@ export default async function StoryPage(props: Props) {
   const { card, current, prev, next, sources } = r.view;
   const n = card.outlets.length;
   const past = pastView(card.past);
+  const seen = new Set<TermId>();
+  const linked = (text: string) => <LinkedText text={text} textLang={card.lang} lang={lang} seen={seen} />;
   const when = new Intl.DateTimeFormat(langInfo(lang).locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(card.explainedAt));
   return (
     <main className="legal story-page" lang={lang}>
@@ -111,9 +115,9 @@ export default async function StoryPage(props: Props) {
             {t("sp.otherLang", { lang: langInfo(lang).native, orig: langInfo(card.lang).native })}
           </p>
         )}
-        <p className="sp-lead">{card.what}</p>
+        <p className="sp-lead">{linked(card.what)}</p>
         <h2 lang={lang}>{t("story.why")}</h2>
-        <p>{card.why}</p>
+        <p>{linked(card.why)}</p>
         {!!card.earlier?.length && (
           <>
             <h2 lang={lang}>
@@ -142,7 +146,7 @@ export default async function StoryPage(props: Props) {
                 <li className="story-mkt" key={m.symbol}>
                   <b className="story-mkt-name">{symName(t, m.symbol)}</b>
                   {typeof m.changePct === "number" && Number.isFinite(m.changePct) ? <span className={`chip num ${m.changePct >= 0 ? "up" : "down"}`}>{fmtPct(m.changePct)}</span> : <span className={`chip ${m.direction}`}>{arrow(m.direction)}</span>}
-                  <span className="story-mkt-text">{m.text}</span>
+                  <span className="story-mkt-text">{linked(m.text)}</span>
                 </li>
               ))}
             </ul>
@@ -153,7 +157,7 @@ export default async function StoryPage(props: Props) {
             <h2 lang={lang}>
               <IconGlobe /> {t("story.world")}
             </h2>
-            <p>{card.world}</p>
+            <p>{linked(card.world)}</p>
           </>
         )}
         {past.kind === "event" && (
@@ -187,7 +191,7 @@ export default async function StoryPage(props: Props) {
             <h2 lang={lang}>
               <IconEye /> {t("story.watch")}
             </h2>
-            <p>{card.watch}</p>
+            <p>{linked(card.watch)}</p>
           </>
         )}
         {card.concepts.length > 0 && (
@@ -259,7 +263,7 @@ export default async function StoryPage(props: Props) {
         </nav>
       )}
       <footer className="legal-foot">
-        <a href={lang === "vi" ? "/about?lang=vi" : "/about"}>{t("foot.about")}</a> · <a href="/privacy">{t("foot.privacy")}</a> · <a href="/terms">{t("foot.terms")}</a> · <a href="/">InvestHepi</a>
+        <a href={`/learn?lang=${lang}`}>{t("term.all")}</a> · <a href={lang === "vi" ? "/about?lang=vi" : "/about"}>{t("foot.about")}</a> · <a href="/privacy">{t("foot.privacy")}</a> · <a href="/terms">{t("foot.terms")}</a> · <a href="/">InvestHepi</a>
       </footer>
     </main>
   );

@@ -110,34 +110,40 @@ const call = (ticker: string, interest: string): Outlook => ({ interest, ticker,
 
   /* ---------------- GET /api/concepts */
   const store = await import("../../src/lib/store");
-  await store.setJSON(C.conceptKey("inflation"), { slug: "inflation", term: "Inflation", plain: "Prices rising over time.", example: "A coffee costs more each year.", lang: "en", writtenAt: "2026-11-25T10:00:00Z" });
-  await store.setJSON(C.conceptKey("lai-suat"), { slug: "lai-suat", term: "Lãi suất", plain: "Giá của tiền vay.", lang: "vi", writtenAt: "2026-11-25T10:00:00Z" });
+  await store.setJSON(C.conceptKey("shrinkflation"), { slug: "shrinkflation", term: "Shrinkflation", plain: "Prices rising over time.", example: "A coffee costs more each year.", lang: "en", writtenAt: "2026-11-25T10:00:00Z" });
+  await store.setJSON(C.conceptKey("lai-suat-kep"), { slug: "lai-suat-kep", term: "Lãi suất kép", plain: "Giá của tiền vay.", lang: "vi", writtenAt: "2026-11-25T10:00:00Z" });
   const route = await import("../../src/app/api/concepts/route");
   const get = async (qs: string) => {
     const r = await route.GET(new Request(`http://x/api/concepts?${qs}`));
     return { status: r.status, body: await r.json() };
   };
-  for (const bad of ["", "slugs=", "slugs=inflation&lang=xx", "slugs=Inflation", "slugs=a_b", "slugs=..%2Fetc", `slugs=${"a".repeat(81)}`, `slugs=${Array.from({ length: 11 }, (_, i) => `s${i}`).join(",")}`]) {
+  for (const bad of ["", "slugs=", "slugs=shrinkflation&lang=xx", "slugs=Inflation", "slugs=a_b", "slugs=..%2Fetc", `slugs=${"a".repeat(81)}`, `slugs=${Array.from({ length: 11 }, (_, i) => `s${i}`).join(",")}`]) {
     const r = await get(bad);
     assert.equal(r.status, 400, `rejects ${bad}`);
     assert.deepEqual(r.body, { error: "bad request" }, "generic error");
   }
   assert.equal((await get(`slugs=${Array.from({ length: 10 }, (_, i) => `s${i}`).join(",")}&lang=en`)).status, 200, "10 slugs is the max, allowed");
-  let r = await get("slugs=inflation,unknown-thing&lang=en");
+  let r = await get("slugs=shrinkflation,unknown-thing&lang=en");
   assert.equal(r.status, 200);
-  assert.deepEqual(r.body.concepts, [{ slug: "inflation", term: "Inflation", plain: "Prices rising over time.", example: "A coffee costs more each year.", lang: "en" }], "unknown slugs left out, no internal fields");
+  assert.deepEqual(r.body.concepts, [{ slug: "shrinkflation", term: "Shrinkflation", plain: "Prices rising over time.", example: "A coffee costs more each year.", lang: "en" }], "unknown slugs left out, no internal fields");
   assert.equal(trCalls, 0, "same language: no AI");
-  r = await get("slugs=inflation&lang=vi");
+  r = await get("slugs=shrinkflation&lang=vi");
   assert.equal(r.body.concepts[0].plain, "[vi] Prices rising over time.", "translated on first read");
   assert.equal(trCalls, 1);
-  r = await get("slugs=inflation&lang=vi");
+  r = await get("slugs=shrinkflation&lang=vi");
   assert.equal(trCalls, 1, "then cached for good");
   trDown = true;
-  r = await get("slugs=lai-suat,inflation&lang=fr");
+  r = await get("slugs=lai-suat-kep,shrinkflation&lang=fr");
   assert.equal(r.status, 200, "a failed translation is not an error");
   assert.deepEqual(r.body.concepts, [], "untranslatable concepts are skipped");
-  r = await get("slugs=lai-suat&lang=vi");
-  assert.equal(r.body.concepts[0].term, "Lãi suất", "written in Vietnamese: served as is");
+  r = await get("slugs=lai-suat-kep&lang=vi");
+  assert.equal(r.body.concepts[0].term, "Lãi suất kép", "written in Vietnamese: served as is");
+  // V_34: a built-in word is answered from the glossary, in any language, with the AI down; the stored card doesn't win.
+  await store.setJSON(C.conceptKey("inflation"), { slug: "inflation", term: "Inflation", plain: "An old AI text.", lang: "en", writtenAt: "" });
+  const askedAi = trCalls;
+  r = await get("slugs=inflation,lai-suat&lang=fr");
+  assert.deepEqual(r.body.concepts.map((c: { slug: string; term: string; lang: string }) => [c.slug, c.term, c.lang]), [["inflation", "Inflation", "fr"], ["lai-suat", "Taux d'intérêt", "fr"]]);
+  assert.ok(!r.body.concepts[0].plain.includes("old AI") && trCalls === askedAi);
 
   // The card's % follows the strip's current quote; its snapshot only without one (prices agree everywhere).
 {

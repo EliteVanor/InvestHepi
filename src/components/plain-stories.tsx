@@ -5,17 +5,25 @@
  * who reported it with a link to each, and today's move of a market the headlines name. It says plainly that
  * nothing here is explained. The data is built in lib/stories/plain.ts.
  */
+import { useEffect, useMemo, useState } from "react";
 import { relTime } from "@/lib/i18n/core";
 import { safeHttpUrl } from "@/lib/safe-url";
 import type { PlainStory } from "@/lib/stories/types";
+import type { TermFile, TermId } from "@/lib/terms/ids";
 import type { Digest, Quote } from "@/lib/types";
 import { IconNews } from "./Icons";
 import { symName } from "./labels";
 import { usePrefs } from "./prefs";
+import { optionalPart } from "./on-demand";
 import { fmtPct } from "./primitives";
+import { TermLink, useFinders, useTermSheet, type OpenTerm } from "./terms";
+
+/** No story to ask about here, only words due for another look (V_34). */
+const QuickCheck = optionalPart(() => import("./quick-check").then((m) => m.QuickCheck));
 
 export function PlainStories({ digest, quotes, onTicker }: { digest: Digest; quotes: Quote[]; onTicker: (s: string) => void }) {
   const { t } = usePrefs();
+  const [openTerm, termSheet] = useTermSheet();
   const titles = new Map(digest.news.map((n) => [n.id, n.title]));
   return (
     <section className="stories" aria-labelledby="stories-h">
@@ -24,14 +32,17 @@ export function PlainStories({ digest, quotes, onTicker }: { digest: Digest; quo
       </h2>
       <p className="story-trust">{t("plain.trust")}</p>
       {(digest.plainStories ?? []).map((s) => (
-        <Plain key={s.id} story={s} title={titles.get(s.headId) ?? s.title} quotes={quotes} onTicker={onTicker} />
+        <Plain key={s.id} story={s} title={titles.get(s.headId) ?? s.title} quotes={quotes} onTicker={onTicker} written={digest.section === "vn" ? "vi" : "en"} onTerm={openTerm} />
       ))}
+      <QuickCheck seed={digest.generatedAt} />
+      {termSheet}
     </section>
   );
 }
 
-function Plain({ story, title, quotes, onTicker }: { story: PlainStory; title: string; quotes: Quote[]; onTicker: (s: string) => void }) {
+function Plain({ story, title, quotes, onTicker, written, onTerm }: { story: PlainStory; title: string; quotes: Quote[]; onTicker: (s: string) => void; written: string; onTerm: OpenTerm }) {
   const { t, lang } = usePrefs();
+  const words = useWords([title, ...story.links.map((l) => l.title)].join("\n"), [lang, written], lang);
   const n = story.outlets.length;
   const moves = story.symbols.flatMap((s) => quotes.filter((q) => q.symbol === s && Number.isFinite(q.changePct)).slice(0, 1));
   const main = safeHttpUrl(story.links[0]?.link);
@@ -92,6 +103,33 @@ function Plain({ story, title, quotes, onTicker }: { story: PlainStory; title: s
           );
         })}
       </ul>
+      {words.length > 0 && (
+        <div className="story-concepts plain-terms" role="group" aria-label={t("term.inText")}>
+          {words.map((w) => (
+            <TermLink key={w.id} id={w.id} className="concept-chip" onTerm={onTerm}>
+              {w.name}
+            </TermLink>
+          ))}
+        </div>
+      )}
     </article>
   );
+}
+
+/** Up to 3 glossary words in the headlines, named in the reader's language (the headlines are links, so no word in them can be one). */
+function useWords(text: string, langs: string[], lang: string): { id: TermId; name: string }[] {
+  const f = useFinders(langs);
+  const [names, setNames] = useState<TermFile["terms"] | null>(null);
+  useEffect(() => {
+    if (!f) return;
+    let live = true;
+    void import("@/lib/terms/load").then((l) => l.loadTerms(lang)).then((x) => live && setNames(x.terms), () => {});
+    return () => void (live = false);
+  }, [f, lang]);
+  return useMemo(() => {
+    if (!f || !names) return [];
+    const seen = new Set<TermId>();
+    for (const x of f.finders) f.mark(text, x, seen, 3);
+    return [...seen].map((id) => ({ id, name: names[id].name }));
+  }, [f, names, text]);
 }
