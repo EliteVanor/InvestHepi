@@ -483,6 +483,8 @@
 .lesson-body > p { margin: 0 0 12px; }
 .lesson-body figure { margin: 6px 0 18px; }
 .lesson-body figcaption { margin-top: 10px; font-size: calc(14px * var(--read)); line-height: 1.45; color: var(--label-2); }
+.lesson-body > .listen { margin-bottom: 12px; }
+.how > .listen { margin: 0 16px 12px; }
 .lesson-check { margin-top: 22px; padding-top: 16px; border-top: 0.5px solid var(--sep); }
 .lesson-check .quiz-row .btn-primary { height: auto; min-height: 44px; padding: 10px 20px; line-height: 1.3; text-decoration: none; }
 .lesson-later { margin-top: 10px; }

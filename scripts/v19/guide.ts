@@ -142,5 +142,28 @@ const h = React.createElement;
   for (const s of ["FBI warns of crypto scams using AI voices", "Investment fraud cost Americans $6bn", "Lừa đảo đầu tư chứng khoán qua Zalo", "Bắt nhóm giả danh công ty chứng khoán", "警方破获投资诈骗案", "SNS型投資詐欺の被害が増加", "투자 사기 피해 급증", "La policía alerta de una estafa con criptomonedas", "Arnaques aux faux placements", "BaFin warnt vor Anlagebetrug", "Betrüger geben sich als Bank aus"]) assert.ok(isFraud(s), s);
   for (const s of ["Election fraud claims rejected by court", "Company settles accounting fraud case", "Scampi prices rise", "투자심리 사기 진작", "주식 사기 전에 볼 것", "Timo Werner wechselt", "Betrugsvorwurf gegen Minister", "Giá vàng tăng", "Fraude fiscale : une banque condamnée", ""]) assert.ok(!isFraud(s), s);
 
+  /* reading aloud: short parts, nothing lost, in every language */
+  const { speechParts } = await import("../../src/lib/speak");
+  for (const { code } of LANGUAGES) {
+    const all = LESSONS.flatMap((l) => GUIDES[code].start.lessons[l].text).join("\n");
+    const parts = speechParts(all);
+    assert.ok(parts.length > 3, code);
+    assert.equal(parts.join("").replace(/\s/g, ""), all.replace(/\s/g, ""), code);
+    for (const x of parts) assert.ok(x.length <= 260, `${code}: ${x.length} letters in one part`);
+  }
+  assert.deepEqual(speechParts("• 25.5 billion.\n\nNext"), ["25.5 billion.", "Next"], "a decimal point ends nothing");
+  assert.deepEqual(speechParts(" \n"), []);
+
+  /* a shared link always has a picture: a page's own openGraph replaces the site's, picture included */
+  const { readdirSync, readFileSync } = await import("node:fs");
+  for (const f of readdirSync("src/app", { recursive: true }) as string[]) {
+    if (!/\.tsx$/.test(f) || f === "layout.tsx") continue;
+    const src = readFileSync(`src/app/${f}`, "utf8");
+    if (/openGraph:/.test(src)) assert.match(src, /openGraph:[^\n]*(\n[^\n]*){0,10}images/, `${f}: name a picture, or use pageMeta`);
+  }
+  const { pageMeta } = await import("../../src/lib/page-meta");
+  const meta = pageMeta({ lang: "vi", at: (l) => `/start?lang=${l}`, title: "T", description: "D" });
+  assert.deepEqual((meta.openGraph as { images: { url: string }[] }).images.map((i) => i.url), ["/opengraph-image"]);
+
   console.log("guide OK");
 })();

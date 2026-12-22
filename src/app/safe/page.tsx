@@ -6,13 +6,14 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { GuideFoot } from "@/components/guide-foot";
 import { KeepPage } from "@/components/keep-page";
+import { Listen } from "@/components/listen";
 import { ScamCheck, ScamPicture } from "@/components/scam-check";
-import { appUrl } from "@/lib/app-url";
 import { guideIn } from "@/lib/guide/all";
 import { LISTED_ON, officesFor, shownAddress, WORLD, type Office } from "@/lib/guide/official";
 import { SIGNS, type Guide } from "@/lib/guide/types";
 import { makeT } from "@/lib/i18n";
-import { isLang, LANGUAGES, langInfo, type LangCode } from "@/lib/languages";
+import { isLang, langInfo, type LangCode } from "@/lib/languages";
+import { pageMeta } from "@/lib/page-meta";
 import { pageLang, publicReading } from "@/lib/stories/page";
 
 export const dynamic = "force-dynamic";
@@ -26,14 +27,7 @@ async function langOf({ searchParams }: Props): Promise<LangCode> {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const lang = await langOf(props);
-  const { title, intro } = guideIn(lang).safe;
-  const at = (l: string) => `/safe?lang=${l}`;
-  return {
-    title: `${title} · InvestHepi`,
-    description: intro,
-    ...(appUrl() ? { alternates: { canonical: at(lang), languages: Object.fromEntries(LANGUAGES.map((l) => [l.code, at(l.code)])) } } : {}),
-    openGraph: { type: "website", siteName: "InvestHepi", title, description: intro, url: at(lang), locale: langInfo(lang).locale.replace("-", "_") },
-  };
+  return pageMeta({ lang, at: (l) => `/safe?lang=${l}`, title: guideIn(lang).safe.title, description: guideIn(lang).safe.intro, image: `/api/safe/image?lang=${lang}&wide=1` });
 }
 
 function Country({ office, w, name }: { office: Office; w: Guide["safe"]; name: string }) {
@@ -71,6 +65,7 @@ function Country({ office, w, name }: { office: Office; w: Guide["safe"]; name: 
 
 export default async function SafePage(props: Props) {
   const lang = await langOf(props);
+  const t = makeT(lang);
   const w = guideIn(lang).safe;
   const { locale } = langInfo(lang);
   const names = new Intl.DisplayNames([locale], { type: "region" });
@@ -82,7 +77,7 @@ export default async function SafePage(props: Props) {
       {publicReading() && <KeepPage />}
       <nav className="sp-top" aria-label="InvestHepi">
         <a href="/" className="legal-back">
-          ← {makeT(lang)("sp.back")}
+          ← {t("sp.back")}
         </a>
       </nav>
       <h1>{w.title}</h1>
@@ -98,10 +93,13 @@ export default async function SafePage(props: Props) {
       </details>
       <details className="how" id="signs">
         <summary>{w.all}</summary>
+        <Listen text={[w.all, ...SIGNS.flatMap((s) => [`${w.signs[s].short}.`, w.signs[s].why])].join("\n")} lang={lang} words={{ listen: t("nav.listen"), stop: t("nav.stop") }} />
         <ol>
           {SIGNS.map((s) => (
             <li key={s}>
-              <b>{w.signs[s].short}.</b> {w.signs[s].why}
+              <b>{w.signs[s].short}</b>
+              <br />
+              {w.signs[s].why}
             </li>
           ))}
         </ol>

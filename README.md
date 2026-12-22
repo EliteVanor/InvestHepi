@@ -38,6 +38,8 @@ Each section shows, top to bottom:
 
 **The numbers of the day.** The Vietnam tab opens with the stock market, SJC gold and how much more it costs than world gold, what foreign investors bought or sold, and the dollar. The US tab has short and long interest rates, inflation, unemployment and the dollar. Each is one plain sentence with its date and source, made by code from public data, never by AI. The 07:00 emails and the one-page day carry the same lines.
 
+**New to investing?** `/start` has seven short lessons (what an index is, why prices move, what fees do, who to trust), each with a picture and one question. `/safe` asks eight questions about an offer, a group or a person, names the warning signs it finds, and links to the official registers and warning pages of 13 places. It never says "safe", and the answers never leave the device. Both open without a network after one visit, in all 8 languages, and neither tells anyone what to buy.
+
 **Money words.** `/learn` explains 60 terms in all 8 languages, each with one plain sentence and an example with numbers. The same words are underlined in stories and calls: tap one to read it without leaving the page. A word you opened or missed comes back in the quick check after 1, 3 and 7 days, and the 07:00 emails carry a word of the day.
 
 **Also there:** `/day/us` (or `world`, `vn`) puts the day on one page to print, `/install` shows how to add the app to each kind of phone, "Up next" lists the days an exchange is closed, and the track record can be shared as a picture that always shows its sample size.

@@ -801,3 +801,19 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Cost.** No AI. Redis: a few commands a day for `day:bls`, none for Vietnam. Simulated weekday 4,010 commands, unchanged. First load 169 kB of 175.
 
 **Next.** V_36 (`docs/rounds-plan.md`).
+
+## Dec 22 2026: start here, stay safe (branch `V_36-start-here`)
+
+**Asked.** The scheduled round V_36 of [`docs/rounds-plan.md`](../rounds-plan.md). The approval covers the plan and the merge.
+
+**What changed.** `/start`, `/safe`, the first-visit line, links under scam stories, the fee calculator, the share picture, Listen on lessons and words, and preview pictures for every public page. The code map in `CLAUDE.md` names the files.
+
+**How the official list was made.** `src/lib/guide/official.ts`. On Dec 22 each address appeared in a search limited to the authority's own domain. The pages could not be opened from the cloud sandbox, so nobody has clicked them yet. `LISTED_ON` is the date shown to readers: change it only after going through the list again. The test allows only the authorities' own domains. Not in the list because no official page confirmed them: SEC's phone number, Spain 017, mainland China 96110, Hong Kong 18222, a Vietnamese hotline, Hong Kong's register.
+
+**Rules of the texts.** At most 150 words a lesson. No product names, no "buy", never "safe" as an answer. "Not sure" is not a sign, but the answer says to find out first. The fee example (10,000 at 5% before fees, 20 years, 0.2% against 1.5%) comes from one function that the lesson and the calculator share.
+
+**Traps found.** The front page writes `ih-tab` on the first visit, so it is not a sign of an old reader. A page that sets its own `openGraph` loses the site's picture. The worker is not in control during a first visit, so the page tells it to keep its own address: a walk that reloads offline must wait for that.
+
+**Not verified.** The official pages, real voices, native speakers, previews in chat apps.
+
+**Next.** V_37, which starts with plan review 1.

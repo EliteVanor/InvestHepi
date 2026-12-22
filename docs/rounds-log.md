@@ -2,6 +2,19 @@
 
 One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`](rounds-plan.md); details are in [`dev-notes/HANDOFF.md`](dev-notes/HANDOFF.md).
 
+## V_36: start here, stay safe (Dec 22 2026, PR #33)
+
+- **Shipped, core:** `/start`, seven short lessons with one picture and one question each. `/safe`, "Is this a scam?": eight questions, the signs found, and what to do now. The official registers and warning pages of 13 places. A "New to investing?" line on the front page for a first visit. Links to `/safe` in the footer and under stories about scams.
+- **Shipped, stretch:** a calculator for what a yearly fee does over time. The eight signs as a picture to send to a parent.
+- **Shipped, extra:** a Listen button on lessons and glossary words (V_37 can build on `speak.ts`).
+- **Fixed on the way:** links to `/learn` and `/day` had no preview picture in chat apps: a page's own tags replaced the site's, picture included. A test now checks every page. The glossary missed the everyday word for "fund" in Chinese and "stock" in Japanese. The briefing's Listen button read one long text, which some browsers cut off: it now reads in short parts.
+- **Different from the plan:** the plan asked for each official link to be checked by hand on the day. This sandbox cannot open those sites. Every link was found today in a search limited to the authority's own domain, and the page says "List made on", not "checked". Someone has to click them once.
+- **Left out as not confirmed:** phone numbers of the US, Spain, mainland China, Hong Kong and Vietnam.
+- **Checked:** 20 suites with 1 new part, types, both builds, 10 walks, 2,032 browser views in 8 languages with none too wide (320 to 1440 px, light and dark, largest text, database refusing), no network after one visit, keyboard only, no JavaScript.
+- **Not checked:** the official pages themselves. A real device's voices. Texts in ja, zh, ko, es, fr, de by a native speaker. Previews in Zalo and Messenger.
+- **V_35 on production (08:50 UTC, read-only):** the numbers of the day answer for Vietnam and the US with nothing missing, both day pages show them, and the Vietnam tab without AI takes 3.0 s for the first reader (6.7 before) and 0.2 s after. The database still refused at 13:00 UTC.
+- **For review 1 (V_37):** the first story on a 390 px phone is at about 1,260 px on the Vietnam and US tabs. Decide whether the day card starts folded.
+
 ## V_35: Vietnam in depth (Dec 22 2026, PR #32)
 
 - **Shipped, core:** "Today in Vietnam" on the Vietnam tab: the stock market, SJC gold and its gap to world gold, foreign buying and selling, the dollar, sectors, and the next FTSE step. Each is a sentence made by code, with its date, its source and a word to open. Two 20-day charts with a table each. FTSE's steps and the move of HNX shares to HOSE are in the calendar.

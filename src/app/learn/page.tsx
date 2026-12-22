@@ -5,9 +5,9 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { LearnList, type LearnGroup } from "@/components/learn";
-import { appUrl } from "@/lib/app-url";
 import { makeT } from "@/lib/i18n";
-import { isLang, LANGUAGES, langInfo, type LangCode } from "@/lib/languages";
+import { isLang, type LangCode } from "@/lib/languages";
+import { pageMeta } from "@/lib/page-meta";
 import { pageLang } from "@/lib/stories/page";
 import { TERMS, termsIn } from "@/lib/terms/all";
 import { TERM_IDS, termMeta, THEMES } from "@/lib/terms/ids";
@@ -26,14 +26,7 @@ async function langOf({ searchParams }: Props): Promise<LangCode> {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const lang = await langOf(props);
-  const w = LEARN[lang];
-  const at = (l: string) => `/learn?lang=${l}`;
-  return {
-    title: `${w.title} · InvestHepi`,
-    description: w.intro,
-    ...(appUrl() ? { alternates: { canonical: at(lang), languages: Object.fromEntries(LANGUAGES.map((l) => [l.code, at(l.code)])) } } : {}),
-    openGraph: { type: "website", siteName: "InvestHepi", title: w.title, description: w.intro, url: at(lang), locale: langInfo(lang).locale.replace("-", "_") },
-  };
+  return pageMeta({ lang, at: (l) => `/learn?lang=${l}`, title: LEARN[lang].title, description: LEARN[lang].intro });
 }
 
 export default async function LearnPage(props: Props) {

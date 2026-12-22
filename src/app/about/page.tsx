@@ -39,6 +39,10 @@ export default async function About({ searchParams }: Props) {
           Kết quả được công khai trong mục Thành tích. Bạn có thể tự dự đoán trước khi xem dự đoán của AI.
         </li>
         <li>
+          <b>Chưa từng đầu tư?</b> <a href="/start?lang=vi">Bảy bài học ngắn</a> cho người mới, và <a href="/safe?lang=vi">tám câu hỏi</a> khi có người
+          mời bạn bỏ tiền. Câu trả lời không rời khỏi máy của bạn. Không bài nào khuyên mua gì.
+        </li>
+        <li>
           <b>Từ về tiền.</b> 60 thuật ngữ được giải thích bằng lời thường, kèm ví dụ có số, trong <a href="/learn?lang=vi">mục Từ về tiền</a>. Trong câu
           chuyện và dự đoán, chạm vào từ được gạch chân để đọc tại chỗ. Bạn cũng có thể nhờ AI nói một thẻ bằng lời dễ hiểu hơn.
         </li>
@@ -93,6 +97,10 @@ export default async function About({ searchParams }: Props) {
         <li>
           <b>Predictions</b> are a side feature: twice each trading day per market, on that market&apos;s clock, graded right or wrong at its close.
           The results are public in the track record. You can choose to make your own call before you see the AI&apos;s.
+        </li>
+        <li>
+          <b>New to investing?</b> <a href="/start">Seven short lessons</a> for beginners, and <a href="/safe">eight questions</a> for when someone asks
+          you to put money in. Your answers never leave your device. No lesson tells you what to buy.
         </li>
         <li>
           <b>Money words.</b> 60 terms are explained in plain words, with an example in numbers, in <a href="/learn">the glossary</a>. In stories and
