@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
 import { isOwnCalls } from "@/lib/ls-shape";
 import { NO_OWN, addPick, type OwnCalls } from "@/lib/own-calls";
 import type { Direction } from "@/lib/types";
-import { lsGet, lsSet } from "./prefs";
+import { lsGet, lsSet } from "./ls";
 
 const KEY = "ih-own";
 export const loadOwnCalls = (): OwnCalls => lsGet<OwnCalls>(KEY, NO_OWN, isOwnCalls);

@@ -4,7 +4,7 @@
  * Per-device preferences and helpers: theme, UI language, password, read state, saved headlines.
  * Everything here lives in localStorage (wrapped in try/catch so private mode still works).
  */
-import { isNewsItems, isString, isStringArray, isStringOrNull, oneOf, parseShaped, type Guard } from "@/lib/ls-shape";
+import { isNewsItems, isString, isStringArray, isStringOrNull, oneOf } from "@/lib/ls-shape";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { MsgKey, T } from "@/lib/i18n/core";
@@ -13,6 +13,7 @@ import { isLang, langInfo, type LangCode } from "@/lib/languages";
 import { READING_KEY, isReading, type Reading } from "@/lib/reading";
 import type { NewsItem } from "@/lib/types";
 import { NAMED_ZONES, clockIn, dayClockIn, isZone, resolveZone, sameClock, zoneCity } from "@/lib/zones";
+import { lsGet, lsSet } from "./ls";
 import { keepPlace } from "./keep-place";
 
 export type Theme = "system" | "light" | "dark";
@@ -27,23 +28,6 @@ const K = { theme: "ih-theme", lang: "ih-lang", pw: "ih-password", seen: "ih-see
 const MAX_SEEN = 4000;
 const MAX_SAVED = 200;
 
-/** Read a stored value; it must pass `valid` (the shape the caller expects) or the fallback is returned. */
-export function lsGet<T>(key: string, fallback: T, valid: Guard<T>): T {
-  try {
-    return parseShaped(localStorage.getItem(key), fallback, valid);
-  } catch {
-    return fallback;
-  }
-}
-/** false when the browser refused (private mode, storage full). */
-export function lsSet(key: string, value: unknown): boolean {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    return false;
-  }
-}
 function lsDel(key: string) {
   try {
     localStorage.removeItem(key);
@@ -111,6 +95,8 @@ interface Prefs {
   markSeen: (ids: string[]) => void;
   saved: NewsItem[];
   toggleSaved: (n: NewsItem) => void;
+  /** Headlines from a file; returns how many were new. */
+  addSaved: (more: NewsItem[]) => number;
   isSaved: (id: string) => boolean;
 }
 
@@ -272,11 +258,21 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
       return next;
     });
   }, []);
+  const addSaved = useCallback(
+    (more: NewsItem[]) => {
+      const have = new Set(saved.map((x) => x.id));
+      const next = [...saved, ...more.filter((n) => !have.has(n.id) && have.add(n.id))].slice(0, MAX_SAVED);
+      if (next.length === saved.length || !lsSet(K.saved, next)) return 0;
+      setSaved(next);
+      return next.length - saved.length;
+    },
+    [saved],
+  );
   const savedIds = useMemo(() => new Set(saved.map((s) => s.id)), [saved]);
   const isSaved = useCallback((id: string) => savedIds.has(id), [savedIds]);
 
   const value: Prefs = {
-    ready, theme, setTheme, toggleTheme, lang, setLang, t, reading, setReading, tzSetting, tz, setTz, zoneName, timeAt, marketTime, needPassword, setPassword, forgetPassword, api, seen, markSeen, saved, toggleSaved, isSaved,
+    ready, theme, setTheme, toggleTheme, lang, setLang, t, reading, setReading, tzSetting, tz, setTz, zoneName, timeAt, marketTime, needPassword, setPassword, forgetPassword, api, seen, markSeen, saved, toggleSaved, addSaved, isSaved,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

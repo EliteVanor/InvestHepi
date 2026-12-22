@@ -20,7 +20,11 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Shipped, core:** Calm, Quick and Full, picked once under the title or at the end of the page. A line in Calm when the index had an ordinary day. A player that reads the day or one story, with next, back, four speeds, and the line being read. A bookmark that keeps a story's text and links on the device.
 - **Shipped, stretch:** `J` and `K` for the next and previous story, a stop timer, the 07:00 emails in a calm form.
 - **Shipped from the review:** on phones the day card shows two sentences, and the other lines open with a tap.
-- **Fixed on the way:** the first load reached 174.8 kB of 175 with the new parts. The chart, the watchlist and the portfolio now load with My Interests, the only tab that has them: 167.7 kB. A usual daily move of exactly 0.5% was written as 0.6%, a rounding error the new test found.
+- **Shipped, reserve list:** Listen on a story's own page and on the one-page day. Saved stories and headlines as one file: any browser opens it, and the list on another phone reads it back.
+- **Fixed on the way:** on tablets of 720 to 768 px the Vietnam tab was cut off in German, Vietnamese and Spanish. The counters are dots there now. The first load reached 174.8 kB of 175 with the new parts. The chart, the watchlist and the portfolio now load with My Interests, the only tab that has them: 167.7 kB. A usual daily move of exactly 0.5% was written as 0.6%, a rounding error the new test found.
+- **Different from the plan:** the reader's place is kept to within 4 px while switching. Calm still shows a story that a shared link asks for, although it shows only three.
+- **Checked:** 20 suites with a new part, types, both builds, 16 walks (6 new), a browser pass over the three ways, the player and the saved list in 8 languages at 320 to 1440 px, the database refusing, and no network.
+- **Not checked:** real voices on real phones, above all Android and a locked screen. A delivered calm email. The new texts by native speakers.
 ## V_36: start here, stay safe (Dec 22 2026, PR #33)
 
 - **Shipped, core:** `/start`, seven short lessons with one picture and one question each. `/safe`, "Is this a scam?": eight questions, the signs found, and what to do now. The official registers and warning pages of 13 places. A "New to investing?" line on the front page for a first visit. Links to `/safe` in the footer and under stories about scams.

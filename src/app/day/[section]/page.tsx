@@ -18,6 +18,9 @@ import { safeHttpUrl } from "@/lib/safe-url";
 import { LINK_SECTIONS, linkSection, storyPath, type LinkSection } from "@/lib/stories/link";
 import { pageMeta } from "@/lib/page-meta";
 import { pageLang, publicReading, sectionBriefing } from "@/lib/stories/page";
+import { PagePlayer } from "@/components/page-player";
+import { dayItems, playWords } from "@/lib/play-queue";
+import { storyDomId } from "@/lib/stories/view";
 import { PAGE_WORDS } from "@/lib/stories/page-words";
 import { withMemo } from "@/lib/store";
 import type { TermId } from "@/lib/terms/ids";
@@ -62,6 +65,7 @@ export default async function DayPage(props: Props) {
   const plain = cards.length ? [] : (d?.plainStories ?? []);
   const titles = new Map((d?.news ?? []).map((n) => [n.id, n.title]));
   const full = [`${name}`, ...(numbers?.lines.map((l) => `• ${l.label}${l.value ? ` ${l.value}` : ""}: ${l.text.join(" ")}`) ?? []), ...(d?.bigPicture ?? []).map((l) => `• ${l}`), ...cards.flatMap((c) => ["", c.title, c.what, `${t("story.why")}: ${c.why}`]), ...plain.map((s) => `• ${titles.get(s.headId) ?? s.title} (${s.outlets.join(", ")})`)].join("\n");
+  const list = d ? dayItems({ digest: d, reading: "quick", lang, top: cards.length ? (d.bigPicture ?? []) : [], topLang: written, day: numbers }, t) : [];
   return (
     <main className="legal story-page day" lang={lang}>
       <nav className="sp-top" aria-label="InvestHepi">
@@ -91,8 +95,9 @@ export default async function DayPage(props: Props) {
             <LocalTime at={d.generatedAt} lang={lang} text={t("sp.written")} />
           </p>
           <p className="legal-updated sp-screen">{w.dayNote}</p>
+          <PagePlayer items={list} lang={lang} words={playWords(t)} />
           {numbers && (
-            <section aria-labelledby="day-nums">
+            <section id={storyDomId("day")} tabIndex={-1} aria-labelledby="day-nums">
               <h2 id="day-nums">{numbers.title}</h2>
               <ul className="day-nums">
                 {numbers.lines.map((l) => (
@@ -118,14 +123,14 @@ export default async function DayPage(props: Props) {
           )}
           <article lang={written}>
             {!!d.bigPicture?.length && cards.length > 0 && (
-              <ul className="day-big">
+              <ul className="day-big" id={storyDomId("hero")} tabIndex={-1}>
                 {d.bigPicture.map((l, i) => (
                   <li key={i}>{linked(l)}</li>
                 ))}
               </ul>
             )}
             {cards.map((c) => (
-              <section key={c.id}>
+              <section key={c.id} id={storyDomId(c.id)} tabIndex={-1}>
                 <h2 className="day-title">
                   <a href={storyPath(section, c.id, lang)}>{c.title}</a>
                 </h2>
@@ -145,7 +150,7 @@ export default async function DayPage(props: Props) {
               const href = safeHttpUrl(s.links[0]?.link);
               const title = titles.get(s.headId) ?? s.title;
               return (
-                <section key={s.id}>
+                <section key={s.id} id={storyDomId(s.id)} tabIndex={-1}>
                   <h2 className="day-title">{href ? <a href={href} rel="noreferrer">{title}</a> : title}</h2>
                   <p className="legal-updated">{s.outlets.join(" · ")}</p>
                 </section>

@@ -855,4 +855,11 @@ export const ko: Dict = {
   "sc.nextStory": "다음 뉴스",
   "sc.prevStory": "이전 뉴스",
   "mail.calmWhy": "'차분하게' 읽기를 선택하셔서 짧은 형식으로 보냅니다. 설정에서 바꿀 수 있습니다.",
+  "save.file": "파일로 저장",
+  "save.fromFile": "파일에서 추가",
+  "save.fileHint": "저장한 뉴스와 헤드라인이 파일 하나에 담깁니다. 어떤 브라우저에서도 열립니다. 옮기려면 다른 기기에서 이 목록을 열고 파일을 추가하세요.",
+  "save.added": "파일에서 추가: {n}개",
+  "save.nothingNew": "이 파일의 내용은 이미 모두 있습니다.",
+  "save.badFile": "이 목록에서 저장한 파일이 아닙니다.",
+  "save.headlines": "저장한 헤드라인",
 };

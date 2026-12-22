@@ -10,7 +10,7 @@ import { isStringArray } from "@/lib/ls-shape";
 import type { LangCode } from "@/lib/languages";
 import { useChosenLang } from "./chosen-lang";
 import { IconCheck } from "./Icons";
-import { lsGet, lsSet } from "./prefs";
+import { lsGet, lsSet } from "./ls";
 
 const KEY = "ih-lessons";
 export interface LessonView {

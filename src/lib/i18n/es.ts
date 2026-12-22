@@ -855,4 +855,11 @@ export const es: Dict = {
   "sc.nextStory": "Noticia siguiente",
   "sc.prevStory": "Noticia anterior",
   "mail.calmWhy": "Es la versión corta, porque lees en modo Calma. Puedes cambiarlo en Ajustes.",
+  "save.file": "Guardar en un archivo",
+  "save.fromFile": "Añadir desde un archivo",
+  "save.fileHint": "Un archivo con tus noticias y titulares guardados. Cualquier navegador lo abre. Para pasarlos, abre esta lista en el otro dispositivo y añade el archivo.",
+  "save.added": "Añadidas desde el archivo: {n}",
+  "save.nothingNew": "Todo lo de este archivo ya está aquí.",
+  "save.badFile": "Este archivo no se guardó desde esta lista.",
+  "save.headlines": "Titulares guardados",
 };

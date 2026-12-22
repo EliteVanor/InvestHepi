@@ -855,4 +855,11 @@ export const zh: Dict = {
   "sc.nextStory": "下一个故事",
   "sc.prevStory": "上一个故事",
   "mail.calmWhy": "因为您选择了“平静”阅读方式，这是精简版。可在设置中更改。",
+  "save.file": "存为文件",
+  "save.fromFile": "从文件添加",
+  "save.fileHint": "一个文件，包含您收藏的故事和标题，任何浏览器都能打开。要转到另一台设备，请在那台设备上打开此列表并添加文件。",
+  "save.added": "已从文件添加：{n}",
+  "save.nothingNew": "文件中的内容这里都已有。",
+  "save.badFile": "这不是从此列表保存的文件。",
+  "save.headlines": "已收藏的标题",
 };

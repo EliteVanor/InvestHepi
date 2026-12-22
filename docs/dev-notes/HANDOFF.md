@@ -817,3 +817,24 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Not verified.** The official pages, real voices, native speakers, previews in chat apps.
 
 **Next.** V_37, which starts with plan review 1.
+
+## Dec 22 2026: read your way (branch `V_37-read-your-way`)
+
+**Asked.** The scheduled round V_37 of [`docs/rounds-plan.md`](../rounds-plan.md), with plan review 1 first. The approval covers the plan and the merge.
+
+**What changed.**
+- Calm, Quick, Full: `lib/reading.ts`, `reading-picker.tsx`, `keep-place.ts`, `settings.reading`. The rules for new front-page parts are in `CLAUDE.md`.
+- The player: `play-queue.ts` (what is read, pure), `player-box.tsx` (the player), `player.tsx` (in the app), `page-player.tsx` (on `/s` and `/day`, words from the server, `PLAY_WORDS`).
+- Saved stories: `saved-stories.ts`, `saved.ts`, `sheets/saved.tsx`. The file: `saved-file.ts`. It treats a file as untrusted: known fields only, each checked, web links only.
+- `ls.ts` holds the storage helpers that were in `prefs.tsx`. `overlay.ts` holds the scroll lock that was in `primitives.tsx`.
+- The chart, watchlist and portfolio load with My Interests only.
+
+**Decisions.** Quick is the default, so nobody's page changed. The steady line compares today with the 75th percentile of the last month's daily moves and needs 15 days. A voice is chosen per sentence by language: a text without a voice is left out and counted, never read by a wrong voice.
+
+**Traps found.** Browsers announce their voices several times: the list must not restart then. iPhones allow speech only inside a tap, so the tap says an empty text before the player's code arrives. `clientHeight` of the page changes while cards load: `keepPlace` holds the part for 4 seconds, or until the reader touches the page.
+
+**Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
+
+**Cost.** No AI, no new Redis command (the emails read the choice with the language). First load 167 kB of 175.
+
+**Next.** V_38 (`docs/rounds-plan.md`).

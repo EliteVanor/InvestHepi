@@ -4,7 +4,7 @@ import { useContext, useState } from "react";
 import { relTime } from "@/lib/i18n/core";
 import { langInfo } from "@/lib/languages";
 import { CALM_INDEX, CALM_STORIES, steadyMove } from "@/lib/reading";
-import { isPlain } from "@/lib/stories/view";
+import { isPlain, storyDomId } from "@/lib/stories/view";
 import type { Digest, Quote } from "@/lib/types";
 import { IconCopy, IconHistory, IconShare, IconSparkles, IconSpeaker, IconStop } from "../Icons";
 import { symName } from "../labels";
@@ -82,7 +82,7 @@ export function Briefing({
   const langMismatch = digest.provider !== "rules" && digest.language && digest.language !== lang;
 
   return (
-    <section className="card hero" data-place="hero" aria-labelledby="brief-h">
+    <section className="card hero" id={storyDomId("hero")} data-place="hero" aria-labelledby="brief-h">
       {aiFailedAt && !viewingOld && onToggleRules && (
         <div className="banner ai-fallback top" role="status">
           <IconInfo16 />

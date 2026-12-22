@@ -83,7 +83,7 @@ Each round's walk is done as one or more of them, in a real browser, from the fr
 4. Core first, in the order given. Then stretch. Then the reserve list. Size stays as set: about two V_31s, see "How big a round is".
 5. Every feature works in four states: normal, database refusing (`UPSTASH_REDIS_REST_URL=http://127.0.0.1:9`), AI refusing, and no network where the page can open offline. A missing number is left out with one line that says so. Never estimate one.
 6. All 8 languages in the same round. Plain words: short sentences, one idea each, no unexplained term.
-7. Free tiers only. A simulated weekday stays under 6,000 Redis commands (4,010 now) and first load under 175 kB (169 now, checked by ci). New pages are their own routes or load on demand.
+7. Free tiers only. A simulated weekday stays under 6,000 Redis commands (4,010 now) and first load under 175 kB (168 now, checked by ci). New pages are their own routes or load on demand.
 8. New outside data: test the endpoint first, one shared cached read per source, a time limit, and the source and date shown next to the number.
 
 **Settled by Khoi, not up for change.** The wording of the calls stays. Email only, no web push. No streaks, no bias ratings, no comments, no paid tier.
@@ -316,8 +316,7 @@ V_34 built all of these but one: the record as a picture, the printable day, two
 - "What changed since this morning" moved to V_44: it is the same machinery as following a story, it overlaps "Since your last visit", and it needs stored cards.
 - Lunar dates (rằm, mùng một) for Vietnamese readers. V_35 had room and left them out: they do not belong among market dates, and the page already gained a card.
 - From Dec 28 the card's "stocks rose" and traded value include about 300 former HNX shares, so for 20 sessions the average is a little low. Check the sentence after the move.
-- Listening on the printable day page and on a story page, with the V_37 player.
-- Saved cards and headlines as one file to keep or move to another phone.
+- V_37 built both of its leftovers: listening on the one-page day and on a story page, and saved stories and headlines as one file.
 
 ## Risks
 

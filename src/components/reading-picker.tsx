@@ -6,7 +6,8 @@ import { READINGS, READING_KEY, type Reading } from "@/lib/reading";
 import { isStringOrNull } from "@/lib/ls-shape";
 import { useAccount } from "./account";
 import { IconX } from "./Icons";
-import { lsGet, usePrefs } from "./prefs";
+import { lsGet } from "./ls";
+import { usePrefs } from "./prefs";
 import { useSavedStories } from "./saved";
 import { useToast } from "./toast";
 
@@ -56,7 +57,7 @@ export function ReadingLine() {
   );
 }
 
-/** At the end of the page, always; with the way to the stories kept on this device, once there is one. */
+/** At the end of the page, always; with the way to the stories kept on this device. */
 export function ReadingFoot({ onSaved }: { onSaved: () => void }) {
   const { t } = usePrefs();
   const { saved } = useSavedStories();
@@ -64,11 +65,9 @@ export function ReadingFoot({ onSaved }: { onSaved: () => void }) {
     <section className="read-foot" data-place="picker" aria-labelledby="read-h">
       <h2 id="read-h">{t("read.ask")}</h2>
       <ReadingPicker />
-      {saved.length > 0 && (
-        <button className="meta-link" onClick={onSaved}>
-          {t("save.open")} ({saved.length}) ›
-        </button>
-      )}
+      <button className="meta-link" onClick={onSaved}>
+        {t("save.open")} {saved.length > 0 && `(${saved.length}) `}›
+      </button>
     </section>
   );
 }

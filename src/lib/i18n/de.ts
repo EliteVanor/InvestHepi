@@ -855,4 +855,11 @@ export const de: Dict = {
   "sc.nextStory": "Nächste Nachricht",
   "sc.prevStory": "Vorherige Nachricht",
   "mail.calmWhy": "Das ist die Kurzform, weil Sie im Modus Ruhig lesen. Sie können das in den Einstellungen ändern.",
+  "save.file": "Als Datei sichern",
+  "save.fromFile": "Aus Datei hinzufügen",
+  "save.fileHint": "Eine Datei mit deinen gemerkten Nachrichten und Schlagzeilen. Jeder Browser öffnet sie. Zum Umziehen öffnest du diese Liste auf dem anderen Gerät und fügst die Datei hinzu.",
+  "save.added": "Aus der Datei hinzugefügt: {n}",
+  "save.nothingNew": "Alles aus dieser Datei ist schon hier.",
+  "save.badFile": "Diese Datei wurde nicht aus dieser Liste gesichert.",
+  "save.headlines": "Gemerkte Schlagzeilen",
 };

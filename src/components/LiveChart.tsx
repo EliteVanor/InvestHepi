@@ -18,7 +18,8 @@ import { langInfo } from "@/lib/languages";
 import { headerQuote, levelLabel, liveHours, type CurrentQuote } from "@/lib/quote-view";
 import { exchangeTz, priceDigits } from "@/lib/symbols";
 import type { Call } from "@/lib/types";
-import { lsGet, lsSet, usePrefs } from "./prefs";
+import { lsGet, lsSet } from "./ls";
+import { usePrefs } from "./prefs";
 import { fmtPct, fmtPrice } from "./primitives";
 import { dayIn } from "@/lib/dates";
 

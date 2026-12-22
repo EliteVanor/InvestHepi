@@ -453,4 +453,11 @@ export const enMore = {
   "sc.nextStory": "Next story",
   "sc.prevStory": "Previous story",
   "mail.calmWhy": "This is the short form, because you read in Calm. You can change it in Settings.",
+  "save.file": "Save as a file",
+  "save.fromFile": "Add from a file",
+  "save.fileHint": "One file with your saved stories and headlines. Any browser can open it. To move them, open this list on the other device and add the file.",
+  "save.added": "Added from the file: {n}",
+  "save.nothingNew": "Everything in this file is already here.",
+  "save.badFile": "This is not a file saved from this list.",
+  "save.headlines": "Saved headlines",
 };

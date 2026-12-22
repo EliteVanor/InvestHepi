@@ -855,4 +855,11 @@ export const fr: Dict = {
   "sc.nextStory": "Actualité suivante",
   "sc.prevStory": "Actualité précédente",
   "mail.calmWhy": "C'est la version courte, car vous lisez en mode Calme. Vous pouvez changer cela dans Réglages.",
+  "save.file": "Enregistrer dans un fichier",
+  "save.fromFile": "Ajouter depuis un fichier",
+  "save.fileHint": "Un fichier avec vos actualités et titres enregistrés. Tout navigateur l'ouvre. Pour les déplacer, ouvrez cette liste sur l'autre appareil et ajoutez le fichier.",
+  "save.added": "Ajoutées depuis le fichier : {n}",
+  "save.nothingNew": "Tout ce que contient ce fichier est déjà ici.",
+  "save.badFile": "Ce fichier ne vient pas de cette liste.",
+  "save.headlines": "Titres enregistrés",
 };

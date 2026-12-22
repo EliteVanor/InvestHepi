@@ -18,13 +18,15 @@ import { isLang, LANGUAGES, langInfo, type LangCode } from "@/lib/languages";
 import { isFraud } from "@/lib/guide/fraud";
 import { safeHttpUrl } from "@/lib/safe-url";
 import { appStoryPath, linkSection, storyPath, type LinkSection } from "@/lib/stories/link";
+import { PagePlayer } from "@/components/page-player";
+import { cardParts, playWords } from "@/lib/play-queue";
 import { PAGE_WORDS } from "@/lib/stories/page-words";
 import { pageLang, publicReading, readStory } from "@/lib/stories/page";
 import { pastView } from "@/lib/stories/past-view";
 import { storyQuestions } from "@/lib/stories/questions";
 import { CARD_TTL_SEC } from "@/lib/stories/store";
 import { storyText } from "@/lib/stories/text";
-import { clip } from "@/lib/stories/view";
+import { clip, storyDomId } from "@/lib/stories/view";
 import type { TermId } from "@/lib/terms/ids";
 
 export const dynamic = "force-dynamic";
@@ -151,10 +153,11 @@ export default async function StoryPage(props: Props) {
             {words.noPair.replace("{lang}", langInfo(second).native)}
           </p>
         )}
-        <p className="sp-lead">{linked(card.what)}</p>
+        <PagePlayer items={cardParts(card, t, lang)} lang={lang} words={playWords(t)} />
+        <p className="sp-lead" id={storyDomId("what")} tabIndex={-1}>{linked(card.what)}</p>
         {beside(twin?.what)}
         <h2 lang={lang}>{t("story.why")}</h2>
-        <p>{linked(card.why)}</p>
+        <p id={storyDomId("why")} tabIndex={-1}>{linked(card.why)}</p>
         {beside(twin?.why)}
         {!!card.earlier?.length && (
           <>
@@ -198,7 +201,7 @@ export default async function StoryPage(props: Props) {
             <h2 lang={lang}>
               <IconGlobe /> {t("story.world")}
             </h2>
-            <p>{linked(card.world)}</p>
+            <p id={storyDomId("world")} tabIndex={-1}>{linked(card.world)}</p>
             {beside(twin?.world)}
           </>
         )}
@@ -233,7 +236,7 @@ export default async function StoryPage(props: Props) {
             <h2 lang={lang}>
               <IconEye /> {t("story.watch")}
             </h2>
-            <p>{linked(card.watch)}</p>
+            <p id={storyDomId("watch")} tabIndex={-1}>{linked(card.watch)}</p>
             {beside(twin?.watch)}
           </>
         )}

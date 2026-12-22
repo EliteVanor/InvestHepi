@@ -4,8 +4,9 @@ import { readFileSync } from "node:fs";
 import { renderMorning, renderSectionMail } from "../../src/lib/alerts";
 import { makeT } from "../../src/lib/i18n";
 import { LANGUAGES } from "../../src/lib/languages";
-import { partsOf, playItems, type PlaySource } from "../../src/lib/play-queue";
+import { PLAY_WORDS, cardParts, partsOf, playItems, playWords, type PlaySource } from "../../src/lib/play-queue";
 import { CALM_STORIES, READING_KEY, calmStories, isReading, steadyMove } from "../../src/lib/reading";
+import { FILE_MAX, mergeSaved, readSavedPage, savedPage } from "../../src/lib/saved-file";
 import { SAVED_MAX, drop, isSavedStories, keep, toSaved, type SavedStory } from "../../src/lib/saved-stories";
 import type { StoryCard } from "../../src/lib/stories/types";
 import type { Digest, Quote } from "../../src/lib/types";
@@ -83,6 +84,32 @@ const many = Array.from({ length: SAVED_MAX + 5 }, (_, i) => ({ ...one, id: `k${
 assert.deepEqual([many.length, many[0].id, many.at(-1)!.id], [SAVED_MAX, `k${SAVED_MAX + 4}`, "k5"], "newest first, the oldest make room");
 assert.equal(keep(many, many[3]).length, SAVED_MAX, "saved twice is kept once");
 assert.ok(!drop(many, "k9").some((s) => s.id === "k9"));
+
+/* ---- the same as one file, to keep or to move */
+const evil = { ...one, id: "evil", title: '</script><img src=x onerror="alert(1)">', links: [{ source: "<b>", title: "t", link: "javascript:alert(1)" }, { source: "ok", title: "t", link: "https://x.test/ok" }] };
+const heads = [{ id: "h1", title: "A <i>headline</i>", link: "https://x.test/h", source: "AP", publishedAt: "2026-12-22T10:00:00Z", tags: ["x"] }] as never;
+const page = savedPage({ stories: [one, evil], headlines: heads }, { lang: "en", title: "Saved", headlines: "Headlines", date: (d) => d });
+assert.equal(page.match(/<\/script>/g)!.length, 1, "no text can close the data block");
+assert.ok(!page.includes("<img") && !page.includes("<i>") && !/href="javascript/.test(page), "texts are text");
+const back = readSavedPage(page)!;
+assert.deepEqual(back.stories[0], one, "what goes in comes out");
+assert.equal(back.stories[1].title, evil.title);
+assert.deepEqual(back.stories[1].links.map((l) => l.link), ["https://x.test/ok"], "only web addresses come back");
+assert.deepEqual(Object.keys(back.headlines[0]), ["id", "title", "link", "source", "publishedAt"], "only the known fields");
+for (const bad of ["", "<html></html>", page.replace('"stories":[', '"stories":[1,'), page.slice(0, page.indexOf("application/json") + 60), page + "x".repeat(FILE_MAX)]) assert.equal(readSavedPage(bad), null);
+const older = { ...one, id: "old", savedAt: "2026-12-01T00:00:00Z" };
+assert.deepEqual(mergeSaved([one], [older, { ...one, title: "changed" }, older]).map((s) => [s.id, s.title]), [["s1", "Title 1."], ["old", "Title 1."]], "new ones join by date, nothing here is replaced, nothing twice");
+assert.equal(mergeSaved(many, [older]).length, SAVED_MAX);
+
+/* ---- a story's own page, part by part */
+const whole = { ...card(1), world: "World 1.", watch: "Watch 1." };
+assert.deepEqual(cardParts(whole, en, "en").map((i) => i.id), ["what", "why", "world", "watch"]);
+assert.deepEqual(cardParts(card(1), en, "en").map((i) => i.id), ["what", "why"], "empty parts are left out");
+assert.ok(cardParts(whole, vi, "vi").every((i) => i.say.every((x) => x.lang === "en")) && !cardParts(whole, vi, "vi")[1].say[0].text.includes(vi("story.why")));
+assert.ok(PLAY_WORDS.every((k) => playWords(vi)[k] && playWords(vi)[k] !== k), "every word the player asks for");
+const used = [...src("components/player-box.tsx").matchAll(/t\((?:playing \? )?"([a-z]+\.\w+)"(?: : "([a-z]+\.\w+)")?/g)].flatMap((m) => [m[1], m[2]]).filter(Boolean);
+assert.ok(used.length > 10);
+assert.deepEqual(used.filter((k) => !(PLAY_WORDS as readonly string[]).includes(k)), [], "add these to PLAY_WORDS");
 
 /* ---- the calm email: the big picture, three stories, the end; in every language */
 const ctx = { interests: [], calls: [{ ticker: "XYZQ", interest: "XYZQ", action: "hold", direction: "up", confidence: 70, reasoning: "r", actionTrigger: "Hold it.", horizon: "1d" }], digests: { interests: digest }, calendar: [], trackSummary: undefined } as never;

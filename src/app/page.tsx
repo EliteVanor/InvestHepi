@@ -16,7 +16,8 @@ import { useLiveQuotes, withLive } from "@/components/live";
 import type { AskAbout, AskRequest } from "@/components/ask";
 import type { PaletteActions } from "@/components/palette";
 import { onDemand, optionalPart } from "@/components/on-demand";
-import { PrefsProvider, lsGet, usePrefs } from "@/components/prefs";
+import { lsGet } from "@/components/ls";
+import { PrefsProvider, usePrefs } from "@/components/prefs";
 import { isStringOrNull } from "@/lib/ls-shape";
 import { FollowButton, useFollow } from "@/components/search";
 import { Briefing, heroOf, steadyText } from "@/components/sections/briefing";
@@ -43,6 +44,7 @@ import { refreshState, savedTab, useNewHeadlines, useSavedTab, useShortcuts, use
 import { newsFor, useSectionData } from "@/components/shell/section-data";
 import { chartSymbols as chartSymbolsFor, planSymbols, stripPlan, stripRows as buildStripRows } from "@/components/shell/strip";
 import { ToastProvider, useToast } from "@/components/toast";
+import { restOfEnglish } from "@/lib/i18n/load";
 import { isLang, langInfo } from "@/lib/languages";
 import { linkSection } from "@/lib/stories/link";
 import { startOffline } from "@/lib/offline";
@@ -65,8 +67,10 @@ const CommandPalette = onDemand(() => import("@/components/palette").then((m) =>
 const AskPanel = onDemand(() => import("@/components/ask").then((m) => m.AskPanel));
 const CatchUp = onDemand(() => import("@/components/catchup").then((m) => m.CatchUp));
 const StockSearchSheet = onDemand(() => import("@/components/sheets/search").then((m) => m.StockSearchSheet));
-const SavedSheet = onDemand(() => import("@/components/sheets/saved").then((m) => m.SavedSheet));
-const Player = onDemand(() => import("@/components/player").then((m) => m.Player));
+const loadSaved = () => import("@/components/sheets/saved").then((m) => m.SavedSheet);
+const loadPlayer = () => Promise.all([import("@/components/player"), import("@/components/player-box")]).then(([m]) => m.Player);
+const SavedSheet = onDemand(loadSaved);
+const Player = onDemand(loadPlayer);
 const AskSheet = onDemand(() => import("@/components/ask").then((m) => m.AskSheet));
 /** "Today in Vietnam" and "Today in the US" (V_35), under those briefings. */
 const DayCard = optionalPart(() => import("@/components/day-card").then((m) => m.DayCard), () => <div className="card day-card day-wait" aria-hidden="true" />);
@@ -287,7 +291,13 @@ function App() {
   const dayWords = useRef<DayWords | null>(null);
   const onDayLines = useCallback((d: DayWords | null) => void (dayWords.current = d), []);
   const [speaks, setSpeaks] = useState(false);
-  useEffect(() => setSpeaks("speechSynthesis" in window), []);
+  useEffect(() => {
+    const can = "speechSynthesis" in window;
+    setSpeaks(can);
+    // Both must open without a network too, so their files come once the page is quiet.
+    const id = window.setTimeout(() => void Promise.all([loadSaved(), can && loadPlayer(), restOfEnglish()]).catch(() => {}), 5000);
+    return () => window.clearTimeout(id);
+  }, []);
   const listening = useMemo<Listening | null>(() => {
     if (!speaks) return null;
     const on = play?.section === tab ? play.what : null;

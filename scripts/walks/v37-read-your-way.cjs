@@ -145,11 +145,72 @@ module.exports = [
       await here.getByRole("button", { name: "Save this story" }).click();
       await page.reload();
       await page.getByRole("button", { name: /^Saved stories \(1\)/ }).click();
-      const kept = page.locator(".saved-story");
+      const kept = page.locator("article.saved-story");
       assert.ok((await kept.innerText()).includes(title));
       await shot("saved");
       await kept.getByRole("button", { name: "Remove from saved stories" }).click();
       await page.getByText("Nothing saved yet").waitFor();
+    },
+  },
+  {
+    who: "Linh",
+    does: "takes her saved story to another phone as one file, which also opens in any browser",
+    lang: "vi",
+    width: 360,
+    tab: "vn",
+    async steps(page, { base, context, shot, fits, assert }) {
+      await page.goto(base);
+      const card = page.locator("article.story").first();
+      await card.getByRole("button", { name: "Lưu tin này" }).click();
+      const title = await card.locator(".story-title").innerText();
+      const list = page.getByRole("button", { name: /^Tin đã lưu/ });
+      await list.click();
+      await page.evaluate(() => (navigator.canShare = () => false)); // a phone without a share sheet for files
+      const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Lưu thành tệp" }).click()]);
+      const path = await file.path();
+      await shot("saved");
+      await fits();
+      const html = require("fs").readFileSync(path, "utf8");
+      const plain = await context.browser().newPage({ viewport: { width: 360, height: 700 }, javaScriptEnabled: false });
+      await plain.setContent(html);
+      assert.ok((await plain.locator("body").innerText()).includes(title), "readable without the app");
+      await plain.close();
+      // The other phone: nothing saved there yet.
+      const other = await context.browser().newContext({ viewport: { width: 360, height: 700 } });
+      await other.addInitScript(() => localStorage.setItem("ih-lang", '"vi"'));
+      const p2 = await other.newPage();
+      await p2.goto(base);
+      await p2.getByRole("button", { name: /^Tin đã lưu/ }).click();
+      const add = async (f) => (await Promise.all([p2.waitForEvent("filechooser"), p2.getByRole("button", { name: "Thêm từ tệp" }).click()]))[0].setFiles(f);
+      await add({ name: "x.html", mimeType: "text/html", buffer: Buffer.from("<p>hi</p>") });
+      await p2.getByText("Đây không phải tệp").waitFor();
+      await add({ name: "saved.html", mimeType: "text/html", buffer: Buffer.from(html) });
+      await p2.getByText("Đã thêm từ tệp: 1").waitFor();
+      assert.ok((await p2.locator(".saved-story h3").innerText()).includes(title));
+      await other.close();
+    },
+  },
+  {
+    who: "Hung",
+    does: "listens on the one-page day and on a story's own page",
+    lang: "vi",
+    width: 390,
+    size: "largest",
+    async steps(page, { base, context, shot, fits, assert }) {
+      await context.addInitScript(`(${fakeVoice})(80)`);
+      const player = page.locator(".player");
+      for (const at of ["/day/vn?lang=vi", null]) {
+        if (at) await page.goto(base + at);
+        else await page.locator('.day-title a[href^="/s/"]').first().click();
+        await page.getByRole("button", { name: "Nghe", exact: true }).click();
+        await player.waitFor();
+        await shot(at ? "day-player" : "story-player");
+        await fits();
+        await player.getByText("Đã đọc hết.").waitFor({ timeout: 60000 });
+        const said = await page.evaluate(() => window.__said.map((s) => s.text).join(" "));
+        assert.ok(said.length > 40, "it read the page");
+        await player.getByRole("button", { name: "Đóng trình nghe" }).click();
+      }
     },
   },
 ];

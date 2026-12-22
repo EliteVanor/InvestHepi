@@ -42,7 +42,7 @@ Each section shows, top to bottom:
 
 **Three ways to read.** Calm shows the big picture and three stories, then says that is all for today: no price colors, no predictions, no counters. It also says when a market day was an ordinary one. Quick is the usual page. Full opens every card. The choice stays on the device and in the account, and the 07:00 emails follow it.
 
-**Listen, or keep it for later.** One tap reads the whole day aloud with the device's own voice: next, back, four speeds and a stop timer, and it goes on when you open another tab. A bookmark under a story keeps its text and links on the device.
+**Listen, or keep it for later.** One tap reads the whole day aloud with the device's own voice: next, back, four speeds and a stop timer, and it goes on when you open another tab. A story's own page and the one-page day can be read aloud too. A bookmark under a story keeps its text and links on the device, and one file takes them to another phone.
 
 **Money words.** `/learn` explains 60 terms in all 8 languages, each with one plain sentence and an example with numbers. The same words are underlined in stories and calls: tap one to read it without leaving the page. A word you opened or missed comes back in the quick check after 1, 3 and 7 days, and the 07:00 emails carry a word of the day.
 

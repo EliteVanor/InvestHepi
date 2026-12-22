@@ -3,7 +3,7 @@
 /** The saved stories of this device (lib/saved-stories.ts), the same list for every part of the page that shows them. */
 import { useCallback, useSyncExternalStore } from "react";
 import { SAVED_KEY, drop, isSavedStories, keep, type SavedStory } from "@/lib/saved-stories";
-import { lsGet, lsSet } from "./prefs";
+import { lsGet, lsSet } from "./ls";
 
 const NONE: SavedStory[] = [];
 let list: SavedStory[] | null = null;
@@ -37,6 +37,8 @@ export function useSavedStories() {
   return {
     saved,
     add: useCallback((s: SavedStory) => write(keep(read(), s)), [write]),
+    /** The whole list at once (a file was added). */
+    replace: write,
     remove: useCallback((id: string) => write(drop(read(), id)), [write]),
   };
 }

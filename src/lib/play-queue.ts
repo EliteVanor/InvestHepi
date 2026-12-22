@@ -70,6 +70,16 @@ export interface PlaySource {
 /** "day", or a story's id. */
 export const playItems = (what: string, o: PlaySource, t: T): PlayItem[] => (what === "day" ? dayItems(o, t) : [storyItem(o.digest, what, t, o.lang)].filter((x) => x !== null));
 
+/** The words the player needs, for a page that has no dictionary in the browser. */
+export const PLAY_WORDS = ["nav.listen", "nav.stop", "play.title", "play.at", "play.prev", "play.next", "play.pause", "play.go", "play.speed", "play.timer", "play.timerOff", "play.min", "play.close", "play.jump", "play.done", "play.noVoice", "play.skipped", "play.failed"] as const;
+export const playWords = (t: T): Record<string, string> => Object.fromEntries(PLAY_WORDS.map((k) => [k, t(k)]));
+
+/** A story's own page, part by part: `id`s are the parts' ids on that page. */
+export function cardParts(c: StoryCard, t: T, lang: string): PlayItem[] {
+  const part = (id: string, title: string, text: string | undefined): PlayItem[] => (text ? [{ id, title, say: [{ text: c.lang === lang ? `${title}\n${text}` : text, lang: c.lang }] }] : []);
+  return [...part("what", c.title, c.lang === lang ? c.what : `${c.title}\n${c.what}`), ...part("why", t("story.why"), c.why), ...part("world", t("story.world"), c.world), ...part("watch", t("story.watch"), c.watch)];
+}
+
 /** The page from top to bottom, as the chosen way of reading shows it. */
 export function dayItems(o: PlaySource, t: T): PlayItem[] {
   const { digest: d, lang, reading } = o;

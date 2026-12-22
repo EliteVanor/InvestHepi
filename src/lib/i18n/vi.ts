@@ -855,4 +855,11 @@ export const vi: Dict = {
   "sc.nextStory": "Tin tiếp theo",
   "sc.prevStory": "Tin trước",
   "mail.calmWhy": "Đây là bản ngắn vì bạn chọn cách đọc Nhẹ nhàng. Bạn đổi được trong Cài đặt.",
+  "save.file": "Lưu thành tệp",
+  "save.fromFile": "Thêm từ tệp",
+  "save.fileHint": "Một tệp gồm các tin và tiêu đề bạn đã lưu. Trình duyệt nào cũng mở được. Để chuyển máy, mở danh sách này trên máy kia rồi thêm tệp.",
+  "save.added": "Đã thêm từ tệp: {n}",
+  "save.nothingNew": "Mọi thứ trong tệp này đã có sẵn.",
+  "save.badFile": "Đây không phải tệp được lưu từ danh sách này.",
+  "save.headlines": "Tiêu đề đã lưu",
 };
