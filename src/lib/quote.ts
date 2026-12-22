@@ -95,7 +95,9 @@ async function read(uniq: string[]): Promise<Map<string, Reading>> {
         const v = sp.get(s);
         if (!v || !v.points.length) continue;
         const [asOf, price] = v.points.at(-1)!;
-        put({ symbol: s, price, prevClose: v.chartPreviousClose ?? v.points[0][1], asOf, spark: thin(v.points.map((p) => p[1])), session: sessionDate(s, asOf), intraday: true, source: "yahoo" });
+        // An index's "previous close" can be two sessions old here (DAX, FTSE, CAC, IBEX and Hang Seng on Dec 22 2026: +1.9% instead of +0.6%); the day's change in the same reply is right.
+        const prevClose = (s.startsWith("^") ? v.changeFrom : undefined) ?? v.chartPreviousClose ?? v.points[0][1];
+        put({ symbol: s, price, prevClose, asOf, spark: thin(v.points.map((p) => p[1])), session: sessionDate(s, asOf), intraday: true, source: "yahoo" });
       }
     })(),
     // Vietnam: the chart sheet's 1-day chart (DNSE 1-minute bars, Vietcap backup); VNDirect's daily batch last.

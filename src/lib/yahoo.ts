@@ -65,6 +65,8 @@ export interface SparkSeries {
   points: [number, number][];
   /** Close before the window (for range=1d: the previous session's close). */
   chartPreviousClose?: number;
+  /** The close the day's change is measured from (`fulldayPrice` less `fulldayChange`), when the reply has it. */
+  changeFrom?: number;
 }
 
 /** Parse a spark response; handles both the flat and the {spark:{result}} shapes. Exported for tests. */
@@ -85,7 +87,8 @@ export function parseSpark(j: unknown): Map<string, SparkSeries> {
       const c = cs[i];
       if (c != null && Number.isFinite(c)) points.push([t, c]);
     });
-    if (points.length) out.set(symbol.toUpperCase(), { symbol: symbol.toUpperCase(), points, chartPreviousClose: v.chartPreviousClose ?? v.previousClose ?? undefined });
+    const from = v.fulldayPrice - v.fulldayChange;
+    if (points.length) out.set(symbol.toUpperCase(), { symbol: symbol.toUpperCase(), points, chartPreviousClose: v.chartPreviousClose ?? v.previousClose ?? undefined, ...(from > 0 ? { changeFrom: Number(from.toFixed(4)) } : {}) });
   }
   return out;
 }

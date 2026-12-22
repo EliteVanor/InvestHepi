@@ -159,6 +159,14 @@ assert.deepEqual(playItems("day", src("us"), makeT("en")).map((i) => i.id), ["he
   assert.equal(feedAsks(), before + 1);
   assert.deepEqual((await homeDay("jp", min(60 * 50))).missing.includes("news"), true, "two-day-old headlines are not today's");
 
+  /* ---------------- Yahoo's previous close, two sessions old for the DAX (recorded Dec 22 2026, 23:30 UTC) */
+  const Q = await import("../../src/lib/quote");
+  const spark = { timestamp: [1797926400, 1797957000], previousClose: 25464.9, chartPreviousClose: 25464.9, fulldayChange: 152.959, fulldayPrice: 25939.93, close: [25800, 25939.93] };
+  globalThis.fetch = (async (u: unknown) => (String(u).includes("/spark") ? Response.json({ "^GDAXI": spark, "BTC-USD": { ...spark, previousClose: 25900, chartPreviousClose: 25900 } }) : new Response("", { status: 404 }))) as typeof fetch;
+  const [dax, btc] = await Q.currentQuotes(["^GDAXI", "BTC-USD"], { now: new Date("2026-12-22T23:30:00Z") });
+  assert.equal(dax.changePct.toFixed(2), "0.59", "measured from Dec 21 (25,786.97), not from Dec 18");
+  assert.equal(btc.prevClose, 25900, "a coin's change is over 24 hours, so its own previous close stays");
+
   /* ---------------- the stand-in copy of an index: few writes, and none lost when the source stops */
   const E = await import("../../src/lib/eastmoney");
   const { getJSON } = await import("../../src/lib/store");
