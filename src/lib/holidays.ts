@@ -105,13 +105,16 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
     // press reported HOSE's notices (hsx.vn / hnx.vn news pages: "Thong bao lich nghi giao dich").
     // Tet Binh Ngo: Mon Feb 16 - Fri Feb 20. Hung Kings (Sun Apr 26) observed Mon Apr 27. Apr 30 + May 1.
     // National Day: Aug 31 - Sep 2 (a make-up Saturday Aug 22 is not a trading day).
+    // Jan 2 and Nov 24 (Vietnam Culture Day, a public holiday since 2026) were missing here until V_35: VNDirect's
+    // VN-Index series has no session on exactly these days and the others in this list.
     2026: {
-      closed: ["2026-01-01", "2026-02-16", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-04-27", "2026-04-30", "2026-05-01", "2026-08-31", "2026-09-01", "2026-09-02"],
+      closed: ["2026-01-01", "2026-01-02", "2026-02-16", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-04-27", "2026-04-30", "2026-05-01", "2026-08-31", "2026-09-01", "2026-09-02", "2026-11-24"],
       early: {},
       src: [
         "https://thuvienphapluat.vn/hoi-dap-phap-luat/san-hose-khi-nao-nghi-gio-to-hung-vuong-2026-138084516.html",
         "https://doanhnhan.baophapluat.vn/hose-thong-bao-lich-nghi-le-quoc-khanh-2-9-khong-giao-dich-bu-vao-thu-bay-22-08.html",
         "https://thitruongtaichinhtiente.vn/lich-nghi-giao-dich-chung-khoan-tet-nguyen-dan-binh-ngo-2026-77799.html",
+        "https://thitruongtaichinhtiente.vn/lich-nghi-giao-dich-chung-khoan-ngay-van-hoa-viet-nam-24-11-87209.html",
       ],
     },
     // 2027, all PROVISIONAL except Jan 1: HOSE/HNX had not published 2027 notices on Nov 20 2026. These
@@ -119,12 +122,13 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
     //  - Tet Dinh Mui (Feb 6 = day 1): public holiday Thu Feb 4 - Wed Feb 10, so weekdays Feb 4, 5, 8, 9, 10
     //    (Interior Ministry proposal reported as adopted; some sites still list a longer variant to Feb 14).
     //  - Hung Kings (10th of the 3rd lunar month) Fri Apr 16; Apr 30 (Fri) and May 1 (Sat, observed Mon May 3);
-    //  - National Day Sep 2 (Thu) plus Fri Sep 3 (reported 4-day break Sep 2-5).
+    //  - National Day Sep 2 (Thu) plus Fri Sep 3 (reported 4-day break Sep 2-5);
+    //  - Vietnam Culture Day Nov 24 (Wed), a yearly public holiday.
     // When the exchange notices appear, confirm each and remove it from `provisional`.
     2027: {
-      closed: ["2027-01-01", "2027-02-04", "2027-02-05", "2027-02-08", "2027-02-09", "2027-02-10", "2027-04-16", "2027-04-30", "2027-05-03", "2027-09-02", "2027-09-03"],
+      closed: ["2027-01-01", "2027-02-04", "2027-02-05", "2027-02-08", "2027-02-09", "2027-02-10", "2027-04-16", "2027-04-30", "2027-05-03", "2027-09-02", "2027-09-03", "2027-11-24"],
       early: {},
-      provisional: ["2027-02-04", "2027-02-05", "2027-02-08", "2027-02-09", "2027-02-10", "2027-04-16", "2027-04-30", "2027-05-03", "2027-09-02", "2027-09-03"],
+      provisional: ["2027-02-04", "2027-02-05", "2027-02-08", "2027-02-09", "2027-02-10", "2027-04-16", "2027-04-30", "2027-05-03", "2027-09-02", "2027-09-03", "2027-11-24"],
       src: [
         "https://nguoiquansat.vn/chinh-thuc-chinh-phu-chot-lich-nghi-7-ngay-tet-dinh-mui-2027-319864.html",
         "https://cafef.vn/bo-noi-vu-thong-bao-lich-nghi-tet-nguyen-dan-dinh-mui-2027-188261010092338947.chn",
