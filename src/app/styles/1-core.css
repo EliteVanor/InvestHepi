@@ -398,6 +398,8 @@ td.num.stale { opacity: 0.6; text-decoration: underline dotted; }
 .concept-chip:hover { border-color: var(--accent); color: var(--accent); }
 .story-sources { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: calc(14px * var(--read)); }
 .story-sources li { display: grid; gap: 1px; }
+/* Text from feeds: an outlet can be called "bfsi.economictimes.indiatimes.com", so a long word breaks instead of widening the page. */
+.story-title, .story-part, .story-what, .story-sources, .story-mkts, .story-trust, .news, .cal-ev, .cal-closed, .legal { overflow-wrap: anywhere; }
 .story-outlet { font-size: calc(12px * var(--read)); font-weight: 600; color: var(--label-2); }
 .story-sources a:hover { color: var(--accent); }
 .concept-body { display: grid; gap: 14px; padding-bottom: 8px; }

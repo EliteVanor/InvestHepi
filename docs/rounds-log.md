@@ -7,7 +7,7 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Shipped, core:** a glossary of 60 money words in 8 languages at `/learn`, the same words underlined in stories and calls, words that come back in the quick check after 1, 3 and 7 days, and reader walks as scripts.
 - **Shipped, stretch:** "Simpler words" on a card, a word of the day in the 07:00 emails, "Read next" links.
 - **Shipped, reserve list:** a story in two languages, the day on one page to print, an install guide per phone, the record as a picture with its sample size, and closing days with Tết in "Up next".
-- **Fixed on the way:** the first load had crept to 174 kB. English words that only sheets use now load with the first sheet: 169 kB. ci measures it after the build. The API-surface test missed routes written as `.tsx`.
+- **Fixed on the way:** the first load had crept to 174 kB. English words that only sheets use now load with the first sheet: 169 kB. ci measures it after the build. The API-surface test missed routes written as `.tsx`. A long outlet name from a live feed made a 320 px page 352 px wide: every list of feed text now breaks long words.
 - **Checked:** 20 suites, types, both builds, 5 walks, and a browser pass over every page kind in 8 languages with none too wide.
 - **Not checked:** real AI text for "Simpler words" (no AI keys here). The glossary texts and the phone menu names by native speakers or on real phones. Real emails.
 - **Production at the start (03:00 UTC, read-only):** the database still refuses. `/api/status` says so, briefings are paused, no story cards. So "Simpler words" and AI concept cards cannot be seen live yet.
