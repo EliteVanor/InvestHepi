@@ -6,7 +6,7 @@
  * real level replacing an ETF stand-in), stale label included, so the strip shows the same numbers as
  * the chart sheet.
  */
-import { SECTION_MACRO, SECTION_STRIPS, type SharedSection } from "@/lib/config";
+import { currentStrip, SECTION_MACRO, SECTION_STRIPS, type SharedSection } from "@/lib/config";
 import { overlayQuote, quoteFromCurrent, type CurrentQuote } from "@/lib/quote-view";
 import type { Digest, Quote, SectionId } from "@/lib/types";
 
@@ -15,11 +15,11 @@ export interface StripPlan {
   macro: string[];
 }
 
-export function stripPlan(shown: Digest | null | undefined, tab: SectionId): StripPlan {
+export function stripPlan(shown: Digest | null | undefined, tab: SectionId, now: Date | number = Date.now()): StripPlan {
   if (!shown) return { groups: [], macro: [] };
   if (tab === "interests") return { groups: [{ symbols: shown.quotes.map((q) => q.symbol) }], macro: (shown.macro ?? []).map((q) => q.symbol) };
   const shared = tab as SharedSection;
-  return { groups: shown.strip ?? SECTION_STRIPS[shared], macro: SECTION_MACRO[shared] };
+  return { groups: currentStrip(shown.strip ?? SECTION_STRIPS[shared], now), macro: SECTION_MACRO[shared] };
 }
 
 export const planSymbols = (p: StripPlan) => [...p.groups.flatMap((g) => g.symbols), ...p.macro];

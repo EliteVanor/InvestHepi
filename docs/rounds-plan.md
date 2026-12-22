@@ -313,7 +313,8 @@ Each stands alone, needs no AI and stays on free tiers. V_33 built six (own call
 V_34 built all of these but one: the record as a picture, the printable day, two languages side by side, Tết and other closing days, the install guide.
 
 - "What changed since this morning" moved to V_44: it is the same machinery as following a story, it overlaps "Since your last visit", and it needs stored cards.
-- Lunar dates (rằm, mùng một) in the calendar for Vietnamese readers. Low value, only if a round has room.
+- Lunar dates (rằm, mùng một) for Vietnamese readers. V_35 had room and left them out: they do not belong among market dates, and the page already gained a card.
+- From Dec 28 the card's "stocks rose" and traded value include about 300 former HNX shares, so for 20 sessions the average is a little low. Check the sentence after the move.
 - "Read this word aloud" on `/learn`, with the phone's own voice. Fits V_37.
 
 ## Risks

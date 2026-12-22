@@ -26,6 +26,20 @@ globalThis.fetch = (async () => new Response(rss(20), { status: 200 })) as typeo
   assert.equal(capped.items.length, 8, "an interesting feed gives at most 8 items");
   assert.ok(capped.items.every((i) => i.feedKind === "interesting"), "items carry the feed's kind");
   assert.equal(capped.items[0].title, "Science story number 0 about comets", "the newest are kept");
+  // V_35: a feed that sends its headers and then hangs costs its limit, and the others still count.
+  const quick = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init: RequestInit) =>
+    String(url).includes("hang")
+      ? new Response(new ReadableStream({ start: (c) => init.signal!.addEventListener("abort", () => c.error(init.signal!.reason)) }), { status: 200 })
+      : new Response(rss(3), { status: 200 })) as typeof fetch;
+  const alive = setTimeout(() => {}, 5000); // the limit's own timer does not keep the test running
+  const t0 = performance.now();
+  const some = await fetchFeeds([{ name: "Slow", url: "https://hang.example.com/x.rss" }, { name: "Good", url: "https://example.com/c.rss" }], 60);
+  clearTimeout(alive);
+  assert.ok(performance.now() - t0 < 2000);
+  assert.equal(some.items.length, 3);
+  assert.match(some.errors.join(), /^Slow: /);
+  globalThis.fetch = quick;
   const plain = await fetchFeeds([{ name: "News", url: "https://example.com/b.rss" }]);
   assert.equal(plain.items.length, 20, "a feed without max is not capped");
   assert.ok(plain.items.every((i) => !i.feedKind), "no kind, no feedKind");

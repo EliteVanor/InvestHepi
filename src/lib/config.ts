@@ -1,4 +1,5 @@
 import type { Interest, SectionId } from "./types";
+import { dayIn } from "./dates";
 
 export const DEFAULT_INTERESTS: Interest[] = [
   {
@@ -55,6 +56,16 @@ export const SECTION_STRIPS: Record<SharedSection, StripGroup[]> = {
     { key: "largecaps", symbols: ["VIC.VN", "VHM.VN", "FPT.VN", "HPG.VN", "GAS.VN", "VNM.VN", "MSN.VN", "MWG.VN", "SSI.VN"] },
   ],
 };
+
+/** Indexes that stop on a day (Hanoi): HNX's end when its shares move to HOSE (vn-events.ts). A frozen level must not stay among live ones. */
+export const INDEX_ENDS: Record<string, string> = { "^HNX.VN": "2026-12-28", "^HNX30.VN": "2026-12-28" };
+
+/** Strip groups without the indexes that have ended. */
+export function currentStrip<G extends { symbols: string[] }>(groups: G[], now: Date | number = Date.now()): G[] {
+  const today = dayIn("Asia/Ho_Chi_Minh", now);
+  const ended = (x: string) => !!INDEX_ENDS[x] && today >= INDEX_ENDS[x];
+  return groups.some((g) => g.symbols.some(ended)) ? groups.map((g) => ({ ...g, symbols: g.symbols.filter((x) => !ended(x)) })) : groups;
+}
 
 export const SECTION_MACRO: Record<SectionId, string[]> = {
   interests: ["^VIX", "^TNX", "CL=F", "GC=F", "DX-Y.NYB", "BTC-USD"],

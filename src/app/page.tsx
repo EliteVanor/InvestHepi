@@ -15,7 +15,7 @@ import { IconAlert, IconPanelRight, IconSearch, IconSparkles } from "@/component
 import { useLiveQuotes, withLive } from "@/components/live";
 import type { AskAbout, AskRequest } from "@/components/ask";
 import type { PaletteActions } from "@/components/palette";
-import { onDemand } from "@/components/on-demand";
+import { onDemand, optionalPart } from "@/components/on-demand";
 import { PortfolioCard, Watchlist } from "@/components/portfolio";
 import { PrefsProvider, lsGet, usePrefs } from "@/components/prefs";
 import { isStringOrNull } from "@/lib/ls-shape";
@@ -61,6 +61,8 @@ const AskPanel = onDemand(() => import("@/components/ask").then((m) => m.AskPane
 const CatchUp = onDemand(() => import("@/components/catchup").then((m) => m.CatchUp));
 const StockSearchSheet = onDemand(() => import("@/components/sheets/search").then((m) => m.StockSearchSheet));
 const AskSheet = onDemand(() => import("@/components/ask").then((m) => m.AskSheet));
+/** "Today in Vietnam" and "Today in the US" (V_35), under those briefings. */
+const DayCard = optionalPart(() => import("@/components/day-card").then((m) => m.DayCard), () => <div className="card day-card day-wait" aria-hidden="true" />);
 
 export default function Page() {
   return (
@@ -493,6 +495,8 @@ function App() {
                 onHistory={() => setSheet({ kind: "history" })}
                 onCatchUp={() => setSheet({ kind: "catchup" })}
               />
+              {/* A past briefing keeps its own day; these are today's numbers. */}
+              {(tab === "vn" || tab === "us") && !oldDigest && <DayCard key={tab} market={tab} />}
               {newsFirst && (
                 <>
                   {plain ? <PlainStories digest={shown} quotes={storyQuotes} onTicker={openTicker} /> : <StoryList digest={shown} quotes={storyQuotes} onTicker={openTicker} past={!!oldDigest} onAsk={readOnly || oldDigest ? undefined : (q, c) => openAsk(q, { section: tab, id: c.id, title: c.title })} />}

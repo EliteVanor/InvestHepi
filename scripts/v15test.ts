@@ -23,7 +23,7 @@ import assert from "node:assert/strict";
   assert.deepEqual(S.stripPlan(null, "us"), { groups: [], macro: [] }, "no briefing: empty strip");
   const mine = digest({ quotes: [q("NVDA", 100), q("FPT.VN", 120000)] as never, macro: [q("^VIX", 15)] as never });
   assert.deepEqual(S.stripPlan(mine, "interests"), { groups: [{ symbols: ["NVDA", "FPT.VN"] }], macro: ["^VIX"] }, "My Interests: the user's tickers and the briefing's macro");
-  assert.deepEqual(S.stripPlan(digest({}), "vn"), { groups: SECTION_STRIPS.vn, macro: SECTION_MACRO.vn }, "older shared briefings fall back to config");
+  assert.deepEqual(S.stripPlan(digest({}), "vn", Date.parse("2026-12-22T09:00:00Z")), { groups: SECTION_STRIPS.vn, macro: SECTION_MACRO.vn }, "older shared briefings fall back to config");
   const own = [{ key: "indexes", symbols: ["^GSPC"] }];
   assert.deepEqual(S.stripPlan(digest({ strip: own } as never), "us").groups, own, "a briefing's own strip wins");
   assert.deepEqual(S.planSymbols({ groups: [{ symbols: ["A", "B"] }, { symbols: ["C"] }], macro: ["D"] }), ["A", "B", "C", "D"]);

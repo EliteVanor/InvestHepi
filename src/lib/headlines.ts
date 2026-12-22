@@ -40,8 +40,8 @@ export const newsKey = (section: SectionId, hash?: string) => (section === "inte
 export const headlineStateKeys = () => [...SHARED.map((s) => newsKey(s)), ACTIVE_KEY];
 
 /** Every outlet's copy of a section's (or an interest set's) headlines, before clustering into stories. */
-export async function fetchSectionItems(section: SectionId, interests: Interest[] = []): Promise<{ items: NewsItem[]; errors: string[] }> {
-  return section === "interests" ? fetchInterestNews(interests, SECTION_FEEDS.interests, process.env.FINNHUB_API_KEY, { raw: true }) : fetchFeeds(SECTION_FEEDS[section]);
+export async function fetchSectionItems(section: SectionId, interests: Interest[] = [], feedMs?: number): Promise<{ items: NewsItem[]; errors: string[] }> {
+  return section === "interests" ? fetchInterestNews(interests, SECTION_FEEDS.interests, process.env.FINNHUB_API_KEY, { raw: true, feedMs }) : fetchFeeds(SECTION_FEEDS[section], feedMs);
 }
 
 export const storyScope = (section: SectionId, hash?: string): StoryScope => (section === "interests" ? `ib:${hash}` : section);

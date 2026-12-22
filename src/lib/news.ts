@@ -49,15 +49,13 @@ function hash(s: string): string {
   return (h >>> 0).toString(36);
 }
 
-async function fetchWithTimeout(url: string, ms = 9000): Promise<Response> {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), ms);
-  try {
-    return await fetch(url, { headers: { "User-Agent": UA, Accept: "application/rss+xml, application/xml, text/xml, */*" }, signal: ctrl.signal, cache: "no-store" });
-  } finally {
-    clearTimeout(t);
-  }
-}
+/** How long a scheduled run waits for a feed, and how long when a reader waits for the page (V_35: one hanging feed held the no-AI page for 9 s). */
+const FEED_MS = 9000;
+export const READER_FEED_MS = 3500;
+
+/** The limit covers the body too: a feed can send its headers and then hang. */
+const fetchWithTimeout = (url: string, ms = FEED_MS): Promise<Response> =>
+  fetch(url, { headers: { "User-Agent": UA, Accept: "application/rss+xml, application/xml, text/xml, */*" }, signal: AbortSignal.timeout(ms), cache: "no-store" });
 
 const AHEAD_MS = 10 * 60_000;
 
@@ -162,7 +160,7 @@ const hostOf = (url: string) => {
   }
 };
 
-export async function fetchFeeds(feeds: Feed[]): Promise<{ items: NewsItem[]; errors: string[] }> {
+export async function fetchFeeds(feeds: Feed[], ms = FEED_MS): Promise<{ items: NewsItem[]; errors: string[] }> {
   const errors: string[] = [];
   const now = Date.now();
   const [cool, strikes] = await Promise.all([
@@ -179,7 +177,7 @@ export async function fetchFeeds(feeds: Feed[]): Promise<{ items: NewsItem[]; er
         return [];
       }
       try {
-        const res = await fetchWithTimeout(f.url);
+        const res = await fetchWithTimeout(f.url, ms);
         if (res.status === 429 || res.status === 503) {
           const ra = Number(res.headers.get("retry-after"));
           refused.set(host, Math.max(refused.get(host) ?? 0, Number.isFinite(ra) && ra > 0 ? ra * 1000 : 0));
@@ -262,10 +260,10 @@ export async function fetchInterestNews(
   interests: Interest[],
   generalFeeds: Feed[],
   finnhubKey?: string,
-  opts: { raw?: boolean } = {},
+  opts: { raw?: boolean; feedMs?: number } = {},
 ): Promise<{ items: NewsItem[]; errors: string[] }> {
   const [rss, ...finnhub] = await Promise.all([
-    fetchFeeds([...interests.flatMap(interestFeeds), ...generalFeeds]),
+    fetchFeeds([...interests.flatMap(interestFeeds), ...generalFeeds], opts.feedMs),
     ...(finnhubKey ? interests.map((it) => fetchFinnhub(it, finnhubKey)) : []),
   ]);
   const all = [rss, ...finnhub];

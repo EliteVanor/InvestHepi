@@ -47,10 +47,15 @@ const CAL: Record<string, MsgKey> = {
   "PPI inflation": "cal.ppi",
   "JOLTS job openings": "cal.jolts",
   "VN30 futures expiry": "cal.vn30f",
+  "Last trading day of HNX shares before the move to HOSE": "cal.hnxLast",
+  "HNX shares pause for two days": "cal.hnxPause",
+  "Former HNX shares start trading on HOSE and count in the VN-Index": "cal.hnxMove",
 };
 
 export function calTitle(t: T, e: CalendarEvent): string {
   if (CAL[e.title]) return t(CAL[e.title]);
+  const step = e.title.match(/^FTSE index step for Vietnam \((\d+)% to (\d+)%\)$/);
+  if (step) return t("cal.ftse", { a: `${step[1]}%`, b: `${step[2]}%` });
   const m = e.title.match(/^(\S+) earnings(?: \(EPS est\. ([^)]+)\))?$/);
   if (m) return `${t("cal.earningsOf", { sym: symLabel(m[1]) })}${m[2] ? ` (${t("cal.epsEst", { eps: m[2] })})` : ""}`;
   return e.title;

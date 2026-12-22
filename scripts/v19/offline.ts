@@ -89,6 +89,14 @@ const X = "https://x.test";
     await all.get("ih-briefings-1")!.put("/offline/us/en", new Response(bad));
     assert.equal(await O.savedBriefing("us", "en"), null, `damaged: ${bad}`);
   }
+  // V_35: the numbers of the day, per market; a broken copy counts as none.
+  await O.saveDay("vn", { at: "2026-12-22T09:00:00Z", missing: ["gold"] });
+  assert.deepEqual(await O.savedDay("vn"), { at: "2026-12-22T09:00:00Z", missing: ["gold"] });
+  assert.equal(await O.savedDay("us"), null);
+  for (const bad of ["{}", "null", "x"]) {
+    await all.get("ih-briefings-1")!.put("/offline/day1/us", new Response(bad));
+    assert.equal(await O.savedDay("us"), null, bad);
+  }
   assert.ok(O.noAnswer(new TypeError("Failed to fetch")) && !O.noAnswer(new Error("500")), "an error answer is not 'offline'");
 
   /* an update of the worker keeps the briefings */
