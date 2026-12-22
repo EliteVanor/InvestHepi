@@ -29,11 +29,47 @@ export function canSpeak(lang: string): boolean {
   return !voices.length || voices.some((v) => v.lang.toLowerCase().startsWith(langInfo(lang).code));
 }
 
+const voiceFor = (code: string) => window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(code));
+
+/**
+ * iPhones start a voice only inside a tap, once per page. The player's code may still be on its way when the
+ * reader taps Listen, so the tap itself says nothing at all, and the player may speak after it.
+ */
+export function wakeVoice(): void {
+  if ("speechSynthesis" in window) window.speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+}
+
+/**
+ * Says one part (V_37 player: it goes from part to part itself, since pausing a voice stops it for good on Android).
+ * `onEnd` and `onFail` never come after a stop. Returns the stop.
+ */
+export function sayPart(text: string, o: { lang: string; rate: number; onStart: () => void; onEnd: () => void; onFail: () => void }): () => void {
+  const synth = window.speechSynthesis;
+  const info = langInfo(o.lang);
+  const voice = voiceFor(info.code);
+  let over = false;
+  const once = (f: () => void) => () => {
+    if (over) return;
+    over = true;
+    f();
+  };
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = info.speech;
+  if (voice) u.voice = voice;
+  u.rate = o.rate;
+  u.onstart = () => !over && o.onStart();
+  u.onend = once(o.onEnd);
+  u.onerror = once(o.onFail);
+  synth.cancel();
+  synth.speak(u);
+  return once(() => synth.cancel());
+}
+
 /** Reads `text`; returns a function that stops it. `onEnd` runs once, at the end or on an error, not after a stop. */
 export function speak(text: string, lang: string, onEnd: () => void): () => void {
   const synth = window.speechSynthesis;
   const info = langInfo(lang);
-  const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith(info.code));
+  const voice = voiceFor(info.code);
   const parts = speechParts(text);
   let over = !parts.length;
   const end = () => {

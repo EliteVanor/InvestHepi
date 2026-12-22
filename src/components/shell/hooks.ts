@@ -238,6 +238,7 @@ export interface Shortcuts {
   ask?: () => void;
   catchup: () => void;
   news: () => void;
+  step: (by: 1 | -1) => void;
   rail?: () => void;
   dock?: () => void;
   help: () => void;
@@ -272,6 +273,8 @@ export function useShortcuts(h: Shortcuts) {
         a.ask();
       } else if (k === "c") a.catchup();
       else if (k === "n") a.news();
+      else if (k === "j") a.step(1);
+      else if (k === "k") a.step(-1);
       else if (e.key === "[" && a.rail) a.rail();
       else if (e.key === "]" && a.dock) a.dock();
       else if (e.key === "?") a.help();

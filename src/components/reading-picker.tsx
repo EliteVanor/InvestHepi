@@ -7,6 +7,7 @@ import { isStringOrNull } from "@/lib/ls-shape";
 import { useAccount } from "./account";
 import { IconX } from "./Icons";
 import { lsGet, usePrefs } from "./prefs";
+import { useSavedStories } from "./saved";
 import { useToast } from "./toast";
 
 /** `line`: the short form under the title, with what a choice does said once it is made. */
@@ -55,13 +56,19 @@ export function ReadingLine() {
   );
 }
 
-/** At the end of the page, always. */
-export function ReadingFoot() {
+/** At the end of the page, always; with the way to the stories kept on this device, once there is one. */
+export function ReadingFoot({ onSaved }: { onSaved: () => void }) {
   const { t } = usePrefs();
+  const { saved } = useSavedStories();
   return (
     <section className="read-foot" data-place="picker" aria-labelledby="read-h">
       <h2 id="read-h">{t("read.ask")}</h2>
       <ReadingPicker />
+      {saved.length > 0 && (
+        <button className="meta-link" onClick={onSaved}>
+          {t("save.open")} ({saved.length}) ›
+        </button>
+      )}
     </section>
   );
 }

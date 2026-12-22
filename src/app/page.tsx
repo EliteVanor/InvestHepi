@@ -20,7 +20,7 @@ import { PortfolioCard, Watchlist } from "@/components/portfolio";
 import { PrefsProvider, lsGet, usePrefs } from "@/components/prefs";
 import { isStringOrNull } from "@/lib/ls-shape";
 import { FollowButton, useFollow } from "@/components/search";
-import { Briefing } from "@/components/sections/briefing";
+import { Briefing, heroOf, steadyText } from "@/components/sections/briefing";
 import { Events } from "@/components/sections/events";
 import { Headlines } from "@/components/sections/headlines";
 import { Movers } from "@/components/sections/movers";
@@ -31,7 +31,8 @@ import { PlainStories } from "@/components/plain-stories";
 import { NewHere } from "@/components/new-here";
 import { ReadingFoot, ReadingLine } from "@/components/reading-picker";
 import { CalmEnd, StoryList } from "@/components/stories";
-import { focusStory } from "@/components/story-links";
+import { focusStory, showPart, stepStory } from "@/components/story-links";
+import { ListeningCtx, type Listening } from "@/components/story-tools";
 import { callsOf } from "@/lib/predictions-view";
 import { isPlain, layoutOf, relatedStories, providerNoteFor } from "@/lib/stories/view";
 import { storyQuestions } from "@/lib/stories/questions";
@@ -47,6 +48,8 @@ import { isLang, langInfo } from "@/lib/languages";
 import { linkSection } from "@/lib/stories/link";
 import { startOffline } from "@/lib/offline";
 import { CALM_INDEX, CALM_STORIES, READING_KEY, isReading } from "@/lib/reading";
+import { dayItems, storyItem, type DayWords, type PlayItem } from "@/lib/play-queue";
+import { wakeVoice } from "@/lib/speak";
 import { deviceZone } from "@/lib/zones";
 import { SubscribeButton } from "@/components/subscribe";
 import { symLabel } from "@/lib/symbols";
@@ -63,6 +66,8 @@ const CommandPalette = onDemand(() => import("@/components/palette").then((m) =>
 const AskPanel = onDemand(() => import("@/components/ask").then((m) => m.AskPanel));
 const CatchUp = onDemand(() => import("@/components/catchup").then((m) => m.CatchUp));
 const StockSearchSheet = onDemand(() => import("@/components/sheets/search").then((m) => m.StockSearchSheet));
+const SavedSheet = onDemand(() => import("@/components/sheets/saved").then((m) => m.SavedSheet));
+const Player = onDemand(() => import("@/components/player").then((m) => m.Player));
 const AskSheet = onDemand(() => import("@/components/ask").then((m) => m.AskSheet));
 /** "Today in Vietnam" and "Today in the US" (V_35), under those briefings. */
 const DayCard = optionalPart(() => import("@/components/day-card").then((m) => m.DayCard), () => <div className="card day-card day-wait" aria-hidden="true" />);
@@ -85,6 +90,7 @@ type Sheet =
   | { kind: "ticker"; symbol: string; back?: "search" }
   | { kind: "search" }
   | { kind: "history" }
+  | { kind: "saved" }
   | { kind: "ask"; q?: string; story?: AskAbout; draft?: boolean }
   | { kind: "catchup" }
   | { kind: "palette" };
@@ -272,6 +278,44 @@ function App() {
   const jumpToNews = useCallback(() => document.getElementById("headlines")?.scrollIntoView({ behavior: "smooth", block: "start" }), []);
   const openTicker = useCallback((symbol: string) => setSheet({ kind: "ticker", symbol }), []);
 
+  /* ------------------------------------------------------ listening */
+  // The player keeps its own copy of the list, so it goes on when the reader opens another tab.
+  const [play, setPlay] = useState<{ section: SectionId; what: string; items: PlayItem[]; n: number } | null>(null);
+  const dayWords = useRef<DayWords | null>(null);
+  const onDayLines = useCallback((d: DayWords | null) => void (dayWords.current = d), []);
+  const [speaks, setSpeaks] = useState(false);
+  useEffect(() => setSpeaks("speechSynthesis" in window), []);
+  const listening = useMemo<Listening | null>(() => {
+    if (!speaks) return null;
+    const on = play?.section === tab ? play.what : null;
+    return {
+      on,
+      toggle: (what) => {
+        if (on === what) return setPlay(null);
+        if (!shown || gated) return;
+        let items: PlayItem[];
+        if (what === "day") {
+          const hero = heroOf(shown, t, calm);
+          items = dayItems(shown, { reading, t, lang, top: [hero.headline, ...hero.summary], topLang: plain ? lang : (shown.language ?? "en"), extra: (calm && !oldDigest && steadyText(shown, storyQuotes, t, lang)) || undefined, day: oldDigest ? null : dayWords.current });
+        } else {
+          const one = storyItem(shown, what, t, lang);
+          if (!one) return;
+          items = [one];
+        }
+        wakeVoice();
+        setPlay({ section: tab, what, items, n: Date.now() });
+      },
+    };
+  }, [speaks, play, tab, shown, gated, t, lang, calm, reading, plain, oldDigest, storyQuotes]);
+  const jumpToPart = (id: string) => {
+    if (!play) return;
+    if (tab !== play.section) switchTab(play.section);
+    window.setTimeout(() => {
+      const el = [...document.querySelectorAll<HTMLElement>("main [data-place]")].find((e) => e.dataset.place === id);
+      if (el) showPart(el);
+    }, tab === play.section ? 0 : 400);
+  };
+
   const rs = refreshState(account, tab, t, lang, new Date(), tz);
   const refresh = useCallback(
     async (s: SectionId) => {
@@ -349,10 +393,11 @@ function App() {
     },
     track: frame.track,
     theme: toggleTheme,
-    listen: () => window.dispatchEvent(new Event("ih-listen")),
+    listen: () => listening?.toggle("day"),
     ask: readOnly ? undefined : () => openAsk(),
     catchup: () => setSheet({ kind: "catchup" }),
     news: jumpToNews,
+    step: stepStory,
     rail: isWide ? toggleRail : undefined,
     dock: isWide && !readOnly ? () => toggleDock() : undefined,
     help: () => setSheet({ kind: "settings", tab: "shortcuts" }),
@@ -370,6 +415,7 @@ function App() {
       refresh: rs.can ? () => refresh(tab) : undefined,
       theme: toggleTheme,
       track: () => setSheet({ kind: "track" }),
+      saved: () => setSheet({ kind: "saved" }),
       settings: (tabName?: SettingsTab) => setSheet({ kind: "settings", tab: tabName }),
     }),
     [switchTab, openTicker, refresh, tab, toggleTheme, rs.can, openAsk, jumpToNews],
@@ -402,6 +448,7 @@ function App() {
 
   return (
     <AccountCtx.Provider value={account}>
+      <ListeningCtx.Provider value={listening}>
       <Ambient section={tab} />
       {!isWide && <TopBar tab={tab} brand={isMobile && titleHidden ? t(sectionName(tab)) : "InvestHepi"} badge={unread} newCount={newIds.size} hasBriefing={!!shown} guestChip={guestChip} refresh={refreshUi} actions={frame} />}
 
@@ -510,7 +557,7 @@ function App() {
                 onCatchUp={() => setSheet({ kind: "catchup" })}
               />
               {/* A past briefing keeps its own day; these are today's numbers. */}
-              {(tab === "vn" || tab === "us") && !oldDigest && !calm && <DayCard key={tab} market={tab} short={isMobile} />}
+              {(tab === "vn" || tab === "us") && !oldDigest && !calm && <DayCard key={tab} market={tab} short={isMobile} onLines={onDayLines} />}
               {newsFirst && (
                 <>
                   {plain ? <PlainStories digest={shown} quotes={storyQuotes} onTicker={openTicker} /> : <StoryList digest={shown} quotes={storyQuotes} onTicker={openTicker} past={!!oldDigest} onAsk={readOnly || oldDigest ? undefined : (q, c) => openAsk(q, { section: tab, id: c.id, title: c.title })} />}
@@ -563,7 +610,7 @@ function App() {
                   </div>
                 </>
               )}
-              <ReadingFoot />
+              <ReadingFoot onSaved={() => setSheet({ kind: "saved" })} />
             </>
           )}
 
@@ -583,6 +630,7 @@ function App() {
         )}
       </div>
 
+      {play && <Player key={play.n} items={play.items} here={play.section === tab && !oldDigest} onJump={jumpToPart} onClose={() => setPlay(null)} />}
       <TabBar tab={tab} badge={unread} readOnly={readOnly} sheet={sheet?.kind} section={switchTab} track={frame.track} ask={() => openAsk()} />
 
       {!readOnly && !isWide && (
@@ -609,6 +657,7 @@ function App() {
         />
       )}
       {sheet?.kind === "track" && <TrackSheet onClose={() => setSheet(null)} section={tab} />}
+      {sheet?.kind === "saved" && <SavedSheet onClose={() => setSheet(null)} />}
       {sheet?.kind === "history" && <HistorySheet section={tab} current={oldDigest?.key ?? null} onPick={pickHistory} onClose={() => setSheet(null)} />}
       {sheet?.kind === "ticker" && (
         <TickerSheet
@@ -637,6 +686,7 @@ function App() {
         />
       )}
       {sheet?.kind === "palette" && <CommandPalette onClose={() => setSheet(null)} tickers={chartSymbols} actions={paletteActions} readOnly={readOnly} />}
+      </ListeningCtx.Provider>
     </AccountCtx.Provider>
   );
 }

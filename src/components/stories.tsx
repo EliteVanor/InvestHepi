@@ -26,6 +26,7 @@ import { arrow, fmtPct } from "./primitives";
 import { shareText } from "./share";
 import { useSimpler } from "./simpler";
 import { focusStory } from "./story-links";
+import { StoryTools } from "./story-tools";
 import { useStoryMarks } from "./story-marks";
 import { Marked, useMarks, useTermSheet, type OpenTerm } from "./terms";
 import { useToast } from "./toast";
@@ -136,9 +137,11 @@ function Story({ card, startOpen, mark, digest, quotes, onTicker, onAsk, canSimp
             {t("story.simpler")}
           </button>
         )}
-        <button className="icon-btn story-share" onClick={share} aria-label={t("story.share")} title={t("story.share")}>
-          <IconShare />
-        </button>
+        <StoryTools id={card.id} digest={digest}>
+          <button className="icon-btn" onClick={share} aria-label={t("story.share")} title={t("story.share")}>
+            <IconShare />
+          </button>
+        </StoryTools>
       </div>
       {open && (
         <div className="story-more" id={bodyId}>

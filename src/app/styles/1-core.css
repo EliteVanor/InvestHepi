@@ -655,7 +655,7 @@ footer.foot { text-align: center; font-size: 12px; color: var(--label-3); margin
 .cal-closed { display: grid; gap: 6px; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--fill); font-size: calc(14px * var(--read)); line-height: 1.45; }
 .cal-closed p { margin: 0; }
 .story-simple:empty { display: none; }
-.story-share { color: var(--label-2); margin: -4px -8px -4px auto; }
+.story-tools { display: flex; margin: -4px -8px -4px auto; color: var(--label-2); }
 .quiz { margin-bottom: 16px; }
 .quiz-intro { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
 .quiz-intro p { margin: 0; flex: 1 1 220px; color: var(--label-2); font-size: calc(15px * var(--read)); }

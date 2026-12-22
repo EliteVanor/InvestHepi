@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useContext, useState } from "react";
 import { relTime } from "@/lib/i18n/core";
-import { speak as speakText } from "@/lib/speak";
 import { langInfo } from "@/lib/languages";
 import { CALM_INDEX, CALM_STORIES, steadyMove } from "@/lib/reading";
 import { isPlain } from "@/lib/stories/view";
@@ -11,6 +10,7 @@ import { IconCopy, IconHistory, IconShare, IconSparkles, IconSpeaker, IconStop }
 import { symName } from "../labels";
 import { usePrefs } from "../prefs";
 import { shareText } from "../share";
+import { ListeningCtx } from "../story-tools";
 
 
 /* -------------------------------------------------------------- Briefing */
@@ -35,6 +35,22 @@ function heroLines(d: Digest): { big: boolean; headline: string; summary: string
   return big.length ? { big: true, headline: big[0], summary: big.slice(1) } : { big: false, headline: d.analysis.headline, summary: d.analysis.summary };
 }
 
+/** What the top card says, on screen and read aloud. */
+export function heroOf(d: Digest, t: ReturnType<typeof usePrefs>["t"], calm: boolean) {
+  if (!isPlain(d)) return heroLines(d);
+  return { big: false, headline: calm ? t("calm.plain", { n: Math.min(CALM_STORIES, d.plainStories!.length) }) : plainHeadline(d, t), summary: [] as string[] };
+}
+
+/** Calm says what is ordinary too: the section's index, when this session is inside the size most days have. */
+export function steadyText(d: Digest, quotes: Quote[], t: ReturnType<typeof usePrefs>["t"], lang: string): string | null {
+  const q = CALM_INDEX[d.section].flatMap((s) => quotes.filter((x) => x.symbol === s)).at(0);
+  const s = steadyMove(q);
+  if (!q || !s) return null;
+  const pct = (n: number) => new Intl.NumberFormat(lang, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n / 100);
+  const name = `${symName(t, q.symbol)}${q.proxy ? ` (${t("strip.viaShort", { etf: q.proxy })})` : ""}`;
+  return t("calm.steady", { name, move: pct(s.move), usual: pct(s.usual), k: s.within, n: s.days });
+}
+
 export function Briefing({
   digest, quotes, viewingOld, onBackToLatest, onHistory, onCatchUp, translating, translateFailed, aiFailedAt, paused, rulesView, onToggleRules,
 }: {
@@ -51,40 +67,17 @@ export function Briefing({
   const calm = reading === "calm";
   const a = digest.analysis;
   const plain = isPlain(digest);
-  const hero = plain ? { big: false, headline: calm ? t("calm.plain", { n: Math.min(CALM_STORIES, digest.plainStories?.length ?? 0) }) : plainHeadline(digest, t), summary: [] } : heroLines(digest);
-  const [speaking, setSpeaking] = useState(false);
+  const hero = heroOf(digest, t, calm);
+  const steady = calm && !viewingOld ? steadyText(digest, quotes, t, lang) : null;
   const [copied, setCopied] = useState(false);
-  const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
-  const hush = useRef<(() => void) | null>(null);
-
-  useEffect(() => () => hush.current?.(), [digest]);
-
-  const speak = () => {
-    if (!canSpeak) return;
-    if (speaking) {
-      hush.current?.();
-      setSpeaking(false);
-      return;
-    }
-    // Speak in the language the briefing was written in, not the UI language.
-    hush.current = speakText(briefingText(digest, t), digest.language ?? "en", () => setSpeaking(false));
-    setSpeaking(true);
-  };
+  const listening = useContext(ListeningCtx);
+  const speaking = listening?.on === "day";
 
   const share = async () => {
     if ((await shareText({ title: "InvestHepi", text: briefingText(digest, t) })) !== "copied") return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   };
-
-  // Keyboard shortcut "L" dispatches this event.
-  const speakRef = useRef(speak);
-  speakRef.current = speak;
-  useEffect(() => {
-    const on = () => speakRef.current();
-    window.addEventListener("ih-listen", on);
-    return () => window.removeEventListener("ih-listen", on);
-  }, []);
 
   const langMismatch = digest.provider !== "rules" && digest.language && digest.language !== lang;
 
@@ -121,7 +114,7 @@ export function Briefing({
           ))}
         </ul>
       )}
-      {calm && !viewingOld && <SteadyLine digest={digest} quotes={quotes} />}
+      {steady && <p className="steady">{steady}</p>}
       {viewingOld && (
         <div className="banner info">
           <IconHistory />
@@ -153,8 +146,8 @@ export function Briefing({
               {t("catch.button")}
             </button>
           )}
-          {canSpeak && (
-            <button className={`pill-btn ${speaking ? "active" : ""}`} onClick={speak} aria-pressed={speaking} aria-label={speaking ? t("nav.stop") : t("nav.listen")}>
+          {listening && (
+            <button className={`pill-btn ${speaking ? "active" : ""}`} onClick={() => listening.toggle("day")} aria-pressed={speaking} aria-label={speaking ? t("nav.stop") : t("nav.listen")}>
               {speaking ? <IconStop /> : <IconSpeaker />} <span className="desktop-only">{speaking ? t("nav.stop") : t("nav.listen")}</span>
             </button>
           )}
@@ -168,17 +161,6 @@ export function Briefing({
       </div>
     </section>
   );
-}
-
-/** Calm says what is ordinary too: the section's index, when this session is inside the size most days have. */
-function SteadyLine({ digest, quotes }: { digest: Digest; quotes: Quote[] }) {
-  const { t, lang } = usePrefs();
-  const q = CALM_INDEX[digest.section].flatMap((s) => quotes.filter((x) => x.symbol === s)).at(0);
-  const s = steadyMove(q);
-  if (!q || !s) return null;
-  const pct = (n: number, digits: number) => new Intl.NumberFormat(lang, { style: "percent", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n / 100);
-  const name = `${symName(t, q.symbol)}${q.proxy ? ` (${t("strip.viaShort", { etf: q.proxy })})` : ""}`;
-  return <p className="steady">{t("calm.steady", { name, move: pct(s.move, 1), usual: pct(s.usual, 1), k: s.within, n: s.days })}</p>;
 }
 
 function IconInfo16() {

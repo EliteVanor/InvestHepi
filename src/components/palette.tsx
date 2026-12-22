@@ -3,7 +3,7 @@
 /** The ⌘K command palette. */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { type SectionId } from "@/lib/types";
-import { IconBolt, IconBook, IconChart, IconFlag, IconGear, IconGlobe, IconMoon, IconRefresh, IconSearch, IconSparkles, IconStar, IconTarget } from "./Icons";
+import { IconBolt, IconBook, IconBookmark, IconChart, IconFlag, IconGear, IconGlobe, IconMoon, IconRefresh, IconSearch, IconSparkles, IconStar, IconTarget } from "./Icons";
 import { usePrefs } from "./prefs";
 
 export interface PaletteActions {
@@ -16,6 +16,7 @@ export interface PaletteActions {
   refresh?: () => void;
   theme: () => void;
   track: () => void;
+  saved: () => void;
   settings: (tab?: "general" | "interests" | "holdings" | "status" | "alerts") => void;
 }
 
@@ -81,6 +82,7 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
       { id: "a-alerts", group: g.act, label: t("set.alerts"), icon: <IconBolt />, run: () => actions.settings("alerts") },
       { id: "a-int", group: g.act, label: t("set.interests"), icon: <IconStar />, run: () => actions.settings("interests") },
       { id: "a-hold", group: g.act, label: t("pf.title"), icon: <IconChart />, run: () => actions.settings("holdings") },
+      { id: "a-saved", group: g.act, label: t("save.open"), icon: <IconBookmark />, run: actions.saved },
       { id: "a-learn", group: g.act, label: t("term.all"), icon: <IconBook />, run: () => window.location.assign(`/learn?lang=${lang}`) },
       { id: "a-theme", group: g.act, label: t("cmd.theme"), sub: "D", icon: <IconMoon />, run: actions.theme },
       { id: "a-set", group: g.act, label: t("nav.settings"), icon: <IconGear />, run: () => actions.settings() },

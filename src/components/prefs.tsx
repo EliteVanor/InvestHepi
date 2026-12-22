@@ -35,10 +35,14 @@ export function lsGet<T>(key: string, fallback: T, valid: Guard<T>): T {
     return fallback;
   }
 }
-export function lsSet(key: string, value: unknown) {
+/** false when the browser refused (private mode, storage full). */
+export function lsSet(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 function lsDel(key: string) {
   try {

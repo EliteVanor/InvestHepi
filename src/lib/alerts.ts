@@ -22,6 +22,7 @@ import { isZone } from "./zones";
 import { currentUid, hasUser, OWNER, ukey } from "./context";
 import { multiUser } from "./mode";
 import { listUsers } from "./users";
+import { CALM_STORIES } from "./reading";
 import { newsItemsOf } from "./stories/view";
 import { delJSON, getJSON, setJSON } from "./store";
 import { termsIn } from "./terms/all";
@@ -623,6 +624,8 @@ export function renderDigest(queued: PendingAlert[], t: T, lang: LangCode, now: 
 
 /** What a 07:00 briefing email shows besides its briefing. */
 interface BriefingMailOpts {
+  /** The short form (lib/reading.ts). */
+  calm?: boolean;
   title: string;
   subject: string;
   calls?: Outlook[];
@@ -637,6 +640,7 @@ interface BriefingMailOpts {
 
 /** A briefing as an email: big picture, calls, scenario, movers, stories, other sections, calendar. Dates in `zone`. */
 function briefingMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now: Date, zone: string) {
+  if (o.calm) return calmMail(d, o, t, lang, now, zone);
   const a = d.analysis;
   const dateStr = new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(now);
   const summary = `<ul style="margin:0;padding:0 0 0 18px">${a.summary.map((s) => `<li class="tx" style="margin:0 0 8px;font-size:15px;line-height:1.5">${esc(s)}</li>`).join("")}</ul>`;
@@ -690,19 +694,34 @@ ${summary}${day}${o.calls?.length ? section(t("pred.title"), calls) : ""}${scena
 
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 2) + "…" : s);
 
+/** The same email for a reader who chose Calm (V_37): the big picture and three stories, then the end. No prices, calls, mood or dates ahead. */
+function calmMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now: Date, zone: string) {
+  const a = d.analysis;
+  const date = new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(now);
+  const items = newsItemsOf(d).slice(0, CALM_STORIES);
+  const small = (s: string) => `<div class="mu" style="margin-top:14px;font-size:13px;line-height:1.5;color:#6e6e73">${esc(s)}</div>`;
+  const body = `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 14px">${esc(date)}</div>
+<div class="tx" style="font-size:18px;line-height:1.4;font-weight:600;margin:0 0 14px">${esc(a.headline)}</div>
+${a.summary.map((s) => `<p class="tx" style="margin:0 0 8px;font-size:15px;line-height:1.5">${esc(s)}</p>`).join("")}
+${items.map((e) => `<div class="hr" style="padding:12px 0;border-top:1px solid #e5e5ea"><div class="tx" style="font-size:16px;font-weight:600;line-height:1.4">${esc(e.title)}</div><div class="tx" style="margin-top:4px;font-size:15px;line-height:1.5">${esc(e.why)}</div></div>`).join("")}
+<div class="tx" style="margin-top:18px;font-size:15px;font-weight:600">${esc(t("calm.end"))}</div>${small(t("mail.calmWhy"))}${o.why ? small(o.why) : ""}`;
+  const text = [a.headline, "", ...a.summary, "", ...items.flatMap((e) => [e.title, e.why, ""]), t("calm.end"), "", t("mail.calmWhy"), ...(o.why ? [o.why] : [])].join("\n");
+  return { subject: o.subject, html: shell({ lang, preheader: a.summary[0] ?? a.headline, title: o.title, body, t }), text };
+}
+
 /** The My Interests email at 07:00 (with World and US headlines and the calendar). */
-export function renderMorning(ctx: RefreshContext, t: T, lang: LangCode, now: Date, zone: string = NY) {
+export function renderMorning(ctx: RefreshContext, t: T, lang: LangCode, now: Date, zone: string = NY, calm = false) {
   const d = ctx.digests.interests!;
   const others = (["world", "us"] as const).map((s) => ctx.digests[s]).filter((x): x is Digest => !!x);
-  return briefingMail(d, { title: t("mail.morningTitle"), subject: t("mail.morningSubject", { headline: cut(d.analysis.headline, 90) }), calls: ctx.calls, others, calendar: ctx.calendar }, t, lang, now, zone);
+  return briefingMail(d, { title: t("mail.morningTitle"), subject: t("mail.morningSubject", { headline: cut(d.analysis.headline, 90) }), calls: ctx.calls, others, calendar: ctx.calendar, calm }, t, lang, now, zone);
 }
 
 /** A subscribed section's email at 07:00: that section's briefing and its predictions. */
-export function renderSectionMail(sectionId: MailSection, d: Digest, calls: Outlook[], t: T, lang: LangCode, now: Date, zone: string = NY, day: DayView | null = null) {
+export function renderSectionMail(sectionId: MailSection, d: Digest, calls: Outlook[], t: T, lang: LangCode, now: Date, zone: string = NY, day: DayView | null = null, calm = false) {
   const name = t(`sec.${sectionId}` as MsgKey);
   return briefingMail(
     d,
-    { title: t("mail.sectionTitle", { section: name }), subject: t("mail.sectionSubject", { section: name, headline: cut(d.analysis.headline, 80) }), calls, day, why: t("mail.sectionWhy", { section: name }) },
+    { title: t("mail.sectionTitle", { section: name }), subject: t("mail.sectionSubject", { section: name, headline: cut(d.analysis.headline, 80) }), calls, day, calm, why: t("mail.sectionWhy", { section: name }) },
     t, lang, now, zone,
   );
 }

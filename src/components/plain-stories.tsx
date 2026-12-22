@@ -20,6 +20,7 @@ import { usePrefs } from "./prefs";
 import { optionalPart } from "./on-demand";
 import { fmtPct } from "./primitives";
 import { CalmEnd, DayLink } from "./stories";
+import { StoryTools } from "./story-tools";
 import { TermLink, useFinders, useTermSheet, type OpenTerm } from "./terms";
 
 /** No story to ask about here, only words due for another look (V_34). */
@@ -39,7 +40,7 @@ export function PlainStories({ digest, quotes, onTicker }: { digest: Digest; quo
       </h2>
       <p className="story-trust">{t("plain.trust")}</p>
       {list.map((s) => (
-        <Plain key={s.id} story={s} title={titles.get(s.headId) ?? s.title} quotes={quotes} onTicker={onTicker} written={digest.section === "vn" ? "vi" : "en"} onTerm={openTerm} />
+        <Plain key={s.id} story={s} title={titles.get(s.headId) ?? s.title} digest={digest} quotes={quotes} onTicker={onTicker} written={digest.section === "vn" ? "vi" : "en"} onTerm={openTerm} />
       ))}
       {calm ? (
         <CalmEnd more={all.length - list.length} />
@@ -54,7 +55,7 @@ export function PlainStories({ digest, quotes, onTicker }: { digest: Digest; quo
   );
 }
 
-function Plain({ story, title, quotes, onTicker, written, onTerm }: { story: PlainStory; title: string; quotes: Quote[]; onTicker: (s: string) => void; written: string; onTerm: OpenTerm }) {
+function Plain({ story, title, digest, quotes, onTicker, written, onTerm }: { story: PlainStory; title: string; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; written: string; onTerm: OpenTerm }) {
   const { t, lang } = usePrefs();
   const words = useWords([title, ...story.links.map((l) => l.title)].join("\n"), [lang, written], lang);
   const n = story.outlets.length;
@@ -131,6 +132,9 @@ function Plain({ story, title, quotes, onTicker, written, onTerm }: { story: Pla
           ))}
         </div>
       )}
+      <div className="story-foot">
+        <StoryTools id={story.id} digest={digest} />
+      </div>
     </article>
   );
 }

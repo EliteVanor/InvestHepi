@@ -305,6 +305,8 @@ function ShortcutsTab() {
   const rows: [string[], MsgKey][] = [
     [["1", "2", "3", "4"], "sc.sections"],
     [["N"], "sc.news"],
+    [["J"], "sc.nextStory"],
+    [["K"], "sc.prevStory"],
     [["["], "sc.sidebar"],
     [["]"], "sc.chat"],
     [["R"], "sc.refresh"],

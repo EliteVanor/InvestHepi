@@ -6,6 +6,8 @@ import { usLines, usMissing, type UsDay } from "@/lib/us-day-lines";
 import { dayLines, dayMissing, type DayChart, type DayLine, type VnDay } from "@/lib/vn-day-lines";
 import type { T } from "@/lib/i18n/core";
 import type { LangCode } from "@/lib/languages";
+import type { DayWords } from "@/lib/play-queue";
+import { storyDomId } from "@/lib/stories/view";
 import { noAnswer, saveDay, savedDay } from "@/lib/offline";
 import { IconFlag } from "./Icons";
 import { usePrefs } from "./prefs";
@@ -24,7 +26,7 @@ const MARKETS = {
 /** Phones: this many lines keep their sentence, the rest show label and number and open with a tap (plan review 1). */
 const WHOLE = 2;
 
-export function DayCard({ market, short = false }: { market: keyof typeof MARKETS; short?: boolean }) {
+export function DayCard({ market, short = false, onLines }: { market: keyof typeof MARKETS; short?: boolean; onLines?: (d: DayWords | null) => void }) {
   const { t, lang, api, marketTime, reading } = usePrefs();
   const full = reading === "full";
   const [day, setDay] = useState<Day | "failed" | null>(null);
@@ -51,13 +53,18 @@ export function DayCard({ market, short = false }: { market: keyof typeof MARKET
       clearInterval(timer);
     };
   }, [api, market]);
-  if (!day) return <DayWait />;
+  // The player reads these lines too.
+  useEffect(() => {
+    onLines?.(day && day !== "failed" ? { title: t(MARKETS[market].title), lines: MARKETS[market].view(day, t, lang).lines } : null);
+    return () => onLines?.(null);
+  }, [day, market, t, lang, onLines]);
+  if (!day) return <DayWait short={short} />;
   const { title, tz, view } = MARKETS[market];
   const { lines, missing } = day === "failed" ? { lines: [], missing: "" } : view(day, t, lang);
   const folded = lines.filter((l) => FOLDED.has(l.id));
   const numbers = lines.some((l) => l.id !== "ftse");
   return (
-    <section className="card day-card" aria-labelledby="day-h">
+    <section className="card day-card" id={storyDomId("day")} data-place="day" aria-labelledby="day-h">
       <h2 className="card-title" id="day-h">
         <IconFlag /> {t(title)}
       </h2>
@@ -92,8 +99,8 @@ export function DayCard({ market, short = false }: { market: keyof typeof MARKET
 }
 
 /** Holds the card's place while its numbers load, so the news below does not jump. */
-export function DayWait() {
-  return <div className="card day-card day-wait" aria-hidden="true" />;
+export function DayWait({ short = false }: { short?: boolean }) {
+  return <div className={`card day-card day-wait${short ? " short" : ""}`} aria-hidden="true" />;
 }
 
 function Row({ line: l, onTerm, short = false }: { line: DayLine; onTerm: OpenTerm; short?: boolean }) {

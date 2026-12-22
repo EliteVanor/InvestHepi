@@ -9,13 +9,14 @@
  * the device's zone the page reports (`deviceZone`); before the page has reported it, Hanoi for
  * Vietnamese readers and New York for everyone else.
  */
-import { MAIL_SECTIONS, emailBlocked, loadAlertSettings, mailLang, renderMorning, renderSectionMail, sendTracked, type MailSection } from "./alerts";
+import { MAIL_SECTIONS, emailBlocked, loadAlertSettings, renderMorning, renderSectionMail, sendTracked, type MailSection } from "./alerts";
 import { loadDigest } from "./briefings";
 import { getCalendar } from "./calendar";
 import { currentUid, withUser } from "./context";
 import { dayView } from "./day-view";
 import { isHoliday } from "./holidays";
 import { makeT } from "./i18n";
+import { isLang } from "./languages";
 import { loadInterests, loadSettings, withHoldings } from "./interests";
 import { calendarKey } from "./markets";
 import { loadHoldings } from "./portfolio";
@@ -134,7 +135,10 @@ async function sendOne(kind: MailKind, zone: string, date: string, now: Date): P
   const wanted = kind === "interests" ? settings.enabled && settings.morningBriefing : settings.sections[kind];
   if (!settings.email || !wanted) return { ok: true, note: "off" };
   if (await emailBlocked(settings.email)) return { ok: true, note: "address is not the account's" };
-  const lang = await mailLang();
+  // One read for the language and the way of reading (calm: the short form).
+  const { briefingLanguage, reading } = await loadSettings();
+  const lang = isLang(briefingLanguage) ? briefingLanguage : "en";
+  const calm = reading === "calm";
   const t = makeT(lang);
   if (kind === "interests") {
     const interests = await loadInterests();
@@ -149,7 +153,7 @@ async function sendOne(kind: MailKind, zone: string, date: string, now: Date): P
     ]);
     if (!mine) return { ok: true, note: "no briefing" };
     const cal = await getCalendar(withHoldings(interests, held.map((h) => h.symbol))).catch(() => ({ events: [] }));
-    const mail = renderMorning({ interests, calls: callsOf(preds), digests: { interests: mine, world, us }, calendar: cal.events }, t, lang, now, zone);
+    const mail = renderMorning({ interests, calls: callsOf(preds), digests: { interests: mine, world, us }, calendar: cal.events }, t, lang, now, zone, calm);
     const res = await sendTracked(settings, `morning:${date}`, "morning", mail.subject, mail, now);
     return res === "sent" ? { ok: true } : { ok: false, note: res };
   }
@@ -157,7 +161,7 @@ async function sendOne(kind: MailKind, zone: string, date: string, now: Date): P
   if (hz && isHoliday(hz, date)) return { ok: true, note: "holiday" };
   const [d, preds] = await Promise.all([loadDigest(kind, undefined, lang), loadPredictions(kind, lang).catch(() => [])]);
   if (!d) return { ok: true, note: "no briefing" };
-  const mail = renderSectionMail(kind, d, callsOf(preds), t, lang, now, zone, await dayView(kind, t, lang));
+  const mail = renderSectionMail(kind, d, callsOf(preds), t, lang, now, zone, calm ? null : await dayView(kind, t, lang), calm);
   const res = await sendTracked(settings, `section:${kind}:${date}`, "morning", mail.subject, mail, now);
   return res === "sent" ? { ok: true } : { ok: false, note: res };
 }
