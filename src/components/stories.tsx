@@ -11,7 +11,7 @@ import { isFraud } from "@/lib/guide/fraud";
 import { linkSection, storyPath, storyUrl } from "@/lib/stories/link";
 import { storyQuestions } from "@/lib/stories/questions";
 import type { Mark } from "@/lib/stories/seen";
-import { CALM_STORIES } from "@/lib/reading";
+import { calmStories } from "@/lib/reading";
 import { cardMembers, conceptSlug, marketChange, storyDomId } from "@/lib/stories/view";
 import type { StoryCard } from "@/lib/stories/types";
 import type { Digest, Quote } from "@/lib/types";
@@ -37,12 +37,12 @@ const Past = optionalPart(loadPast);
 const QuickCheck = optionalPart(() => import("./quick-check").then((m) => m.QuickCheck));
 
 /** `past`: an older briefing opened from the history (no New / Updated marks, no quick check). `onAsk`: missing for readers who can't use Ask AI. */
-export function StoryList({ digest, quotes, onTicker, past = false, onAsk }: { digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; past?: boolean; onAsk?: (q: string, c: StoryCard) => void }) {
+export function StoryList({ digest, quotes, onTicker, past = false, onAsk, asked }: { asked?: string | null; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; past?: boolean; onAsk?: (q: string, c: StoryCard) => void }) {
   const { t, lang, reading } = usePrefs();
   const [openTerm, termSheet] = useTermSheet();
   const all = digest.stories ?? [];
   const calm = reading === "calm";
-  const cards = calm ? all.slice(0, CALM_STORIES) : all;
+  const cards = calm ? calmStories(all, asked) : all;
   const marks = useStoryMarks(digest, !past && !calm);
   // The past-event block's code and library come once the page is quiet, so opening a card doesn't wait for them.
   useEffect(() => {

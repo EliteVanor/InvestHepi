@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccountCtx, InterestsGate, SignInCard, SignInSheet, type Account } from "@/components/account";
-import { ChartCard, MoodGaugeCard, ScenariosCard, SectorHeatmap, useSectorQuotes } from "@/components/cards";
+import { MoodGaugeCard, ScenariosCard, SectorHeatmap, useSectorQuotes } from "@/components/cards";
 import { liveMood } from "@/lib/heatmap-view";
 import { SinceLastVisit } from "@/components/since";
 import { IconAlert, IconPanelRight, IconSearch, IconSparkles } from "@/components/Icons";
@@ -16,7 +16,6 @@ import { useLiveQuotes, withLive } from "@/components/live";
 import type { AskAbout, AskRequest } from "@/components/ask";
 import type { PaletteActions } from "@/components/palette";
 import { onDemand, optionalPart } from "@/components/on-demand";
-import { PortfolioCard, Watchlist } from "@/components/portfolio";
 import { PrefsProvider, lsGet, usePrefs } from "@/components/prefs";
 import { isStringOrNull } from "@/lib/ls-shape";
 import { FollowButton, useFollow } from "@/components/search";
@@ -48,7 +47,7 @@ import { isLang, langInfo } from "@/lib/languages";
 import { linkSection } from "@/lib/stories/link";
 import { startOffline } from "@/lib/offline";
 import { CALM_INDEX, CALM_STORIES, READING_KEY, isReading } from "@/lib/reading";
-import { dayItems, storyItem, type DayWords, type PlayItem } from "@/lib/play-queue";
+import type { DayWords, PlaySource } from "@/lib/play-queue";
 import { wakeVoice } from "@/lib/speak";
 import { deviceZone } from "@/lib/zones";
 import { SubscribeButton } from "@/components/subscribe";
@@ -71,6 +70,10 @@ const Player = onDemand(() => import("@/components/player").then((m) => m.Player
 const AskSheet = onDemand(() => import("@/components/ask").then((m) => m.AskSheet));
 /** "Today in Vietnam" and "Today in the US" (V_35), under those briefings. */
 const DayCard = optionalPart(() => import("@/components/day-card").then((m) => m.DayCard), () => <div className="card day-card day-wait" aria-hidden="true" />);
+/** My Interests only, below the stories: the chart, the watchlist and the portfolio come when that tab shows them. */
+const ChartCard = optionalPart(() => import("@/components/chart-card").then((m) => m.ChartCard), () => <div className="card chart-wait" aria-hidden="true" />);
+const Watchlist = optionalPart(() => import("@/components/portfolio").then((m) => m.Watchlist), () => <div className="card chart-wait" aria-hidden="true" />);
+const PortfolioCard = optionalPart(() => import("@/components/portfolio").then((m) => m.PortfolioCard));
 
 export default function Page() {
   return (
@@ -200,7 +203,7 @@ function App() {
   // Headlines: the live list (refreshed every 15/30 min without AI), titles translated where the briefing has them.
   // A story page's "Ask about this story" link (`&ask=<n>`): kept until we know who is reading, then typed in, not sent.
   const [askLink, setAskLink] = useState<{ section: SectionId; card: StoryCard; n: number } | null>(null);
-  useStoryLink({
+  const asked = useStoryLink({
     digests,
     tab,
     open: setTab,
@@ -279,8 +282,8 @@ function App() {
   const openTicker = useCallback((symbol: string) => setSheet({ kind: "ticker", symbol }), []);
 
   /* ------------------------------------------------------ listening */
-  // The player keeps its own copy of the list, so it goes on when the reader opens another tab.
-  const [play, setPlay] = useState<{ section: SectionId; what: string; items: PlayItem[]; n: number } | null>(null);
+  // The player keeps what was on the page when it started, so it goes on when the reader opens another tab.
+  const [play, setPlay] = useState<{ section: SectionId; what: string; from: PlaySource; n: number } | null>(null);
   const dayWords = useRef<DayWords | null>(null);
   const onDayLines = useCallback((d: DayWords | null) => void (dayWords.current = d), []);
   const [speaks, setSpeaks] = useState(false);
@@ -293,17 +296,14 @@ function App() {
       toggle: (what) => {
         if (on === what) return setPlay(null);
         if (!shown || gated) return;
-        let items: PlayItem[];
-        if (what === "day") {
-          const hero = heroOf(shown, t, calm);
-          items = dayItems(shown, { reading, t, lang, top: [hero.headline, ...hero.summary], topLang: plain ? lang : (shown.language ?? "en"), extra: (calm && !oldDigest && steadyText(shown, storyQuotes, t, lang)) || undefined, day: oldDigest ? null : dayWords.current });
-        } else {
-          const one = storyItem(shown, what, t, lang);
-          if (!one) return;
-          items = [one];
-        }
+        const hero = heroOf(shown, t, calm);
         wakeVoice();
-        setPlay({ section: tab, what, items, n: Date.now() });
+        setPlay({
+          section: tab,
+          what,
+          n: Date.now(),
+          from: { digest: shown, reading, lang, top: [hero.headline, ...hero.summary], topLang: plain ? lang : (shown.language ?? "en"), extra: (calm && !oldDigest && steadyText(shown, storyQuotes, t, lang)) || undefined, day: oldDigest ? null : dayWords.current },
+        });
       },
     };
   }, [speaks, play, tab, shown, gated, t, lang, calm, reading, plain, oldDigest, storyQuotes]);
@@ -560,7 +560,7 @@ function App() {
               {(tab === "vn" || tab === "us") && !oldDigest && !calm && <DayCard key={tab} market={tab} short={isMobile} onLines={onDayLines} />}
               {newsFirst && (
                 <>
-                  {plain ? <PlainStories digest={shown} quotes={storyQuotes} onTicker={openTicker} /> : <StoryList digest={shown} quotes={storyQuotes} onTicker={openTicker} past={!!oldDigest} onAsk={readOnly || oldDigest ? undefined : (q, c) => openAsk(q, { section: tab, id: c.id, title: c.title })} />}
+                  {plain ? <PlainStories digest={shown} quotes={storyQuotes} onTicker={openTicker} /> : <StoryList asked={asked} digest={shown} quotes={storyQuotes} onTicker={openTicker} past={!!oldDigest} onAsk={readOnly || oldDigest ? undefined : (q, c) => openAsk(q, { section: tab, id: c.id, title: c.title })} />}
                   {!calm && (
                     <section className="markets" aria-labelledby="markets-h">
                       <h2 className="section-label" id="markets-h">
@@ -630,7 +630,7 @@ function App() {
         )}
       </div>
 
-      {play && <Player key={play.n} items={play.items} here={play.section === tab && !oldDigest} onJump={jumpToPart} onClose={() => setPlay(null)} />}
+      {play && <Player key={play.n} what={play.what} from={play.from} here={play.section === tab && !oldDigest} onJump={jumpToPart} onClose={() => setPlay(null)} />}
       <TabBar tab={tab} badge={unread} readOnly={readOnly} sheet={sheet?.kind} section={switchTab} track={frame.track} ask={() => openAsk()} />
 
       {!readOnly && !isWide && (

@@ -41,6 +41,13 @@ const LATER = [
   "lib/vn-day-lines.ts",
   "lib/us-day-lines.ts",
   "lib/vn-events.ts",
+  // V_37: the player with its list, the kept stories, and the cards only My Interests has.
+  "components/player.tsx",
+  "lib/play-queue.ts",
+  "components/sheets/saved.tsx",
+  "components/chart-card.tsx",
+  "components/LiveChart.tsx",
+  "components/portfolio.tsx",
 ];
 assert.deepEqual(LATER.filter((f) => first.has(f)), [], "these load on demand, never with the first screen");
 assert.deepEqual([...first].filter((f) => /^lib\/(store|llm|translate|pipeline)/.test(f)), [], "no server code in the browser");

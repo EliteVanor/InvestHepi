@@ -58,7 +58,7 @@ export function DayCard({ market, short = false, onLines }: { market: keyof type
     onLines?.(day && day !== "failed" ? { title: t(MARKETS[market].title), lines: MARKETS[market].view(day, t, lang).lines } : null);
     return () => onLines?.(null);
   }, [day, market, t, lang, onLines]);
-  if (!day) return <DayWait short={short} />;
+  if (!day) return <DayWait />;
   const { title, tz, view } = MARKETS[market];
   const { lines, missing } = day === "failed" ? { lines: [], missing: "" } : view(day, t, lang);
   const folded = lines.filter((l) => FOLDED.has(l.id));
@@ -99,8 +99,8 @@ export function DayCard({ market, short = false, onLines }: { market: keyof type
 }
 
 /** Holds the card's place while its numbers load, so the news below does not jump. */
-export function DayWait({ short = false }: { short?: boolean }) {
-  return <div className={`card day-card day-wait${short ? " short" : ""}`} aria-hidden="true" />;
+export function DayWait() {
+  return <div className="card day-card day-wait" aria-hidden="true" />;
 }
 
 function Row({ line: l, onTerm, short = false }: { line: DayLine; onTerm: OpenTerm; short?: boolean }) {

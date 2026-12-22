@@ -15,6 +15,12 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Decided: Quick and Full.** The plan called both "today's page". Quick is today's page, with cards closed. Full is the same page with every card open.
 - **Order of rounds:** no change.
 
+## V_37: read your way (Dec 22 2026, PR #34)
+
+- **Shipped, core:** Calm, Quick and Full, picked once under the title or at the end of the page. A line in Calm when the index had an ordinary day. A player that reads the day or one story, with next, back, four speeds, and the line being read. A bookmark that keeps a story's text and links on the device.
+- **Shipped, stretch:** `J` and `K` for the next and previous story, a stop timer, the 07:00 emails in a calm form.
+- **Shipped from the review:** on phones the day card shows two sentences, and the other lines open with a tap.
+- **Fixed on the way:** the first load reached 174.8 kB of 175 with the new parts. The chart, the watchlist and the portfolio now load with My Interests, the only tab that has them: 167.7 kB. A usual daily move of exactly 0.5% was written as 0.6%, a rounding error the new test found.
 ## V_36: start here, stay safe (Dec 22 2026, PR #33)
 
 - **Shipped, core:** `/start`, seven short lessons with one picture and one question each. `/safe`, "Is this a scam?": eight questions, the signs found, and what to do now. The official registers and warning pages of 13 places. A "New to investing?" line on the front page for a first visit. Links to `/safe` in the footer and under stories about scams.

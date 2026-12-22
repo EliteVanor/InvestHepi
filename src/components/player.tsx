@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { langInfo } from "@/lib/languages";
 import type { Guard } from "@/lib/ls-shape";
-import { partsOf, type PlayItem } from "@/lib/play-queue";
+import { partsOf, playItems, type PlaySource } from "@/lib/play-queue";
 import { canSpeak, sayPart } from "@/lib/speak";
 import { storyDomId } from "@/lib/stories/view";
 import { IconArrow, IconX } from "./Icons";
@@ -21,8 +21,10 @@ const isSpeed: Guard<number> = (v): v is number => SPEEDS.includes(v as number);
 const LATE_MS = 8000;
 
 /** `here`: the section being read is the one on screen, so its part is outlined. */
-export function Player({ items, here, onJump, onClose }: { items: PlayItem[]; here: boolean; onJump: (id: string) => void; onClose: () => void }) {
+export function Player({ what, from, here, onJump, onClose }: { what: string; from: PlaySource; here: boolean; onJump: (id: string) => void; onClose: () => void }) {
   const { t, lang } = usePrefs();
+  // The words it started with: a change of language on the way does not change the list.
+  const [items] = useState(() => playItems(what, from, t));
   const [voices, setVoices] = useState(0);
   useEffect(() => {
     const on = () => setVoices((n) => n + 1);

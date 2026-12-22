@@ -54,9 +54,25 @@ export interface DayWords {
   lines: { label: string; text: string[] }[];
 }
 
-/** The page from top to bottom, as the chosen way of reading shows it. `top`: the big picture's own lines; `extra`: a line in the reader's language after them. */
-export function dayItems(d: Digest, o: { reading: Reading; t: T; lang: string; top: string[]; topLang: string; extra?: string; day?: DayWords | null }): PlayItem[] {
-  const { t, lang, reading } = o;
+/** What was on the page when the reader tapped Listen. */
+export interface PlaySource {
+  digest: Digest;
+  reading: Reading;
+  lang: string;
+  /** The top card's own lines, and their language. */
+  top: string[];
+  topLang: string;
+  /** A line in the reader's language after them. */
+  extra?: string;
+  day?: DayWords | null;
+}
+
+/** "day", or a story's id. */
+export const playItems = (what: string, o: PlaySource, t: T): PlayItem[] => (what === "day" ? dayItems(o, t) : [storyItem(o.digest, what, t, o.lang)].filter((x) => x !== null));
+
+/** The page from top to bottom, as the chosen way of reading shows it. */
+export function dayItems(o: PlaySource, t: T): PlayItem[] {
+  const { digest: d, lang, reading } = o;
   const calm = reading === "calm";
   const some = <X>(list: X[]) => (calm ? list.slice(0, CALM_STORIES) : list);
   const items: PlayItem[] = [

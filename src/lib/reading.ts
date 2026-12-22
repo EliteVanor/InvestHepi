@@ -13,6 +13,12 @@ export const isReading = (v: unknown): v is Reading => (READINGS as readonly unk
 
 /** Stories in Calm. */
 export const CALM_STORIES = 3;
+/** The stories Calm shows. The one a shared link asks for comes first when it is not among them. */
+export function calmStories<S extends { id: string }>(all: S[], asked?: string | null): S[] {
+  const top = all.slice(0, CALM_STORIES);
+  const one = top.some((s) => s.id === asked) ? undefined : all.find((s) => s.id === asked);
+  return one ? [one, ...top.slice(0, CALM_STORIES - 1)] : top;
+}
 
 /** The index Calm speaks about, per section: the first one the page has a price for. */
 export const CALM_INDEX: Record<SectionId, string[]> = {
@@ -42,7 +48,8 @@ export function steadyMove(q: Quote | undefined): Steady | null {
   if (!q || q.stale || isPercentQuote(q.symbol) || !Number.isFinite(q.changePct)) return null;
   const session = q.session ?? q.history.at(-1)?.[0] ?? "";
   const closes = q.history.filter(([d, c]) => d < session && Number.isFinite(c) && c > 0).map(([, c]) => c);
-  const moves = closes.slice(1).map((c, i) => Math.abs((c / closes[i] - 1) * 100));
+  // Rounded: 0.5% computed as 0.5000001 is still 0.5%.
+  const moves = closes.slice(1).map((c, i) => Number(Math.abs((c / closes[i] - 1) * 100).toFixed(3)));
   if (moves.length < MIN_DAYS) return null;
   const sorted = [...moves].sort((a, b) => a - b);
   const usual = Math.ceil(sorted[Math.ceil(sorted.length * 0.75) - 1] * 10) / 10;

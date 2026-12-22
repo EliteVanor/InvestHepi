@@ -40,6 +40,10 @@ Each section shows, top to bottom:
 
 **New to investing?** `/start` has seven short lessons (what an index is, why prices move, what fees do, who to trust), each with a picture and one question. `/safe` asks eight questions about an offer, a group or a person, names the warning signs it finds, and links to the official registers and warning pages of 13 places. It never says "safe", and the answers never leave the device. Both open without a network after one visit, in all 8 languages, and neither tells anyone what to buy.
 
+**Three ways to read.** Calm shows the big picture and three stories, then says that is all for today: no price colors, no predictions, no counters. It also says when a market day was an ordinary one. Quick is the usual page. Full opens every card. The choice stays on the device and in the account, and the 07:00 emails follow it.
+
+**Listen, or keep it for later.** One tap reads the whole day aloud with the device's own voice: next, back, four speeds and a stop timer, and it goes on when you open another tab. A bookmark under a story keeps its text and links on the device.
+
 **Money words.** `/learn` explains 60 terms in all 8 languages, each with one plain sentence and an example with numbers. The same words are underlined in stories and calls: tap one to read it without leaving the page. A word you opened or missed comes back in the quick check after 1, 3 and 7 days, and the 07:00 emails carry a word of the day.
 
 **Also there:** `/day/us` (or `world`, `vn`) puts the day on one page to print, `/install` shows how to add the app to each kind of phone, "Up next" lists the days an exchange is closed, and the track record can be shared as a picture that always shows its sample size.
@@ -155,7 +159,8 @@ Tests are plain `tsx` scripts with `node:assert`, a mocked `fetch` and a pinned 
 | `⌘K` / `Ctrl+K` | Command palette |
 | `A` | Ask AI |
 | `C` | Catch-up mode |
-| `L` | Listen to the briefing |
+| `L` | Listen to the day, or stop |
+| `J` / `K` | Next or previous story |
 | `T` | Track record |
 | `D` | Light / dark |
 | `[` / `]` | Wide screens: fold the sidebar / the Ask AI panel |
