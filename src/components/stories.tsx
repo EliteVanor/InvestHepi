@@ -22,6 +22,7 @@ import { optionalPart } from "./on-demand";
 import { usePrefs } from "./prefs";
 import { arrow, fmtPct } from "./primitives";
 import { shareText } from "./share";
+import { useSimpler } from "./simpler";
 import { focusStory } from "./story-links";
 import { useStoryMarks } from "./story-marks";
 import { Marked, useMarks, useTermSheet, type OpenTerm } from "./terms";
@@ -54,7 +55,7 @@ export function StoryList({ digest, quotes, onTicker, past = false, onAsk }: { d
       </p>
       <SinceLastRead cards={cards} marks={marks} />
       {cards.map((c) => (
-        <Story key={c.id} card={c} mark={marks[c.id]} digest={digest} quotes={quotes} onTicker={onTicker} onAsk={onAsk} textLang={digest.language ?? c.lang} onTerm={openTerm} />
+        <Story key={c.id} card={c} mark={marks[c.id]} digest={digest} quotes={quotes} onTicker={onTicker} onAsk={onAsk} canSimplify={!past} textLang={digest.language ?? c.lang} onTerm={openTerm} />
       ))}
       {!past && <QuickCheck key={`${digest.section}:${digest.generatedAt}:${digest.language}`} stories={cards} seed={digest.generatedAt} quotes={quotes} />}
       <CaughtUp digest={digest} />
@@ -78,7 +79,7 @@ function SinceLastRead({ cards, marks }: { cards: StoryCard[]; marks: Record<str
   );
 }
 
-function Story({ card, mark, digest, quotes, onTicker, onAsk, textLang, onTerm }: { card: StoryCard; mark?: Mark; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; onAsk?: (q: string, c: StoryCard) => void; textLang: string; onTerm: OpenTerm }) {
+function Story({ card, mark, digest, quotes, onTicker, onAsk, canSimplify, textLang, onTerm }: { card: StoryCard; mark?: Mark; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; onAsk?: (q: string, c: StoryCard) => void; canSimplify: boolean; textLang: string; onTerm: OpenTerm }) {
   const { t, lang } = usePrefs();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -91,8 +92,9 @@ function Story({ card, mark, digest, quotes, onTicker, onAsk, textLang, onTerm }
     if (r === "copied") toast(t("nav.copied"));
   };
   const bodyId = `${storyDomId(card.id)}-more`;
+  const easy = useSimpler(card, digest);
   // What a folded card shows comes first, so its words are the ones marked.
-  const marks = useMarks([card.what, card.why, ...card.markets.map((m) => m.text), card.world, card.watch], textLang);
+  const marks = useMarks([easy.what, easy.why, ...card.markets.map((m) => m.text), card.world, card.watch], textLang);
   const after = 2 + card.markets.length;
   return (
     <article className="card story" id={storyDomId(card.id)} tabIndex={-1} aria-labelledby={`${storyDomId(card.id)}-h`}>
@@ -107,16 +109,24 @@ function Story({ card, mark, digest, quotes, onTicker, onAsk, textLang, onTerm }
         {card.title}
       </h3>
       <p className="story-what">
-        <Marked text={card.what} pieces={marks?.[0]} onTerm={onTerm} />
+        <Marked text={easy.what} pieces={marks?.[0]} onTerm={onTerm} />
       </p>
       <p className="kv">
-        <b>{t("story.why")}:</b> <Marked text={card.why} pieces={marks?.[1]} onTerm={onTerm} />
+        <b>{t("story.why")}:</b> <Marked text={easy.why} pieces={marks?.[1]} onTerm={onTerm} />
+      </p>
+      <p className="story-simple" role="status">
+        {easy.line}
       </p>
       <div className="story-foot">
         <button className="story-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((o) => !o)}>
           {open ? t("story.less") : t("story.more")}
           <IconArrow className={open ? "turned" : undefined} />
         </button>
+        {easy.offered && canSimplify && (
+          <button className="story-toggle" aria-pressed={easy.on} aria-disabled={easy.waiting} onClick={easy.toggle}>
+            {t("story.simpler")}
+          </button>
+        )}
         <button className="icon-btn story-share" onClick={share} aria-label={t("story.share")} title={t("story.share")}>
           <IconShare />
         </button>

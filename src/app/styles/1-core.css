@@ -631,9 +631,13 @@ footer.foot { text-align: center; font-size: 12px; color: var(--label-3); margin
 .chip.mark.updated { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .story-since { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 40px; margin: 0 0 12px; padding: 8px 14px; border-radius: 12px; background: var(--accent-tint); color: var(--accent); font-size: calc(14px * var(--read)); font-weight: 500; text-align: left; }
 .story-since svg { width: 14px; height: 14px; flex: none; transform: rotate(90deg); }
-.story-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.story-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .story-foot .story-toggle { margin-top: 0; }
-.story-share { color: var(--label-2); margin: -4px -8px -4px 0; }
+.story-toggle[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.story-toggle[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
+.story-simple { margin: 8px 0 0; font-size: calc(13px * var(--read)); color: var(--label-2); }
+.story-simple:empty { display: none; }
+.story-share { color: var(--label-2); margin: -4px -8px -4px auto; }
 .quiz { margin-bottom: 16px; }
 .quiz-intro { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
 .quiz-intro p { margin: 0; flex: 1 1 220px; color: var(--label-2); font-size: calc(15px * var(--read)); }
