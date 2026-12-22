@@ -187,6 +187,8 @@ export const es: Dict = {
   "mail.digestTitle": "Alertas de hoy",
   "mail.digestSubject": "Alertas de hoy ({n}): {first}",
   "mail.morningTitle": "Resumen matinal",
+  "mail.word": "La palabra del día",
+  "mail.wordMore": "Más palabras explicadas",
   "mail.morningSubject": "Resumen: {headline}",
   "mail.worldUs": "Mundo y EE. UU.",
   "mail.weeklyTitle": "Tu semana en resumen",

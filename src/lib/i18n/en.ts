@@ -185,6 +185,8 @@ export const en = {
   "mail.digestTitle": "Today's alerts",
   "mail.digestSubject": "Today's alerts ({n}): {first}",
   "mail.morningTitle": "Morning briefing",
+  "mail.word": "Word of the day",
+  "mail.wordMore": "More words explained",
   "mail.morningSubject": "Briefing: {headline}",
   "mail.worldUs": "World & US",
   "mail.weeklyTitle": "Your week in review",

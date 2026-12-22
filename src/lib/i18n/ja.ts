@@ -187,6 +187,8 @@ export const ja: Dict = {
   "mail.digestTitle": "今日のアラート",
   "mail.digestSubject": "今日のアラート（{n}件）: {first}",
   "mail.morningTitle": "朝のブリーフィング",
+  "mail.word": "今日の言葉",
+  "mail.wordMore": "ほかの言葉も見る",
   "mail.morningSubject": "ブリーフィング: {headline}",
   "mail.worldUs": "世界と米国",
   "mail.weeklyTitle": "今週のふりかえり",

@@ -1,5 +1,6 @@
 /** V_34: the built-in glossary: complete in every language, linked to itself, found in news text, and brought back on the right day. */
 import assert from "node:assert/strict";
+import { weekdayIndex, wordOfDay, wordsFor } from "../../src/lib/terms/daily";
 import { LANGUAGES } from "../../src/lib/languages";
 import { conceptSlug } from "../../src/lib/stories/view";
 import { finderIn, TERMS, termsIn } from "../../src/lib/terms/all";
@@ -115,4 +116,16 @@ assert.deepEqual(dueTerms({ bond: { step: 0, due: "2026-12-22" }, etf: { step: 1
 assert.equal(dayOf(day(22, 23)), "2026-12-22");
 assert.deepEqual(readReview('{"bond":{"step":0,"due":"2026-12-22","x":1},"nope":{"step":0,"due":"2026-12-22"},"etf":{"step":9,"due":"2026-12-22"},"index":{"step":1,"due":"soon"}}'), { bond: { step: 0, due: "2026-12-22" } });
 for (const bad of [null, "", "[1]", "null", "{", '"x"']) assert.deepEqual(readReview(bad), {});
+/* ---------------- the word of the day in the 07:00 emails */
+{
+  assert.deepEqual(["2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21"].map((d) => weekdayIndex(d) - weekdayIndex("2026-12-18")), [0, 0, 0, 1], "a weekend is its Friday, Monday is the next");
+  const days = Array.from({ length: 60 }, (_, i) => new Date(Date.UTC(2026, 11, 21) + i * 86_400_000)).filter((d) => d.getUTCDay() % 6).map((d) => d.toISOString().slice(0, 10));
+  assert.equal(new Set(days.slice(0, 20).flatMap(wordsFor)).size, 60, "four weeks of weekdays go through all 60 words");
+  for (const d of days) assert.equal(new Set(wordsFor(d).map((id) => termMeta(id).theme)).size >= 2, true, `${d}: ${wordsFor(d)}`);
+  const quiet = days.slice(0, 20).map((d) => wordOfDay(d, [], "en"));
+  assert.equal(new Set(quiet).size, 20, "no word twice in a month");
+  assert.notEqual(wordOfDay(days[0], [], "en"), wordOfDay(days[20], [], "en"), "the next round takes the day's other words");
+  for (const d of days.slice(0, 20))
+    for (const id of wordsFor(d)) assert.equal(wordOfDay(d, ["Nothing here.", `About ${TERMS.vi.terms[id].forms[0]} today.`], "vi"), id, `${d}: the word the briefing uses wins`);
+}
 console.log("TERMS OK");

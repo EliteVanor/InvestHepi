@@ -187,6 +187,8 @@ export const zh: Dict = {
   "mail.digestTitle": "今日提醒",
   "mail.digestSubject": "今日提醒（{n}）：{first}",
   "mail.morningTitle": "晨间简报",
+  "mail.word": "今日词语",
+  "mail.wordMore": "更多词语解释",
   "mail.morningSubject": "简报：{headline}",
   "mail.worldUs": "全球与美国",
   "mail.weeklyTitle": "本周回顾",

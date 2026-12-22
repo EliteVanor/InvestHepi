@@ -187,6 +187,8 @@ export const ko: Dict = {
   "mail.digestTitle": "오늘의 알림",
   "mail.digestSubject": "오늘의 알림 ({n}건): {first}",
   "mail.morningTitle": "모닝 브리핑",
+  "mail.word": "오늘의 단어",
+  "mail.wordMore": "다른 단어 더 보기",
   "mail.morningSubject": "브리핑: {headline}",
   "mail.worldUs": "세계 & 미국",
   "mail.weeklyTitle": "이번 주 돌아보기",

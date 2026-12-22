@@ -187,6 +187,8 @@ export const vi: Dict = {
   "mail.digestTitle": "Cảnh báo hôm nay",
   "mail.digestSubject": "Cảnh báo hôm nay ({n}): {first}",
   "mail.morningTitle": "Bản tin buổi sáng",
+  "mail.word": "Từ của hôm nay",
+  "mail.wordMore": "Xem thêm các từ khác",
   "mail.morningSubject": "Bản tin: {headline}",
   "mail.worldUs": "Thế giới & Mỹ",
   "mail.weeklyTitle": "Tổng kết tuần của bạn",
