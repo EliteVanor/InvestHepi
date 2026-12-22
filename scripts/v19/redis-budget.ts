@@ -152,10 +152,11 @@ simEnv();
   const t0 = Date.now();
   for (const o of TT.occurrences(t0 - 3 * 86400_000, t0 - 1)) await store.setJSON(TT.runKey(o), { items: {}, sets: {}, done: "seed" });
   const d = await simulateDay("2026-12-16T00:00:00Z");
-  console.log(`  simulated day: ${d.total} commands (background ${d.background}, one reader tab ${d.reader}), ${d.ticks} ticks, ${d.units} units`);
+  console.log(`  simulated day: ${d.total} commands (background ${d.background}, one reader tab ${d.reader}, all home markets ${d.home}), ${d.ticks} ticks, ${d.units} units`);
   assert.ok(d.units >= 30, `the day ran its units (${d.units})`);
   assert.ok(d.total <= 6_000, `a weekday stays far under 12K: ${d.total} [${top(d.byFamily)}]`);
   assert.ok(d.reader <= 1_200, `one tab open 12 h: ${d.reader} [${top(d.readerByRoute)}]`);
+  assert.ok(d.home <= 1_000, `eleven home markets open for 24 h: ${d.home}`);
   const storyGets = [...d.byFamily].filter(([k]) => /^GET story:/.test(k)).reduce((a, [, n]) => a + n, 0);
   assert.ok(storyGets < 200, `story cards are read in batches, not one GET each: ${storyGets}`);
 

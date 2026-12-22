@@ -10,6 +10,7 @@ import { flushSync } from "react-dom";
 import type { MsgKey, T } from "@/lib/i18n/core";
 import { dictT, englishT, loadDict } from "@/lib/i18n/load";
 import { isLang, langInfo, type LangCode } from "@/lib/languages";
+import { HOME_KEY, isHomeChoice, type HomeChoice } from "@/lib/home-id";
 import { READING_KEY, isReading, type Reading } from "@/lib/reading";
 import type { NewsItem } from "@/lib/types";
 import { NAMED_ZONES, clockIn, dayClockIn, isZone, resolveZone, sameClock, zoneCity } from "@/lib/zones";
@@ -77,6 +78,9 @@ interface Prefs {
   /** How much of the day to show (lib/reading.ts). Switching keeps the reader's place on the page. */
   reading: Reading;
   setReading: (r: Reading) => void;
+  /** The home market (lib/home-id.ts); "auto": not chosen yet, so a guess is shown as one. */
+  home: HomeChoice | "auto";
+  setHome: (h: HomeChoice) => void;
   /** Time zone setting ("auto" = the device's) and the zone it resolves to. */
   tzSetting: string;
   tz: string;
@@ -118,6 +122,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   }, []);
   const [tzSetting, setTzSetting] = useState<string>("auto");
   const [reading, setReadingState] = useState<Reading>("quick");
+  const [home, setHomeState] = useState<HomeChoice | "auto">("auto");
   const pwRef = useRef("");
   const [needPassword, setNeedPassword] = useState(false);
   const [seen, setSeen] = useState<Set<string>>(new Set());
@@ -131,6 +136,8 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     setTzSetting(isZone(z) ? z : "auto");
     const r = lsGet<string | null>(READING_KEY, null, isStringOrNull);
     if (isReading(r)) setReadingState(r);
+    const h = lsGet<string | null>(HOME_KEY, null, isStringOrNull);
+    if (isHomeChoice(h)) setHomeState(h);
     pwRef.current = lsGet<string>(K.pw, "", isString);
     setSeen(new Set(lsGet<string[]>(K.seen, [], isStringArray)));
     setSaved(lsGet<NewsItem[]>(K.saved, [], isNewsItems));
@@ -177,6 +184,10 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     if (!isZone(z)) return;
     setTzSetting(z);
     lsSet(K.tz, z);
+  }, []);
+  const setHome = useCallback((h: HomeChoice) => {
+    setHomeState(h);
+    lsSet(HOME_KEY, h);
   }, []);
   const setReading = useCallback((r: Reading) => {
     lsSet(READING_KEY, r);
@@ -272,7 +283,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   const isSaved = useCallback((id: string) => savedIds.has(id), [savedIds]);
 
   const value: Prefs = {
-    ready, theme, setTheme, toggleTheme, lang, setLang, t, reading, setReading, tzSetting, tz, setTz, zoneName, timeAt, marketTime, needPassword, setPassword, forgetPassword, api, seen, markSeen, saved, toggleSaved, addSaved, isSaved,
+    ready, theme, setTheme, toggleTheme, lang, setLang, t, reading, setReading, home, setHome, tzSetting, tz, setTz, zoneName, timeAt, marketTime, needPassword, setPassword, forgetPassword, api, seen, markSeen, saved, toggleSaved, addSaved, isSaved,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

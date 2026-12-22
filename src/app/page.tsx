@@ -48,6 +48,7 @@ import { restOfEnglish } from "@/lib/i18n/load";
 import { isLang, langInfo } from "@/lib/languages";
 import { linkSection } from "@/lib/stories/link";
 import { startOffline } from "@/lib/offline";
+import { isHomeChoice } from "@/lib/home-id";
 import { CALM_INDEX, CALM_STORIES, READING_KEY, isReading } from "@/lib/reading";
 import type { DayWords, PlaySource } from "@/lib/play-queue";
 import { wakeVoice } from "@/lib/speak";
@@ -74,6 +75,8 @@ const Player = onDemand(loadPlayer);
 const AskSheet = onDemand(() => import("@/components/ask").then((m) => m.AskSheet));
 /** "Today in Vietnam" and "Today in the US" (V_35), under those briefings. */
 const DayCard = optionalPart(() => import("@/components/day-card").then((m) => m.DayCard), () => <div className="card day-card day-wait" aria-hidden="true" />);
+/** The reader's own market, first on World (V_38). */
+const HomeBlock = optionalPart(() => import("@/components/home-block").then((m) => m.HomeBlock), () => <div className="card day-card home-wait" aria-hidden="true" />);
 /** My Interests only, below the stories: the chart, the watchlist and the portfolio come when that tab shows them. */
 const ChartCard = optionalPart(() => import("@/components/chart-card").then((m) => m.ChartCard), () => <div className="card chart-wait" aria-hidden="true" />);
 const Watchlist = optionalPart(() => import("@/components/portfolio").then((m) => m.Watchlist), () => <div className="card chart-wait" aria-hidden="true" />);
@@ -105,7 +108,7 @@ type Sheet =
 const marketTz = (tab: SectionId) => (tab === "vn" ? "Asia/Ho_Chi_Minh" : "America/New_York");
 
 function App() {
-  const { ready, t, lang, setLang, reading, setReading, api, timeAt, needPassword, seen, markSeen, toggleTheme, tz, tzSetting, setTz } = usePrefs();
+  const { ready, t, lang, setLang, reading, setReading, home, setHome, api, timeAt, needPassword, seen, markSeen, toggleTheme, tz, tzSetting, setTz } = usePrefs();
   const toast = useToast();
   const [tab, setTab] = useSavedTab();
   const { isMobile, isWide } = useViewport();
@@ -167,6 +170,9 @@ function App() {
             const mode = lsGet<string | null>(READING_KEY, null, isStringOrNull);
             if (mode === null && isReading(s.reading)) setReading(s.reading);
             else if (isReading(mode) && mode !== s.reading) api("/api/settings", { method: "PUT", body: JSON.stringify({ reading: mode }) }).catch(() => {});
+            // The home market: same rule.
+            if (home === "auto" && isHomeChoice(s.home)) setHome(s.home);
+            else if (home !== "auto" && home !== s.home) api("/api/settings", { method: "PUT", body: JSON.stringify({ home }) }).catch(() => {});
             // The device's own zone, for "auto": the 07:00 emails go out at 07:00 there (saved only when it changes).
             const dz = deviceZone();
             if (dz !== s.deviceZone) api("/api/settings", { method: "PUT", body: JSON.stringify({ deviceZone: dz }) }).catch(() => {});
@@ -520,6 +526,9 @@ function App() {
               <span style={{ wordBreak: "break-word" }}>{providerNoteFor(shown, account.admin)}</span>
             </div>
           )}
+
+          {/* Apart from the briefing: it needs neither the database nor the AI, so it is here on a day both are not. */}
+          {ready && !needPassword && tab === "world" && !oldDigest && home !== "none" && <HomeBlock short={isMobile} onLines={onDayLines} onTab={switchTab} onTicker={openTicker} />}
 
           {loading ? (
             <Skeleton />

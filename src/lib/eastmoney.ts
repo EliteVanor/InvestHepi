@@ -21,6 +21,7 @@ export const EM_SECID: Record<string, string> = {
   "^GDAXI": "100.GDAXI",
   "^FTSE": "100.FTSE",
   "^STOXX50E": "100.SX5E",
+  "^IBEX": "100.IBEX",
   "^GSPC": "100.SPX",
   "^DJI": "100.DJIA",
   "CL=F": "102.CL00Y",
@@ -60,6 +61,24 @@ export function parseTrends(j: unknown, symbol: string): EmSession | null {
   return { symbol, preClose: d.preClose!, points, session: dayIn(exchangeTz(symbol), (asOf + (futures ? 6 * 3600 : 0)) * 1000), last, asOf };
 }
 
+/**
+ * The stand-in copy for a request that fails later, kept here and in the store. The store gets one write per symbol in
+ * 10 minutes (the age at which a copy stops counting as live), and one in 6 hours once the price stands still. It was one
+ * per answer, every minute somebody looked.
+ */
+type Kept = EmSession & { fetchedAt: number };
+const KEEP_MS = 10 * 60_000;
+const KEEP_STILL_MS = 6 * 3600_000;
+const GOOD_FOR_MS = 12 * 3600_000;
+const kept = new Map<string, { latest: Kept; stored: Kept }>();
+async function keepCopy(symbol: string, v: EmSession): Promise<void> {
+  const latest = { ...v, fetchedAt: Date.now() };
+  const stored = kept.get(symbol)?.stored;
+  const due = !stored || stored.session !== v.session || latest.fetchedAt - stored.fetchedAt >= (stored.asOf === v.asOf ? KEEP_STILL_MS : KEEP_MS);
+  kept.set(symbol, { latest, stored: due ? latest : stored });
+  if (due) await setJSON(`em:${symbol}`, latest).catch(() => {});
+}
+
 const cache = new Map<string, { at: number; v: EmSession | null }>();
 const TTL_MS = 60_000;
 const FAIL_TTL_MS = 15_000;
@@ -92,10 +111,10 @@ export async function emSession(symbol: string): Promise<EmSession | null> {
     // A good answer is saved; when a request fails, the saved one from the same session still gives the
     // previous close (callers decide whether it's fresh enough to count as live: see `savedAt`).
     let v = r.v;
-    if (v) await setJSON(`em:${symbol}`, { ...v, fetchedAt: Date.now() }).catch(() => {});
+    if (v) await keepCopy(symbol, v);
     else {
-      const saved = await getJSON<EmSession & { fetchedAt: number }>(`em:${symbol}`).catch(() => null);
-      if (saved && Date.now() - saved.fetchedAt < 12 * 3600_000) v = { ...saved, savedAt: saved.fetchedAt };
+      const saved = kept.get(symbol)?.latest ?? (await getJSON<Kept>(`em:${symbol}`).catch(() => null));
+      if (saved && Date.now() - saved.fetchedAt < GOOD_FOR_MS) v = { ...saved, savedAt: saved.fetchedAt };
     }
     cache.set(symbol, { at: Date.now(), v });
     return v;
@@ -173,6 +192,7 @@ export async function emUsSeries(symbol: string, ndays: 1 | 5 = 1): Promise<EmSe
 /** Tests only. */
 export const clearEmCache = () => {
   cache.clear();
+  kept.clear();
   usCache.clear();
   usMarket.clear();
 };

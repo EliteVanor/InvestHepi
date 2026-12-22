@@ -7,6 +7,7 @@
  * Billing follows Upstash's rules: each command counts once, MGET counts once whatever the number of
  * keys, each command inside a pipeline counts on its own.
  */
+import { HOME_IDS } from "../src/lib/home-id";
 import { isStoryCall, storyReply } from "./story-reply";
 
 export const FAKE_URL = "https://fake.upstash.test";
@@ -106,6 +107,8 @@ export const top = (m: Map<string, number>, n = 12) =>
 const analysisJson = JSON.stringify({
   headline: "AI headline", mood: "mixed", summary: ["s"], events: [], watch_next: [], movers: [], scenarios: [], outlook: [],
 });
+/** What production sees: Yahoo refuses servers; and a bad day, when Eastmoney does not answer either. */
+export const refuse = { yahoo: false, eastmoney: false };
 let feedFetches = 0;
 const WORDS = "bank rate oil gold chip court vote trade tariff bond yield storm drug merger strike election budget rally slump factory export import loan crypto housing jobs wage port mine steel airline retail energy solar wheat coffee rice copper nickel lithium shipping rail".split(" ");
 const hash = (s: string) => {
@@ -140,6 +143,7 @@ export async function fakeFetch(input: string | URL | Request, init?: RequestIni
   const now = clock.ms;
   const mins = (n: number, step: number) => Array.from({ length: n }, (_, i) => Math.floor(now / 1000) - (n - 1 - i) * step);
   const days = () => Array.from({ length: 30 }, (_, i) => Math.floor(now / 86400_000) * 86400 - (30 - i) * 86400 + 12 * 3600);
+  if ((refuse.yahoo && url.includes("finance.yahoo")) || (refuse.eastmoney && url.includes("eastmoney.com"))) return new Response("", { status: 429 });
   if (url.includes("/v8/finance/spark")) {
     const syms = decodeURIComponent(url.split("symbols=")[1].split("&")[0]).split(",");
     const ts = url.includes("range=1d") ? mins(24, 300) : days();
@@ -188,6 +192,8 @@ export interface DayResult {
   total: number;
   background: number;
   reader: number;
+  /** All eleven home markets, open around the clock. */
+  home: number;
   ticks: number;
   units: number;
   byFamily: Map<string, number>;
@@ -212,6 +218,7 @@ export async function simulateDay(start: string): Promise<DayResult> {
   let ticks = 0;
   let units = 0;
   let reader = 0;
+  let home = 0;
   const readerByRoute = new Map<string, number>();
   const readerGet = async (p: string) => {
     const s = total;
@@ -237,6 +244,14 @@ export async function simulateDay(start: string): Promise<DayResult> {
       if (m % 10 === 0) await readerGet("digest?section=world&lang=en");
       if (m % 30 === 0) await readerGet("news?section=interests");
     }
+    // V_38: somebody somewhere has World open for every home market, all day (the block asks every 5 minutes).
+    if (m % 5 === 0) {
+      const s = total;
+      refuse.yahoo = true;
+      for (const id of HOME_IDS) await get(`home?market=${id}`).catch(() => {});
+      refuse.yahoo = false;
+      home += total - s;
+    }
     if (m % 15 === 0 || m % 30 === 0) {
       // The pokers; a tick that ran a unit chains another one (70 s later on the sim clock).
       let chained = await tick();
@@ -247,5 +262,5 @@ export async function simulateDay(start: string): Promise<DayResult> {
     }
   }
   const d = since(begin);
-  return { total: d.total, background: d.total - reader, reader, ticks, units, byFamily: d.counts, readerByRoute };
+  return { total: d.total, background: d.total - reader - home, reader, home, ticks, units, byFamily: d.counts, readerByRoute };
 }
