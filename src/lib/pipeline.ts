@@ -17,6 +17,7 @@ import { analyzeWithRules } from "./llm/rules";
 import { coverage, marketData } from "./market-data";
 import { computeMood } from "./mood";
 import { fetchSectionItems, newsKey, saveHeadlines, storyScope } from "./headlines";
+import { READER_FEED_MS } from "./news";
 import { clusterStories, toHeadlines } from "./stories/cluster";
 import { runStories } from "./stories/job";
 import { plainStories } from "./stories/plain";
@@ -105,9 +106,10 @@ interface BuildOptions {
 async function buildDigest(o: BuildOptions): Promise<Digest> {
   const cov = coverage(o.section, o.interests, o.extraSymbols);
   const [newsRes, market, calendar] = await Promise.all([
-    fetchSectionItems(o.section, o.interests),
+    // The rule-based copy is made while a reader waits: less patience with a slow feed, and no calendar (only AI runs use it).
+    fetchSectionItems(o.section, o.interests, o.rulesOnly ? READER_FEED_MS : undefined),
     marketData(cov),
-    getCalendar(o.interests).catch(() => ({ events: [], notes: [], generatedAt: o.now.toISOString() })),
+    o.rulesOnly ? null : getCalendar(o.interests).catch(() => ({ events: [], notes: [], generatedAt: o.now.toISOString() })),
   ]);
   const { quotes, macro, sectors, technicals } = market;
   const breadth = cov.sectors ? sectors : quotes.filter((q) => cov.breadth.includes(q.symbol));
@@ -134,7 +136,7 @@ async function buildDigest(o: BuildOptions): Promise<Digest> {
       route: o.route ?? (o.section === "interests" ? "userAuto" : "shared"),
       now: o.now,
       market,
-      calendar: calendar.events,
+      calendar: calendar?.events ?? [],
       ...(o.only ? { only: o.only, trigger: "big" as const } : {}),
     });
     // Digest.news: the headlines the movers' sourceIds index (the run's stories' members), then the kept cards'

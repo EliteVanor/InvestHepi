@@ -5,6 +5,7 @@ import { loadInterests } from "@/lib/interests";
 import { rulesVariant } from "@/lib/pipeline";
 import { hit, limits } from "@/lib/ratelimit";
 import { storeDown, storeKind } from "@/lib/store";
+import { publicReading } from "@/lib/stories/page";
 import { SECTION_IDS, type SectionId } from "@/lib/types";
 import { gate } from "@/lib/users";
 
@@ -33,7 +34,15 @@ export async function GET(req: Request) {
     if (!at && (stale || (!digest && down))) {
       const live = await rulesVariant(section, lang).catch(() => null);
       // No headlines either: an old briefing is still better than an empty page.
-      if (live?.news.length || !digest) return Response.json({ digest: live, store: storeKind, aiFailedAt: null, paused: true, ...(down ? { storeDown: true } : {}) });
+      if (live?.news.length || !digest) {
+        // The same for every reader of a shared section, so where reading is open the CDN answers most of them while
+        // this lasts (V_35: the first reader on a new instance waited 6.7 s for it on Dec 22).
+        const shared = section !== "interests" && publicReading() && !!live?.news.length;
+        return Response.json(
+          { digest: live, store: storeKind, aiFailedAt: null, paused: true, ...(down ? { storeDown: true } : {}) },
+          shared ? { headers: { "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=600" } } : undefined,
+        );
+      }
     }
     if (digest && role(req) === "viewer") {
       // Single-user guest password: hide tickers that are only there because the owner holds them.

@@ -15,6 +15,7 @@ import type { MonthNumber, RateDay, UsDay, UsPart } from "./us-day-lines";
 
 const BLS_KEY = "day:bls";
 const BLS_MS = 12 * 3600_000;
+const BLS_REST_MS = 3600_000;
 const TOO_OLD_DAYS = 12;
 /** A monthly number comes out up to six weeks after its month began to count; older than this, the source has stopped. */
 const TOO_OLD_MONTH_DAYS = 100;
@@ -52,16 +53,23 @@ interface Bls {
   jobless: MonthNumber | null;
 }
 
-async function bls(now: Date): Promise<Bls | null> {
+/** Both numbers in: good for 12 hours. One refused (usually the daily limit): asked again in an hour, not with every reader. */
+const blsDue = (b: Bls) => b.at + (b.inflation && b.jobless ? BLS_MS : BLS_REST_MS);
+let kept: Bls | null = null; // this instance's own copy, also while Redis refuses
+
+async function bls(now: Date): Promise<Bls> {
+  if (kept && now.getTime() < blsDue(kept)) return kept;
   const stored = await getJSON<Bls>(BLS_KEY).catch(() => null);
-  if (stored && now.getTime() - stored.at < BLS_MS) return stored;
+  if (stored && now.getTime() < blsDue(stored)) return (kept = stored);
+  const had = stored ?? kept;
   const series = (id: string) => getJson(`https://api.bls.gov/publicAPI/v1/timeseries/data/${id}`).then(parseBls, () => []);
-  const [prices, jobless] = await Promise.all([series("CUUR0000SA0"), series("LNS14000000")]);
-  const got = { at: now.getTime(), inflation: yearOnYear(prices) ?? stored?.inflation ?? null, jobless: newestMonth(jobless) ?? stored?.jobless ?? null };
-  if (!got.inflation && !got.jobless) return null;
-  // Half an answer is stored too, but asked for again in an hour.
-  await setJSON(BLS_KEY, got.inflation && got.jobless ? got : { ...got, at: got.at - BLS_MS + 3600_000 }).catch(() => {});
-  return got;
+  const [prices, people] = await Promise.all([series("CUUR0000SA0"), series("LNS14000000")]);
+  const [inflation, jobless] = [yearOnYear(prices), newestMonth(people)];
+  // A refused number stands on the last one (its month is shown), and the next try is an hour away.
+  kept = { at: inflation && jobless ? now.getTime() : now.getTime() - BLS_MS + BLS_REST_MS, inflation: inflation ?? had?.inflation ?? null, jobless: jobless ?? had?.jobless ?? null };
+  if (!kept.inflation || !kept.jobless) kept.at = now.getTime();
+  await setJSON(BLS_KEY, kept).catch(() => {});
+  return kept;
 }
 
 export function assembleUs(p: Partial<Record<"m3" | "y2" | "y10" | "euro", RateDay[] | null>> & { bls?: Bls | null }, now: Date): UsDay {
@@ -92,11 +100,14 @@ const reader = dayReader<UsDay>(
         return m.size ? { m3: daysOf(m, "^IRX"), y2: daysOf(m, "2YY=F"), y10: daysOf(m, "^TNX") } : null;
       }),
       part("euro", async () => daysOf(await worldDaily(["EURUSD=X"], 45), "EURUSD=X")),
-      part("bls", () => bls(now), BLS_MS),
+      bls(now),
     ]);
     return assembleUs({ ...rates, euro, bls: labor }, now);
   },
 );
 export const usDay = reader.get;
 /** Tests only. */
-export const clearUsDay = reader.clear;
+export const clearUsDay = () => {
+  kept = null;
+  reader.clear();
+};

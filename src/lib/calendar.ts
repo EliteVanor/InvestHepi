@@ -27,15 +27,9 @@ const BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/
 const WINDOW_DAYS = 21;
 const CACHE_HOURS = 6;
 
-async function get(url: string, headers: Record<string, string> = {}, ms = 8000): Promise<Response> {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), ms);
-  try {
-    return await fetch(url, { headers: { "User-Agent": BROWSER_UA, ...headers }, signal: ctrl.signal, cache: "no-store" });
-  } finally {
-    clearTimeout(t);
-  }
-}
+/** The limit covers the body too, not only the headers. */
+const get = (url: string, headers: Record<string, string> = {}, ms = 8000): Promise<Response> =>
+  fetch(url, { headers: { "User-Agent": BROWSER_UA, ...headers }, signal: AbortSignal.timeout(ms), cache: "no-store" });
 
 function addDays(iso: string, n: number): string {
   const d = new Date(iso + "T12:00:00Z");

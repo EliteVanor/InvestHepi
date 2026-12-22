@@ -16,9 +16,9 @@ export function dayReader<S extends { missing: unknown[] }>(freshMs: (now: Date)
   let last: { at: number; until: number; value: Promise<S> } | null = null;
 
   /** `get`'s value, kept; a failed or empty read stands on the last good one for a day (its own date is shown). */
-  const partAt = (now: Date): PartReader => async (key, get, keepMs = freshMs(now)) => {
+  const partAt = (now: Date): PartReader => async (key, get) => {
     const had = kept.get(key) as { at: number; value: Awaited<ReturnType<typeof get>> } | undefined;
-    if (had && now.getTime() - had.at < keepMs) return had.value;
+    if (had && now.getTime() - had.at < freshMs(now)) return had.value;
     const got = await get().catch(() => null);
     if (got != null) {
       if (kept.size > 50) kept.delete(kept.keys().next().value!);
@@ -44,4 +44,4 @@ export function dayReader<S extends { missing: unknown[] }>(freshMs: (now: Date)
   };
 }
 
-export type PartReader = <T>(key: string, get: () => Promise<T | null>, keepMs?: number) => Promise<T | null>;
+export type PartReader = <T>(key: string, get: () => Promise<T | null>) => Promise<T | null>;

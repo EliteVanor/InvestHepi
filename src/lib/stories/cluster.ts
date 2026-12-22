@@ -133,16 +133,33 @@ const codesOf = (title: string) => new Set((title.match(/\b[A-Z]{3,4}\b/g) ?? []
  * never merges on it (word counts can't tell "same event" from "same topic", so cards and sources stay exact).
  */
 export function relatedStories(a: Story, b: Story): boolean {
-  const x = sigOf(a.members[0]), y = sigOf(b.members[0]);
+  const x = subjectOf(a.members[0]), y = subjectOf(b.members[0]);
   if (x.lang !== y.lang || x.dir * y.dir < 0) return false;
   if (x.dates.size && y.dates.size && ![...y.dates].some((d) => x.dates.has(d))) return false;
-  const cx = core(x), cy = core(y);
-  const shared = overlap(cx, cy);
+  const shared = overlap(x.core, y.core);
   // Two stories naming the same company code and one more distinctive word are one subject (two PNJ gold-ring
   // stories on Nov 25 shared only "PNJ" and "vàng nhẫn").
-  const codes = codesOf(a.members[0].title);
-  if (shared >= 1 && [...codesOf(b.members[0].title)].some((c) => codes.has(c))) return true;
-  return shared >= RELATED_SHARED && shared / Math.max(1, Math.min(cx.size, cy.size)) >= RELATED_OVERLAP;
+  if (shared >= 1 && [...y.codes].some((c) => x.codes.has(c))) return true;
+  return shared >= RELATED_SHARED && shared / Math.max(1, Math.min(x.core.size, y.core.size)) >= RELATED_OVERLAP;
+}
+
+/**
+ * What `relatedStories` compares, worked out once per headline: the picker compares every story with every kept one, and
+ * building the word sets again for each pair was most of the time a page without AI took (V_35).
+ */
+interface Subject extends Pick<Sig, "lang" | "dir" | "dates"> {
+  title: string;
+  core: Set<string>;
+  codes: Set<string>;
+}
+const subjects = new WeakMap<NewsItem, Subject>();
+function subjectOf(item: NewsItem): Subject {
+  const had = subjects.get(item);
+  if (had?.title === item.title) return had; // a title can be translated in place
+  const sig = sigOf(item);
+  const made = { title: item.title, lang: sig.lang, dir: sig.dir, dates: sig.dates, core: core(sig), codes: codesOf(item.title) };
+  subjects.set(item, made);
+  return made;
 }
 
 export function clusterStories(items: NewsItem[], prev: StoryIndex | null, now: Date): Story[] {

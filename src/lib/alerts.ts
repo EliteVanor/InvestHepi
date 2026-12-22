@@ -668,8 +668,17 @@ function briefingMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now:
     t("mail.word"),
     `<div class="tx" style="font-size:15px;line-height:1.5"><b style="font-weight:600">${esc(word.name)}</b>. ${esc(word.plain)}</div><div class="mu" style="margin-top:6px;font-size:14px;line-height:1.5;color:#6e6e73">${esc(t("concept.example"))}: ${esc(word.example)}</div>${site ? `<div style="margin-top:8px;font-size:14px"><a href="${esc(`${site}/learn?lang=${lang}`)}" style="color:#0071e3;text-decoration:none">${esc(t("mail.wordMore"))} ›</a></div>` : ""}`,
   );
+  // Label and value on one line, the sentence under them at full width: phones squeeze a second column.
   const day = o.day
-    ? section(o.day.title, table(o.day.lines.map((l) => row(`<b style="font-weight:600">${esc(l.label)}</b><br><span class="mu" style="color:#6e6e73;font-size:14px">${esc(l.text.join(" "))}</span><br><span class="mu" style="color:#86868b;font-size:12px">${esc([l.day, l.source].filter(Boolean).join(" · "))}</span>`, esc([l.value, l.unit].filter(Boolean).join(" ")), l.tone)).join("")))
+    ? section(
+        o.day.title,
+        o.day.lines
+          .map(
+            (l) =>
+              `<div class="hr" style="padding:10px 0;border-bottom:1px solid #e5e5ea">${table(`<tr><td class="tx" style="font-size:15px;font-weight:600">${esc(l.label)}</td><td align="right" class="tx" style="font-size:15px;font-weight:600">${esc([l.value, l.unit].filter(Boolean).join(" "))}</td></tr>`)}<div class="tx" style="margin-top:3px;font-size:14px;line-height:1.5">${esc(l.text.join(" "))}</div><div class="mu" style="margin-top:2px;color:#6e6e73;font-size:12px">${esc([l.day, l.source].filter(Boolean).join(" · "))}</div></div>`,
+          )
+          .join(""),
+      )
     : "";
   const why = o.why ? `<div class="mu" style="margin-top:22px;font-size:13px;line-height:1.5;color:#6e6e73">${esc(o.why)}</div>` : "";
   const body = `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 14px">${esc(dateStr)} · ${esc(t(`mood.${a.mood}` as MsgKey))}${mood}</div>

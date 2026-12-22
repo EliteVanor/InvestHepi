@@ -112,9 +112,17 @@ assert.deepEqual(Object.keys(enMore).filter((k) => k.startsWith("ud.") && !used.
     const later = await usDay(new Date(NOW.getTime() + 13 * 3600_000));
     assert.equal(bls(), 4);
     assert.equal(later.inflation!.value, 3.7, "refused: the stored month stands");
+    await usDay(new Date(NOW.getTime() + 13.5 * 3600_000));
+    assert.equal(bls(), 4, "and the bureau rests for an hour");
+    await usDay(new Date(NOW.getTime() + 14.2 * 3600_000));
+    assert.equal(bls(), 6);
     await setJSON("day:bls", null);
     clearUsDay();
     assert.deepEqual((await usDay(NOW)).missing, ["inflation", "jobless"]);
+    for (const min of [2, 10, 40]) await usDay(new Date(NOW.getTime() + min * 60_000));
+    assert.equal(bls(), 8, "nothing to show and refused: still one try an hour, not one a minute");
+    limit = false;
+    assert.deepEqual((await usDay(new Date(NOW.getTime() + 62 * 60_000))).missing, []);
   } finally {
     globalThis.fetch = real;
     await setJSON("day:bls", null);
