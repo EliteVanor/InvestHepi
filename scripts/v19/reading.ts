@@ -41,7 +41,7 @@ assert.equal(steadyMove(index(usual, 0.1, { symbol: "^TNX" })), null, "a yield m
 assert.equal(steadyMove(undefined), null);
 
 /* ---- Calm has no price colors: every up and down goes through the tokens it turns off */
-const css = ["1-core", "2-components", "3-reading-and-wide"].flatMap((f) => { try { return [src(`app/styles/${f}.css`)]; } catch { return []; } }).join("\n");
+const css = ["1-core", "2-tools", "3-reading-and-wide", "4-panels-and-track"].map((f) => src(`app/styles/${f}.css`)).join("\n");
 assert.match(css, /\[data-mode="calm"\][^{]*\{[^}]*--up:[^}]*--down:/s);
 for (const cls of ["up", "down"]) assert.match(css, new RegExp(`\\.${cls}\\s*\\{[^}]*var\\(--${cls}\\)`));
 
