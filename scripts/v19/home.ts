@@ -65,8 +65,8 @@ const at = "2026-12-22T23:16:00Z";
 const now = Date.parse(at);
 const jp: HomeDay = {
   market: "jp", at, missing: [],
-  index: { symbol: "^N225", price: 61013.6, changePct: -0.692, session: "2026-12-22", live: false, context: { k: 22, n: 29, usual: 2.5 } },
-  money: { value: 161.63, changePct: -0.0927, date: "2026-12-21" },
+  index: { symbol: "^N225", price: 61013.6, changePct: -0.692, session: "2026-12-22", live: false, source: "Eastmoney", context: { k: 22, n: 29, usual: 2.5 } },
+  money: { value: 161.63, changePct: -0.0927, date: "2026-12-21", source: "VNDirect" },
   companies: [{ symbol: "TM", name: "Toyota", changePct: 1.6, session: "2026-12-22" }],
 };
 const en = (d: HomeDay, when = now) => homeLines(d, makeT("en"), "en", when).map((l) => `${l.value} | ${l.text.join(" ")}`);
@@ -75,13 +75,16 @@ assert.deepEqual(en(jp), [
   "161.63 Japanese yen | 1 US dollar costs 161.63 Japanese yen, 0.1% less than the trading day before (Mon, Dec 21).",
 ]);
 assert.match(homeLines(jp, makeT("ja"), "ja", now)[0].text[0], /^日経平均株価は12月22日/, "the name people at home use");
-const de: HomeDay = { market: "de", at, missing: ["news"], index: { symbol: "^GDAXI", price: 25939.93, changePct: 1.865, session: "2026-12-22", live: false, context: { k: 26, n: 30 } }, money: { value: 1.07, changePct: 0.3, date: "2026-12-21" } };
+const de: HomeDay = { market: "de", at, missing: ["news"], index: { symbol: "^GDAXI", price: 25939.93, changePct: 1.865, session: "2026-12-22", live: false, source: "Eastmoney", context: { k: 26, n: 30 } }, money: { value: 1.07, changePct: 0.3, date: "2026-12-21", source: "VNDirect" } };
 assert.deepEqual(en(de), ["25,940 | The DAX rose 1.9% to 25,940 on Tue, Dec 22. A bigger move than on 26 of the 30 trading days before.", "1.07 US dollars | 1 euro costs 1.07 US dollars, 0.3% more than the trading day before (Mon, Dec 21)."], "no digits the source does not have");
-assert.match(en({ ...de, market: "gb", money: { value: 1.2772, changePct: -0.13, date: "2026-12-18" } })[1], /^1\.2772 US dollars \| 1 British pound costs 1\.2772/);
-assert.match(en({ ...jp, market: "kr", money: { value: 1335.05, changePct: 0, date: "2026-12-21" } })[1], /costs 1,335 South Korean won, about the same as/);
-const live: HomeDay = { ...jp, index: { symbol: "^N225", price: 61100, changePct: 0.01, session: "2026-12-23", live: true } };
+assert.match(en({ ...de, market: "gb", money: { value: 1.2772, changePct: -0.13, date: "2026-12-18", source: "VNDirect" } })[1], /^1\.2772 US dollars \| 1 British pound costs 1\.2772/);
+assert.match(en({ ...jp, market: "kr", money: { value: 1335.05, changePct: 0, date: "2026-12-21", source: "VNDirect" } })[1], /costs 1,335 South Korean won, about the same as/);
+const live: HomeDay = { ...jp, index: { symbol: "^N225", price: 61100, changePct: 0.01, session: "2026-12-23", live: true, source: "Eastmoney" } };
 assert.match(en(live, Date.parse("2026-12-23T01:00:00Z"))[0], /has hardly moved so far today\. It stands at 61,100\.$/);
 assert.match(en(live, Date.parse("2026-12-24T01:00:00Z"))[0], /on Wed, Dec 23/, "a copy kept without a network is not called today");
+const late: HomeDay = { market: "kr", at, missing: [], index: { symbol: "^KS11", price: 5290.34, changePct: 2.72, session: "2026-12-21", live: false, source: "VNDirect" } };
+assert.match(en(late)[0], /rose 2\.7% to 5,290 on Mon, Dec 21\. The numbers for Tue, Dec 22 are not here yet: the source for this index is a day late\.$/);
+assert.doesNotMatch(en(late, Date.parse("2026-12-22T01:00:00Z"))[0], /not here yet/, "Tuesday's session is still on: Monday is the newest one");
 assert.deepEqual(homeLines({ market: "in", at, missing: ["index", "news"] }, makeT("en"), "en", now), [], "nothing to say, nothing said");
 assert.equal(homeMissing({ market: "in", at, missing: ["index", "news"] }, makeT("en"), "en"), "No number right now for: Nifty 50, Headlines.");
 assert.equal(homeMissing(jp, makeT("en"), "en"), "");
@@ -91,7 +94,7 @@ for (const { code } of LANGUAGES)
     for (const changePct of [1.2, -1.2, 0])
       for (const isLive of [false, true]) {
         const t = makeT(code);
-        const d: HomeDay = { market: id, at, missing: ["index", "money", "companies", "news"], index: { symbol: HOME_MARKETS[id].index, price: 5000, changePct, session: "2026-12-22", live: isLive, context: changePct ? { k: 20, n: 22 } : { k: 20, n: 22, usual: 1 } }, money: { value: 7.83, changePct, date: "2026-12-21" } };
+        const d: HomeDay = { market: id, at, missing: ["index", "money", "companies", "news"], index: { symbol: HOME_MARKETS[id].index, price: 5000, changePct, session: "2026-12-22", live: isLive, source: "Eastmoney", context: changePct ? { k: 20, n: 22 } : { k: 20, n: 22, usual: 1 } }, money: { value: 7.83, changePct, date: "2026-12-21", source: "VNDirect" } };
         const lines = homeLines(d, t, code, Date.parse("2026-12-22T05:00:00Z"));
         assert.equal(lines.length, HOME_MARKETS[id].money ? 2 : 1);
         for (const s of [...lines.flatMap((l) => [l.value, l.label, ...l.text]), homeMissing(d, t, code)]) {
@@ -196,6 +199,26 @@ assert.deepEqual(playItems("day", src("us"), makeT("en")).map((i) => i.id), ["he
   assert.equal(await stored(), ms, "ten minutes and a new price: written");
   Date.now = realNow;
   E.clearEmCache();
+
+  /* ---------------- the World email starts at home; the closing days as a calendar file */
+  const { homeView } = await import("../../src/lib/day-view");
+  const { renderSectionMail } = await import("../../src/lib/alerts");
+  clearHomeDay();
+  globalThis.fetch = (async (u: unknown) => (String(u).includes("/spark") ? Response.json({ "^GDAXI": spark }) : new Response("", { status: 404 }))) as typeof fetch;
+  const view = (await homeView("de", makeT("de"), "de", new Date("2026-12-22T23:30:00Z")))!;
+  assert.equal(view.title, "Dein Heimatmarkt: Deutschland");
+  assert.match(view.lines[0].text[0], /^Der DAX stieg am Di\., 22\. Dez\. um 0,6\s%/);
+  const mail = renderSectionMail("world", { section: "world", language: "de", generatedAt: at, provider: "x", news: [], quotes: [], feedErrors: [], analysis: { headline: "H", mood: "mixed", summary: [], events: [], outlook: [], watchNext: [], movers: [] } } as never, [], makeT("de"), "de", new Date(at), "Europe/Berlin", view);
+  assert.ok(mail.text.includes("Dein Heimatmarkt: Deutschland") && mail.html.includes("25.940"));
+  clearHomeDay();
+  globalThis.fetch = (async () => new Response("", { status: 404 })) as typeof fetch;
+  assert.equal(await homeView("cn", makeT("de"), "de", new Date("2026-12-23T23:30:00Z")), null, "no number: no box");
+  const { closingDays } = await import("../../src/lib/market-breaks");
+  assert.deepEqual(closingDays("Europe/Madrid", "2026-12-23").slice(0, 4), [{ date: "2026-12-24", at: "14:00", provisional: false }, { date: "2026-12-25", provisional: false }, { date: "2026-12-31", at: "14:00", provisional: false }, { date: "2027-01-01", provisional: false }]);
+  const ics = await (await import("../../src/app/api/home/ics/route")).GET(new Request("http://t/api/home/ics?market=kr&lang=ko"));
+  const file = (await ics.text()).replace(/\r\n /g, "");
+  assert.match(file, /SUMMARY:증권거래소 휴장: 대한민국/);
+  assert.equal((await (await import("../../src/app/api/home/ics/route")).GET(new Request("http://t/api/home/ics?market=zz"))).status, 400);
 
   /* ---------------- the route and the account */
   const { GET } = await import("../../src/app/api/home/route");

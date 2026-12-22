@@ -6,7 +6,7 @@ import { HOME_MARKETS, localName } from "./home-markets";
 import type { HomeId } from "./home-id";
 import type { MsgKey, T } from "./i18n/core";
 import { langInfo, type LangCode } from "./languages";
-import { closeUtc, isTradingDay, localNow, nextTradingDay, openUtc, zonedToUtc } from "./markets";
+import { closeUtc, isTradingDay, lastFinishedSession, localNow, nextTradingDay, openUtc, zonedToUtc } from "./markets";
 import { SESSION_BREAKS, sessionState } from "./quote-view";
 import { symLabel } from "./symbols";
 import type { TermId } from "./terms/ids";
@@ -28,8 +28,10 @@ export interface HomeNews {
 export interface HomeDay {
   market: HomeId;
   at: string;
-  index?: { symbol: string; price: number; changePct: number; session: string; live: boolean; context?: MoveContext };
-  money?: { value: number; changePct: number; date: string };
+  index?: { symbol: string; price: number; changePct: number; session: string; live: boolean; source: string; context?: MoveContext };
+  money?: { value: number; changePct: number; date: string; source: string };
+  /** Whose prices the companies' are. */
+  companiesFrom?: string;
   companies?: { symbol: string; name: string; changePct: number; session: string }[];
   news?: HomeNews[];
   /** Parts this market has a source for that did not answer. */
@@ -72,6 +74,8 @@ export interface HomeLine {
   value: string;
   move: number;
   text: string[];
+  day: string;
+  source: string;
 }
 
 export function homeLines(d: HomeDay, t: T, lang: LangCode, now: number): HomeLine[] {
@@ -80,23 +84,26 @@ export function homeLines(d: HomeDay, t: T, lang: LangCode, now: number): HomeLi
   const way = (n: number) => (Math.abs(n) < FLAT ? "flat" : n > 0 ? "up" : "down");
   const out: HomeLine[] = [];
   if (d.index) {
-    const { symbol, price, changePct, session, context: c } = d.index;
+    const { symbol, price, changePct, session, source, context: c } = d.index;
     // A copy kept for days without a network is not "today" any more.
     const live = d.index.live && session === localNow(now, HOME_MARKETS[d.market].tz).date;
     const name = localName(symbol, symLabel(symbol), lang);
     const level = new Intl.NumberFormat(locale, { maximumFractionDigits: price >= 1000 ? 0 : 2 }).format(price);
     const text = [say(`home.${way(changePct)}${live ? "Now" : ""}` as MsgKey, { name, move: pct(Math.abs(changePct), locale), level, day: homeDate(session, lang) })];
     if (c) text.push(c.usual != null ? say("home.usual", { k: c.k, n: c.n, usual: pct(c.usual, locale) }) : say("home.big", { k: c.k, n: c.n }));
-    out.push({ id: "index", label: name, term: "index", value: level, move: changePct, text });
+    // Only the daily source has some indexes, a day late: an older session must not pass for the newest one.
+    const due = lastFinishedSession(symbol, now);
+    if (!live && session < due) text.push(say("home.late", { day: homeDate(due, lang) }));
+    out.push({ id: "index", label: name, term: "index", value: level, move: changePct, text, day: homeDate(session, lang), source });
   }
   const money = HOME_MARKETS[d.market].money;
   if (d.money && money) {
-    const { value, changePct, date } = d.money;
+    const { value, changePct, date, source } = d.money;
     const cash = (n: number, currency: string, digits: number) => new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: "name", minimumFractionDigits: Math.min(digits, 2), maximumFractionDigits: digits }).format(n);
     // Up to four digits where a hundredth is a big step (1.2772 dollars), and none the source does not have (1.07); dong and won need none.
     const digits = value >= 1000 ? 0 : value >= 50 ? 2 : value >= 2 ? 3 : 4;
     const v = cash(value, money.in, digits);
-    out.push({ id: "money", label: t("home.money"), term: "exchange-rate", value: v, move: changePct, text: [say(`home.cur.${way(changePct)}` as MsgKey, { one: cash(1, money.one, 0), v, p: pct(Math.abs(changePct), locale), day: homeDate(date, lang) })] });
+    out.push({ id: "money", label: t("home.money"), term: "exchange-rate", value: v, move: changePct, text: [say(`home.cur.${way(changePct)}` as MsgKey, { one: cash(1, money.one, 0), v, p: pct(Math.abs(changePct), locale), day: homeDate(date, lang) })], day: homeDate(date, lang), source });
   }
   return out;
 }

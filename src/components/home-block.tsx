@@ -135,7 +135,7 @@ function HomeBody({ day, now, calm, full, short, onTab, onTicker }: { day: HomeD
   return (
     <>
       <p className="home-clock">{t(`home.${clock.state}`, { time: marketTime(clock.at, tz, { day: true }) })}</p>
-      <Closures timeZone={tz} today={localNow(now, tz).date} />
+      <Closures timeZone={tz} today={localNow(now, tz).date} nextOnly />
       <div className="day-rows">
         {lines.map((l) => (
           <Row
@@ -154,6 +154,9 @@ function HomeBody({ day, now, calm, full, short, onTab, onTicker }: { day: HomeD
             }
           >
             <p className="day-text">{l.text.join(" ")}</p>
+            <p className="day-src">
+              {l.day} · {l.source}
+            </p>
           </Row>
         ))}
         <HomeHeadlines day={day} full={full} />
@@ -169,7 +172,7 @@ function HomeBody({ day, now, calm, full, short, onTab, onTicker }: { day: HomeD
                 </li>
               ))}
             </ul>
-            <p className="day-src">{sayWith(t)(companies[0][0].endsWith(".VN") || day.market === "us" ? "home.shares" : "home.nyse", { day: homeDate(day.companies[0].session, lang) })}</p>
+            <p className="day-src">{sayWith(t)(companies[0][0].endsWith(".VN") || day.market === "us" ? "home.shares" : "home.nyse", { day: homeDate(day.companies[0].session, lang) })} {day.companiesFrom}</p>
           </Row>
         )}
       </div>
@@ -177,6 +180,9 @@ function HomeBody({ day, now, calm, full, short, onTab, onTicker }: { day: HomeD
       {missing && <p className="day-src">{missing}</p>}
       <div className="home-foot">
         <p className="day-src">{t("vd.asof", { time: marketTime(day.at, tz) })}</p>
+        <a className="meta-link" href={`/api/home/ics?${new URLSearchParams({ market: day.market, lang })}`}>
+          {t("home.ics")}
+        </a>
         {tab && (
           <button className="meta-link" onClick={() => onTab(tab)}>
             {t("home.tab", { tab: t(`sec.${tab}`) })} <IconArrow />

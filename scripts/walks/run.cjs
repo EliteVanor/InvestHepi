@@ -6,7 +6,7 @@
  *   node scripts/walks/seed.mjs /tmp/walk           (made-up story cards)
  *   node scripts/walks/run.cjs http://localhost:3111 [name ...]
  *
- * A walk is `{ who, does, lang, width, size?, dark?, tab?, steps(page, tools) }` in walks/<round>.cjs. A step that fails
+ * A walk is `{ who, does, lang, width, size?, dark?, tab?, zone?, steps(page, tools) }` in walks/<round>.cjs. A step that fails
  * throws; the runner then names the walk and saves a picture next to the others (WALK_SHOTS, default: no pictures).
  */
 const fs = require("node:fs");
@@ -27,7 +27,7 @@ const walks = fs
   const browser = await chromium.launch();
   let failed = 0;
   for (const w of walks) {
-    const context = await browser.newContext({ viewport: { width: w.width, height: w.height ?? 780 }, hasTouch: w.width < 720, colorScheme: w.dark ? "dark" : "light", locale: w.lang });
+    const context = await browser.newContext({ viewport: { width: w.width, height: w.height ?? 780 }, hasTouch: w.width < 720, colorScheme: w.dark ? "dark" : "light", locale: w.lang, ...(w.zone ? { timezoneId: w.zone } : {}) });
     await context.addInitScript((o) => {
       if (localStorage.getItem("ih-lang")) return;
       localStorage.setItem("ih-lang", JSON.stringify(o.lang));

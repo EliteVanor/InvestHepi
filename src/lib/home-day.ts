@@ -74,7 +74,7 @@ export function mixNews(lists: HomeNews[][], now: number): HomeNews[] {
 const MIN_DAYS = 15;
 /** Today's move beside the days before it; null with too few days to say. */
 export function moveContext(q: CurrentQuote, closes: [string, number][]): MoveContext | null {
-  const steady = steadyMove({ ...(q as unknown as Quote), history: closes });
+  const steady = steadyMove({ ...(q as unknown as Quote), stale: false, history: closes });
   if (steady) return { k: steady.within, n: steady.days, usual: steady.usual };
   const before = closes.filter(([d]) => d < q.session).map(([, c]) => c);
   const moves = before.slice(1).map((c, i) => Math.abs((c / before[i] - 1) * 100));
@@ -89,6 +89,9 @@ export function withoutRepeats(symbol: string, rows: [string, number][]): [strin
   if (symbol !== "VND=X") while (end > 1 && rows[end - 1][1] === rows[end - 2][1]) end--;
   return rows.slice(0, end);
 }
+
+const SOURCE: Record<string, string> = { yahoo: "Yahoo", nasdaq: "Nasdaq", dnse: "DNSE", vietcap: "Vietcap", vndirect: "VNDirect", "vndirect-world": "VNDirect", eastmoney: "Eastmoney", finnhub: "Finnhub" };
+const sourceName = (s: string) => SOURCE[s] ?? s;
 
 const dateOf = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 const DAYS = 45;
@@ -109,16 +112,16 @@ async function readHome(id: HomeId, now: Date): Promise<HomeDay> {
   ]);
   const out: HomeDay = { market: id, at: now.toISOString(), missing: [] };
   const lost = (p: HomePart) => void out.missing.push(p);
-  // An ETF's price is not the index's level, so a stand-in is no answer here.
-  const q = quotes.find((x) => x.symbol === m.index && x.basis !== "proxy");
+  // An ETF's price is not the index's level, and an estimate is not a reading: neither is an answer here.
+  const q = quotes.find((x) => x.symbol === m.index && x.basis === "level");
   if (q) {
     const live = q.intraday && q.state === "open";
     const context = live ? null : moveContext(q, daily.get(m.index) ?? []);
-    out.index = { symbol: m.index, price: q.price, changePct: q.changePct, session: q.session, live, ...(context ? { context } : {}) };
+    out.index = { symbol: m.index, price: q.price, changePct: q.changePct, session: q.session, live, source: sourceName(q.source), ...(context ? { context } : {}) };
   } else lost("index");
   if (m.money) {
     const [prev, last] = withoutRepeats(m.money.symbol, daily.get(m.money.symbol) ?? []).slice(-2);
-    if (last && now.getTime() - Date.parse(last[0]) < TOO_OLD_RATE_MS) out.money = { value: last[1], changePct: (last[1] / prev[1] - 1) * 100, date: last[0] };
+    if (last && now.getTime() - Date.parse(last[0]) < TOO_OLD_RATE_MS) out.money = { value: last[1], changePct: (last[1] / prev[1] - 1) * 100, date: last[0], source: sourceName("vndirect-world") };
     else lost("money");
   }
   const firms = m.companies.flatMap(([symbol, name]) => {
@@ -127,7 +130,10 @@ async function readHome(id: HomeId, now: Date): Promise<HomeDay> {
   });
   // Moves of different days side by side would compare nothing: only the newest day's.
   const day = firms.map((c) => c.session).sort().at(-1);
-  if (firms.length) out.companies = firms.filter((c) => c.session === day);
+  if (firms.length) {
+    out.companies = firms.filter((c) => c.session === day);
+    out.companiesFrom = [...new Set(out.companies.map((c) => sourceName(quotes.find((x) => x.symbol === c.symbol)!.source)))].join(", ");
+  }
   else lost("companies");
   if (news.length) out.news = news;
   else if (feedsHere.length) lost("news");

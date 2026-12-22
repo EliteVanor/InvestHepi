@@ -725,6 +725,9 @@ details[open] > summary > .day-open::after { margin-top: 3px; transform: rotate(
 .home-guess { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin: 4px 0 0; font-size: calc(14px * var(--read)); color: var(--label-2); }
 .home-guess .meta-link, .home-foot .meta-link { min-height: 44px; color: var(--accent); }
 .home-clock { margin: 6px 0 8px; font-size: calc(15px * var(--read)); }
+.home-block .day-short h3 { flex: none; max-width: 55%; }
+.home-block .day-short .day-open { flex: 0 1 auto; min-width: 0; }
+.home-block .day-short .day-value { text-align: right; }
 .home-firms, .home-news { list-style: none; margin: 2px 0 0; padding: 0; }
 .home-firms { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 0 16px; }
 .home-firms button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 0; text-align: left; font-size: calc(15px * var(--read)); }
