@@ -6,12 +6,14 @@ import { usLines, usMissing, type UsDay } from "@/lib/us-day-lines";
 import { dayLines, dayMissing, type DayChart, type DayLine, type VnDay } from "@/lib/vn-day-lines";
 import type { T } from "@/lib/i18n/core";
 import type { LangCode } from "@/lib/languages";
+import { noAnswer, saveDay, savedDay } from "@/lib/offline";
 import { IconFlag } from "./Icons";
 import { usePrefs } from "./prefs";
 import { TermLink, useTermSheet, type OpenTerm } from "./terms";
 
 /** The lines everybody sees; the others wait behind one tap, so the news stays near the top of a phone. */
 const FOLDED = new Set(["sectors", "ftse", "jobless"]);
+type Day = { at: string; missing: unknown[] };
 const AGAIN_MS = 10 * 60_000;
 
 const MARKETS = {
@@ -21,14 +23,22 @@ const MARKETS = {
 
 export function DayCard({ market }: { market: keyof typeof MARKETS }) {
   const { t, lang, api, marketTime } = usePrefs();
-  const [day, setDay] = useState<{ at: string } | "failed" | null>(null);
+  const [day, setDay] = useState<Day | "failed" | null>(null);
   const [openTerm, termSheet] = useTermSheet();
   useEffect(() => {
     let live = true;
     const load = () =>
-      api<{ at: string }>(`/api/day?market=${market}`).then(
-        (d) => live && setDay(d),
-        () => live && setDay((had) => (had && had !== "failed" ? had : "failed")),
+      api<Day>(`/api/day?market=${market}`).then(
+        (d) => {
+          if (!live) return;
+          setDay(d);
+          void saveDay(market, d);
+        },
+        async (e) => {
+          // No network: the last numbers this device got, each with its own date.
+          const saved = noAnswer(e) ? await savedDay<Day>(market) : null;
+          if (live) setDay((had) => (had && had !== "failed" ? had : (saved ?? "failed")));
+        },
       );
     void load();
     const timer = setInterval(() => document.visibilityState === "visible" && void load(), AGAIN_MS);

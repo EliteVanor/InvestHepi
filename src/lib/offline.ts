@@ -27,6 +27,18 @@ export async function savedBriefing(section: SectionId, lang: string): Promise<D
   return d && d.section === section && typeof d.generatedAt === "string" && Array.isArray(d.news) && Array.isArray(d.quotes) && !!d.analysis ? d : null;
 }
 
+/** The numbers of the day (V_35), the same for everyone. The 1 is the shape's version: change it when a saved copy would no longer draw. */
+const dayKey = (market: string) => `/offline/day1/${market}`;
+export async function saveDay(market: string, day: { at: string; missing: unknown[] }): Promise<void> {
+  const c = await open();
+  await c?.put(dayKey(market), new Response(JSON.stringify(day), { headers: { "Content-Type": "application/json" } })).catch(() => {});
+}
+export async function savedDay<T extends { at: string; missing: unknown[] }>(market: string): Promise<T | null> {
+  const c = await open();
+  const d = (await (await c?.match(dayKey(market)).catch(() => undefined))?.json().catch(() => null)) as T | null | undefined;
+  return d && typeof d.at === "string" && Array.isArray(d.missing) ? d : null;
+}
+
 /** Starts the worker once the page is quiet, and tells it which files this visit already loaded. */
 export function startOffline(): () => void {
   if (!("serviceWorker" in navigator)) return () => {};

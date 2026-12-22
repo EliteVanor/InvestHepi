@@ -36,6 +36,8 @@ Each section shows, top to bottom:
   <img src="docs/screenshots/desktop-dark.png" width="68%" alt="US section, dark mode" />
 </p>
 
+**The numbers of the day.** The Vietnam tab opens with the stock market, SJC gold and how much more it costs than world gold, what foreign investors bought or sold, and the dollar. The US tab has short and long interest rates, inflation, unemployment and the dollar. Each is one plain sentence with its date and source, made by code from public data, never by AI. The 07:00 emails and the one-page day carry the same lines.
+
 **Money words.** `/learn` explains 60 terms in all 8 languages, each with one plain sentence and an example with numbers. The same words are underlined in stories and calls: tap one to read it without leaving the page. A word you opened or missed comes back in the quick check after 1, 3 and 7 days, and the 07:00 emails carry a word of the day.
 
 **Also there:** `/day/us` (or `world`, `vn`) puts the day on one page to print, `/install` shows how to add the app to each kind of phone, "Up next" lists the days an exchange is closed, and the track record can be shared as a picture that always shows its sample size.
@@ -84,7 +86,7 @@ flowchart LR
 4. **A prediction run** calls one market (Vietnam, US, Japan, China & Hong Kong, Europe, oil, gold, or a reader's interests) twice a weekday on that market's clock, on Groq's gpt-oss-120b first.
 5. **Grading** checks every call against the close of its own exchange, within the hour, and again against the official close.
 
-Prices are free, keyless and unofficial: Yahoo where it answers, Nasdaq for US stocks, DNSE, Vietcap and VNDirect for Vietnam, VNDirect's daily world closes and the US Treasury for world levels, and Eastmoney for intraday index levels. Where only a tracking ETF is available, the app shows its % move and never passes its price off as the index level.
+Prices are free, keyless and unofficial: Yahoo where it answers, Nasdaq for US stocks, DNSE, Vietcap and VNDirect for Vietnam, VNDirect's daily world closes and the US Treasury for world levels, CafeF for SJC gold, the US Bureau of Labor Statistics for prices and jobs, and Eastmoney for intraday index levels. Where only a tracking ETF is available, the app shows its % move and never passes its price off as the index level.
 
 **Free-tier budget.** Groq allows 200K tokens a day per model and Gemini Flash-Lite 500 requests a day. The app records its real use per model, cools a model down after a rate limit, keeps the best model's tokens for the predictions still due today, and stops visitor-triggered AI work at 70% of a model's day so the shared briefings always run.
 

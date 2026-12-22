@@ -777,3 +777,27 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Open.** Tết 2027 dates are provisional in `holidays.ts` until HOSE publishes its notice (expected about a month ahead).
 
 **Next.** V_35 (`docs/rounds-plan.md`).
+
+## Dec 22 2026: Vietnam in depth (branch `V_35-vietnam-depth`)
+
+**Asked.** The scheduled round V_35 of [`docs/rounds-plan.md`](../rounds-plan.md): core, stretch, then the reserve list. The approval covers the plan and the merge.
+
+**What changed.**
+- `GET /api/day?market=vn|us`, and the cards "Today in Vietnam" and "Today in the US" under those briefings (`day-card.tsx`). How it reads and what the numbers mean: `CLAUDE.md`, "The numbers of the day".
+- The same lines in the section emails and on `/day/<vn|us>` (`day-view.ts`, at most 4 s, else left out).
+- `vn-events.ts`: FTSE's four steps and HNX's move to HOSE, in the calendar. `INDEX_ENDS` retires HNX-Index and HNX30 on Dec 28.
+- `holidays.ts`: Nov 24 (Vietnam Culture Day) and Jan 2 2026. A test compares the table with the exchange's own series.
+- The page without AI: `relatedStories` works out a headline's subject once, feeds get 3.5 s while a reader waits (9 s in scheduled runs), no calendar, and the CDN shares it for a minute where reading is open. Fetch limits now cover the body, not only the headers.
+- The last snapshot is kept on the device (`offline.ts`).
+
+**Data facts, measured Dec 22.** VNDirect's values are in full dong. Foreign flows include put-through deals and differ from CafeF's by up to 10% on single days. A row of zeros is a missing day (Aug 28 and Nov 23 2026). SJC's history has weekends, world gold does not.
+
+**Ruled out.** Nasdaq's screener for US stocks up and down (refuses servers). Bank deposit rates (no reliable free source). A paid or keyed source for BLS: 25 requests a day are enough with a 12-hour copy.
+
+**Verified.** `npm test` (20 suites; new parts `vn-day.ts`, `us-day.ts` from recorded replies), typecheck, both builds, seven walks (`scripts/walks/v35-vietnam.cjs` is new and needs the network), the browser pass, sources refusing one by one, and offline.
+
+**Not verified.** FTSE's exact days and HNX's notice at their own sites (blocked from the build sandbox). A delivered email. Live unemployment (BLS over its limit for this address). Six languages by native speakers.
+
+**Cost.** No AI. Redis: a few commands a day for `day:bls`, none for Vietnam. Simulated weekday 4,010 commands, unchanged. First load 169 kB of 175.
+
+**Next.** V_36 (`docs/rounds-plan.md`).

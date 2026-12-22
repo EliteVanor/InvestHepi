@@ -2,6 +2,17 @@
 
 One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`](rounds-plan.md); details are in [`dev-notes/HANDOFF.md`](dev-notes/HANDOFF.md).
 
+## V_35: Vietnam in depth (Dec 22 2026, PR #32)
+
+- **Shipped, core:** "Today in Vietnam" on the Vietnam tab: the stock market, SJC gold and its gap to world gold, foreign buying and selling, the dollar, sectors, and the next FTSE step. Each is a sentence made by code, with its date, its source and a word to open. Two 20-day charts with a table each. FTSE's steps and the move of HNX shares to HOSE are in the calendar.
+- **Shipped, stretch:** "Today in the US" (short and 10-year rates, inflation, unemployment, the dollar), the five stocks foreigners bought and sold most, and the same lines in the 07:00 Vietnam and US emails and on `/day/vn` and `/day/us`. The card also opens without a network.
+- **Fixed on the way:** the holiday table missed Nov 24, a new public holiday, and Jan 2 2026. The page without AI took 6.7 s for the first reader: story comparison did the same work again for every pair, one hanging feed could hold it for 9 s, and it fetched a calendar it did not use. All three are repaired and the CDN now shares that page. The HNX-Index stops on Dec 28 and leaves the page that day by itself.
+- **Different from the plan:** sectors use HOSE's own sector indexes, not our averages. Numbers are read every 30 minutes outside trading hours, because gold and the dollar still move. US stocks up and down are left out: Nasdaq refuses servers. Lunar dates stay on the reserve list: the market calendar is not the place for them.
+- **Cost of the card:** on a 390 px phone the first story on the Vietnam tab moved from about 680 to about 1,260 px. Review 1 (V_37) should decide whether the card starts folded for readers who come for news.
+- **Checked:** 20 suites with 2 new parts, types, both builds, 7 walks, a browser pass in 8 languages with none too wide, dead sources, and no network.
+- **Not checked:** the exact FTSE days at FTSE itself (months and weights are confirmed on two CafeF pages, the days come from search results). HNX's own notice. A delivered email. Sentences in ja, zh, ko, es, fr, de by a native speaker. Live unemployment: BLS was over its daily limit for this address.
+- **V_34 on production (04:08 UTC, read-only):** all new pages answer, the record picture has real data, nothing is past the screen from 320 to 1440 px. The database still refuses, so underlined words in AI cards and "Simpler words" could not be seen live.
+
 ## V_34: learn the terms (Dec 22 2026, PR #31)
 
 - **Shipped, core:** a glossary of 60 money words in 8 languages at `/learn`, the same words underlined in stories and calls, words that come back in the quick check after 1, 3 and 7 days, and reader walks as scripts.
