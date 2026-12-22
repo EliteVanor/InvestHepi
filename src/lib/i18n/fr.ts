@@ -475,7 +475,7 @@ export const fr: Dict = {
   "cal.ftse": "FTSE ajoute des actions vietnamiennes (de {a} à {b})",
   "cal.hnxLast": "Dernière séance des actions HNX avant leur passage à HOSE",
   "cal.hnxPause": "Les actions HNX ne s'échangent pas pendant deux jours",
-  "cal.hnxMove": "Les anciennes actions HNX commencent à s'échanger sur HOSE",
+  "cal.hnxMove": "Les anciennes actions HNX commencent à s'échanger sur HOSE et comptent dans le VN-Index",
   "cal.earningsOf": "Résultats de {sym}",
   "cal.epsEst": "BPA est. {eps}",
   "cal.noteMacro": "Les dates des publications économiques américaines sont indisponibles pour le moment.",

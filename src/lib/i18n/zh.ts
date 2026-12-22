@@ -475,7 +475,7 @@ export const zh: Dict = {
   "cal.ftse": "富时指数纳入更多越南股票（{a}升至{b}）",
   "cal.hnxLast": "HNX股票转至HOSE前的最后交易日",
   "cal.hnxPause": "HNX股票暂停交易两天",
-  "cal.hnxMove": "原HNX股票开始在HOSE交易",
+  "cal.hnxMove": "原HNX股票开始在HOSE交易，并计入VN-Index",
   "cal.earningsOf": "{sym} 财报",
   "cal.epsEst": "EPS预期 {eps}",
   "cal.noteMacro": "暂时无法获取美国经济数据发布日期。",

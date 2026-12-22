@@ -20,9 +20,11 @@ export const ftseTitle = (s: { from: number; to: number }) => `FTSE index step f
  * All shares listed in Hanoi (HNX) move to HOSE: last day on HNX Dec 23 2026, no trading of them on Dec 24 and 25, first
  * day on HOSE Dec 28. UPCoM and derivatives stay with HNX. Source: Vietnam Exchange's notice as reported by CafeF,
  * Sep 30 2026 (https://cafef.vn/nong-toan-bo-co-phieu-niem-yet-tren-hnx-sap-chuyen-sang-hose-188260930192254094.chn).
+ * From Dec 28 the shares count in the VN-Index and HNX-Index and HNX30 stop (`INDEX_ENDS` in config.ts): CafeF, Dec 14
+ * and 20 2026, read in search results.
  */
 export const HNX_MOVE = [
   { date: "2026-12-23", title: "Last trading day of HNX shares before the move to HOSE" },
   { date: "2026-12-24", title: "HNX shares pause for two days" },
-  { date: "2026-12-28", title: "Former HNX shares start trading on HOSE" },
+  { date: "2026-12-28", title: "Former HNX shares start trading on HOSE and count in the VN-Index" },
 ] as const;

@@ -475,7 +475,7 @@ export const vi: Dict = {
   "cal.ftse": "FTSE thêm cổ phiếu Việt Nam ({a} lên {b})",
   "cal.hnxLast": "Ngày giao dịch cuối của cổ phiếu HNX trước khi chuyển sang HOSE",
   "cal.hnxPause": "Cổ phiếu HNX tạm ngừng giao dịch hai ngày",
-  "cal.hnxMove": "Cổ phiếu từ HNX bắt đầu giao dịch trên HOSE",
+  "cal.hnxMove": "Cổ phiếu từ HNX bắt đầu giao dịch trên HOSE và được tính vào VN-Index",
   "cal.earningsOf": "{sym} công bố KQKD",
   "cal.epsEst": "EPS dự kiến {eps}",
   "cal.noteMacro": "Hiện chưa lấy được lịch công bố dữ liệu kinh tế Mỹ.",

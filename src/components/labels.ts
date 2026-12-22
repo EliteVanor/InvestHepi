@@ -49,7 +49,7 @@ const CAL: Record<string, MsgKey> = {
   "VN30 futures expiry": "cal.vn30f",
   "Last trading day of HNX shares before the move to HOSE": "cal.hnxLast",
   "HNX shares pause for two days": "cal.hnxPause",
-  "Former HNX shares start trading on HOSE": "cal.hnxMove",
+  "Former HNX shares start trading on HOSE and count in the VN-Index": "cal.hnxMove",
 };
 
 export function calTitle(t: T, e: CalendarEvent): string {

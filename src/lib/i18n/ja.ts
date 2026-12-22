@@ -475,7 +475,7 @@ export const ja: Dict = {
   "cal.ftse": "FTSEがベトナム株の比率を引き上げ（{a}から{b}）",
   "cal.hnxLast": "HNX株がHOSEに移る前の最終取引日",
   "cal.hnxPause": "HNX株は2日間取引停止",
-  "cal.hnxMove": "旧HNX株がHOSEで取引開始",
+  "cal.hnxMove": "旧HNX株がHOSEで取引開始、VN-Indexにも算入",
   "cal.earningsOf": "{sym} 決算",
   "cal.epsEst": "EPS予想 {eps}",
   "cal.noteMacro": "米国の経済指標の発表日を現在取得できません。",

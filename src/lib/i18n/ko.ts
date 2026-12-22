@@ -475,7 +475,7 @@ export const ko: Dict = {
   "cal.ftse": "FTSE, 베트남 주식 비중 확대({a}에서 {b})",
   "cal.hnxLast": "HNX 주식이 HOSE로 옮기기 전 마지막 거래일",
   "cal.hnxPause": "HNX 주식 이틀간 거래 중단",
-  "cal.hnxMove": "옛 HNX 주식, HOSE에서 거래 시작",
+  "cal.hnxMove": "옛 HNX 주식, HOSE에서 거래 시작, VN-Index에도 포함",
   "cal.earningsOf": "{sym} 실적 발표",
   "cal.epsEst": "EPS 예상 {eps}",
   "cal.noteMacro": "현재 미국 경제지표 발표 일정을 불러올 수 없습니다.",

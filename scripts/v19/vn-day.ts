@@ -9,6 +9,9 @@ import { calTitle } from "../../src/components/labels";
 import { renderSectionMail } from "../../src/lib/alerts";
 import { vnEvents } from "../../src/lib/calendar";
 import { dayView } from "../../src/lib/day-view";
+import { planSymbols, stripPlan } from "../../src/components/shell/strip";
+import { INDEX_ENDS, SECTION_STRIPS } from "../../src/lib/config";
+import { coverage } from "../../src/lib/market-data";
 import { isHoliday } from "../../src/lib/holidays";
 import { makeT, type MsgKey } from "../../src/lib/i18n";
 import { enMore } from "../../src/lib/i18n/en-more";
@@ -184,6 +187,12 @@ const text = (d: VnDay, lang: LangCode = "en") => Object.fromEntries(dayLines(d,
 
 /* ---------------- days ahead */
 {
+  // The HNX indexes stop on Dec 28 (Hanoi): their last level leaves the strip and the briefing's data, also from an older briefing's own strip.
+  const has = (at: string) => [coverage("vn", [], [], Date.parse(at)).symbols, planSymbols(stripPlan({ strip: SECTION_STRIPS.vn, quotes: [] } as never, "vn", Date.parse(at)))].map((l) => l.includes("^HNX.VN"));
+  assert.deepEqual(has("2026-12-27T16:59:00Z"), [true, true]);
+  assert.deepEqual(has("2026-12-27T17:00:00Z"), [false, false]);
+  assert.ok(coverage("vn", [], [], Date.parse("2027-01-04")).symbols.includes("^UPCOM.VN"), "UPCoM stays");
+  for (const x of Object.values(INDEX_ENDS)) assert.equal(x, HNX_MOVE.at(-1)!.date, "one date for the move and the end of the index");
   assert.deepEqual(FTSE_STEPS.map((s) => new Date(s.date + "T12:00:00Z").getUTCDay()), [5, 5, 5, 5], "Fridays");
   assert.deepEqual(FTSE_STEPS.map((s) => [s.from, s.to]), [[0, 10], [10, 30], [30, 65], [65, 100]]);
   assert.equal(nextFtseStep("2027-03-19")!.to, 30);

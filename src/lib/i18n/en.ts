@@ -252,7 +252,7 @@ export const en = {
   "cal.ftse": "FTSE adds more Vietnamese shares ({a} to {b})",
   "cal.hnxLast": "Last trading day of HNX shares before they move to HOSE",
   "cal.hnxPause": "HNX shares can't be traded for two days",
-  "cal.hnxMove": "Former HNX shares start trading on HOSE",
+  "cal.hnxMove": "Former HNX shares start trading on HOSE and count in the VN-Index",
   "cal.earningsOf": "{sym} earnings",
   "cal.epsEst": "EPS est. {eps}",
   "cal.noteMacro": "US economic release dates are unavailable right now.",

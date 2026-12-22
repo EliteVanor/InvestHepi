@@ -6,7 +6,7 @@
  */
 import { createHash } from "node:crypto";
 import { SECTORS } from "./chart";
-import { BENCHMARKS, MOOD_BENCH, SECTION_MACRO, SECTION_STRIPS, type StripGroup } from "./config";
+import { BENCHMARKS, currentStrip, MOOD_BENCH, SECTION_MACRO, SECTION_STRIPS, type StripGroup } from "./config";
 import { freshenQuotes, getQuotes } from "./market";
 import { getJSON, setJSON } from "./store";
 import { getTechnicals, type Technicals } from "./technicals";
@@ -36,14 +36,14 @@ export interface Coverage {
   strip?: StripGroup[];
 }
 
-export function coverage(section: SectionId, interests: Interest[], extra: string[] = []): Coverage {
+export function coverage(section: SectionId, interests: Interest[], extra: string[] = [], now: Date | number = Date.now()): Coverage {
   const bench = MOOD_BENCH[section];
   const firsts = interests.map((i) => i.tickers[0]).filter(Boolean);
   if (section === "interests") {
     const symbols = [...BENCHMARKS, ...interests.flatMap((i) => i.tickers), ...extra];
     return { symbols, macro: SECTION_MACRO.interests, sectors: true, tech: [bench, ...firsts, ...symbols], bench, breadth: [] };
   }
-  const strip = SECTION_STRIPS[section];
+  const strip = currentStrip(SECTION_STRIPS[section], now);
   const stripSyms = strip.flatMap((g) => g.symbols);
   // Shared sections: the strip, each group's tickers, and the (hidden) mood benchmark. No personal stocks.
   const symbols = [...stripSyms, ...interests.flatMap((i) => i.tickers), bench];
