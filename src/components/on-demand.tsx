@@ -7,10 +7,12 @@
  */
 import dynamic from "next/dynamic";
 import { useEffect, type ComponentType } from "react";
+import { restOfEnglish } from "@/lib/i18n/load";
 import { usePrefs } from "./prefs";
 import { useToast } from "./toast";
 
 const RETRY_MS = 800;
+const withWords = <C,>(load: () => Promise<C>) => Promise.all([load(), restOfEnglish()]).then(([c]) => c);
 
 function LoadFailed({ onClose }: { onClose?: () => void }) {
   const { t } = usePrefs();
@@ -24,10 +26,10 @@ function LoadFailed({ onClose }: { onClose?: () => void }) {
   return null;
 }
 
-/** `load` with one more try; when that fails too, `whenFailed` stands in for the component. */
+/** `load`, with the words it may show, and one more try; when that fails too, `whenFailed` stands in for the component. */
 export const loadOr = <P,>(load: () => Promise<ComponentType<P>>, whenFailed: ComponentType<P>, retryMs = RETRY_MS): Promise<ComponentType<P>> =>
-  load()
-    .catch(() => new Promise<void>((r) => setTimeout(r, retryMs)).then(load))
+  withWords(load)
+    .catch(() => new Promise<void>((r) => setTimeout(r, retryMs)).then(() => withWords(load)))
     .catch(() => whenFailed);
 
 /** A sheet or panel in its own file. Browser only; renders nothing until its code is here. */

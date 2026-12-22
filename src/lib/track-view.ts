@@ -6,6 +6,8 @@
 import type { Direction } from "./types";
 
 export type Category = "pre" | "mid" | "week";
+/** Fewer graded calls than this and the numbers are labeled early data. */
+export const EARLY_CALLS = 30;
 export const CATEGORIES: readonly Category[] = ["pre", "mid", "week"];
 
 /**

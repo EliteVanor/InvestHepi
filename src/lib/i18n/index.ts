@@ -7,7 +7,8 @@
 import type { LangCode } from "../languages";
 import { translator, type Dict, type MsgKey, type T } from "./core";
 import { de } from "./de";
-import { en } from "./en";
+import { en as enFirst } from "./en";
+import { enMore } from "./en-more";
 import { es } from "./es";
 import { fr } from "./fr";
 import { ja } from "./ja";
@@ -18,6 +19,7 @@ import { zh } from "./zh";
 export { relTime } from "./core";
 export type { MsgKey, T };
 
+const en = { ...enFirst, ...enMore };
 const DICTS: Record<LangCode, Dict> = { en, vi, zh, ja, ko, es, fr, de };
 
 export const makeT = (lang: LangCode): T => translator(DICTS[lang] ?? en, en);

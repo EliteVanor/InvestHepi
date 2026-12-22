@@ -72,14 +72,14 @@ const until = async (cond: () => Promise<boolean>, ms = 8000) => {
   const walk = async (dir: string) => {
     for (const e of await fs.readdir(dir, { withFileTypes: true })) {
       if (e.isDirectory()) await walk(path.join(dir, e.name));
-      else if (e.name === "route.ts") routes.push(path.relative(path.join(ROOT, "src/app"), dir));
+      else if (/^route\.tsx?$/.test(e.name)) routes.push(path.relative(path.join(ROOT, "src/app"), dir));
     }
   };
   await walk(path.join(ROOT, "src/app/api"));
   assert.deepEqual(routes.sort(), [
     "api/alerts", "api/alerts/test", "api/ask", "api/auth/[...nextauth]", "api/calendar", "api/calendar/ics", "api/chart", "api/chats", "api/concepts", "api/cron/tick",
     "api/digest", "api/history", "api/interests", "api/me", "api/news", "api/portfolio", "api/predictions", "api/quotes", "api/refresh", "api/report", "api/search", "api/settings", "api/simpler",
-    "api/status", "api/track", "api/translate",
+    "api/status", "api/track", "api/track/image", "api/translate",
   ], "API surface unchanged (add new routes here on purpose)");
 
   /* ---------------- every env var the code reads is documented in .env.example */

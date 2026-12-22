@@ -8,6 +8,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { en } from "../../src/lib/i18n/en";
+import { enMore } from "../../src/lib/i18n/en-more";
 import { SRC, staticClosure } from "../imports";
 
 const rel = (f: string) => path.relative(SRC, f);
@@ -31,17 +33,32 @@ const LATER = [
   "components/term-sheet.tsx",
   "components/quick-check.tsx",
   "components/quiz.tsx",
+  "components/sections/closures.tsx",
+  "lib/market-breaks.ts",
+  "lib/i18n/en-more.ts",
 ];
 assert.deepEqual(LATER.filter((f) => first.has(f)), [], "these load on demand, never with the first screen");
 assert.deepEqual([...first].filter((f) => /^lib\/(store|llm|translate|pipeline)/.test(f)), [], "no server code in the browser");
 
+// The words of en-more.ts arrive later, so no first-screen file may use one (written out, or as the start of a built key).
+const firstText = [...first].map((f) => readFileSync(path.join(SRC, f), "utf8")).join("\n");
+const built = [...firstText.matchAll(/[`"']([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*)(?:\$\{|["'] *\+)/g)].map((m) => m[1]);
+const tooEarly = Object.keys(enMore).filter((k) => ['"', "'", "`"].some((q) => firstText.includes(q + k + q)) || built.some((p) => k.startsWith(p)));
+assert.deepEqual(tooEarly, [], "move these keys from en-more.ts to en.ts");
+assert.deepEqual(Object.keys(enMore).filter((k) => k in en), [], "each key lives in one of the two files");
+
 (async () => {
   const { loadDict, dictT, englishT } = await import("../../src/lib/i18n/load");
   const { makeT } = await import("../../src/lib/i18n");
+  const { loadOr } = await import("../../src/components/on-demand");
   const vi = dictT(await loadDict("vi"));
   assert.equal(vi("story.more"), makeT("vi")("story.more"), "the loaded language says what the full set says");
   assert.notEqual(vi("story.more"), englishT("story.more"));
   assert.equal(dictT({})("story.more"), englishT("story.more"), "a missing key falls back to English");
+  const later = "track.intro";
+  assert.equal(englishT(later), later, "before the first sheet opens, its English words are not here");
+  await loadOr(async () => () => null, () => null, 1);
+  assert.equal(englishT(later), makeT("en")(later), "a part loaded on demand brings them");
   assert.equal(vi("story.outlets", { n: 3 }).includes("3"), true, "placeholders are filled");
 
   // A dropped connection: one retry, then a rejection (the page goes on in English), and the next try starts over.
@@ -57,7 +74,6 @@ assert.deepEqual([...first].filter((f) => /^lib\/(store|llm|translate|pipeline)/
   await assert.rejects(loadDict("ja", dead));
   assert.equal(tries, 4, "a failure is forgotten, so choosing the language again tries again");
 
-  const { loadOr } = await import("../../src/components/on-demand");
   const Real = () => null;
   const Failed = () => null;
   let n = 0;

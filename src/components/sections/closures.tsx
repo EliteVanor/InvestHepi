@@ -1,0 +1,29 @@
+"use client";
+
+import { nextBreaks, nextEarlyClose, type MarketBreak } from "@/lib/market-breaks";
+import type { MsgKey } from "@/lib/i18n/core";
+import { langInfo } from "@/lib/languages";
+import { usePrefs } from "../prefs";
+
+/** Days the tab's exchange is closed or closes early (V_34): a holiday soon, or a long break like Tết up to two months ahead. */
+export function Closures({ timeZone, today }: { timeZone: string; today: string }) {
+  const { t, lang } = usePrefs();
+  const off = nextBreaks(timeZone, today);
+  const early = nextEarlyClose(timeZone, today);
+  if (!off.length && !early) return null;
+  const day = (d: string) => new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(d + "T12:00:00Z"));
+  // Short dates end in a full stop in some languages ("Jan."), and so does the sentence.
+  const say = (key: MsgKey, vars?: Record<string, string>) => t(key, vars).replace(/\.\.(?=\s|$)/g, ".");
+  // Vietnam's one break this long is the lunar new year.
+  const tet = (b: MarketBreak) => timeZone === "Asia/Ho_Chi_Minh" && Date.parse(b.to) - Date.parse(b.from) >= 4 * 86_400_000;
+  return (
+    <div className="cal-closed">
+      {early && <p>{say("cal.early", { date: day(early.date), time: early.at })}</p>}
+      {off.map((b) => (
+        <p key={b.from}>
+          {say(tet(b) ? "cal.tet" : b.from === b.to ? "cal.closedDay" : "cal.closedDays", { from: day(b.from), to: day(b.to) })} {say("cal.reopens", { open: day(b.opens) })} {b.provisional && say("cal.expected")}
+        </p>
+      ))}
+    </div>
+  );
+}
