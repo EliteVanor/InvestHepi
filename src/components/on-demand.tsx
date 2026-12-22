@@ -6,7 +6,7 @@
  * whole page down, so it is tried twice and then answered with a message; the part closes itself.
  */
 import dynamic from "next/dynamic";
-import { useEffect, type ComponentType } from "react";
+import { useEffect, type ComponentType, type ReactNode } from "react";
 import { restOfEnglish } from "@/lib/i18n/load";
 import { usePrefs } from "./prefs";
 import { useToast } from "./toast";
@@ -36,5 +36,5 @@ export const loadOr = <P,>(load: () => Promise<ComponentType<P>>, whenFailed: Co
 export const onDemand = <P extends object>(load: () => Promise<ComponentType<P>>) => dynamic<P>(() => loadOr(load, LoadFailed as ComponentType<P>), { ssr: false });
 
 const Nothing = () => null;
-/** The same for a block inside the page: left out quietly when it can't load. */
-export const optionalPart = <P extends object>(load: () => Promise<ComponentType<P>>) => dynamic<P>(() => loadOr(load, Nothing as ComponentType<P>), { ssr: false });
+/** The same for a block inside the page: left out quietly when it can't load. `wait` holds its place until its code is here. */
+export const optionalPart = <P extends object>(load: () => Promise<ComponentType<P>>, wait: () => ReactNode = () => null) => dynamic<P>(() => loadOr(load, Nothing as ComponentType<P>), { ssr: false, loading: wait });

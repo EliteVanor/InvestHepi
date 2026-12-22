@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { getJSON, setJSON } from "./store";
 import type { CalendarEvent, Interest } from "./types";
 import { dayIn, NY } from "./dates";
+import { FTSE_STEPS, ftseTitle, HNX_MOVE } from "./vn-events";
 
 // Decision day (second day of each meeting). Statement 2:00 PM ET, press conference 2:30 PM ET.
 // Source: https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm (2026), and the Fed's revised 2027
@@ -76,6 +77,12 @@ export function vnFuturesExpiry(from: string, to: string): CalendarEvent[] {
   }
   return out;
 }
+
+/** Known days ahead for Vietnamese shares (vn-events.ts): FTSE's index steps and the move of HNX shares to HOSE. Exported for tests. */
+export const vnEvents = (from: string, to: string): CalendarEvent[] =>
+  [...FTSE_STEPS.map((s) => ({ date: s.date, time: "after close", title: ftseTitle(s) })), ...HNX_MOVE]
+    .filter((e) => e.date >= from && e.date <= to)
+    .map((e) => ({ ...e, kind: "macro", importance: 2 }));
 
 const BLS_RELEASES: [RegExp, string, 1 | 2 | 3][] = [
   [/consumer price index/i, "CPI inflation", 3],
@@ -182,7 +189,7 @@ export async function buildCalendar(interests: Interest[], now = new Date()): Pr
   if (!f.covered) notes.push("FOMC dates for next year aren't in the app yet (update src/lib/calendar.ts).");
 
   const tickers = [...new Set(interests.flatMap((i) => i.tickers))];
-  if (tickers.some((t) => t.toUpperCase().endsWith(".VN"))) events.push(...vnFuturesExpiry(from, to));
+  if (tickers.some((t) => t.toUpperCase().endsWith(".VN"))) events.push(...vnFuturesExpiry(from, to), ...vnEvents(from, to));
   const [bls, earnings] = await Promise.allSettled([
     blsEvents(from, to),
     process.env.FINNHUB_API_KEY

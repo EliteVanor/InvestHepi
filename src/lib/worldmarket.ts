@@ -35,6 +35,7 @@ export const VND_WORLD: Record<string, { table: Table; code: string }> = {
   "CL=F": { table: "commodities", code: "GEN1ST_WTI_OIL" },
   "BZ=F": { table: "commodities", code: "GEN1ST_BRENT_OIL" },
   "GC=F": { table: "commodities", code: "GEN1ST_GOLDS_CMX" },
+  "XAUUSD=X": { table: "commodities", code: "SPOT_GOLDS" },
   "SI=F": { table: "commodities", code: "GEN1ST_SILV_CMX" },
   "HG=F": { table: "commodities", code: "GEN1ST_COPPER" },
   "VND=X": { table: "currencies", code: "USD_VND" },
