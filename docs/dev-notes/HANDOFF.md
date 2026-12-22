@@ -747,6 +747,8 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 - The rule-based page has no daily cap during an outage: it is built at most every 15 minutes per instance.
 - The loading placeholder made a 320 px page 325 px wide. Grid columns are capped at their box, with a test.
 - Regression test: `scripts/v19/old-news.ts`.
-- Branch number: this is a follow-up to V_33, because V_34 to V_40 are reserved by the scheduled rounds.
+- Branch number: this is a follow-up to V_33, because V_34 to V_51 are reserved by the scheduled rounds.
+
+**New plan (branch `V_33-plan-to-dec-25`, Dec 22, docs only).** Khoi asked for a round every 5 hours until Dec 25 11:00 Vancouver, a more detailed plan, a plan review every few rounds, and research on many kinds of readers, similar products and useful APIs. The old plan had covered only young readers and two similar products. Now: 18 rounds (V_34 to V_51), ten readers whose tasks test each round, and the research in [`docs/research/readers-products-apis.md`](../research/readers-products-apis.md). Rounds that need no AI and no database come first, because production's database still refuses writes. Khoi was told that three sessions at once used up a 5-hour window and chose to keep the round sizes.
 
 **Next.** V_34 (`docs/rounds-plan.md`).

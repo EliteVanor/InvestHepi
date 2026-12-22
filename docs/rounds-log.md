@@ -2,6 +2,12 @@
 
 One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`](rounds-plan.md); details are in [`dev-notes/HANDOFF.md`](dev-notes/HANDOFF.md).
 
+## Plan to Dec 25 (Dec 22 2026, docs only)
+
+- **Changed:** the plan runs to Dec 25 19:00 UTC with 18 rounds, V_34 to V_51. Four start with a plan review, two are stress tests. Rounds that work without AI and the database moved to the front.
+- **New research:** ten kinds of readers, twelve similar products with strengths and weaknesses, and the data sources tested by hand ([`research/readers-products-apis.md`](research/readers-products-apis.md)).
+- **Not checked:** survey and product figures come from search summaries. SEC, FRED, BLS and GDELT were not reachable from here.
+
 ## V_33: a story has its own page (Dec 21 2026, PR #27)
 
 - **Shipped:** story cards without AI while the store is down. A page and a share image per story. Ask about a story. Make your own call first. RSS, calendar files, text size, copy as text, print, a sitemap, and the last briefing without a network. The whole reserve list is done.
