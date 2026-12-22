@@ -95,16 +95,18 @@ export function savedTab(): string | null {
 /**
  * A shared link to one story (lib/stories/link.ts): open its section, then scroll to the card once that
  * briefing is here; `onGone` when the story has left the list, `onAsk` for a link that carries a question. The address is cleaned at once, so a
- * reload doesn't jump again.
+ * reload doesn't jump again. Returns the story asked for, for the rest of the visit (Calm shows it although it shows few).
  */
-export function useStoryLink(o: { digests: Partial<Record<SectionId, Digest | null>>; tab: SectionId; open: (s: SectionId) => void; onGone: () => void; onAsk: (section: SectionId, card: StoryCard, n: number) => void }) {
+export function useStoryLink(o: { digests: Partial<Record<SectionId, Digest | null>>; tab: SectionId; open: (s: SectionId) => void; onGone: () => void; onAsk: (section: SectionId, card: StoryCard, n: number) => void }): string | null {
   const { digests, tab, open, onGone, onAsk } = o;
   const [link, setLink] = useState<StoryLink | null>(null);
+  const [asked, setAsked] = useState<string | null>(null);
   useEffect(() => {
     const l = readStoryLink(window.location.search);
     if (!l) return;
     window.history.replaceState(null, "", window.location.pathname);
     setLink(l);
+    setAsked(l.id);
     open(l.section);
   }, [open]);
   const digest = link ? digests[link.section] : undefined;
@@ -117,6 +119,7 @@ export function useStoryLink(o: { digests: Partial<Record<SectionId, Digest | nu
     // After the cards are on the page and the first layout has settled.
     window.setTimeout(() => focusStory(link.id), 300);
   }, [link, tab, digest, onGone, onAsk]);
+  return asked;
 }
 
 /** iOS-style collapsing title: true once the large title has scrolled under the top bar. */
@@ -238,6 +241,7 @@ export interface Shortcuts {
   ask?: () => void;
   catchup: () => void;
   news: () => void;
+  step: (by: 1 | -1) => void;
   rail?: () => void;
   dock?: () => void;
   help: () => void;
@@ -272,6 +276,8 @@ export function useShortcuts(h: Shortcuts) {
         a.ask();
       } else if (k === "c") a.catchup();
       else if (k === "n") a.news();
+      else if (k === "j") a.step(1);
+      else if (k === "k") a.step(-1);
       else if (e.key === "[" && a.rail) a.rail();
       else if (e.key === "]" && a.dock) a.dock();
       else if (e.key === "?") a.help();

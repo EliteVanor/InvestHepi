@@ -7,7 +7,21 @@ import type { Api } from "./shell/hooks";
 /** Scroll to a story card and flash it (prediction rows' "Related stories" links). */
 export function focusStory(id: string) {
   const el = document.getElementById(storyDomId(id));
-  if (!el) return;
+  if (el) showPart(el);
+}
+
+/** The keys J and K: the next or previous story from the one being read. */
+export function stepStory(by: 1 | -1) {
+  const all = [...document.querySelectorAll<HTMLElement>("main article.story")];
+  const focused = all.indexOf(document.activeElement?.closest<HTMLElement>("article.story") as HTMLElement);
+  // Without a focused story: the last one that starts above the reading line (-1 before the first).
+  const from = focused >= 0 ? focused : all.filter((e) => e.getBoundingClientRect().top < 120).length - 1;
+  const to = all[Math.max(0, from + by)];
+  if (to) showPart(to);
+}
+
+/** Scroll to a part of the page, flash it and put the focus there. */
+export function showPart(el: HTMLElement) {
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   el.classList.remove("flash");

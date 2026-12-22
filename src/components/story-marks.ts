@@ -6,7 +6,7 @@ import { isStoriesSeen } from "@/lib/ls-shape";
 import { marksFor, remember, type Mark, type StorySeen } from "@/lib/stories/seen";
 import { storyDomId } from "@/lib/stories/view";
 import type { Digest } from "@/lib/types";
-import { lsGet, lsSet } from "./prefs";
+import { lsGet, lsSet } from "./ls";
 
 const KEY = "ih-stories";
 /** A card counts as read after this long in the middle of the screen. */

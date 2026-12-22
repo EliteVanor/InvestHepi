@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePrefs } from "../prefs";
-import { openOverlay } from "../primitives";
+import { openOverlay } from "../overlay";
 
 /* -------------------------------------------------------------- Password */
 

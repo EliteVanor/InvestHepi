@@ -37,6 +37,13 @@
   --orange: #c93400;
   --orange-tint: rgba(255, 149, 0, 0.15);
   --purple: #8944ab;
+  /* What a price did. One place, so Calm (V_37) can show moves without colors; status colors stay as they are. */
+  --up: var(--green);
+  --up-tint: var(--green-tint);
+  --down: var(--red);
+  --down-tint: var(--red-tint);
+  --flat: var(--orange);
+  --flat-tint: var(--orange-tint);
   --glass: rgba(251, 251, 253, 0.72);
   --glass-border: rgba(0, 0, 0, 0.08);
   --shadow: 0 1px 1px rgba(0, 0, 0, 0.02), 0 4px 24px rgba(0, 0, 0, 0.04);
@@ -127,6 +134,10 @@
   color-scheme: dark;
 }
 
+/* Calm (V_37, `data-mode` set before first paint in layout.tsx): moves are said, not colored, and nothing counts what is unread. */
+[data-mode="calm"] { --up: var(--label-2); --up-tint: var(--fill-2); --down: var(--label-2); --down-tint: var(--fill-2); --flat: var(--label-2); --flat-tint: var(--fill-2); }
+[data-mode="calm"] :is(.news-jump, .side-news-btn) { display: none; }
+
 /* ---------- Base ---------- */
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
@@ -147,9 +158,9 @@ input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; border-radius: 8px; }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.up { color: var(--green); }
-.down { color: var(--red); }
-.flat { color: var(--orange); }
+.up { color: var(--up); }
+.down { color: var(--down); }
+.flat { color: var(--flat); }
 
 /* ---------- Ambient light field ----------
    A fixed layer behind everything: three very soft color fields drifting slowly, a faint dot
@@ -198,6 +209,8 @@ input, select, textarea { font: inherit; color: inherit; }
 .segmented button { padding: 5px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--label); position: relative; transition: background 0.2s ease, box-shadow 0.2s ease; white-space: nowrap; }
 .segmented button[aria-pressed="true"], .segmented button[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04); font-weight: 600; }
 .badge { display: inline-flex; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; align-items: center; justify-content: center; margin-left: 6px; vertical-align: 1px; }
+/* Small tablets: a dot instead of the count, or the fourth tab is cut off in most languages. */
+@media (min-width: 720px) and (max-width: 860px) { .topbar .segmented button { position: relative; padding-inline: 6px; } .topbar .segmented .badge { position: absolute; top: 3px; right: 0; min-width: 7px; width: 7px; height: 7px; padding: 0; font-size: 0; margin: 0; } }
 
 .icon-btn { width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--label); transition: background 0.15s ease; flex: none; }
 .icon-btn:hover { background: var(--fill-2); }
@@ -282,13 +295,13 @@ td.num.stale { opacity: 0.6; text-decoration: underline dotted; }
 .hero-actions { display: flex; gap: 6px; margin-left: auto; }
 
 .chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--fill-2); color: var(--label-2); white-space: nowrap; }
-.chip.up { background: var(--green-tint); color: var(--green); }
-.chip.down { background: var(--red-tint); color: var(--red); }
-.chip.flat { background: var(--orange-tint); color: var(--orange); }
+.chip.up { background: var(--up-tint); color: var(--up); }
+.chip.down { background: var(--down-tint); color: var(--down); }
+.chip.flat { background: var(--flat-tint); color: var(--flat); }
 .chip.accent { background: var(--accent-tint); color: var(--accent); }
-.mood.risk-on { background: var(--green-tint); color: var(--green); }
-.mood.risk-off { background: var(--red-tint); color: var(--red); }
-.mood.mixed { background: var(--orange-tint); color: var(--orange); }
+.mood.risk-on { background: var(--up-tint); color: var(--up); }
+.mood.risk-off { background: var(--down-tint); color: var(--down); }
+.mood.mixed { background: var(--flat-tint); color: var(--flat); }
 
 .pill-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--fill-2); font-size: 13px; font-weight: 500; color: var(--label); transition: background 0.15s ease; white-space: nowrap; }
 .pill-btn:hover { background: var(--fill); }
@@ -321,9 +334,9 @@ td.num.stale { opacity: 0.6; text-decoration: underline dotted; }
 .call-name { font-weight: 600; font-size: 16px; letter-spacing: -0.015em; }
 .call-sub { font-size: 13px; color: var(--label-2); }
 .action { margin-left: auto; flex: none; white-space: nowrap; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; letter-spacing: 0.01em; }
-.action.BUY, .action.ADD { background: var(--green-tint); color: var(--green); }
-.action.SELL, .action.TRIM, .action.AVOID { background: var(--red-tint); color: var(--red); }
-.action.HOLD, .action.WAIT { background: var(--orange-tint); color: var(--orange); }
+.action.BUY, .action.ADD { background: var(--up-tint); color: var(--up); }
+.action.SELL, .action.TRIM, .action.AVOID { background: var(--down-tint); color: var(--down); }
+.action.HOLD, .action.WAIT { background: var(--flat-tint); color: var(--flat); }
 .ring { flex: none; }
 .ring text { font-family: var(--mono); font-weight: 600; fill: var(--label); }
 .trigger { font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: -0.012em; }
@@ -592,7 +605,7 @@ footer.foot { text-align: center; font-size: 12px; color: var(--label-3); margin
    it wraps under the mark and is clipped away, at whatever width that happens. Tablets too (V_33): there the
    section tabs share the bar. */
 @media (max-width: 1023px) {
-  .topbar-inner .brand { flex: 0 1 auto; flex-wrap: wrap; row-gap: 20px; min-width: 24px; height: 24px; clip-path: inset(-14px); }
+  .topbar-inner .brand { flex: 0 999 auto; flex-wrap: wrap; row-gap: 20px; min-width: 24px; height: 24px; clip-path: inset(-14px); }
 }
 @media (max-width: 359px) {
   .topbar-inner { padding: 0 8px; }
@@ -612,6 +625,7 @@ footer.foot { text-align: center; font-size: 12px; color: var(--label-3); margin
 .story-trust a { color: var(--accent); white-space: nowrap; }
 .story-done { margin: 4px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--fill); font-size: calc(14px * var(--read)); color: var(--label-2); text-align: center; text-wrap: pretty; }
 .story-done b { color: var(--label); }
+.steady { margin: 10px 0 0; font-size: calc(15px * var(--read)); line-height: 1.45; color: var(--label-2); text-wrap: pretty; }
 .story-report { margin-top: 10px; }
 .story-report-form { display: grid; gap: 10px; margin-top: 8px; }
 .story-report-form .segmented { flex-wrap: wrap; }
@@ -643,7 +657,7 @@ footer.foot { text-align: center; font-size: 12px; color: var(--label-3); margin
 .cal-closed { display: grid; gap: 6px; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--fill); font-size: calc(14px * var(--read)); line-height: 1.45; }
 .cal-closed p { margin: 0; }
 .story-simple:empty { display: none; }
-.story-share { color: var(--label-2); margin: -4px -8px -4px auto; }
+.story-tools { display: flex; margin: -4px -8px -4px auto; color: var(--label-2); }
 .quiz { margin-bottom: 16px; }
 .quiz-intro { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
 .quiz-intro p { margin: 0; flex: 1 1 220px; color: var(--label-2); font-size: calc(15px * var(--read)); }
@@ -683,6 +697,7 @@ footer.foot { text-align: center; font-size: 12px; color: var(--label-3); margin
 .day-card { margin-bottom: 16px; overflow-wrap: anywhere; }
 .day-card .card-title { margin-bottom: 4px; }
 .day-wait { min-height: calc(470px * var(--read)); }
+.chart-wait { min-height: 380px; }
 .day-asof, .day-src { margin: 0; font-size: 13px; color: var(--label-2); }
 .day-asof { margin-bottom: 6px; }
 .day-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 0 28px; }
@@ -700,11 +715,17 @@ footer.foot { text-align: center; font-size: 12px; color: var(--label-3); margin
 details[open] > summary > .day-open::after { margin-top: 3px; transform: rotate(-135deg); }
 .day-more > summary:focus-visible, .day-fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 .day-more[open] { padding-bottom: 8px; }
+/* Phones, from the third line on: label and number, the sentence behind a tap. */
+.day-short { padding: 0; }
+.day-short > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; cursor: pointer; list-style: none; }
+.day-short > summary::-webkit-details-marker { display: none; }
+.day-short > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.day-short[open] { padding-bottom: 8px; }
 .day-chart { margin: 10px 0 0; }
 .day-chart figcaption { font-size: calc(14px * var(--read)); font-weight: 600; margin-bottom: 6px; }
 .day-chart svg { display: block; width: 100%; height: 88px; touch-action: pan-y; }
-.day-chart rect.up { fill: var(--green); }
-.day-chart rect.down { fill: var(--red); }
+.day-chart rect.up { fill: var(--up); }
+.day-chart rect.down { fill: var(--down); }
 .day-at { fill: var(--fill); }
 .day-gone { fill: var(--label-3); }
 .day-zero { stroke: var(--label-3); stroke-width: 1; vector-effect: non-scaling-stroke; }

@@ -1,3 +1,5 @@
+import type { Reading } from "./reading";
+
 export type SectionId = "interests" | "world" | "us" | "vn";
 
 export const SECTION_IDS: SectionId[] = ["interests", "world", "us", "vn"];
@@ -197,6 +199,8 @@ export interface Settings {
   timeZone?: string;
   /** The device's own zone, sent by the page, for "auto": the 07:00 emails go out at 07:00 there. */
   deviceZone?: string;
+  /** Calm, quick or full (reading.ts), when the reader chose one. Calm also shortens the 07:00 emails. */
+  reading?: Reading;
 }
 
 /** A logged call, graded later against real prices (track.ts). */

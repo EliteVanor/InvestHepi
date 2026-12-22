@@ -12,12 +12,12 @@ assert.match(phone, /\.status-pill \{ max-width: 100%; white-space: normal; \}/,
 assert.match(phone, /\.page-title \{ flex: 1 1 50%; \}/);
 assert.ok(Number(/\.hero-headline \{ font-size: calc\((\d+)px/.exec(phone)?.[1]) <= 22);
 // At 360 px a long "Sign in" (vi, de, es, fr, ja) pushed Settings up to 32 px off the screen.
-assert.match(phone, /\.topbar-inner \.brand \{ flex: 0 1 auto; flex-wrap: wrap;[^}]*min-width: 24px;[^}]*clip-path/, "the site name gives way to the top bar's buttons");
+assert.match(phone, /\.topbar-inner \.brand \{ flex: 0 999 auto; flex-wrap: wrap;[^}]*min-width: 24px;[^}]*clip-path/, "the site name gives way to the top bar's buttons");
 
 // V_33: at 768 px the section tabs beside it pushed "Sign in" and Settings up to 150 px off the screen.
 const wide = readFileSync("src/app/styles/3-reading-and-wide.css", "utf8");
 const tablet = wide.slice(wide.indexOf("@media (min-width: 720px) and (max-width: 1023px)"));
-assert.match(css, /@media \(max-width: 1023px\) \{\s*\.topbar-inner \.brand \{ flex: 0 1 auto/, "the site name gives way on tablets too");
+assert.match(css, /@media \(max-width: 1023px\) \{\s*\.topbar-inner \.brand \{ flex: 0 999 auto/, "the site name gives way on tablets too");
 assert.match(tablet, /^[^@]*@media[^@]*nav\.segmented \{ min-width: 0; overflow-x: auto;/, "and the tabs scroll before a button leaves the screen");
 
 // A card title can hold a long button (de "Alle als gelesen markieren" made a 320 px page 340 px wide): it wraps.

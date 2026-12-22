@@ -2,6 +2,29 @@
 
 One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`](rounds-plan.md); details are in [`dev-notes/HANDOFF.md`](dev-notes/HANDOFF.md).
 
+## Plan review 1 (Dec 22 2026, start of V_37)
+
+- **Is the database back?** No. At 18:00 UTC `/api/status` still says the store is down, and all three briefings are paused. Upstash's public pages name the limit (500,000 commands a month) but not the day it resets. The safe reading is that it can stay down until the new year.
+- **Which walks fail?** None. All 10 pass on today's build. The live site passed its read-only check after V_36: both new pages, their pictures, eight questions, and `/safe` with no network after one visit.
+- **What did the rounds learn?** A page that needs nobody else's server is the cheapest thing to build and the only thing readers can see now. Numbers made by code need no AI. Each new block on the front page costs a phone reader a screen, so blocks must earn their place.
+- **What did they cost?** V_34 about 2 hours, V_36 about 40 minutes of building in a 5 hour slot. There is room: a round should always reach its stretch list and then the reserve list.
+- **Does each coming round still beat the reserve list?** V_38 to V_43 work without the database, so nothing is lost by keeping them. V_44, V_45 and V_47 need stored cards. V_46 and V_48 mostly do not. If the database is still down at review 2, V_46 and V_48 should move ahead of V_44.
+- **Question looked up:** do people avoid news because of its mood or its amount? Both. In the 2025 Digital News Report 39% of avoiders named the effect on their mood and 31% the sheer amount (seen in a search summary, not in the report). So Calm must cut the amount and not only the tone.
+- **Second question:** can a web page pause a phone's voice? Developers report that Android treats "pause" as "stop". So our player remembers the sentence and starts it again.
+- **Decided: the day card on phones.** The first story sat about 1,260 px down on the Vietnam and US tabs. On phones the first two lines keep their sentence. The other lines show their number and open with a tap.
+- **Decided: Quick and Full.** The plan called both "today's page". Quick is today's page, with cards closed. Full is the same page with every card open.
+- **Order of rounds:** no change.
+
+## V_37: read your way (Dec 22 2026, PR #34)
+
+- **Shipped, core:** Calm, Quick and Full, picked once under the title or at the end of the page. A line in Calm when the index had an ordinary day. A player that reads the day or one story, with next, back, four speeds, and the line being read. A bookmark that keeps a story's text and links on the device.
+- **Shipped, stretch:** `J` and `K` for the next and previous story, a stop timer, the 07:00 emails in a calm form.
+- **Shipped from the review:** on phones the day card shows two sentences, and the other lines open with a tap.
+- **Shipped, reserve list:** Listen on a story's own page and on the one-page day. Saved stories and headlines as one file: any browser opens it, and the list on another phone reads it back.
+- **Fixed on the way:** on tablets of 720 to 768 px the Vietnam tab was cut off in German, Vietnamese, Spanish and French. The counters are dots there now, and the site name gives way first. The first load reached 174.8 kB of 175 with the new parts. The chart, the watchlist and the portfolio now load with My Interests, the only tab that has them: 167.7 kB. A usual daily move of exactly 0.5% was written as 0.6%, a rounding error the new test found.
+- **Different from the plan:** the reader's place is kept to within 4 px while switching. Calm still shows a story that a shared link asks for, although it shows only three.
+- **Checked:** 20 suites with a new part, types, both builds, 16 walks (6 new), a browser pass over the three ways, the player and the saved list in 8 languages at 320 to 1440 px, the database refusing, and no network.
+- **Not checked:** real voices on real phones, above all Android and a locked screen. A delivered calm email. The new texts by native speakers.
 ## V_36: start here, stay safe (Dec 22 2026, PR #33)
 
 - **Shipped, core:** `/start`, seven short lessons with one picture and one question each. `/safe`, "Is this a scam?": eight questions, the signs found, and what to do now. The official registers and warning pages of 13 places. A "New to investing?" line on the front page for a first visit. Links to `/safe` in the footer and under stories about scams.

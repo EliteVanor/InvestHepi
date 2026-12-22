@@ -3,64 +3,8 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import type { Direction } from "@/lib/types";
 import { IconX } from "./Icons";
+import { openOverlay } from "./overlay";
 import { usePrefs } from "./prefs";
-
-/*
- * Overlays on phones. iOS sizes `vh` with the browser bars hidden, so a sheet capped at 92vh is taller
- * than the visible screen when Safari's or Brave's bars are showing, and its top (title, close button)
- * slides above the screen. While any overlay is open we publish the real visible height as
- * --app-h (visualViewport, which also shrinks for the on-screen keyboard; CSS falls back to dvh/vh),
- * and lock the page behind it the way iOS respects (body fixed at the current scroll position;
- * `overflow: hidden` alone doesn't stop iOS from scrolling the page).
- */
-let overlays = 0;
-let savedY = 0;
-let stopVV: (() => void) | null = null;
-
-function trackViewport() {
-  const root = document.documentElement;
-  const vv = window.visualViewport;
-  const set = () => {
-    root.style.setProperty("--app-h", `${Math.round(vv ? vv.height : window.innerHeight)}px`);
-    root.style.setProperty("--app-top", `${Math.round(vv ? vv.offsetTop : 0)}px`);
-  };
-  set();
-  vv?.addEventListener("resize", set);
-  vv?.addEventListener("scroll", set);
-  window.addEventListener("resize", set);
-  return () => {
-    vv?.removeEventListener("resize", set);
-    vv?.removeEventListener("scroll", set);
-    window.removeEventListener("resize", set);
-    root.style.removeProperty("--app-h");
-    root.style.removeProperty("--app-top");
-  };
-}
-
-/** Call while an overlay is open: real visible height + page scroll lock. Nested overlays share one lock. Exported for tests. */
-export function openOverlay(): () => void {
-  if (overlays++ === 0) {
-    savedY = window.scrollY;
-    const b = document.body.style;
-    b.position = "fixed";
-    b.top = `-${savedY}px`;
-    b.left = "0";
-    b.right = "0";
-    b.overflow = "hidden";
-    stopVV = trackViewport();
-  }
-  let closed = false;
-  return () => {
-    if (closed) return;
-    closed = true;
-    if (--overlays > 0) return;
-    const b = document.body.style;
-    b.position = b.top = b.left = b.right = b.overflow = "";
-    window.scrollTo(0, savedY);
-    stopVV?.();
-    stopVV = null;
-  };
-}
 
 /**
  * Bottom sheet on phones, centered panel on desktop. Esc and scrim click close it. The header (title,
@@ -130,7 +74,7 @@ export function Sparkline({ values, width = 108, height = 26, strokeWidth = 1.6,
   const yOf = (v: number) => height - 2 - ((v - min) / span) * (height - 4);
   const pts = values.map((v, i) => [(i / (values.length - 1)) * width, yOf(v)] as const);
   const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-  const color = neutral ? "var(--label-3, #8e8e93)" : (up ?? values[values.length - 1] >= values[0]) ? "var(--green)" : "var(--red)";
+  const color = neutral ? "var(--label-3, #8e8e93)" : (up ?? values[values.length - 1] >= values[0]) ? "var(--up)" : "var(--down)";
   const id = `g${Math.round(values[0] * 1000) % 100000}${values.length}${width}`;
   return (
     <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
@@ -158,7 +102,7 @@ export function Ring({ value, direction, size = 52 }: { value: number; direction
   const stroke = 5;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const color = direction === "up" ? "var(--green)" : direction === "down" ? "var(--red)" : "var(--orange)";
+  const color = direction === "up" ? "var(--up)" : direction === "down" ? "var(--down)" : "var(--flat)";
   return (
     <svg className="ring" width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${value}%`}>
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--fill)" strokeWidth={stroke} />

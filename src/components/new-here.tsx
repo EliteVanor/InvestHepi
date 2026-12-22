@@ -5,7 +5,8 @@ import { useLayoutEffect, useState } from "react";
 import { newHere, NEW_HERE_DONE } from "@/lib/guide/new-here";
 import { isStringOrNull } from "@/lib/ls-shape";
 import { IconX } from "./Icons";
-import { lsGet, lsSet, usePrefs } from "./prefs";
+import { lsGet, lsSet } from "./ls";
+import { usePrefs } from "./prefs";
 
 const KEY = "ih-new";
 /** Written while reading, never by just opening the page (like ih-tab): a device that has one was here before. */

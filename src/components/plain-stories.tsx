@@ -8,6 +8,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { relTime } from "@/lib/i18n/core";
 import { isFraud } from "@/lib/guide/fraud";
+import { CALM_STORIES } from "@/lib/reading";
+import { storyDomId } from "@/lib/stories/view";
 import { safeHttpUrl } from "@/lib/safe-url";
 import type { PlainStory } from "@/lib/stories/types";
 import type { TermFile, TermId } from "@/lib/terms/ids";
@@ -17,14 +19,18 @@ import { symName } from "./labels";
 import { usePrefs } from "./prefs";
 import { optionalPart } from "./on-demand";
 import { fmtPct } from "./primitives";
-import { DayLink } from "./stories";
+import { CalmEnd, DayLink } from "./stories";
+import { StoryTools } from "./story-tools";
 import { TermLink, useFinders, useTermSheet, type OpenTerm } from "./terms";
 
 /** No story to ask about here, only words due for another look (V_34). */
 const QuickCheck = optionalPart(() => import("./quick-check").then((m) => m.QuickCheck));
 
 export function PlainStories({ digest, quotes, onTicker }: { digest: Digest; quotes: Quote[]; onTicker: (s: string) => void }) {
-  const { t } = usePrefs();
+  const { t, reading } = usePrefs();
+  const calm = reading === "calm";
+  const all = digest.plainStories ?? [];
+  const list = calm ? all.slice(0, CALM_STORIES) : all;
   const [openTerm, termSheet] = useTermSheet();
   const titles = new Map(digest.news.map((n) => [n.id, n.title]));
   return (
@@ -33,24 +39,30 @@ export function PlainStories({ digest, quotes, onTicker }: { digest: Digest; quo
         <IconNews /> {t("story.heading")}
       </h2>
       <p className="story-trust">{t("plain.trust")}</p>
-      {(digest.plainStories ?? []).map((s) => (
-        <Plain key={s.id} story={s} title={titles.get(s.headId) ?? s.title} quotes={quotes} onTicker={onTicker} written={digest.section === "vn" ? "vi" : "en"} onTerm={openTerm} />
+      {list.map((s) => (
+        <Plain key={s.id} story={s} title={titles.get(s.headId) ?? s.title} digest={digest} quotes={quotes} onTicker={onTicker} written={digest.section === "vn" ? "vi" : "en"} onTerm={openTerm} />
       ))}
-      <QuickCheck seed={digest.generatedAt} />
-      <DayLink section={digest.section} />
+      {calm ? (
+        <CalmEnd more={all.length - list.length} />
+      ) : (
+        <>
+          <QuickCheck seed={digest.generatedAt} />
+          <DayLink section={digest.section} />
+        </>
+      )}
       {termSheet}
     </section>
   );
 }
 
-function Plain({ story, title, quotes, onTicker, written, onTerm }: { story: PlainStory; title: string; quotes: Quote[]; onTicker: (s: string) => void; written: string; onTerm: OpenTerm }) {
+function Plain({ story, title, digest, quotes, onTicker, written, onTerm }: { story: PlainStory; title: string; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; written: string; onTerm: OpenTerm }) {
   const { t, lang } = usePrefs();
   const words = useWords([title, ...story.links.map((l) => l.title)].join("\n"), [lang, written], lang);
   const n = story.outlets.length;
   const moves = story.symbols.flatMap((s) => quotes.filter((q) => q.symbol === s && Number.isFinite(q.changePct)).slice(0, 1));
   const main = safeHttpUrl(story.links[0]?.link);
   return (
-    <article className="card story plain">
+    <article className="card story plain" id={storyDomId(story.id)} data-place={story.id} tabIndex={-1}>
       <div className="story-tags">
         {story.kind === "interesting" && <span className="chip accent">{t("story.interesting")}</span>}
         <span className="chip" title={story.outlets.join(", ")}>
@@ -120,6 +132,9 @@ function Plain({ story, title, quotes, onTicker, written, onTerm }: { story: Pla
           ))}
         </div>
       )}
+      <div className="story-foot">
+        <StoryTools id={story.id} digest={digest} />
+      </div>
     </article>
   );
 }

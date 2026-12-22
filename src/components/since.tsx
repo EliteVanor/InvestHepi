@@ -7,7 +7,8 @@ import { isVisitSnapshot } from "@/lib/ls-shape";
 import { newsItemsOf } from "@/lib/stories/view";
 import type { Action, Digest, Direction, Outlook, Quote } from "@/lib/types";
 import { IconHistory, IconX } from "./Icons";
-import { lsGet, lsSet, usePrefs } from "./prefs";
+import { lsGet, lsSet } from "./ls";
+import { usePrefs } from "./prefs";
 import { fmtPct } from "./primitives";
 
 interface Snapshot {

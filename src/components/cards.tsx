@@ -1,11 +1,10 @@
 "use client";
 
-/** Side cards beside a briefing: the benchmark chart, the US sector heatmap, scenarios and the mood gauge. */
-import { useEffect, useState } from "react";
+/** Side cards beside a briefing: the US sector heatmap, scenarios and the mood gauge. */
+import { useState } from "react";
 import { type MsgKey } from "@/lib/i18n/core";
 import { type Quote, type Scenario } from "@/lib/types";
-import { IconBolt, IconCalendar, IconChart, IconEye } from "./Icons";
-import { LiveChart } from "./LiveChart";
+import { IconBolt, IconCalendar, IconEye } from "./Icons";
 import { usePrefs } from "./prefs";
 import { fmtPct } from "./primitives";
 import { type MoodGauge } from "@/lib/mood";
@@ -13,38 +12,6 @@ import { moodDetail } from "./labels";
 import { useLiveQuotes } from "./live";
 import { heatSession, heatTiles, SECTOR_SYMBOLS } from "@/lib/heatmap-view";
 import { type CurrentQuote } from "@/lib/quote-view";
-
-export function ChartCard({ symbols, quotes, onOpen }: { symbols: string[]; quotes: Quote[]; onOpen: (s: string) => void }) {
-  const { t } = usePrefs();
-  const [sym, setSym] = useState(symbols[0]);
-  useEffect(() => {
-    if (!symbols.includes(sym)) setSym(symbols[0]);
-  }, [symbols, sym]);
-  if (!sym) return null;
-  return (
-    <section className="card" aria-labelledby="chart-h">
-      <h2 className="card-title" id="chart-h">
-        <IconChart /> {t("chart.title")}
-        <span className="spacer" />
-        <button className="pill-btn" style={{ textTransform: "none", letterSpacing: 0 }} onClick={() => onOpen(sym)}>
-          {sym} ↗
-        </button>
-      </h2>
-      <div className="sym-chips" role="toolbar">
-        {symbols.map((s) => {
-          const q = quotes.find((x) => x.symbol === s);
-          return (
-            <button key={s} className="sym-chip" aria-pressed={s === sym} onClick={() => setSym(s)}>
-              {s}
-              {q && <small className={q.changePct >= 0 ? "up" : "down"}>{fmtPct(q.changePct, 1)}</small>}
-            </button>
-          );
-        })}
-      </div>
-      <LiveChart key={sym} symbol={sym} height={260} />
-    </section>
-  );
-}
 
 const SECTOR_KEYS: Record<string, MsgKey> = {
   XLK: "sector.tech", SMH: "sector.semis", XLC: "sector.comms", XLY: "sector.discretionary", XLF: "sector.financials", XLI: "sector.industrials",
@@ -166,7 +133,7 @@ export function MoodGaugeCard({ gauge }: { gauge?: MoodGauge }) {
               <span>{t(`mood.part.${p.key}` as MsgKey)}</span>
               <span className="muted num">{moodDetail(t, p.detail)}</span>
               <div className="scen-bar">
-                <i style={{ width: `${p.score}%`, background: p.score < 45 ? "var(--red)" : p.score > 55 ? "var(--green)" : "var(--orange)" }} />
+                <i style={{ width: `${p.score}%`, background: p.score < 45 ? "var(--down)" : p.score > 55 ? "var(--up)" : "var(--flat)" }} />
               </div>
             </div>
           ))}

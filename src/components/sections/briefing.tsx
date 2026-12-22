@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useContext, useState } from "react";
 import { relTime } from "@/lib/i18n/core";
-import { speak as speakText } from "@/lib/speak";
 import { langInfo } from "@/lib/languages";
-import { isPlain } from "@/lib/stories/view";
-import type { Digest } from "@/lib/types";
+import { CALM_INDEX, CALM_STORIES, steadyMove } from "@/lib/reading";
+import { isPlain, storyDomId } from "@/lib/stories/view";
+import type { Digest, Quote } from "@/lib/types";
 import { IconCopy, IconHistory, IconShare, IconSparkles, IconSpeaker, IconStop } from "../Icons";
+import { symName } from "../labels";
 import { usePrefs } from "../prefs";
 import { shareText } from "../share";
+import { ListeningCtx } from "../story-tools";
 
 
 /* -------------------------------------------------------------- Briefing */
@@ -33,10 +35,26 @@ function heroLines(d: Digest): { big: boolean; headline: string; summary: string
   return big.length ? { big: true, headline: big[0], summary: big.slice(1) } : { big: false, headline: d.analysis.headline, summary: d.analysis.summary };
 }
 
+/** What the top card says, on screen and read aloud. */
+export function heroOf(d: Digest, t: ReturnType<typeof usePrefs>["t"], calm: boolean) {
+  if (!isPlain(d)) return heroLines(d);
+  return { big: false, headline: calm ? t("calm.plain", { n: Math.min(CALM_STORIES, d.plainStories!.length) }) : plainHeadline(d, t), summary: [] as string[] };
+}
+
+/** Calm says what is ordinary too: the section's index, when this session is inside the size most days have. */
+export function steadyText(d: Digest, quotes: Quote[], t: ReturnType<typeof usePrefs>["t"], lang: string): string | null {
+  const q = CALM_INDEX[d.section].flatMap((s) => quotes.filter((x) => x.symbol === s)).at(0);
+  const s = steadyMove(q);
+  if (!q || !s) return null;
+  const pct = (n: number) => new Intl.NumberFormat(lang, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n / 100);
+  const name = `${symName(t, q.symbol)}${q.proxy ? ` (${t("strip.viaShort", { etf: q.proxy })})` : ""}`;
+  return t("calm.steady", { name, move: pct(s.move), usual: pct(s.usual), k: s.within, n: s.days });
+}
+
 export function Briefing({
-  digest, viewingOld, onBackToLatest, onHistory, onCatchUp, translating, translateFailed, aiFailedAt, paused, rulesView, onToggleRules,
+  digest, quotes, viewingOld, onBackToLatest, onHistory, onCatchUp, translating, translateFailed, aiFailedAt, paused, rulesView, onToggleRules,
 }: {
-  digest: Digest; viewingOld: boolean; onBackToLatest: () => void; onHistory: () => void; onCatchUp: () => void; translating?: boolean; translateFailed?: boolean;
+  digest: Digest; quotes: Quote[]; viewingOld: boolean; onBackToLatest: () => void; onHistory: () => void; onCatchUp: () => void; translating?: boolean; translateFailed?: boolean;
   /** The latest run couldn't use AI (when): the briefing shown is the last AI one. */
   aiFailedAt?: string | null;
   /** The store refused: this is the rule-based copy from live headlines, AI briefings are paused. */
@@ -45,28 +63,15 @@ export function Briefing({
   rulesView?: boolean;
   onToggleRules?: (on: boolean) => void;
 }) {
-  const { t, lang, timeAt } = usePrefs();
+  const { t, lang, timeAt, reading } = usePrefs();
+  const calm = reading === "calm";
   const a = digest.analysis;
   const plain = isPlain(digest);
-  const hero = plain ? { big: false, headline: plainHeadline(digest, t), summary: [] } : heroLines(digest);
-  const [speaking, setSpeaking] = useState(false);
+  const hero = heroOf(digest, t, calm);
+  const steady = calm && !viewingOld ? steadyText(digest, quotes, t, lang) : null;
   const [copied, setCopied] = useState(false);
-  const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
-  const hush = useRef<(() => void) | null>(null);
-
-  useEffect(() => () => hush.current?.(), [digest]);
-
-  const speak = () => {
-    if (!canSpeak) return;
-    if (speaking) {
-      hush.current?.();
-      setSpeaking(false);
-      return;
-    }
-    // Speak in the language the briefing was written in, not the UI language.
-    hush.current = speakText(briefingText(digest, t), digest.language ?? "en", () => setSpeaking(false));
-    setSpeaking(true);
-  };
+  const listening = useContext(ListeningCtx);
+  const speaking = listening?.on === "day";
 
   const share = async () => {
     if ((await shareText({ title: "InvestHepi", text: briefingText(digest, t) })) !== "copied") return;
@@ -74,19 +79,10 @@ export function Briefing({
     setTimeout(() => setCopied(false), 1600);
   };
 
-  // Keyboard shortcut "L" dispatches this event.
-  const speakRef = useRef(speak);
-  speakRef.current = speak;
-  useEffect(() => {
-    const on = () => speakRef.current();
-    window.addEventListener("ih-listen", on);
-    return () => window.removeEventListener("ih-listen", on);
-  }, []);
-
   const langMismatch = digest.provider !== "rules" && digest.language && digest.language !== lang;
 
   return (
-    <section className="card hero" aria-labelledby="brief-h">
+    <section className="card hero" id={storyDomId("hero")} data-place="hero" aria-labelledby="brief-h">
       {aiFailedAt && !viewingOld && onToggleRules && (
         <div className="banner ai-fallback top" role="status">
           <IconInfo16 />
@@ -108,7 +104,7 @@ export function Briefing({
         <span className="chip accent">
           {!plain && <IconSparkles width={13} height={13} />} {t(hero.big ? "story.bigPicture" : "brief.title")}
         </span>
-        <span className={`chip mood ${a.mood}`}>{t(`mood.${a.mood}`)}</span>
+        {!calm && <span className={`chip mood ${a.mood}`}>{t(`mood.${a.mood}`)}</span>}
       </div>
       <h2 id="brief-h" className="hero-headline">{hero.headline}</h2>
       {hero.summary.length > 0 && (
@@ -118,6 +114,7 @@ export function Briefing({
           ))}
         </ul>
       )}
+      {steady && <p className="steady">{steady}</p>}
       {viewingOld && (
         <div className="banner info">
           <IconHistory />
@@ -137,16 +134,20 @@ export function Briefing({
         </span>
         <span>{digest.provider === "rules" ? t(plain ? "plain.noAi" : "brief.rules") : providerName(digest.provider)}</span>
         {/* The story count jumps to the headlines list at the end of the page. */}
-        <button className="meta-link" onClick={() => document.getElementById("headlines")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-          {t("brief.stories", { n: digest.news.length })}
-        </button>
-        <div className="hero-actions">
-          <button className="pill-btn catch-btn" onClick={onCatchUp} title="C">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" /></svg>
-            {t("catch.button")}
+        {!calm && (
+          <button className="meta-link" onClick={() => document.getElementById("headlines")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+            {t("brief.stories", { n: digest.news.length })}
           </button>
-          {canSpeak && (
-            <button className={`pill-btn ${speaking ? "active" : ""}`} onClick={speak} aria-pressed={speaking} aria-label={speaking ? t("nav.stop") : t("nav.listen")}>
+        )}
+        <div className="hero-actions">
+          {!calm && (
+            <button className="pill-btn catch-btn" onClick={onCatchUp} title="C">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" /></svg>
+              {t("catch.button")}
+            </button>
+          )}
+          {listening && (
+            <button className={`pill-btn ${speaking ? "active" : ""}`} onClick={() => listening.toggle("day")} aria-pressed={speaking} aria-label={speaking ? t("nav.stop") : t("nav.listen")}>
               {speaking ? <IconStop /> : <IconSpeaker />} <span className="desktop-only">{speaking ? t("nav.stop") : t("nav.listen")}</span>
             </button>
           )}

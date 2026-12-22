@@ -83,7 +83,7 @@ Each round's walk is done as one or more of them, in a real browser, from the fr
 4. Core first, in the order given. Then stretch. Then the reserve list. Size stays as set: about two V_31s, see "How big a round is".
 5. Every feature works in four states: normal, database refusing (`UPSTASH_REDIS_REST_URL=http://127.0.0.1:9`), AI refusing, and no network where the page can open offline. A missing number is left out with one line that says so. Never estimate one.
 6. All 8 languages in the same round. Plain words: short sentences, one idea each, no unexplained term.
-7. Free tiers only. A simulated weekday stays under 6,000 Redis commands (4,010 now) and first load under 175 kB (169 now, checked by ci). New pages are their own routes or load on demand.
+7. Free tiers only. A simulated weekday stays under 6,000 Redis commands (4,010 now) and first load under 175 kB (168 now, checked by ci). New pages are their own routes or load on demand.
 8. New outside data: test the endpoint first, one shared cached read per source, a time limit, and the source and date shown next to the number.
 
 **Settled by Khoi, not up for change.** The wording of the calls stays. Email only, no web push. No streaks, no bias ratings, no comments, no paid tier.
@@ -94,7 +94,7 @@ Each round's walk is done as one or more of them, in a real browser, from the fr
 11. The round's walk passes for its readers. Keep each walk as a script in `scripts/walks/` (made in V_34, run by hand, not part of `npm test`), so later rounds can run all of them.
 12. The repository's own `ci` is green on the final commit. Then merge. About 5 minutes later, one read-only check on production.
 13. Update `rounds-log.md` (shipped, checked, not checked, size, moved), `HANDOFF.md`, `CLAUDE.md`, and README, About and Privacy when readers or data are affected.
-14. Stop building 60 minutes before the next round. Merge what is finished. Move the rest to the top of the next round's list.
+14. V_36 used 40 minutes of its 5 hours: finish the stretch list and go on to the reserve list while there is time. Stop building 60 minutes before the next round. Merge what is finished. Move the rest to the top of the next round's list.
 
 **Plan review (rounds 37, 41, 45, 49, the first 30 minutes).** Answer in the log: Is the database back? Which walks fail today? What did the last rounds learn, and what did they cost in time? Does each coming round still serve the goal better than the reserve list? Look up one open question from the research. Then change this file and say what changed and why. "No change" is a valid answer with its reason.
 
@@ -149,7 +149,7 @@ On Dec 21 the three sessions together used up a whole window by 23:19 UTC. Khoi 
 ### V_37: read it your way (review 1 first)
 **Goal.** Three ways to read the same day, picked once. **Why.** 42% sometimes or often avoid news, mostly because it is depressing. R4 wants less, R5 wants all.
 **Build**
-1. A setting, "How much do you want?": **Calm** (the big picture and up to three stories, then "That is all for today", no price colors, no countdowns, no predictions), **Quick** (today's page with cards folded), **Full** (today's page). On this device, and in the account when signed in. Quick is today's look, so nobody's page changes by itself.
+1. A setting, "How much do you want?": **Calm** (the big picture and up to three stories, then "That is all for today", no price colors, no countdowns, no predictions, no unread counts), **Quick** (today's page, cards closed), **Full** (the same page with every card open). On this device, and in the account when signed in. Quick is today's look, so nobody's page changes by itself.
 2. Calm says what is steady too: a line from data when the index is inside its normal daily range.
 3. Listening: play one story, or the day as a list with next, back and speed. It continues when the screen changes tab, and shows the line being read. Uses the device's voices. If there is no voice for the language, it says so.
 4. Save a story card for later, on this device (today only headlines can be saved).
@@ -199,6 +199,7 @@ On Dec 21 the three sessions together used up a whole window by 23:19 UTC. Khoi 
 **Done when** the sums are checked by hand on a fixed series, a start on a holiday works, and no text says what to do.
 
 ### V_41: stress test one (review 2 first)
+**Review 2 also decides the order of V_44 to V_48.** If the database is still down, `find-anything` and `share-and-teach` go before threads, evidence and the week. Update the later scheduled tasks to match.
 **Goal.** Rounds 34 to 40 work together. No new features.
 **Do.** All ten walks. The four states of rule 5 on every page. A keyboard-only pass. Slow network and a mid-range phone (4 times slower processor). A security pass on every new public address: strange symbols, long input, script in names, crawler loops, cost per request. The simulated Redis and AI day. Duplicated constants, dates and helpers removed. Files over 1,000 lines split when it makes them clearer.
 **Done when** every problem is fixed with a test or listed with its reason, and the log has a table of the ten readers with pass or fail.
@@ -315,7 +316,7 @@ V_34 built all of these but one: the record as a picture, the printable day, two
 - "What changed since this morning" moved to V_44: it is the same machinery as following a story, it overlaps "Since your last visit", and it needs stored cards.
 - Lunar dates (rằm, mùng một) for Vietnamese readers. V_35 had room and left them out: they do not belong among market dates, and the page already gained a card.
 - From Dec 28 the card's "stocks rose" and traded value include about 300 former HNX shares, so for 20 sessions the average is a little low. Check the sentence after the move.
-- "Read this word aloud" on `/learn`, with the phone's own voice. Fits V_37.
+- V_37 built both of its leftovers: listening on the one-page day and on a story page, and saved stories and headlines as one file.
 
 ## Risks
 

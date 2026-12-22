@@ -18,7 +18,7 @@ export default function Privacy() {
           use them to identify your account. We never see your Google password and request no other Google data.
         </li>
         <li>
-          <b>What you enter:</b> the interests and tickers you follow, your settings (language, alert preferences), holdings you choose to add
+          <b>What you enter:</b> the interests and tickers you follow, your settings (language, alert preferences, how much of the day you want to read), holdings you choose to add
           (shares and cost), alert settings, and your Ask AI conversations (the last 30, kept so you can come back to them; you can delete
           any of them in Ask AI). Alert emails, the 07:00 My Interests email and the section emails you subscribe to (World, US,
           Vietnam) go only to the address of the Google account you signed in with.
@@ -40,14 +40,15 @@ export default function Privacy() {
           <b>In your browser only:</b> theme, language, which headlines you&apos;ve read and saved, which stories you&apos;ve seen (for the New
           and Updated marks), your text size, your own up, flat or down picks, which money words you opened or missed (so the quick check can
           bring them back), and the last World, US and Vietnam briefings, glossary pages and day pages so they open offline, which
-          lessons you finished, and whether you closed the &quot;New to investing?&quot; line. These stay on your device.
+          lessons you finished, whether you closed the &quot;New to investing?&quot; line, whether you read in Calm, Quick or Full, the stories you saved (their text and
+          links, at most 50), and your listening speed. These stay on your device.
         </li>
         <li>
           <b>&quot;Is this a scam?&quot;:</b> your answers are not sent or stored. They are gone when you close the page.
         </li>
         <li>
           <b>Listen:</b> texts are read by your browser&apos;s own voices. Some browsers use an online voice for this and send the text (a lesson, a
-          word or the briefing) to their maker.
+          word, a story or the day) to their maker.
         </li>
       </ul>
 
