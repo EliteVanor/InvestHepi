@@ -45,6 +45,10 @@ const css = ["1-core", "2-components", "3-reading-and-wide"].flatMap((f) => { tr
 assert.match(css, /\[data-mode="calm"\][^{]*\{[^}]*--up:[^}]*--down:/s);
 for (const cls of ["up", "down"]) assert.match(css, new RegExp(`\\.${cls}\\s*\\{[^}]*var\\(--${cls}\\)`));
 
+/* ---- small tablets: the site name gives way before the section tabs do, and counts are dots, or "Vietnam" is cut off */
+assert.match(css, /\.topbar-inner \.brand \{ flex: 0 999 auto;/);
+assert.match(css, /max-width: 860px\) \{[^\n]*\.topbar \.segmented \.badge \{ position: absolute;/);
+
 /* ---- what is read aloud */
 const card = (i: number): StoryCard => ({ id: `s${i}`, title: `Title ${i}.`, what: `What ${i}.`, why: `Why ${i}.`, lang: "en", memberIds: [`n${i}`], outlets: ["Reuters"], markets: [], concepts: [], kind: "important", world: "", past: null, scope: "us", explainedAt: "", outletsAtExplain: 1 });
 const news = Array.from({ length: 5 }, (_, i) => ({ id: `n${i}`, title: `Headline ${i}`, link: `https://x.test/${i}`, source: "Reuters", publishedAt: "2026-12-22T10:00:00Z" }));
