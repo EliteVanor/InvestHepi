@@ -415,6 +415,8 @@ export const zh: Dict = {
   "mkt.breakIn": "{t}后午休",
   "foot.about": "关于",
   "foot.install": "放到主屏幕",
+  "new.here": "第一次接触投资？七堂短课",
+  "safe.link": "这是骗局吗？八个问题",
   "foot.privacy": "隐私",
   "foot.terms": "条款",
   "strip.indexes": "指数",

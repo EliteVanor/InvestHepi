@@ -415,6 +415,8 @@ export const vi: Dict = {
   "mkt.breakIn": "Nghỉ trưa sau {t}",
   "foot.about": "Giới thiệu",
   "foot.install": "Đưa ra màn hình chính",
+  "new.here": "Mới tìm hiểu đầu tư? Bảy bài ngắn",
+  "safe.link": "Đây có phải lừa đảo? Tám câu hỏi",
   "foot.privacy": "Quyền riêng tư",
   "foot.terms": "Điều khoản",
   "strip.indexes": "Chỉ số",

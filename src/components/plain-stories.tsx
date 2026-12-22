@@ -7,6 +7,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { relTime } from "@/lib/i18n/core";
+import { isFraud } from "@/lib/guide/fraud";
 import { safeHttpUrl } from "@/lib/safe-url";
 import type { PlainStory } from "@/lib/stories/types";
 import type { TermFile, TermId } from "@/lib/terms/ids";
@@ -105,6 +106,11 @@ function Plain({ story, title, quotes, onTicker, written, onTerm }: { story: Pla
           );
         })}
       </ul>
+      {isFraud(title, story.links[0]?.title) && (
+        <a className="scam-link" href={`/safe?lang=${lang}`}>
+          {t("safe.link")} ›
+        </a>
+      )}
       {words.length > 0 && (
         <div className="story-concepts plain-terms" role="group" aria-label={t("term.inText")}>
           {words.map((w) => (

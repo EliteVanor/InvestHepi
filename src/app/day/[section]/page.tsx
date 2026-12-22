@@ -9,14 +9,14 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { LinkedText } from "@/components/linked-text";
 import { LocalTime, StoryActions } from "@/components/story-page";
-import { appUrl } from "@/lib/app-url";
 import { isStaleBriefing } from "@/lib/briefings";
 import { dayView } from "@/lib/day-view";
 import { makeT, type MsgKey } from "@/lib/i18n";
-import { isLang, LANGUAGES, type LangCode } from "@/lib/languages";
+import { isLang, type LangCode } from "@/lib/languages";
 import { rulesVariant } from "@/lib/pipeline";
 import { safeHttpUrl } from "@/lib/safe-url";
 import { LINK_SECTIONS, linkSection, storyPath, type LinkSection } from "@/lib/stories/link";
+import { pageMeta } from "@/lib/page-meta";
 import { pageLang, publicReading, sectionBriefing } from "@/lib/stories/page";
 import { PAGE_WORDS } from "@/lib/stories/page-words";
 import { withMemo } from "@/lib/store";
@@ -46,13 +46,7 @@ async function open({ params, searchParams }: Props) {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { section, lang } = await open(props);
   const title = `${PAGE_WORDS[lang].day}: ${makeT(lang)(`sec.${section}` as MsgKey)}`;
-  const at = (l: string) => `/day/${section}?lang=${l}`;
-  return {
-    title: `${title} · InvestHepi`,
-    description: PAGE_WORDS[lang].dayNote,
-    ...(appUrl() ? { alternates: { canonical: at(lang), languages: Object.fromEntries(LANGUAGES.map((l) => [l.code, at(l.code)])) } } : {}),
-    openGraph: { type: "website", siteName: "InvestHepi", title, description: PAGE_WORDS[lang].dayNote, url: at(lang) },
-  };
+  return pageMeta({ lang, at: (l) => `/day/${section}?lang=${l}`, title, description: PAGE_WORDS[lang].dayNote });
 }
 
 export default async function DayPage(props: Props) {

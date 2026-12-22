@@ -39,15 +39,15 @@ export async function savedDay<T extends { at: string; missing: unknown[] }>(mar
   return d && typeof d.at === "string" && Array.isArray(d.missing) ? d : null;
 }
 
-/** Starts the worker once the page is quiet, and tells it which files this visit already loaded. */
-export function startOffline(): () => void {
+/** Starts the worker once the page is quiet, and tells it which files this visit already loaded. `page`: this page's own address, for one that must open again without a network after a single visit (the worker takes only addresses on its list). */
+export function startOffline({ after = 5000, page }: { after?: number; page?: string } = {}): () => void {
   if (!("serviceWorker" in navigator)) return () => {};
   const id = window.setTimeout(() => {
     navigator.serviceWorker
       .register("/sw.js")
       .then(() => navigator.serviceWorker.ready)
-      .then((reg) => reg.active?.postMessage({ type: "keep", urls: performance.getEntriesByType("resource").map((r) => r.name).filter((u) => u.includes("/_next/static/")) }))
+      .then((reg) => reg.active?.postMessage({ type: "keep", urls: performance.getEntriesByType("resource").map((r) => r.name).filter((u) => u.includes("/_next/static/")), page }))
       .catch(() => {});
-  }, 5000);
+  }, after);
   return () => window.clearTimeout(id);
 }

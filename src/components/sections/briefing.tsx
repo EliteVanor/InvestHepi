@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { relTime } from "@/lib/i18n/core";
+import { speak as speakText } from "@/lib/speak";
 import { langInfo } from "@/lib/languages";
 import { isPlain } from "@/lib/stories/view";
 import type { Digest } from "@/lib/types";
@@ -51,29 +52,19 @@ export function Briefing({
   const [speaking, setSpeaking] = useState(false);
   const [copied, setCopied] = useState(false);
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
+  const hush = useRef<(() => void) | null>(null);
 
-  useEffect(() => () => { if (canSpeak) window.speechSynthesis.cancel(); }, [canSpeak, digest]);
+  useEffect(() => () => hush.current?.(), [digest]);
 
   const speak = () => {
     if (!canSpeak) return;
-    const synth = window.speechSynthesis;
     if (speaking) {
-      synth.cancel();
+      hush.current?.();
       setSpeaking(false);
       return;
     }
     // Speak in the language the briefing was written in, not the UI language.
-    const info = langInfo(digest.language ?? "en");
-    const text = briefingText(digest, t).replace(/•/g, "").replace(/\n+/g, ". ");
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = info.speech;
-    const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith(info.code));
-    if (voice) u.voice = voice;
-    u.rate = 1.02;
-    u.onend = () => setSpeaking(false);
-    u.onerror = () => setSpeaking(false);
-    synth.cancel();
-    synth.speak(u);
+    hush.current = speakText(briefingText(digest, t), digest.language ?? "en", () => setSpeaking(false));
     setSpeaking(true);
   };
 

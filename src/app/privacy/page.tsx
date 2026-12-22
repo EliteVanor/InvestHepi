@@ -39,7 +39,15 @@ export default function Privacy() {
         <li>
           <b>In your browser only:</b> theme, language, which headlines you&apos;ve read and saved, which stories you&apos;ve seen (for the New
           and Updated marks), your text size, your own up, flat or down picks, which money words you opened or missed (so the quick check can
-          bring them back), and the last World, US and Vietnam briefings, glossary pages and day pages so they open offline. These stay on your device.
+          bring them back), and the last World, US and Vietnam briefings, glossary pages and day pages so they open offline, which
+          lessons you finished, and whether you closed the &quot;New to investing?&quot; line. These stay on your device.
+        </li>
+        <li>
+          <b>&quot;Is this a scam?&quot;:</b> your answers are not sent or stored. They are gone when you close the page.
+        </li>
+        <li>
+          <b>Listen:</b> texts are read by your browser&apos;s own voices. Some browsers use an online voice for this and send the text (a lesson, a
+          word or the briefing) to their maker.
         </li>
       </ul>
 
@@ -75,7 +83,7 @@ export default function Privacy() {
       <h2 lang="vi">Tóm tắt bằng tiếng Việt</h2>
       <p lang="vi">
         InvestHepi chỉ lưu email và tên từ tài khoản Google của bạn, cùng những gì bạn nhập (danh mục theo dõi, cài đặt, danh mục đầu tư nếu có, email
-        nhận cảnh báo, các cuộc trò chuyện với AI, tối đa 30). Báo lỗi bạn gửi trên một câu chuyện (lỗi gì, ghi chú, ngôn ngữ) được giữ 30 ngày và không gắn với tài khoản. Dữ liệu được lưu trên Vercel và Upstash. Tin tức công khai, mã cổ phiếu bạn theo dõi và tỷ trọng danh mục (không
+        nhận cảnh báo, các cuộc trò chuyện với AI, tối đa 30). Báo lỗi bạn gửi trên một câu chuyện (lỗi gì, ghi chú, ngôn ngữ) được giữ 30 ngày và không gắn với tài khoản. Câu trả lời của bạn ở trang “Đây có phải lừa đảo không?” không được gửi đi hay lưu lại. Dữ liệu được lưu trên Vercel và Upstash. Tin tức công khai, mã cổ phiếu bạn theo dõi và tỷ trọng danh mục (không
         bao giờ là số tiền hay số lượng cổ phiếu) được gửi tới nhà cung cấp AI để tạo bản tin. Chúng tôi không bán dữ liệu và không chạy quảng cáo. Muốn
         xóa tài khoản, hãy gửi email tới {contact()} từ địa chỉ bạn dùng để đăng nhập; dữ liệu sẽ được xóa trong vòng 30 ngày.
       </p>

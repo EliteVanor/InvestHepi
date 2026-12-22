@@ -28,6 +28,7 @@ import { MarketStrip, StatusPill } from "@/components/sections/strip";
 import { UpNext, WatchNext } from "@/components/sections/upnext";
 import { PredictionsCard, type StoryLinks } from "@/components/predictions";
 import { PlainStories } from "@/components/plain-stories";
+import { NewHere } from "@/components/new-here";
 import { StoryList } from "@/components/stories";
 import { focusStory } from "@/components/story-links";
 import { callsOf } from "@/lib/predictions-view";
@@ -430,6 +431,8 @@ function App() {
               <span>{t("search.placeholder")}</span>
             </button>
           )}
+
+          {ready && <NewHere />}
 
           {offline && !oldDigest && (
             <div className="banner info" role="status">

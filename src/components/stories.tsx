@@ -7,6 +7,7 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { safeHttpUrl } from "@/lib/safe-url";
+import { isFraud } from "@/lib/guide/fraud";
 import { linkSection, storyPath, storyUrl } from "@/lib/stories/link";
 import { storyQuestions } from "@/lib/stories/questions";
 import type { Mark } from "@/lib/stories/seen";
@@ -117,6 +118,11 @@ function Story({ card, mark, digest, quotes, onTicker, onAsk, canSimplify, textL
       <p className="story-simple" role="status">
         {easy.line}
       </p>
+      {isFraud(card.title, card.what) && (
+        <a className="scam-link" href={`/safe?lang=${lang}`}>
+          {t("safe.link")} ›
+        </a>
+      )}
       <div className="story-foot">
         <button className="story-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((o) => !o)}>
           {open ? t("story.less") : t("story.more")}

@@ -7,11 +7,12 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
 import { LearnRead } from "@/components/learn";
+import { Listen } from "@/components/listen";
 import { LinkedText } from "@/components/linked-text";
 import { StoryActions } from "@/components/story-page";
-import { appUrl } from "@/lib/app-url";
 import { makeT } from "@/lib/i18n";
-import { isLang, LANGUAGES, langInfo, type LangCode } from "@/lib/languages";
+import { isLang, type LangCode } from "@/lib/languages";
+import { pageMeta } from "@/lib/page-meta";
 import { pageLang } from "@/lib/stories/page";
 import { SLUG_MAX, SLUG_RE } from "@/lib/stories/view";
 import { TERMS, termsIn } from "@/lib/terms/all";
@@ -53,14 +54,10 @@ async function open({ params, searchParams }: Props): Promise<{ slug: string; la
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { slug, lang, word } = await open(props);
   if (!word) return { title: `${LEARN[lang].down} · InvestHepi`, robots: { index: false } };
-  const at = (l: string) => `/learn/${slug}?lang=${l}`;
   return {
-    title: `${word.name} · InvestHepi`,
-    description: word.plain,
+    ...pageMeta({ lang, at: (l) => `/learn/${slug}?lang=${l}`, title: word.name, description: word.plain, type: "article" }),
     // The AI's cards are not checked by a person: readers can open them, search engines don't list them.
     ...(word.id ? {} : { robots: { index: false } }),
-    ...(appUrl() ? { alternates: { canonical: at(lang), languages: Object.fromEntries(LANGUAGES.map((l) => [l.code, at(l.code)])) } } : {}),
-    openGraph: { type: "article", siteName: "InvestHepi", title: word.name, description: word.plain, url: at(lang), locale: langInfo(lang).locale.replace("-", "_") },
   };
 }
 
@@ -128,6 +125,7 @@ export default async function LearnWordPage(props: Props) {
         </section>
       )}
       <StoryActions title={word.name} text={text} full={text} url={`/learn/${slug}?lang=${lang}`} lang={lang} words={{ share: w.share, copy: t("sp.copy"), print: t("sp.print"), copied: t("nav.copied") }} />
+      <Listen text={[word.name, word.plain, word.example].filter(Boolean).join(".\n")} lang={word.lang} words={{ listen: t("nav.listen"), stop: t("nav.stop") }} />
       <LearnRead slug={slug} />
       <footer className="legal-foot">
         <p>{w.madeUp}</p>

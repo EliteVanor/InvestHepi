@@ -1,7 +1,7 @@
 /**
  * V_33: the app opens without a network. This worker keeps on the device: the page ("/", the same for everyone),
- * its script and style files, and the glossary and day pages the reader opened (V_34, also the same for everyone; KEPT lists
- * which addresses). It never touches the API, story pages or anything signed in; the last
+ * its script and style files, and the pages for beginners, the glossary and the day pages the reader opened (also the same for
+ * everyone; KEPT lists which addresses). It never touches the API, story pages or anything signed in; the last
  * briefings are saved by the page itself (src/lib/offline.ts). With a network, the page always comes from the network.
  * To switch it off for everyone, replace this file with one whose "activate" calls registration.unregister().
  */
@@ -10,7 +10,7 @@ const FILES = "ih-files-1";
 const MAX_FILES = 120;
 const READ = "ih-read-1";
 const MAX_READ = 40;
-const KEPT = [/^\/learn(?:\/[a-z0-9-]+)?$/, /^\/day\/(?:world|us|vn)$/];
+const KEPT = [/^\/(?:start|safe)$/, /^\/learn(?:\/[a-z0-9-]+)?$/, /^\/day\/(?:world|us|vn)$/];
 const isFile = (u) => u.origin === self.location.origin && u.pathname.startsWith("/_next/static/");
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -53,22 +53,19 @@ async function page(req) {
   }
 }
 
+async function keepRead(url, res) {
+  const c = await caches.open(READ);
+  await c.delete(url); // read again: the newest
+  await c.put(url, res);
+  const keys = await c.keys();
+  for (const k of keys.slice(0, Math.max(0, keys.length - MAX_READ))) await c.delete(k);
+}
+
 /** A page that says the same to everyone: from the network, else as last read. */
 async function readPage(req) {
   try {
     const res = await fetch(req);
-    if (res.ok && !res.redirected) {
-      const copy = res.clone();
-      caches
-        .open(READ)
-        .then(async (c) => {
-          await c.delete(req.url); // read again: the newest
-          await c.put(req.url, copy);
-          const keys = await c.keys();
-          for (const k of keys.slice(0, Math.max(0, keys.length - MAX_READ))) await c.delete(k);
-        })
-        .catch(() => {});
-    }
+    if (res.ok && !res.redirected) keepRead(req.url, res.clone()).catch(() => {});
     return res;
   } catch (e) {
     const had = await (await caches.open(READ)).match(req.url, { ignoreVary: true });
@@ -85,13 +82,15 @@ self.addEventListener("fetch", (e) => {
   else if (isFile(u)) e.respondWith(keepFile(e.request.url).catch(() => fetch(e.request)));
 });
 
-// The first visit loaded its files before this worker ran: the page sends their addresses once.
+// The first visit loaded its files, and perhaps a page to keep, before this worker ran: the page sends their addresses once.
 self.addEventListener("message", (e) => {
   if (e.data?.type !== "keep" || !Array.isArray(e.data.urls)) return;
   const urls = e.data.urls.filter((u) => typeof u === "string" && isFile(new URL(u, self.location.origin))).slice(0, MAX_FILES);
+  const own = typeof e.data.page === "string" ? new URL(e.data.page, self.location.origin) : null;
   e.waitUntil(
     (async () => {
       await Promise.all(urls.map((u) => keepFile(u).catch(() => {})));
+      if (own && own.origin === self.location.origin && KEPT.some((k) => k.test(own.pathname))) await fetch(own.href).then((r) => (r.ok && !r.redirected ? keepRead(own.href, r) : undefined)).catch(() => {});
       const c = await caches.open(PAGE);
       if (!(await c.match("/"))) await fetch("/").then((r) => (r.ok && !r.redirected ? c.put("/", r) : undefined)).catch(() => {});
     })(),

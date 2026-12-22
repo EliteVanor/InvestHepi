@@ -415,6 +415,8 @@ export const de: Dict = {
   "mkt.breakIn": "Mittagspause in {t}",
   "foot.about": "Über",
   "foot.install": "Auf den Startbildschirm legen",
+  "new.here": "Neu beim Anlegen? Sieben kurze Lektionen",
+  "safe.link": "Ist das Betrug? Acht Fragen",
   "foot.privacy": "Datenschutz",
   "foot.terms": "Nutzungsbedingungen",
   "strip.indexes": "Indizes",

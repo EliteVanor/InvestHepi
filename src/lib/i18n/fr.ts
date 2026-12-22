@@ -415,6 +415,8 @@ export const fr: Dict = {
   "mkt.breakIn": "Pause dans {t}",
   "foot.about": "À propos",
   "foot.install": "Mettre sur l'écran d'accueil",
+  "new.here": "Jamais investi ? Sept leçons courtes",
+  "safe.link": "Est-ce une arnaque ? Huit questions",
   "foot.privacy": "Confidentialité",
   "foot.terms": "Conditions",
   "strip.indexes": "Indices",

@@ -229,6 +229,14 @@ export function Footer({ feed }: { feed?: string | null }) {
         {t("term.all")}
       </a>
       {" · "}
+      <a href={`/start?lang=${lang}`} style={{ color: "inherit" }}>
+        {t("new.here")}
+      </a>
+      {" · "}
+      <a href={`/safe?lang=${lang}`} style={{ color: "inherit" }}>
+        {t("safe.link")}
+      </a>
+      {" · "}
       <a href={`/install?lang=${lang}`} style={{ color: "inherit" }}>
         {t("foot.install")}
       </a>

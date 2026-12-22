@@ -63,6 +63,21 @@ const X = "https://x.test";
   assert.ok(all.get("ih-read-1")!.m.size <= 40, `${all.get("ih-read-1")!.m.size} pages kept`);
   assert.equal(await ask(`${X}/learn/a/b`, { mode: "navigate" }), null);
 
+  /* the pages for beginners (V_36): kept when opened, and on the very first visit too, before this worker ran */
+  const open = (u: string) => ask(`${X}${u}`, { mode: "navigate" });
+  let kept: Promise<unknown> = Promise.resolve();
+  const keep = async (page: unknown) => (on.message({ data: { type: "keep", urls: [], page }, waitUntil: (p: Promise<unknown>) => (kept = p) }), await kept);
+  await keep("/safe?lang=vi");
+  await open("/start?lang=fr");
+  await new Promise((r) => setTimeout(r, 5));
+  online = false;
+  assert.match(await (await open("/safe?lang=vi"))!.text(), /safe/);
+  assert.match(await (await open("/start?lang=fr"))!.text(), /start/);
+  online = true;
+  const before = all.get("ih-read-1")!.m.size;
+  for (const bad of ["/api/me", "/s/world/a", "/admin", "https://evil.test/safe", 7, undefined]) await keep(bad);
+  assert.equal(all.get("ih-read-1")!.m.size, before, "a page that is not on the list is never kept");
+
   /* files: asked for once, and old releases don't pile up */
   await ask(`${X}/_next/static/a.js`);
   const h = hits;
