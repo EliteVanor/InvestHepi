@@ -1,3 +1,4 @@
+import type { HomeChoice } from "./home-id";
 import type { Reading } from "./reading";
 
 export type SectionId = "interests" | "world" | "us" | "vn";
@@ -201,6 +202,8 @@ export interface Settings {
   deviceZone?: string;
   /** Calm, quick or full (reading.ts), when the reader chose one. Calm also shortens the 07:00 emails. */
   reading?: Reading;
+  /** The market the World page starts with (home-id.ts), when the reader chose one. */
+  home?: HomeChoice;
 }
 
 /** A logged call, graded later against real prices (track.ts). */

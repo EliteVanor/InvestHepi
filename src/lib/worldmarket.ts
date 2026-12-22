@@ -13,6 +13,8 @@
  * Verified Nov 16 2026: Nasdaq Composite matched Nasdaq's own API to the cent.
  */
 import type { Bar } from "./chart";
+import { isHoliday } from "./holidays";
+import { exchangeTz } from "./symbols";
 
 type Table = "stock_prices" | "currencies" | "commodities";
 
@@ -43,6 +45,8 @@ export const VND_WORLD: Record<string, { table: Table; code: string }> = {
   "JPY=X": { table: "currencies", code: "USD_JPY" },
   "CNY=X": { table: "currencies", code: "USD_CNY" },
   "KRW=X": { table: "currencies", code: "USD_KRW" },
+  "HKD=X": { table: "currencies", code: "USD_HKD" },
+  "GBPUSD=X": { table: "currencies", code: "GBP_USD" },
 };
 
 /**
@@ -125,6 +129,13 @@ export function parseWorld(j: unknown, table: Table): Map<string, Bar[]> {
   return new Map([...out].map(([code, m]) => [code, [...m.values()].sort((a, b) => a.t - b.t)]));
 }
 
+/**
+ * The table repeats an index's old close on days its exchange was closed (Shanghai on Oct 2-7 2026, Tokyo on Jan 1-2), which
+ * would read as a session with no move. Such a bar goes only when the calendar says closed too: the calendar alone may be wrong.
+ */
+export const withoutClosedDays = (symbol: string, bars: Bar[]): Bar[] =>
+  bars.filter((b, i) => i === 0 || b.c !== bars[i - 1].c || !isHoliday(exchangeTz(symbol), new Date(b.t * 1000).toISOString().slice(0, 10)));
+
 const cache = new Map<string, { at: number; bars: Bar[] }>();
 const TTL_MS = 30 * 60_000; // posted once a day
 
@@ -169,7 +180,8 @@ export async function worldDaily(symbols: string[], days = 400): Promise<Map<str
         if (!res.ok) return;
         const parsed = parseWorld(await res.json(), table);
         for (const s of syms) {
-          const bars = parsed.get(VND_WORLD[s].code);
+          const rows = parsed.get(VND_WORLD[s].code);
+          const bars = rows && table === "stock_prices" ? withoutClosedDays(s, rows) : rows;
           if (bars && bars.length >= 2) {
             out.set(s, bars);
             cache.set(`${s}|${days}`, { at: Date.now(), bars });

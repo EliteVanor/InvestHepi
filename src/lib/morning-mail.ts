@@ -13,7 +13,8 @@ import { MAIL_SECTIONS, emailBlocked, loadAlertSettings, renderMorning, renderSe
 import { loadDigest } from "./briefings";
 import { getCalendar } from "./calendar";
 import { currentUid, withUser } from "./context";
-import { dayView } from "./day-view";
+import { dayView, homeView } from "./day-view";
+import { isHomeId } from "./home-id";
 import { isHoliday } from "./holidays";
 import { makeT } from "./i18n";
 import { isLang } from "./languages";
@@ -136,7 +137,7 @@ async function sendOne(kind: MailKind, zone: string, date: string, now: Date): P
   if (!settings.email || !wanted) return { ok: true, note: "off" };
   if (await emailBlocked(settings.email)) return { ok: true, note: "address is not the account's" };
   // One read for the language and the way of reading (calm: the short form).
-  const { briefingLanguage, reading } = await loadSettings();
+  const { briefingLanguage, reading, home } = await loadSettings();
   const lang = isLang(briefingLanguage) ? briefingLanguage : "en";
   const calm = reading === "calm";
   const t = makeT(lang);
@@ -161,7 +162,9 @@ async function sendOne(kind: MailKind, zone: string, date: string, now: Date): P
   if (hz && isHoliday(hz, date)) return { ok: true, note: "holiday" };
   const [d, preds] = await Promise.all([loadDigest(kind, undefined, lang), loadPredictions(kind, lang).catch(() => [])]);
   if (!d) return { ok: true, note: "no briefing" };
-  const mail = renderSectionMail(kind, d, callsOf(preds), t, lang, now, zone, calm ? null : await dayView(kind, t, lang), calm);
+  // World starts with the market the reader chose; a guess is not used here, since an email has no way to correct it.
+  const numbers = calm ? null : kind === "world" ? (isHomeId(home) ? await homeView(home, t, lang, now) : null) : await dayView(kind, t, lang);
+  const mail = renderSectionMail(kind, d, callsOf(preds), t, lang, now, zone, numbers, calm);
   const res = await sendTracked(settings, `section:${kind}:${date}`, "morning", mail.subject, mail, now);
   return res === "sent" ? { ok: true } : { ok: false, note: res };
 }

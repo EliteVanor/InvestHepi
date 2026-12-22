@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import type { Direction } from "@/lib/types";
 import { IconX } from "./Icons";
 import { openOverlay } from "./overlay";
@@ -18,6 +19,8 @@ export function Sheet({ title, onClose, children, actions, wide }: { title: Reac
     const prev = document.activeElement as HTMLElement | null;
     ref.current?.focus();
     const onKey = (e: KeyboardEvent) => {
+      // A sheet opened from a sheet: the keys belong to the one on top.
+      if ([...document.querySelectorAll(".scrim > .sheet")].at(-1) !== ref.current) return;
       if (e.key === "Escape") onClose();
       // Keep keyboard focus inside the sheet.
       if (e.key === "Tab" && ref.current) {
@@ -41,8 +44,12 @@ export function Sheet({ title, onClose, children, actions, wide }: { title: Reac
       prev?.focus?.({ preventScroll: true });
     };
   }, [onClose]);
-  return (
-    <div className="scrim" onClick={onClose}>
+  const sheet = (
+    <div className="scrim" onClick={(e) => {
+        e.stopPropagation();
+        onClose();
+      }}
+    >
       <div className="sheet split" role="dialog" aria-modal="true" tabIndex={-1} ref={ref} onClick={(e) => e.stopPropagation()} style={wide ? { maxWidth: 820 } : undefined}>
         <div className="grabber" />
         <div className="sheet-head">
@@ -57,6 +64,8 @@ export function Sheet({ title, onClose, children, actions, wide }: { title: Reac
       </div>
     </div>
   );
+  // Always at the top of the page: inside a card, the card's blur would hold a fixed element within the card (V_38).
+  return typeof document === "undefined" ? sheet : createPortal(sheet, document.body);
 }
 
 /** Minimal SVG sparkline. Color follows direction of the series. */

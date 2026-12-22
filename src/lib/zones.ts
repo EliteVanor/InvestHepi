@@ -56,6 +56,12 @@ export const NAMED_ZONES: Record<string, string> = {
   "Asia/Tokyo": "tokyo",
   "Asia/Hong_Kong": "hongkong",
   "Europe/London": "london",
+  "Asia/Seoul": "seoul",
+  "Asia/Shanghai": "shanghai",
+  "Europe/Berlin": "frankfurt",
+  "Europe/Paris": "paris",
+  "Europe/Madrid": "madrid",
+  "Asia/Kolkata": "mumbai",
 };
 
 /** "Asia/Ho_Chi_Minh" → "Hanoi" (English; the page translates the named ones). */

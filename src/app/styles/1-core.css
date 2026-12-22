@@ -715,6 +715,30 @@ footer.foot { text-align: center; font-size: 12px; color: var(--label-3); margin
 details[open] > summary > .day-open::after { margin-top: 3px; transform: rotate(-135deg); }
 .day-more > summary:focus-visible, .day-fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 .day-more[open] { padding-bottom: 8px; }
+/* The home market (V_38), first on World. */
+.home-wait { min-height: calc(480px * var(--read)); }
+[data-mode="calm"] .home-wait { min-height: calc(250px * var(--read)); }
+.home-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px; }
+.home-head .card-title { margin: 0; }
+.home-head select { max-width: 100%; min-height: 44px; padding: 0 6px; border: 0; border-radius: 10px; background: var(--fill-2); color: var(--label); font-size: 16px; font-weight: 600; }
+.home-head select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.home-guess { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin: 4px 0 0; font-size: calc(14px * var(--read)); color: var(--label-2); }
+.home-guess .meta-link, .home-foot .meta-link { min-height: 44px; color: var(--accent); }
+.home-clock { margin: 6px 0 8px; font-size: calc(15px * var(--read)); }
+.home-block .day-short h3 { flex: none; max-width: 55%; }
+.home-block .day-short .day-open { flex: 0 1 auto; min-width: 0; }
+.home-block .day-short .day-value { text-align: right; }
+.home-firms, .home-news { list-style: none; margin: 2px 0 0; padding: 0; }
+.home-firms { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 0 16px; }
+.home-firms button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 0; text-align: left; font-size: calc(15px * var(--read)); }
+.home-firms button span:first-child { min-width: 0; }
+.home-firms .num { flex: none; }
+.day-value small.up { color: var(--up); }
+.day-value small.down { color: var(--down); }
+.home-news li { padding: 6px 0; }
+.home-news a { display: block; font-size: calc(15px * var(--read)); line-height: 1.4; color: var(--label); }
+.home-news a:hover { color: var(--accent); }
+.home-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin-top: 8px; }
 /* Phones, from the third line on: label and number, the sentence behind a tap. */
 .day-short { padding: 0; }
 .day-short > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; cursor: pointer; list-style: none; }

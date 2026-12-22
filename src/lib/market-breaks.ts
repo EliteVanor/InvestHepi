@@ -40,3 +40,14 @@ export function nextEarlyClose(tz: string, today: string): { date: string; at: s
   }
   return null;
 }
+
+/** Every closing day and early close of the exchange from `today` on, as far as its calendar goes (a calendar file). */
+export function closingDays(tz: string, today: string): { date: string; at?: string; provisional: boolean }[] {
+  const last = `${Number(today.slice(0, 4)) + 1}-12-31`;
+  const out: { date: string; at?: string; provisional: boolean }[] = [];
+  for (let date = today; date <= last; date = addDays(date, 1)) {
+    const at = earlyCloseAt(tz, date);
+    if (at || isHoliday(tz, date)) out.push({ date, ...(at ? { at } : {}), provisional: isProvisional(tz, date) });
+  }
+  return out;
+}

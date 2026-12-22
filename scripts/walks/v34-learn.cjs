@@ -8,7 +8,7 @@ module.exports = [
     tab: "world",
     async steps(page, { base, shot, fits, assert }) {
       await page.goto(base);
-      const word = page.locator(".story a.term, .story-card a.term, main a.term").first();
+      const word = page.locator("article.story a.term").first();
       await word.waitFor({ timeout: 15000 });
       await word.scrollIntoViewIfNeeded();
       const at = await page.evaluate(() => scrollY);

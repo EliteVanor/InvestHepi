@@ -48,6 +48,10 @@ const LATER = [
   "components/chart-card.tsx",
   "components/LiveChart.tsx",
   "components/portfolio.tsx",
+  // V_38: the home market.
+  "components/home-block.tsx",
+  "lib/home-lines.ts",
+  "lib/home-markets.ts",
 ];
 assert.deepEqual(LATER.filter((f) => first.has(f)), [], "these load on demand, never with the first screen");
 assert.deepEqual([...first].filter((f) => /^lib\/(store|llm|translate|pipeline)/.test(f)), [], "no server code in the browser");

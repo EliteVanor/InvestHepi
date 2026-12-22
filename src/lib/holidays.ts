@@ -15,8 +15,8 @@
  *  - Asia/Tokyo: JPX (Nikkei 225). Asia/Hong_Kong: HKEX (Hang Seng).
  *  - Europe/London: LSE (FTSE 100). Europe/Berlin: Xetra / Deutsche Boerse (DAX; the Euro Stoxx 50 is
  *    priced on this clock too). Europe/Paris: Euronext Paris (CAC 40).
- *  - Seoul, Shanghai and Mumbai have no table yet: weekends only (Shanghai's 000001.SS is the one
- *    benchmark this affects; its holidays are not modeled).
+ *  - Asia/Seoul: KRX (KOSPI). Asia/Shanghai: SSE (Shanghai Composite). Europe/Madrid: BME (IBEX 35).
+ *    Asia/Kolkata: NSE (Nifty 50). Added Dec 22 2026 (V_38) for the home markets.
  *
  * How the dates were collected (Nov 20 2026): the exchanges' own pages (nyse.com, jpx.co.jp,
  * hkex.com.hk, londonstockexchange.com, cashmarket.deutsche-boerse.com, live.euronext.com, hsx.vn,
@@ -25,13 +25,15 @@
  * is in `provisional`.
  */
 
-export type CalendarId = "NYSE" | "CME" | "HOSE" | "JPX" | "HKEX" | "LSE" | "XETRA" | "EURONEXT";
+export type CalendarId = "NYSE" | "CME" | "HOSE" | "JPX" | "HKEX" | "LSE" | "XETRA" | "EURONEXT" | "KRX" | "SSE" | "BME" | "NSE";
 
 export interface YearTable {
   /** Full-day closures on weekdays, YYYY-MM-DD. */
   closed: string[];
   /** Early closes: date -> local closing time "HH:MM". */
   early: Record<string, string>;
+  /** Late openings: date -> local opening time "HH:MM". */
+  late?: Record<string, string>;
   /** Dates (closures or early closes) not yet confirmed on an official exchange notice. */
   provisional?: string[];
   /** Sources, one per line. */
@@ -50,6 +52,10 @@ export const CALENDAR_OF_TZ: Record<string, CalendarId> = {
   "Europe/London": "LSE",
   "Europe/Berlin": "XETRA",
   "Europe/Paris": "EURONEXT",
+  "Europe/Madrid": "BME",
+  "Asia/Seoul": "KRX",
+  "Asia/Shanghai": "SSE",
+  "Asia/Kolkata": "NSE",
 };
 
 export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
@@ -259,6 +265,93 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
       src: ["https://live.euronext.com/en/resources/trading-hours-holidays"],
     },
   },
+
+  KRX: {
+    // The exchange's own page (global.krx.co.kr) could not be opened. 2026: Korean calendars that agree on 17 weekdays; the
+    // Jun 3 (local elections) and Jul 17 (Constitution Day, a holiday again) closings are as the press quoted KRX's notice of May 20.
+    // 2027: 16 weekdays, the same in several Korean calendars; the exchange had confirmed only the year-end closing and the
+    // first trading day (Mon Jan 4, open from 10:00) by Dec 17 2026, so the rest is provisional.
+    2026: {
+      closed: [
+        "2026-01-01", "2026-02-16", "2026-02-17", "2026-02-18", "2026-03-02", "2026-05-01", "2026-05-05", "2026-05-25", "2026-06-03",
+        "2026-07-17", "2026-08-17", "2026-09-24", "2026-09-25", "2026-10-05", "2026-10-09", "2026-12-25", "2026-12-31",
+      ],
+      early: {},
+      src: ["https://www.asiae.co.kr/en/article/2026052010280055447", "https://glasswallet.com/blog/stock-market-holiday-2026-guide/", "https://tools.mayalibrarywiki.com/2026-stock-market-calendar"],
+    },
+    2027: {
+      closed: [
+        "2027-01-01", "2027-02-08", "2027-02-09", "2027-03-01", "2027-05-03", "2027-05-05", "2027-05-13", "2027-07-19", "2027-08-16",
+        "2027-09-14", "2027-09-15", "2027-09-16", "2027-10-04", "2027-10-11", "2027-12-27", "2027-12-31",
+      ],
+      early: {},
+      late: { "2027-01-04": "10:00" },
+      provisional: [
+        "2027-02-08", "2027-02-09", "2027-03-01", "2027-05-03", "2027-05-05", "2027-05-13", "2027-07-19", "2027-08-16",
+        "2027-09-14", "2027-09-15", "2027-09-16", "2027-10-04", "2027-10-11", "2027-12-27",
+      ],
+      src: ["https://tools.mayalibrarywiki.com/2027-stock-market-calendar", "https://krxviz.com/calendar", "https://kospi-daily.blogspot.com/2026/11/korean-stock-market-hours-and-holidays.html"],
+    },
+  },
+
+  SSE: {
+    // 2026: the exchange's notice of Dec 22 2025 as the press printed it; VNDirect's Shanghai series repeats the old close on these days.
+    // 2027: the stock exchanges had not published theirs by Dec 22 2026. These are the weekdays of the futures exchanges' official
+    // notice of Dec 18 2026, which follows the securities regulator's schedule for all of them: provisional.
+    2026: {
+      closed: [
+        "2026-01-01", "2026-01-02", "2026-02-16", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-04-06",
+        "2026-05-01", "2026-05-04", "2026-05-05", "2026-06-19", "2026-09-25", "2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06", "2026-10-07",
+      ],
+      early: {},
+      src: ["https://www.stcn.com/article/detail/3551896.html", "https://www.sse.com.cn/disclosure/dealinstruc/closed/list/"],
+    },
+    2027: {
+      closed: [
+        "2027-01-01", "2027-02-05", "2027-02-08", "2027-02-09", "2027-02-10", "2027-02-11", "2027-02-12", "2027-04-05", "2027-05-03",
+        "2027-05-04", "2027-05-05", "2027-06-09", "2027-09-15", "2027-10-01", "2027-10-04", "2027-10-05", "2027-10-06", "2027-10-07",
+      ],
+      early: {},
+      provisional: [
+        "2027-01-01", "2027-02-05", "2027-02-08", "2027-02-09", "2027-02-10", "2027-02-11", "2027-02-12", "2027-04-05", "2027-05-03",
+        "2027-05-04", "2027-05-05", "2027-06-09", "2027-09-15", "2027-10-01", "2027-10-04", "2027-10-05", "2027-10-06", "2027-10-07",
+      ],
+      src: ["https://www.shfe.com.cn/publicnotice/notice/202612/t20261218_834543.html", "https://marketsopen.today/zh/sse/holidays/2027"],
+    },
+  },
+
+  BME: {
+    // BME's calendar as the press printed it in November 2026: three closing days in 2027 after five in 2026; Dec 24 and 31 end at 14:00.
+    2026: {
+      closed: ["2026-01-01", "2026-04-03", "2026-04-06", "2026-05-01", "2026-12-25"],
+      early: { "2026-12-24": "14:00", "2026-12-31": "14:00" },
+      src: ["https://www.bankinter.com/blog/mercados/calendario-festivos-bolsa-espanola-bme"],
+    },
+    2027: {
+      closed: ["2027-01-01", "2027-03-26", "2027-03-29"],
+      early: { "2027-12-24": "14:00", "2027-12-31": "14:00" },
+      src: ["https://www.infobae.com/espana/agencias/2026/11/25/la-bolsa-espanola-no-abrira-en-2027-en-3-festivos-dos-menos-que-en-2026/", "https://www.bankinter.com/blog/mercados/calendario-festivos-bolsa-espanola-bme"],
+    },
+  },
+
+  NSE: {
+    // Equity segment, weekdays. 2026: brokers' copies of the NSE and BSE circulars (16 days with the Jan 15 election day).
+    // 2027: ten days, as reported when both exchanges published them on Dec 22 2026; one list left out Mar 10 (Eid): provisional.
+    2026: {
+      closed: [
+        "2026-01-15", "2026-01-26", "2026-03-03", "2026-03-26", "2026-03-31", "2026-04-03", "2026-04-14", "2026-05-01", "2026-05-28",
+        "2026-06-26", "2026-09-14", "2026-10-02", "2026-10-20", "2026-11-10", "2026-11-24", "2026-12-25",
+      ],
+      early: {},
+      src: ["https://zerodha.com/marketintel/holiday-calendar/", "https://www.indmoney.com/blog/stocks/stock-market-holidays-2026"],
+    },
+    2027: {
+      closed: ["2027-01-26", "2027-03-10", "2027-03-22", "2027-03-26", "2027-04-14", "2027-04-15", "2027-04-19", "2027-05-17", "2027-06-16", "2027-10-29"],
+      early: {},
+      provisional: ["2027-03-10"],
+      src: ["https://www.indmoney.com/blog/stocks/stock-market-holidays-2027-announced-by-nse-and-bse", "https://www.angelone.in/news/market-updates/bse-announces-trading-holiday-calendar-2027-for-equity-and-derivatives-segments"],
+    },
+  },
 };
 
 const mins = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
@@ -274,6 +367,12 @@ export const isHoliday = (tz: string, date: string): boolean => !!tableOf(tz, da
 export function earlyCloseMins(tz: string, date: string): number | undefined {
   const e = tableOf(tz, date)?.early[date];
   return e ? mins(e) : undefined;
+}
+
+/** Local opening time in minutes after midnight when the exchange opens late that day. */
+export function lateOpenMins(tz: string, date: string): number | undefined {
+  const l = tableOf(tz, date)?.late?.[date];
+  return l ? mins(l) : undefined;
 }
 
 /** A holiday or early close that still needs checking against the exchange's own notice. */

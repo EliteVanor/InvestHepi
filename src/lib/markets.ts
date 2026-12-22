@@ -6,7 +6,7 @@
  * table doesn't know simply has no price bar, and grading still marks a daily call on it "market closed,
  * not graded" once a later bar exists or 48 h passed (track.ts).
  */
-import { earlyCloseMins, isHoliday } from "./holidays";
+import { earlyCloseMins, isHoliday, lateOpenMins } from "./holidays";
 import { exchangeTz } from "./symbols";
 import type { Interest, SectionId } from "./types";
 
@@ -22,6 +22,7 @@ export const SESSIONS: Record<string, { open: number; close: number }> = {
   "Europe/London": { open: 480, close: 990 },
   "Europe/Berlin": { open: 540, close: 1050 },
   "Europe/Paris": { open: 540, close: 1050 },
+  "Europe/Madrid": { open: 540, close: 1050 },
 };
 const sessionOf = (tz: string) => SESSIONS[tz] ?? SESSIONS["America/New_York"];
 /**
@@ -92,7 +93,7 @@ export function zonedToUtc(date: string, mins: number, tz: string): Date {
   return new Date(first + (guess - shown2));
 }
 
-export const openUtc = (date: string, tz: string) => zonedToUtc(date, sessionOf(tz).open, zoneOf(tz));
+export const openUtc = (date: string, tz: string) => zonedToUtc(date, lateOpenMins(tz, date) ?? sessionOf(tz).open, zoneOf(tz));
 export const closeUtc = (date: string, tz: string) => zonedToUtc(date, closeMinsOn(tz, date), zoneOf(tz));
 
 /**
@@ -249,4 +250,5 @@ export const MARKET_CITY: Record<string, string> = {
   "Europe/London": "London",
   "Europe/Berlin": "Frankfurt",
   "Europe/Paris": "Paris",
+  "Europe/Madrid": "Madrid",
 };

@@ -15,6 +15,22 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Decided: Quick and Full.** The plan called both "today's page". Quick is today's page, with cards closed. Full is the same page with every card open.
 - **Order of rounds:** no change.
 
+## V_38: your own market first (Dec 22 2026, PR #35)
+
+- **Shipped, core:** the World tab starts with a home market, 11 to choose from. It shows the index with its last session in words, five large companies, the currency against the dollar, open or closed, and headlines. The first guess comes from language and time zone, says so, and changes with one pick. Every number has its day and its source. Real calendars for Korea, Shanghai, Madrid and Mumbai.
+- **Shipped, stretch:** the closing days of each market as a calendar file. The home market in the 07:00 World email, only for readers who chose one.
+- **Shipped, extra:** the player reads the home market first on World.
+- **Fixed on the way:** four exchanges counted as open on their own holidays. Yahoo's "previous close" for the DAX, CAC, FTSE, IBEX and Hang Seng was two sessions old, so a rise of 0.6% could show as 1.9%. Production gets those indexes from other sources, so readers there should not have seen it. With Eastmoney down, the home block alone would have cost about 2,000 database commands a day: the copy now stays in memory. A word opened from inside a card showed its sheet trapped in that card, under the tab bar: since V_35 for the day card, and in the new block. Every sheet now opens over the page. The first version of the block was 1,127 px high on a phone for Vietnam: now 725, and a walk checks it.
+- **Headlines per market:** Vietnam: VnExpress and CafeF (tested). US: CNBC and NPR (already in use). Japan, Korea, China, Hong Kong, UK, India: BBC. Germany: tagesschau.de. The BBC and tagesschau addresses could not be opened from the build sandbox, so production is their first test. France and Spain: no feed with terms we could read, the page says that headlines are missing. INSEE and INE (the statistics offices) are the best candidates.
+- **Different from the plan:** headlines are read when someone opens the market instead of by the tick. That costs no database command and works while the database refuses.
+- **Left out, with the reason:** an AI briefing per home market. The plan says to measure the AI day first, and AI runs are paused while the database refuses. RSS per home market: it would republish one publisher's feed. A rupee rate: no free source. Samsung and other companies without a free price.
+- **Known limit:** on production the KOSPI, Shanghai, CAC and Nifty come from a daily source that is a day late. The page says so.
+- **Checked:** 20 suites with a new part, types, both builds, 19 walks (3 new), 1,600 browser views in 8 languages at 320 to 1440 px with none broken, the database refusing, no network, a dead source, and the rate limit.
+- **Not checked:** holiday tables against the exchanges' own pages (they came from search results; most 2027 dates are marked as expected). A delivered World email. The new texts by native speakers.
+- **Cost:** no AI. The simulated weekday with all 11 markets open is 5,387 commands of 6,000. First load 169 kB of 175.
+- **V_37 on production (Dec 22 19:04 UTC, read-only):** passed. Calm, Quick, the player and the saved list work, six widths without overflow. The database still refused at 23:00 UTC.
+- **Moved:** nothing.
+
 ## V_37: read your way (Dec 22 2026, PR #34)
 
 - **Shipped, core:** Calm, Quick and Full, picked once under the title or at the end of the page. A line in Calm when the index had an ordinary day. A player that reads the day or one story, with next, back, four speeds, and the line being read. A bookmark that keeps a story's text and links on the device.

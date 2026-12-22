@@ -7,6 +7,8 @@ import { type Holding, type Interest } from "@/lib/types";
 import { IconArrow, IconBolt, IconChart, IconCheck, IconGear, IconMoon, IconPlus, IconStar, IconX } from "../Icons";
 import { TEXT_SIZES, setTextSize, textSize, usePrefs, type Theme } from "../prefs";
 import { Sheet } from "../primitives";
+import { HomeSelect, useHome } from "../home-block";
+import { marketName } from "@/lib/home-markets";
 import { ReadingPicker } from "../reading-picker";
 import { AlertsTab } from "../alerts-tab";
 import { useAccount } from "../account";
@@ -96,6 +98,7 @@ function GeneralTab() {
   };
   const zoneOption = (z: string) => `${zoneName(z)} (${zoneOffset(z, now)})`;
   const acc = useAccount();
+  const home = useHome();
   // One language for everything: the interface, briefing translations and alert emails. Briefings are
   // always written in English and translated, so changing it never re-runs an analysis.
   const pickLang = (l: LangCode) => {
@@ -159,6 +162,15 @@ function GeneralTab() {
           </label>
         </div>
         <p className="hint">{t("set.briefLangHint")}</p>
+      </div>
+      <div className="sheet-section">
+        <div className="group">
+          <div className="row">
+            <span className="label" id="set-home">{t("home.title")}</span>
+            <HomeSelect value={home.home} onPick={home.pick} labelledBy="set-home" auto={home.home === "auto" ? t("set.tzAuto", { zone: marketName(home.guess, lang) }) : undefined} />
+          </div>
+        </div>
+        <p className="hint">{t("home.hint")}</p>
       </div>
       <div className="sheet-section">
         <h3>{t("set.tz")}</h3>

@@ -38,6 +38,8 @@ Each section shows, top to bottom:
 
 **The numbers of the day.** The Vietnam tab opens with the stock market, SJC gold and how much more it costs than world gold, what foreign investors bought or sold, and the dollar. The US tab has short and long interest rates, inflation, unemployment and the dollar. Each is one plain sentence with its date and source, made by code from public data, never by AI. The 07:00 emails and the one-page day carry the same lines.
 
+**Your own market first.** The World tab starts with a home market: its index with the last session in words, five large companies, the currency against the dollar, open or closed, and local headlines where a public feed exists. The first guess comes from the language and the time zone and says that it is a guess. Eleven markets, one tap to change, or none at all. The closing days come as a calendar file.
+
 **New to investing?** `/start` has seven short lessons (what an index is, why prices move, what fees do, who to trust), each with a picture and one question. `/safe` asks eight questions about an offer, a group or a person, names the warning signs it finds, and links to the official registers and warning pages of 13 places. It never says "safe", and the answers never leave the device. Both open without a network after one visit, in all 8 languages, and neither tells anyone what to buy.
 
 **Three ways to read.** Calm shows the big picture and three stories, then says that is all for today: no price colors, no predictions, no counters. It also says when a market day was an ordinary one. Quick is the usual page. Full opens every card. The choice stays on the device and in the account, and the 07:00 emails follow it.
@@ -87,7 +89,7 @@ flowchart LR
 ```
 
 1. **Pokers** call the tick on an interval. The tick reads the one timetable (`src/lib/timetable.ts`), runs one unit that is due, and calls itself again.
-2. **Headlines** come from RSS feeds (BBC, NPR, CNBC, Al Jazeera, VnExpress, CafeF, Vietstock, Tuổi Trẻ, Google News and more). They are grouped into stories by word matching, with no AI.
+2. **Headlines** come from RSS feeds (BBC, NPR, CNBC, Al Jazeera, VnExpress, CafeF, Vietstock, Tuổi Trẻ, tagesschau.de, Google News and more). They are grouped into stories by word matching, with no AI.
 3. **A briefing run** picks the candidate stories (by outlet count and the market moves they touch), and one AI call writes the cards, the big picture and the movers' reasons. Gemini Flash-Lite goes first; Groq's models are the fallback.
 4. **A prediction run** calls one market (Vietnam, US, Japan, China & Hong Kong, Europe, oil, gold, or a reader's interests) twice a weekday on that market's clock, on Groq's gpt-oss-120b first.
 5. **Grading** checks every call against the close of its own exchange, within the hour, and again against the official close.

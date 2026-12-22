@@ -85,9 +85,11 @@ export function dayItems(o: PlaySource, t: T): PlayItem[] {
   const { digest: d, lang, reading } = o;
   const calm = reading === "calm";
   const some = <X>(list: X[]) => (calm ? list.slice(0, CALM_STORIES) : list);
+  const hero: PlayItem = { id: "hero", title: t(d.bigPicture?.length ? "story.bigPicture" : "brief.title"), say: [{ text: o.top.join("\n"), lang: o.topLang }, ...(o.extra ? [{ text: o.extra, lang }] : [])] };
+  const day: PlayItem[] = o.day?.lines.length && !calm ? [{ id: "day", title: o.day.title, say: [{ text: [o.day.title, ...o.day.lines.map((l) => `${l.label}. ${l.text.join(" ")}`)].join("\n"), lang }] }] : [];
   const items: PlayItem[] = [
-    { id: "hero", title: t(d.bigPicture?.length ? "story.bigPicture" : "brief.title"), say: [{ text: o.top.join("\n"), lang: o.topLang }, ...(o.extra ? [{ text: o.extra, lang }] : [])] },
-    ...(o.day?.lines.length && !calm ? [{ id: "day", title: o.day.title, say: [{ text: [o.day.title, ...o.day.lines.map((l) => `${l.label}. ${l.text.join(" ")}`)].join("\n"), lang }] }] : []),
+    // The home market stands above World's briefing, a tab's own numbers below theirs.
+    ...(d.section === "world" ? [...day, hero] : [hero, ...day]),
     ...(d.stories?.length
       ? some(d.stories).map((c) => cardItem(c, d, t, lang))
       : d.plainStories?.length

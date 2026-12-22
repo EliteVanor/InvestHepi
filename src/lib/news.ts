@@ -160,6 +160,27 @@ const hostOf = (url: string) => {
   }
 };
 
+/** The host asked us to stop for a while (429 or 503). */
+export class FeedRefused extends Error {
+  constructor(
+    status: number,
+    readonly retryAfterMs: number,
+  ) {
+    super(`HTTP ${status}`);
+  }
+}
+
+/** One feed's items, with its times put right. Throws when it does not answer; `FeedRefused` when the host says to rest. */
+export async function readFeed(f: Feed, ms = FEED_MS): Promise<NewsItem[]> {
+  const res = await fetchWithTimeout(f.url, ms);
+  if (res.status === 429 || res.status === 503) {
+    const ra = Number(res.headers.get("retry-after"));
+    throw new FeedRefused(res.status, Number.isFinite(ra) && ra > 0 ? ra * 1000 : 0);
+  }
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return fixFeedTimes(parseFeed(await res.text(), f.name, f.outlet), f.url);
+}
+
 export async function fetchFeeds(feeds: Feed[], ms = FEED_MS): Promise<{ items: NewsItem[]; errors: string[] }> {
   const errors: string[] = [];
   const now = Date.now();
@@ -177,16 +198,12 @@ export async function fetchFeeds(feeds: Feed[], ms = FEED_MS): Promise<{ items: 
         return [];
       }
       try {
-        const res = await fetchWithTimeout(f.url, ms);
-        if (res.status === 429 || res.status === 503) {
-          const ra = Number(res.headers.get("retry-after"));
-          refused.set(host, Math.max(refused.get(host) ?? 0, Number.isFinite(ra) && ra > 0 ? ra * 1000 : 0));
-        }
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const read = await readFeed(f, ms);
         answered.add(host);
-        const items = fixFeedTimes(parseFeed(await res.text(), f.name, f.outlet), f.url).map((i) => ({ ...i, ...(f.kind && { feedKind: f.kind }), ...(f.tag && { tags: [f.tag] }) }));
+        const items = read.map((i) => ({ ...i, ...(f.kind && { feedKind: f.kind }), ...(f.tag && { tags: [f.tag] }) }));
         return f.max ? items.sort((a, b) => +new Date(b.publishedAt) - +new Date(a.publishedAt)).slice(0, f.max) : items;
       } catch (e) {
+        if (e instanceof FeedRefused) refused.set(host, Math.max(refused.get(host) ?? 0, e.retryAfterMs));
         errors.push(`${f.name}: ${(e as Error).message}`);
         return [];
       }
