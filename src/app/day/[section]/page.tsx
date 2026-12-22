@@ -11,6 +11,7 @@ import { LinkedText } from "@/components/linked-text";
 import { LocalTime, StoryActions } from "@/components/story-page";
 import { appUrl } from "@/lib/app-url";
 import { isStaleBriefing } from "@/lib/briefings";
+import { dayView } from "@/lib/day-view";
 import { makeT, type MsgKey } from "@/lib/i18n";
 import { isLang, LANGUAGES, type LangCode } from "@/lib/languages";
 import { rulesVariant } from "@/lib/pipeline";
@@ -58,7 +59,7 @@ export default async function DayPage(props: Props) {
   const { section, lang } = await open(props);
   const t = makeT(lang);
   const w = PAGE_WORDS[lang];
-  const d = await read(section, lang);
+  const [d, numbers] = await Promise.all([read(section, lang), dayView(section, t, lang)]);
   const name = t(`sec.${section}` as MsgKey);
   const written = (isLang(d?.language) ? d.language : "en") as LangCode;
   const seen = new Set<TermId>();
@@ -66,7 +67,7 @@ export default async function DayPage(props: Props) {
   const cards = d?.stories ?? [];
   const plain = cards.length ? [] : (d?.plainStories ?? []);
   const titles = new Map((d?.news ?? []).map((n) => [n.id, n.title]));
-  const full = [`${name}`, ...(d?.bigPicture ?? []).map((l) => `• ${l}`), ...cards.flatMap((c) => ["", c.title, c.what, `${t("story.why")}: ${c.why}`]), ...plain.map((s) => `• ${titles.get(s.headId) ?? s.title} (${s.outlets.join(", ")})`)].join("\n");
+  const full = [`${name}`, ...(numbers?.lines.map((l) => `• ${l.label}${l.value ? ` ${l.value}` : ""}: ${l.text.join(" ")}`) ?? []), ...(d?.bigPicture ?? []).map((l) => `• ${l}`), ...cards.flatMap((c) => ["", c.title, c.what, `${t("story.why")}: ${c.why}`]), ...plain.map((s) => `• ${titles.get(s.headId) ?? s.title} (${s.outlets.join(", ")})`)].join("\n");
   return (
     <main className="legal story-page day" lang={lang}>
       <nav className="sp-top" aria-label="InvestHepi">
@@ -96,6 +97,31 @@ export default async function DayPage(props: Props) {
             <LocalTime at={d.generatedAt} lang={lang} text={t("sp.written")} />
           </p>
           <p className="legal-updated sp-screen">{w.dayNote}</p>
+          {numbers && (
+            <section aria-labelledby="day-nums">
+              <h2 id="day-nums">{numbers.title}</h2>
+              <ul className="day-nums">
+                {numbers.lines.map((l) => (
+                  <li key={l.id}>
+                    <b>
+                      {l.term ? (
+                        <a className="term" href={`/learn/${l.term}?lang=${lang}`}>
+                          {l.label}
+                        </a>
+                      ) : (
+                        l.label
+                      )}
+                      {l.value && `: ${l.value}`}
+                      {l.unit && ` ${l.unit}`}
+                    </b>
+                    <br />
+                    {l.text.join(" ")} <small>({[l.day, l.source].filter(Boolean).join(" · ")})</small>
+                  </li>
+                ))}
+              </ul>
+              {numbers.missing && <p className="legal-updated">{numbers.missing}</p>}
+            </section>
+          )}
           <article lang={written}>
             {!!d.bigPicture?.length && cards.length > 0 && (
               <ul className="day-big">

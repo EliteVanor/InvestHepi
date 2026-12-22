@@ -52,7 +52,7 @@ export const VND_WORLD: Record<string, { table: Table; code: string }> = {
 export const SAME_HOURS_ETF: Record<string, string> = { "^GSPC": "SPY", "^DJI": "DIA", "CL=F": "USO", "GC=F": "GLD" };
 
 /** US Treasury yields (percent) from the Treasury's official daily yield-curve file. */
-const TREASURY: Record<string, string> = { "^TNX": "10 Yr", "^FVX": "5 Yr", "2YY=F": "2 Yr", "^TYX": "30 Yr" };
+const TREASURY: Record<string, string> = { "^IRX": "3 Mo", "^TNX": "10 Yr", "^FVX": "5 Yr", "2YY=F": "2 Yr", "^TYX": "30 Yr" };
 
 export const hasWorldDaily = (s: string) => !!VND_WORLD[s] || !!TREASURY[s];
 

@@ -6,7 +6,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { calTitle } from "../../src/components/labels";
+import { renderSectionMail } from "../../src/lib/alerts";
 import { vnEvents } from "../../src/lib/calendar";
+import { dayView } from "../../src/lib/day-view";
 import { isHoliday } from "../../src/lib/holidays";
 import { makeT, type MsgKey } from "../../src/lib/i18n";
 import { enMore } from "../../src/lib/i18n/en-more";
@@ -242,16 +244,40 @@ const text = (d: VnDay, lang: LangCode = "en") => Object.fromEntries(dayLines(d,
     clearVnDay();
     clearWorldCache();
     assert.equal((await vnDay(t1)).missing.length, 5, "all out: an empty snapshot, no error");
+    const en = makeT("en");
+    assert.equal(await dayView("vn", en, "en"), null, "no number at all: no box, and the date of an index step alone is no reason for one");
+    // The 07:00 email and the one-page day take the same lines.
+    dead = "sectors";
+    clearVnDay();
+    const view = (await dayView("vn", en, "en"))!;
+    assert.equal(view.title, "Today in Vietnam");
+    assert.equal(await dayView("world", en, "en"), null);
+    const digest = { section: "vn", language: "en", generatedAt: "2026-12-22T09:00:00Z", provider: "x", news: [], quotes: [], feedErrors: [], analysis: { headline: "H", mood: "mixed", summary: ["One"], events: [], outlook: [], watchNext: [], movers: [] } } as never;
+    for (const day of [view, null]) {
+      const mail = renderSectionMail("vn", digest, [], en, "en", NOW, HN, day);
+      for (const body of [mail.html, mail.text]) {
+        assert.equal(body.includes("Today in Vietnam"), !!day);
+        assert.doesNotMatch(body, /undefined|\{day|NaN/);
+      }
+      if (day) for (const l of day.lines) assert.ok(mail.text.includes(l.text.join(" ")) && mail.html.includes(l.value.replace(/&/g, "&amp;")), l.id);
+    }
+    const slow = globalThis.fetch;
+    globalThis.fetch = (() => new Promise(() => {})) as typeof fetch;
+    clearVnDay();
+    clearWorldCache();
+    assert.equal(await dayView("vn", en, "en", 20), null, "slow sources do not hold an email or a page back");
+    globalThis.fetch = slow;
     // The route.
     dead = "";
     clearVnDay();
     process.env.APP_PASSWORD = "pw";
     const { GET } = await import("../../src/app/api/day/route");
-    assert.equal((await GET(new Request("http://localhost/api/day"))).status, 401);
-    const ok = await GET(new Request("http://localhost/api/day", { headers: { "x-app-password": "pw" } }));
+    assert.equal((await GET(new Request("http://localhost/api/day?market=vn"))).status, 401);
+    for (const q of ["", "?market=mars"]) assert.equal((await GET(new Request(`http://localhost/api/day${q}`, { headers: { "x-app-password": "pw" } }))).status, 400);
+    const ok = await GET(new Request("http://localhost/api/day?market=vn", { headers: { "x-app-password": "pw" } }));
     assert.match(ok.headers.get("cache-control")!, /^private/, "behind a password no shared cache keeps it");
     delete process.env.APP_PASSWORD;
-    assert.match((await GET(new Request("http://localhost/api/day"))).headers.get("cache-control")!, /s-maxage=(60|300)/);
+    assert.match((await GET(new Request("http://localhost/api/day?market=vn"))).headers.get("cache-control")!, /s-maxage=(60|300)/);
   } finally {
     globalThis.fetch = real;
   }

@@ -15,6 +15,7 @@
  */
 import { isTradingDay, localNow } from "./markets";
 import { dayIn } from "./dates";
+import { dayReader, getJson } from "./day-parts";
 import { worldDaily } from "./worldmarket";
 import { DAYS_SHOWN, SECTOR_INDEXES, TAEL_OUNCES, type DayRow, type GoldDay, type SectorId, type VnDay } from "./vn-day-lines";
 
@@ -163,80 +164,45 @@ export function assemble(
 
 /* ---------------------------------------------------------------- reading */
 
-async function getJson(url: string): Promise<unknown> {
-  const res = await fetch(url, { headers: { "User-Agent": "news-reader/1.0", Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(8000) });
-  if (!res.ok) throw new Error(`${new URL(url).hostname} ${res.status}`);
-  return res.json();
-}
-
-/** One part's last good value in this instance. Fresh for FRESH_MS while HOSE trades and until the totals are in, longer otherwise. */
-const kept = new Map<string, { at: number; value: unknown }>();
 const FRESH_MS = 10 * 60_000;
 const CLOSED_FRESH_MS = 30 * 60_000; // gold and the dollar still move in the evening
-const RETRY_MS = 60_000;
-const STAND_IN_MS = 24 * 3600_000;
 
+/** How long a read counts as fresh: 10 minutes while HOSE trades and until the totals are in, longer otherwise. */
 export function freshMs(now: Date): number {
   const { date, mins } = localNow(now, HANOI);
   return isTradingDay(date, HANOI) && mins >= 8 * 60 + 55 && mins < 16 * 60 + 30 ? FRESH_MS : CLOSED_FRESH_MS;
 }
 
-/** `read`'s value, kept; a failed or empty read stands on the last good one for a day (its own date is shown), and is tried again after a minute. */
-async function part<T>(key: string, now: Date, read: () => Promise<T | null>): Promise<T | null> {
-  const had = kept.get(key) as { at: number; value: T } | undefined;
-  if (had && now.getTime() - had.at < freshMs(now)) return had.value;
-  const got = await read().catch(() => null);
-  if (got != null) kept.set(key, { at: now.getTime(), value: got });
-  else if (had && now.getTime() - had.at < STAND_IN_MS) return had.value;
-  return got;
-}
-
 const some = <T,>(l: T[]): T[] | null => (l.length ? l : null);
 const back = (now: Date, days: number) => new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10);
 
-let last: { at: number; until: number; value: Promise<VnDay> } | null = null;
-
-/** The snapshot, shared by every reader of this instance. Never throws: a dead source is named in `missing`. */
-export function vnDay(now = new Date()): Promise<VnDay> {
-  if (last && now.getTime() < last.until && now.getTime() >= last.at) return last.value;
-  const value = read(now);
-  const mine = { at: now.getTime(), until: now.getTime() + freshMs(now), value };
-  last = mine;
-  value.then((v) => v.missing.length && (mine.until = now.getTime() + RETRY_MS), () => (last = null));
-  return value;
-}
-
-async function read(now: Date): Promise<VnDay> {
+const reader = dayReader<VnDay>(freshMs, async (now, part) => {
   const from = back(now, 45);
   const world = async (symbol: string): Promise<DayRow[] | null> => {
     const bars = (await worldDaily([symbol], 45)).get(symbol) ?? [];
     return some(bars.map((b) => ({ date: new Date(b.t * 1000).toISOString().slice(0, 10), net: b.c })));
   };
   const [flow, index, sectors, gold, spot, rate] = await Promise.all([
-    part("flow", now, async () => some(parseFlow(await getJson(`${VND}/foreigns?q=code:STOCK_HOSE~tradingDate:gte:${from}&sort=tradingDate:desc&size=40&fields=tradingDate,buyVal,sellVal`)))),
-    part("index", now, async () => some(parseIndex(await getJson(`${VND}/vnmarket_prices?q=code:VNINDEX~date:gte:${from}&sort=date:desc&size=40&fields=code,date,close,pctChange,accumulatedVal,advances,declines,noChange`)))),
-    part("sectors", now, async () => parseSectors(await getJson(`${VND}/vnmarket_prices?q=code:${SECTOR_INDEXES.join(",")}~date:gte:${back(now, 14)}&sort=date:desc&size=30&fields=code,date,pctChange`))),
-    part("gold", now, async () => {
+    part("flow", async () => some(parseFlow(await getJson(`${VND}/foreigns?q=code:STOCK_HOSE~tradingDate:gte:${from}&sort=tradingDate:desc&size=40&fields=tradingDate,buyVal,sellVal`)))),
+    part("index", async () => some(parseIndex(await getJson(`${VND}/vnmarket_prices?q=code:VNINDEX~date:gte:${from}&sort=date:desc&size=40&fields=code,date,close,pctChange,accumulatedVal,advances,declines,noChange`)))),
+    part("sectors", async () => parseSectors(await getJson(`${VND}/vnmarket_prices?q=code:${SECTOR_INDEXES.join(",")}~date:gte:${back(now, 14)}&sort=date:desc&size=30&fields=code,date,pctChange`))),
+    part("gold", async () => {
       const g = parseGold(await getJson(GOLD));
       return g.days.length ? g : null;
     }),
-    part("spot", now, () => world("XAUUSD=X")),
-    part("rate", now, () => world("VND=X")),
+    part("spot", () => world("XAUUSD=X")),
+    part("rate", () => world("VND=X")),
   ]);
   const day = newest(flow ?? [], (d) => d.net != null)?.date;
   const top = day
-    ? await part(`top:${day}`, now, async () => {
+    ? await part(`top:${day}`, async () => {
         const url = (dir: string) => `${VND}/foreigns?q=tradingDate:${day}~type:STOCK~floor:HOSE&sort=netVal:${dir}&size=5&fields=code,netVal`;
         const [b, s] = await Promise.all([getJson(url("desc")), getJson(url("asc"))]);
         return { date: day, bought: parseTop(b, "bought"), sold: parseTop(s, "sold") };
       })
     : null;
-  for (const k of kept.keys()) if (k.startsWith("top:") && k !== `top:${day}`) kept.delete(k);
   return assemble({ flow, index, sectors, gold, spot, rate, top }, now);
-}
-
+});
+export const vnDay = reader.get;
 /** Tests only. */
-export function clearVnDay() {
-  kept.clear();
-  last = null;
-}
+export const clearVnDay = reader.clear;

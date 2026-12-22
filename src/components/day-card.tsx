@@ -1,24 +1,32 @@
 "use client";
 
-/** V_35: "Today in Vietnam": the numbers that move a Vietnamese reader's money, each as a sentence with its date and source. */
+/** V_35: "Today in Vietnam" and "Today in the US": the numbers that move a reader's own money, each as a sentence with its date and source. */
 import { useEffect, useState, type PointerEvent } from "react";
+import { usLines, usMissing, type UsDay } from "@/lib/us-day-lines";
 import { dayLines, dayMissing, type DayChart, type DayLine, type VnDay } from "@/lib/vn-day-lines";
+import type { T } from "@/lib/i18n/core";
+import type { LangCode } from "@/lib/languages";
 import { IconFlag } from "./Icons";
 import { usePrefs } from "./prefs";
 import { TermLink, useTermSheet, type OpenTerm } from "./terms";
 
 /** The lines everybody sees; the others wait behind one tap, so the news stays near the top of a phone. */
-const FOLDED = new Set(["sectors", "ftse"]);
+const FOLDED = new Set(["sectors", "ftse", "jobless"]);
 const AGAIN_MS = 10 * 60_000;
 
-export function DayCard() {
+const MARKETS = {
+  vn: { title: "vd.title", tz: "Asia/Ho_Chi_Minh", view: (d: unknown, t: T, lang: LangCode) => ({ lines: dayLines(d as VnDay, t, lang), missing: dayMissing(d as VnDay, t, lang) }) },
+  us: { title: "ud.title", tz: "America/New_York", view: (d: unknown, t: T, lang: LangCode) => ({ lines: usLines(d as UsDay, t, lang), missing: usMissing(d as UsDay, t, lang) }) },
+} as const;
+
+export function DayCard({ market }: { market: keyof typeof MARKETS }) {
   const { t, lang, api, marketTime } = usePrefs();
-  const [day, setDay] = useState<VnDay | "failed" | null>(null);
+  const [day, setDay] = useState<{ at: string } | "failed" | null>(null);
   const [openTerm, termSheet] = useTermSheet();
   useEffect(() => {
     let live = true;
     const load = () =>
-      api<VnDay>("/api/day").then(
+      api<{ at: string }>(`/api/day?market=${market}`).then(
         (d) => live && setDay(d),
         () => live && setDay((had) => (had && had !== "failed" ? had : "failed")),
       );
@@ -28,22 +36,22 @@ export function DayCard() {
       live = false;
       clearInterval(timer);
     };
-  }, [api]);
+  }, [api, market]);
   if (!day) return <DayWait />;
-  const lines = day === "failed" ? [] : dayLines(day, t, lang);
-  const missing = day === "failed" ? "" : dayMissing(day, t, lang);
+  const { title, tz, view } = MARKETS[market];
+  const { lines, missing } = day === "failed" ? { lines: [], missing: "" } : view(day, t, lang);
   const folded = lines.filter((l) => FOLDED.has(l.id));
   const numbers = lines.some((l) => l.id !== "ftse");
   return (
     <section className="card day-card" aria-labelledby="day-h">
       <h2 className="card-title" id="day-h">
-        <IconFlag /> {t("vd.title")}
+        <IconFlag /> {t(title)}
       </h2>
       {day === "failed" || !numbers ? (
         <p className="muted">{t("vd.failed")}</p>
       ) : (
         <>
-          <p className="day-asof">{t("vd.asof", { time: marketTime(day.at, "Asia/Ho_Chi_Minh") })}</p>
+          <p className="day-asof">{t("vd.asof", { time: marketTime(day.at, tz) })}</p>
           <div className="day-rows">
             {lines.filter((l) => !FOLDED.has(l.id)).map((l) => (
               <Row key={l.id} line={l} onTerm={openTerm} />
@@ -130,6 +138,7 @@ function SmallChart({ chart }: { chart: DayChart }) {
     const box = e.currentTarget.getBoundingClientRect();
     setAt(Math.max(0, Math.min(rows.length - 1, Math.floor(((e.clientX - box.left) / box.width) * rows.length))));
   };
+  const textOf = (v: number) => rows.find((r) => r.value === v)?.text ?? "";
   const now = rows[Math.min(at, rows.length - 1)];
   const line = rows.flatMap((r, i) => (r.value == null ? [] : [`${x(i).toFixed(1)},${y(r.value).toFixed(1)}`])).join(" L");
   return (
@@ -149,7 +158,12 @@ function SmallChart({ chart }: { chart: DayChart }) {
           : <path className="day-line" d={`M${line}`} />}
       </svg>
       <p className="day-read">
-        {now.day}: <b>{now.text}</b>
+        <span>
+          {now.day}: <b>{now.text}</b>
+        </span>
+        <span className="day-src">
+          ↓ {textOf(Math.min(...vals))} ↑ {textOf(Math.max(...vals))}
+        </span>
       </p>
       <details className="day-fold">
         <summary>

@@ -709,7 +709,7 @@ details[open] > summary > .day-open::after { margin-top: 3px; transform: rotate(
 .day-gone { fill: var(--label-3); }
 .day-zero { stroke: var(--label-3); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .day-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.day-read { margin: 6px 0 0; font-size: calc(14px * var(--read)); }
+.day-read { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; margin: 6px 0 0; font-size: calc(14px * var(--read)); }
 .day-table { width: 100%; border-collapse: collapse; font-size: calc(14px * var(--read)); }
 .day-table th { padding: 5px 12px 5px 0; font-weight: 400; text-align: left; color: var(--label-2); }
 .day-table td { padding: 5px 0; text-align: right; }

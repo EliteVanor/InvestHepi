@@ -13,6 +13,7 @@ import { MAIL_SECTIONS, emailBlocked, loadAlertSettings, mailLang, renderMorning
 import { loadDigest } from "./briefings";
 import { getCalendar } from "./calendar";
 import { currentUid, withUser } from "./context";
+import { dayView } from "./day-view";
 import { isHoliday } from "./holidays";
 import { makeT } from "./i18n";
 import { loadInterests, loadSettings, withHoldings } from "./interests";
@@ -156,7 +157,7 @@ async function sendOne(kind: MailKind, zone: string, date: string, now: Date): P
   if (hz && isHoliday(hz, date)) return { ok: true, note: "holiday" };
   const [d, preds] = await Promise.all([loadDigest(kind, undefined, lang), loadPredictions(kind, lang).catch(() => [])]);
   if (!d) return { ok: true, note: "no briefing" };
-  const mail = renderSectionMail(kind, d, callsOf(preds), t, lang, now, zone);
+  const mail = renderSectionMail(kind, d, callsOf(preds), t, lang, now, zone, await dayView(kind, t, lang));
   const res = await sendTracked(settings, `section:${kind}:${date}`, "morning", mail.subject, mail, now);
   return res === "sent" ? { ok: true } : { ok: false, note: res };
 }

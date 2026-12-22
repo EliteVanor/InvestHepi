@@ -28,6 +28,7 @@ import { termsIn } from "./terms/all";
 import { wordOfDay } from "./terms/daily";
 import type { CalendarEvent, Digest, Interest, Outlook } from "./types";
 import { dayIn, NY } from "./dates";
+import type { DayView } from "./day-view";
 import { nextTradingDay } from "./markets";
 
 export type PriceOp = "above" | "below" | "pct_up" | "pct_down";
@@ -628,6 +629,8 @@ interface BriefingMailOpts {
   /** Other sections' headlines (My Interests shows World and US). */
   others?: Digest[];
   calendar?: CalendarEvent[];
+  /** The section's numbers of the day (V_35). */
+  day?: DayView | null;
   /** A last line saying why this email came (section subscriptions). */
   why?: string;
 }
@@ -665,11 +668,14 @@ function briefingMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now:
     t("mail.word"),
     `<div class="tx" style="font-size:15px;line-height:1.5"><b style="font-weight:600">${esc(word.name)}</b>. ${esc(word.plain)}</div><div class="mu" style="margin-top:6px;font-size:14px;line-height:1.5;color:#6e6e73">${esc(t("concept.example"))}: ${esc(word.example)}</div>${site ? `<div style="margin-top:8px;font-size:14px"><a href="${esc(`${site}/learn?lang=${lang}`)}" style="color:#0071e3;text-decoration:none">${esc(t("mail.wordMore"))} ›</a></div>` : ""}`,
   );
+  const day = o.day
+    ? section(o.day.title, table(o.day.lines.map((l) => row(`<b style="font-weight:600">${esc(l.label)}</b><br><span class="mu" style="color:#6e6e73;font-size:14px">${esc(l.text.join(" "))}</span><br><span class="mu" style="color:#86868b;font-size:12px">${esc([l.day, l.source].filter(Boolean).join(" · "))}</span>`, esc([l.value, l.unit].filter(Boolean).join(" ")), l.tone)).join("")))
+    : "";
   const why = o.why ? `<div class="mu" style="margin-top:22px;font-size:13px;line-height:1.5;color:#6e6e73">${esc(o.why)}</div>` : "";
   const body = `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 14px">${esc(dateStr)} · ${esc(t(`mood.${a.mood}` as MsgKey))}${mood}</div>
 <div class="tx" style="font-size:18px;line-height:1.4;font-weight:600;margin:0 0 14px">${esc(a.headline)}</div>
-${summary}${o.calls?.length ? section(t("pred.title"), calls) : ""}${scenarios}${movers}${events}${others ? section(t("mail.worldUs"), table(others)) : ""}${cal ? section(t("cal.title"), table(cal)) : ""}${wordBox}${why}`;
-  const text = [a.headline, "", ...a.summary.map((s) => `• ${s}`), "", ...(o.calls ?? []).map((c) => `${c.interest} (${c.ticker}): ${t(`act.${c.action}` as MsgKey)} ${c.confidence}%: ${c.actionTrigger}`), "", `${t("mail.word")}: ${word.name}. ${word.plain}`, ...(o.why ? ["", o.why] : [])].join("\n");
+${summary}${day}${o.calls?.length ? section(t("pred.title"), calls) : ""}${scenarios}${movers}${events}${others ? section(t("mail.worldUs"), table(others)) : ""}${cal ? section(t("cal.title"), table(cal)) : ""}${wordBox}${why}`;
+  const text = [a.headline, "", ...a.summary.map((s) => `• ${s}`), "", ...(o.day ? [o.day.title, ...o.day.lines.map((l) => `• ${l.label}${l.value ? ` ${l.value}` : ""}: ${l.text.join(" ")} (${[l.day, l.source].filter(Boolean).join(", ")})`), ""] : []), ...(o.calls ?? []).map((c) => `${c.interest} (${c.ticker}): ${t(`act.${c.action}` as MsgKey)} ${c.confidence}%: ${c.actionTrigger}`), "", `${t("mail.word")}: ${word.name}. ${word.plain}`, ...(o.why ? ["", o.why] : [])].join("\n");
   return { subject: o.subject, html: shell({ lang, preheader: a.summary[0] ?? a.headline, title: o.title, body, t }), text };
 }
 
@@ -683,11 +689,11 @@ export function renderMorning(ctx: RefreshContext, t: T, lang: LangCode, now: Da
 }
 
 /** A subscribed section's email at 07:00: that section's briefing and its predictions. */
-export function renderSectionMail(sectionId: MailSection, d: Digest, calls: Outlook[], t: T, lang: LangCode, now: Date, zone: string = NY) {
+export function renderSectionMail(sectionId: MailSection, d: Digest, calls: Outlook[], t: T, lang: LangCode, now: Date, zone: string = NY, day: DayView | null = null) {
   const name = t(`sec.${sectionId}` as MsgKey);
   return briefingMail(
     d,
-    { title: t("mail.sectionTitle", { section: name }), subject: t("mail.sectionSubject", { section: name, headline: cut(d.analysis.headline, 80) }), calls, why: t("mail.sectionWhy", { section: name }) },
+    { title: t("mail.sectionTitle", { section: name }), subject: t("mail.sectionSubject", { section: name, headline: cut(d.analysis.headline, 80) }), calls, day, why: t("mail.sectionWhy", { section: name }) },
     t, lang, now, zone,
   );
 }
