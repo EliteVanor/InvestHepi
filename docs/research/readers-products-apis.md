@@ -67,7 +67,10 @@ Tested from this environment on Dec 21 and 22, 2026. Production runs on another 
 | SSI iBoard | | 403, refuses servers | No |
 | BLS calendar | US data release dates | 403 here | Keep today's fallback |
 | Yahoo | | 429 in this test | Only behind the existing limiter |
-| SEC EDGAR, FRED, BLS API, GDELT | Filings, US data series, world news | Not allowed on this network, so not tested | Not planned until tested |
+| SEC EDGAR (`data.sec.gov/submissions/CIK…json`) | Filings per US company, with dates and form types | Works, no key, official | V_39 stretch |
+| FRED | US data series | 400: needs a free key | Only if Khoi adds a key |
+| BLS API without a key | US inflation and jobs numbers | Answers, but the shared daily limit for keyless calls was used up | Not planned |
+| GDELT | World news search | Timed out once, then 429 | No |
 | Vietnamese bank deposit and loan rates | | No reliable free source found | Leave out |
 
 Free limits according to third-party posts, not the providers' own pages: Alpha Vantage 25 calls a day, Twelve Data 800 a day, Polygon 5 a minute ([comparison](https://dev.to/tildalice/free-stock-apis-2026-setup-cost-rate-limits-tested-2o34)). None adds something the app lacks today, and the right to show their data in public was not confirmed. No new key is planned.

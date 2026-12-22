@@ -181,7 +181,7 @@ On Dec 21 the three sessions together used up a whole window by 23:19 UTC. Khoi 
 6. "Why did it move?" lists the day's stories that name it. If none does: "No report we read explains this move."
 7. Every company name in cards, headlines, search and holdings opens the page. The existing sheet stays for a quick look.
 
-**Stretch.** Two companies side by side. A share image. Basic ratios with their meaning, only after each code is confirmed.
+**Stretch.** For US companies, the latest official filings from SEC EDGAR (date, form, link, and what that form is). SEC asks automated clients for a contact address: use a generic client name, never Khoi's details, and leave this out if SEC refuses. Two companies side by side. A share image. Basic ratios with their meaning, only after each code is confirmed.
 **Walk.** Linh goes from a card about PNJ to its page and back. Min-jun reaches Nvidia from search in two taps.
 **Done when** an unknown symbol is a real 404, a company with no news and a delisted one give a plain page, a view costs at most two Redis commands, and a crawler over symbols triggers no price request beyond the limiter.
 
