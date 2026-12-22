@@ -83,7 +83,7 @@ Each round's walk is done as one or more of them, in a real browser, from the fr
 4. Core first, in the order given. Then stretch. Then the reserve list. Size stays as set: about two V_31s, see "How big a round is".
 5. Every feature works in four states: normal, database refusing (`UPSTASH_REDIS_REST_URL=http://127.0.0.1:9`), AI refusing, and no network where the page can open offline. A missing number is left out with one line that says so. Never estimate one.
 6. All 8 languages in the same round. Plain words: short sentences, one idea each, no unexplained term.
-7. Free tiers only. A simulated weekday stays under 6,000 Redis commands (4,010 now) and first load under 175 kB (172 now). New pages are their own routes or load on demand.
+7. Free tiers only. A simulated weekday stays under 6,000 Redis commands (4,010 now) and first load under 175 kB (169 now, checked by ci). New pages are their own routes or load on demand.
 8. New outside data: test the endpoint first, one shared cached read per source, a time limit, and the source and date shown next to the number.
 
 **Settled by Khoi, not up for change.** The wording of the calls stays. Email only, no web push. No streaks, no bias ratings, no comments, no paid tier.
@@ -239,7 +239,7 @@ On Dec 21 the three sessions together used up a whole window by 23:19 UTC. Khoi 
 4. "Follow this story": followed stories come first with what changed, and join the 07:00 email the reader already gets. On this device when signed out.
 5. Threads appear on company pages (V_39).
 
-**Stretch.** "What we expected": the card's earlier watch line next to what happened. A thread as marks on the price chart.
+**Stretch.** "What we expected": the card's earlier watch line next to what happened. A thread as marks on the price chart. "What changed since this morning" on the front page (from the reserve list).
 **Walk.** Jonas comes back after five days and understands a story from its page alone.
 **Done when** a week of recorded headlines gives no false link in a sample of 50 checked by hand, and the simulated day stays under 6,000.
 
@@ -308,14 +308,13 @@ No new features. All ten walks, the four states, 8 languages, a security pass, t
 
 ## Reserve list
 
-Each stands alone, needs no AI and stays on free tiers. V_33 built the first six (own call, offline, calendar files, RSS, copy as text, text size).
+Each stands alone, needs no AI and stays on free tiers. V_33 built six (own call, offline, calendar files, RSS, copy as text, text size).
 
-- A share picture for the track record, with its sample size.
-- "What changed since this morning" on the front page.
-- A printable day.
-- Two languages side by side on a story, for readers who are learning.
-- Lunar calendar and Tết closing dates for the Vietnamese market.
-- An install guide per phone type.
+V_34 built all of these but one: the record as a picture, the printable day, two languages side by side, Tết and other closing days, the install guide.
+
+- "What changed since this morning" moved to V_44: it is the same machinery as following a story, it overlaps "Since your last visit", and it needs stored cards.
+- Lunar dates (rằm, mùng một) in the calendar for Vietnamese readers. Low value, only if a round has room.
+- "Read this word aloud" on `/learn`, with the phone's own voice. Fits V_37.
 
 ## Risks
 

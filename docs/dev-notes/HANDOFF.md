@@ -752,3 +752,28 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **New plan (branch `V_33-plan-to-dec-25`, Dec 22, docs only).** Khoi asked for a round every 5 hours until Dec 25 11:00 Vancouver, a more detailed plan, a plan review every few rounds, and research on many kinds of readers, similar products and useful APIs. The old plan had covered only young readers and two similar products. Now: 18 rounds (V_34 to V_51), ten readers whose tasks test each round, and the research in [`docs/research/readers-products-apis.md`](../research/readers-products-apis.md). Rounds that need no AI and no database come first, because production's database still refuses writes. Khoi was told that three sessions at once used up a 5-hour window and chose to keep the round sizes.
 
 **Next.** V_34 (`docs/rounds-plan.md`).
+
+## Dec 22 2026: learn the terms (branch `V_34-learn-terms`)
+
+**Asked.** The scheduled round V_34 of [`docs/rounds-plan.md`](../rounds-plan.md): core, stretch, then the reserve list. The approval covers the plan and the merge.
+
+**What changed.**
+- `/learn` and `/learn/<word>`: 60 terms in 8 languages (`lib/terms/`), search without accents, themes, links between words. AI concept cards join the list from one stored index (`concepts:all`). Words from one account's interests are never put in that index.
+- Words are underlined once per card in stories, plain cards and calls, and open in a sheet. The files load when the page is idle.
+- The quick check asks again about a word the reader opened or missed, after 1, 3 and 7 days (`ih-terms`, this device).
+- "Simpler words" (`POST /api/simpler`): the server reads the stored card, never text from the page. One AI call per card version and language, 30 a day for the app, 6 per address. A sentence with a number the card does not have is refused.
+- 07:00 emails end with a word of the day (4-week cycle, a word from the briefing first).
+- `/s/...?with=<lang>` shows two languages. `/day/<world|us|vn>` is the day on one page. `/install` picks the reader's phone from the browser. All three work without AI.
+- `GET /api/track/image`: a shared section's record as a picture, with sample size, range and "always up". Nothing graded gives 404, a password app 400.
+- "Up next" names closing days: a single day two weeks ahead, a break of three or more days two months ahead (`lib/market-breaks.ts`).
+- English strings are in two files. `en-more.ts` loads with the first part opened on demand (`loadOr` waits for it).
+
+**Verified.** `npm test` (20 suites), typecheck, both builds. Local production builds in a real browser with made-up stories, one server with a dead store: the sweep (8 languages, 320 to 1440 px, light and dark, two text sizes), five reader walks (`scripts/walks/v34-learn.cjs`), all sheets in English and Vietnamese after the split, "Simpler words" with stand-in replies.
+
+**Not verified.** Real AI text for "Simpler words". Glossary texts in ja, zh, ko, es, fr, de by a native speaker. Phone menu names on real devices. The word of the day in a delivered email. Sending the picture from a real phone.
+
+**Cost.** Redis: the simulated weekday stays at 4,010 commands. `/learn` reads the concept index with 2 commands an hour per instance and language. AI: at most 30 short calls a day for "Simpler words". First load 169 kB (was 172).
+
+**Open.** Tết 2027 dates are provisional in `holidays.ts` until HOSE publishes its notice (expected about a month ahead).
+
+**Next.** V_35 (`docs/rounds-plan.md`).

@@ -27,7 +27,7 @@ It runs on free plans only: Vercel Hobby, Upstash Redis, and the Groq and Gemini
 Each section shows, top to bottom:
 
 1. **The big picture**: three lines on what matters today.
-2. **Story cards**: the 5 most important stories and 2 interesting ones. A story is one event as reported by several outlets. Each card says what happened, why it matters, the effect on markets (today's moves from real prices), the effect on the world, a similar past event from a checked library, the terms you may not know, and every source. Cards that are new or changed since your last visit are marked, every card has its own page with a share image, you can ask Ask AI about it, and a 3-question quick check at the end helps you remember what you read.
+2. **Story cards**: the 5 most important stories and 2 interesting ones. A story is one event as reported by several outlets. Each card says what happened, why it matters, the effect on markets (today's moves from real prices), the effect on the world, a similar past event from a checked library, the terms you may not know, and every source. Cards that are new or changed since your last visit are marked, every card has its own page with a share image, you can ask Ask AI about it, and a 3-question quick check at the end helps you remember what you read. "Simpler words" rewrites a card in plainer language, and a story's page can show two languages side by side.
 3. **Markets**: the price strip, the biggest movers (with a reason only when a headline names the company) and a market mood gauge.
 4. **Predictions**: per market, the calls made before the open and at mid-day, and the weekly calls, each with its trigger, reasons and risks. Turn on "Make my own call first" to pick up, flat or down before you see the AI's call, and find both next to the result later.
 5. **Headlines**: the live list, refreshed every 15 minutes without AI.
@@ -35,6 +35,10 @@ Each section shows, top to bottom:
 <p align="center">
   <img src="docs/screenshots/desktop-dark.png" width="68%" alt="US section, dark mode" />
 </p>
+
+**Money words.** `/learn` explains 60 terms in all 8 languages, each with one plain sentence and an example with numbers. The same words are underlined in stories and calls: tap one to read it without leaving the page. A word you opened or missed comes back in the quick check after 1, 3 and 7 days, and the 07:00 emails carry a word of the day.
+
+**Also there:** `/day/us` (or `world`, `vn`) puts the day on one page to print, `/install` shows how to add the app to each kind of phone, "Up next" lists the days an exchange is closed, and the track record can be shared as a picture that always shows its sample size.
 
 When no AI is available, the section shows the day's headlines grouped by story, with links and prices, and says that AI has not explained them.
 
