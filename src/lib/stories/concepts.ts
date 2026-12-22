@@ -8,6 +8,7 @@
  *   concept:<slug>           the concept in the language it was written in
  *   concept:<slug>:<lang>    its translation, forever
  *   concepts:new:<UTC date>  how many new concepts were written that day
+ *   concepts:all             the slugs of all of them, newest first, for the list at /learn (V_34)
  */
 import { z } from "zod";
 import { generateJSON, type Route } from "../llm";
@@ -32,6 +33,9 @@ export interface Concept {
 export const conceptKey = (slug: string) => `concept:${slug}`;
 export const conceptTrKey = (slug: string, lang: string) => `concept:${slug}:${lang}`;
 export const conceptCountKey = (now: Date) => `concepts:new:${now.toISOString().slice(0, 10)}`;
+export const CONCEPTS_ALL = "concepts:all";
+/** The list page's reads grow with this: the newest ones are kept. */
+export const CONCEPTS_ALL_MAX = 200;
 export const conceptsDailyLimit = () => {
   const raw = process.env.CONCEPTS_DAILY_LIMIT;
   const n = Number(raw);
@@ -50,9 +54,10 @@ const systemFor = (lang: "en" | "vi") =>
 
 /**
  * Write the new concepts among `terms` (one AI call) within today's app-wide budget. Returns the slugs now
- * available (already stored and newly written, for the terms given). Never throws.
+ * available (already stored and newly written, for the terms given). `shared`: whether they join the public list
+ * at /learn (words from someone's own interests never do). Never throws.
  */
-export async function writeConcepts(terms: string[], lang: "en" | "vi", route: Route, now: Date): Promise<string[]> {
+export async function writeConcepts(terms: string[], lang: "en" | "vi", route: Route, now: Date, shared = true): Promise<string[]> {
   try {
     const bySlug = new Map<string, string>();
     for (const t of terms) {
@@ -61,17 +66,25 @@ export async function writeConcepts(terms: string[], lang: "en" | "vi", route: R
     }
     const order = [...bySlug.keys()];
     if (!order.length) return [];
-    // One MGET (one billed command) for all of them, never a GET each.
-    const stored = await getMany<Concept>(order.map(conceptKey)).catch(() => [] as (Concept | null)[]);
+    // One MGET (one billed command) for all of them and the list, never a GET each.
+    const read = await getMany<Concept | string[]>([...order.map(conceptKey), CONCEPTS_ALL]).catch(() => null);
+    const stored = (read?.slice(0, order.length) ?? []) as (Concept | null)[];
+    const listed = read && Array.isArray(read[order.length]) ? (read[order.length] as string[]) : [];
+    // Written only when it changes (and never over a list that couldn't be read).
+    const list = async () => {
+      const add = order.filter((s) => have.has(s) && !listed.includes(s));
+      if (shared && read && add.length) await setJSON(CONCEPTS_ALL, [...add, ...listed].slice(0, CONCEPTS_ALL_MAX)).catch(() => {});
+      return order.filter((s) => have.has(s));
+    };
     const have = new Set(order.filter((_, i) => stored[i]));
     const missing = order.filter((s) => !have.has(s)).map((s) => [s, bySlug.get(s)!] as const);
     const used = (await getJSON<{ n: number }>(conceptCountKey(now)).catch(() => null))?.n ?? 0;
     const todo = missing.slice(0, Math.max(0, conceptsDailyLimit() - used));
-    if (!todo.length) return order.filter((s) => have.has(s));
+    if (!todo.length) return await list();
 
-    const list = todo.map(([, t], i) => `${i + 1}. ${t}`).join("\n");
+    const asked = todo.map(([, t], i) => `${i + 1}. ${t}`).join("\n");
     const { value } = await generateJSON(route, {
-      build: () => ({ system: systemFor(lang), user: `Terms:\n${list}` }),
+      build: () => ({ system: systemFor(lang), user: `Terms:\n${asked}` }),
       hint: CONCEPTS_HINT,
       parse: (raw) => ConceptsSchema.parse(raw),
       maxTokens: CONCEPTS_MAX_TOKENS_EACH * todo.length + 200,
@@ -88,10 +101,18 @@ export async function writeConcepts(terms: string[], lang: "en" | "vi", route: R
       saved++;
     }
     if (saved) await setJSON(conceptCountKey(now), { n: used + saved }, 3 * 86400);
-    return order.filter((s) => have.has(s));
+    return await list();
   } catch {
     return [];
   }
+}
+
+/** Every AI concept, in `lang` where a translation is stored, else as written (`lang` on each says which): two commands, never AI. Empty when there is none or the store refuses. */
+export async function listConcepts(lang: string): Promise<Concept[]> {
+  const slugs = await getJSON<string[]>(CONCEPTS_ALL).catch(() => null);
+  if (!Array.isArray(slugs) || !slugs.length) return [];
+  const got = await getMany<Concept>([...slugs.map(conceptKey), ...slugs.map((s) => conceptTrKey(s, lang))]).catch(() => [] as (Concept | null)[]);
+  return slugs.flatMap((_, i) => (got[i]?.lang === lang ? got[i]! : (got[slugs.length + i] ?? got[i])) ?? []);
 }
 
 /** A concept's translatable text in a fixed order (term, plain, example). */

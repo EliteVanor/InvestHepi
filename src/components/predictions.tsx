@@ -20,6 +20,7 @@ import { groupName, symName } from "./labels";
 import { useOwnCalls } from "./own-calls";
 import { usePrefs } from "./prefs";
 import { Ring, arrow } from "./primitives";
+import { Marked, useMarks, useTermSheet, type OpenTerm } from "./terms";
 
 /** Markets a section's card covers, in order (interest sets: whichever parts exist). */
 const SECTION_MARKETS: Record<SectionId, SlotMarket[]> = {
@@ -66,6 +67,7 @@ export function PredictionsCard({ sets, section, onTicker, onTrack, translating,
     return SECTION_MARKETS[section].filter((m) => section !== "interests" || have.has(m)).map((m) => ({ market: m, set: have.get(m) }));
   }, [sets, section]);
   const { own, pick, setOn } = useOwnCalls();
+  const [openTerm, termSheet] = useTermSheet();
   if (sets === undefined) return null;
   const mine: Mine = { own, pick, now };
   const multi = markets.length > 1;
@@ -112,8 +114,8 @@ export function PredictionsCard({ sets, section, onTicker, onTrack, translating,
             ) : (
               <>
                 {set.unavailable && (!set.daily || set.unavailable.at > set.daily.at) && <Unavailable u={set.unavailable} tz={tz} />}
-                {set.daily && <Run mine={mine} run={set.daily} tz={tz} today={local.date} onTicker={onTicker} stories={stories} only={folded ? mainCall(set.daily.items, groups) : undefined} />}
-                {set.weekly && (!folded || !set.daily) && <Run run={set.weekly} tz={tz} today={local.date} weekly onTicker={onTicker} stories={stories} only={folded ? mainCall(set.weekly.items, groups) : undefined} />}
+                {set.daily && <Run onTerm={openTerm} mine={mine} run={set.daily} tz={tz} today={local.date} onTicker={onTicker} stories={stories} only={folded ? mainCall(set.daily.items, groups) : undefined} />}
+                {set.weekly && (!folded || !set.daily) && <Run onTerm={openTerm} run={set.weekly} tz={tz} today={local.date} weekly onTicker={onTicker} stories={stories} only={folded ? mainCall(set.weekly.items, groups) : undefined} />}
                 {(weekend || (set.daily && set.daily.date < local.date)) && n && (
                   <p className="hint pred-note">{weekend ? t("pred.weekend", { when: nextLabel(n) }) : t("pred.next", { when: nextLabel(n) })}</p>
                 )}
@@ -128,6 +130,7 @@ export function PredictionsCard({ sets, section, onTicker, onTrack, translating,
           {folded ? t("pred.showAll", { n: total }) : t("pred.showMain")}
         </button>
       )}
+      {termSheet}
     </section>
   );
 
@@ -154,7 +157,7 @@ function Unavailable({ u, tz }: { u: NonNullable<PredictionSet["unavailable"]>; 
   );
 }
 
-function Run({ run, tz, today, weekly, onTicker, stories, only, mine }: { mine?: Mine; run: PredRun; tz: string; today: string; weekly?: boolean; onTicker: (s: string) => void; stories?: StoryLinks; only?: Outlook }) {
+function Run({ run, tz, today, weekly, onTicker, stories, only, mine, onTerm }: { onTerm: OpenTerm; mine?: Mine; run: PredRun; tz: string; today: string; weekly?: boolean; onTicker: (s: string) => void; stories?: StoryLinks; only?: Outlook }) {
   const { t, marketTime, lang } = usePrefs();
   const gradesAt = run.items[0]?.gradesAt;
   const past = gradesAt ? new Date(gradesAt).getTime() < Date.now() : false;
@@ -171,7 +174,7 @@ function Run({ run, tz, today, weekly, onTicker, stories, only, mine }: { mine?:
       </div>
       <div className="pred-list">
         {(only ? [only] : run.items).map((o) => (
-          <PredRow key={`${o.ticker}:${o.horizon}`} o={o} onTicker={onTicker} stories={stories} mine={mine} />
+          <PredRow key={`${o.ticker}:${o.horizon}`} o={o} onTicker={onTicker} stories={stories} mine={mine} onTerm={onTerm} />
         ))}
       </div>
     </div>
@@ -186,8 +189,9 @@ interface Mine {
 }
 const PICKS: Direction[] = ["up", "flat", "down"];
 
-function PredRow({ o, onTicker, stories, mine }: { o: Outlook; onTicker: (s: string) => void; stories?: StoryLinks; mine?: Mine }) {
-  const { t } = usePrefs();
+function PredRow({ o, onTicker, stories, mine, onTerm }: { onTerm: OpenTerm; o: Outlook; onTicker: (s: string) => void; stories?: StoryLinks; mine?: Mine }) {
+  const { t, lang } = usePrefs();
+  const marks = useMarks([o.actionTrigger, o.rationale, o.risks], lang);
   const row = useRef<HTMLDetailsElement>(null);
   const picked = useRef(false);
   const related = stories?.related(o.ticker) ?? [];
@@ -239,10 +243,14 @@ function PredRow({ o, onTicker, stories, mine }: { o: Outlook; onTicker: (s: str
         <span className={`action ${o.action}`}>{t(`act.${o.action}`)}</span>
       </summary>
       <div className="pred-body">
-        <div className="trigger">{o.actionTrigger}</div>
-        <div className="muted">{o.rationale}</div>
+        <div className="trigger">
+          <Marked text={o.actionTrigger} pieces={marks?.[0]} onTerm={onTerm} />
+        </div>
         <div className="muted">
-          <b>{t("calls.risks")}:</b> {o.risks}
+          <Marked text={o.rationale} pieces={marks?.[1]} onTerm={onTerm} />
+        </div>
+        <div className="muted">
+          <b>{t("calls.risks")}:</b> <Marked text={o.risks} pieces={marks?.[2]} onTerm={onTerm} />
         </div>
         <div className="call-record">
           <button className="meta-link" onClick={() => onTicker(o.ticker)}>

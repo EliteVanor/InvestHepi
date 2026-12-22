@@ -83,7 +83,16 @@ simEnv();
   let got: { term: string }[] = [];
   assert.equal(await used(async () => void (got = await loadConcepts(["bond-yield", "tariff", "margin-debt", "unknown"], "vi"))), 1, "three translated concepts: one MGET");
   assert.deepEqual(got.map((c) => c.term), terms.map((t) => `vi ${t}`), "in order, unknown ones left out");
+  assert.equal(await used(() => writeConcepts(terms, "en", "shared", new Date())), 3, "seen for the first time by the list of all words (V_34): one MGET, today's count, the list");
   assert.ok((await used(() => writeConcepts(terms, "en", "shared", new Date()))) <= 2, "nothing to write: one MGET and today's count");
+  assert.ok((await used(() => writeConcepts(["margin debt"], "en", "shared", new Date(), false))) <= 2);
+  /* the glossary pages (V_34): two commands for the whole list, then none for an hour, whatever page is opened */
+  const { aiConcepts, resetLearnPages } = await import("../../src/lib/terms/page");
+  resetLearnPages();
+  let words: { slug: string }[] = [];
+  assert.equal(await used(async () => void (words = (await aiConcepts("vi")).list)), 2, "the list: one GET, one MGET");
+  assert.deepEqual(words, [], "bond yield, tariff and margin debt are built in: the AI's texts give way");
+  assert.equal(await used(async () => { for (let i = 0; i < 50; i++) await aiConcepts("vi"); }), 0);
   const { cachedCards, cardTrKey } = await import("../../src/lib/translate");
   const trCards = ["a", "b", "c", "d"].map((id) => ({ id, scope: "world", lang: "en", explainedAt: "t", title: `T${id}`, what: "", why: "", world: "", markets: [], past: null, concepts: [], memberIds: [], outlets: [] }) as never);
   await store.setJSON(cardTrKey(trCards[1], "vi"), ["Vi b"]);

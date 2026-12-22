@@ -25,6 +25,10 @@ assert.match(css, /\.card-title \{ display: flex; flex-wrap: wrap;/);
 // A grid column is never wider than its box: `.calls` (290 px) pushed the loading page to 325 px on a 320 px phone.
 assert.deepEqual(css.match(/repeat\(auto-fi(?:ll|t), minmax\(\d+px[^)]*\)/g) ?? [], [], "write minmax(min(Npx, 100%), 1fr)");
 
+// Dec 22: an outlet called "bfsi.economictimes.indiatimes.com" made a 320 px page 352 px wide. Every list of feed text breaks long words.
+const breaks = /([^{}]*)\{ overflow-wrap: anywhere; \}/.exec(css)?.[1] ?? "";
+for (const c of [".story-title", ".story-sources", ".news", ".legal"]) assert.ok(breaks.includes(`${c},`) || breaks.trimEnd().endsWith(c), `${c} breaks long words`);
+
 // Long sector names (es "Semiconductores", fr "Conso. discrétionnaire") made a 320 px page up to 377 px wide.
 const tools = readFileSync("src/app/styles/2-tools.css", "utf8");
 for (const [rule] of tools.matchAll(/\.heat \{[^}]*\}/g)) assert.match(rule, /minmax\(0, 1fr\)/, "heatmap columns may shrink below their longest word");

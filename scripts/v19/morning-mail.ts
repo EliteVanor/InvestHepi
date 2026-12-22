@@ -166,6 +166,8 @@ const digest = (section: string, language: string, headline: string) => ({
   assert.equal(sent.length, 2, "B at 07:05 London");
   assert.equal(sent[1].to[0], "b@example.com");
   assert.ok(sent[1].subject.startsWith("Vietnam: VN-Index tăng"), sent[1].subject);
+  for (const [m, label] of [[sent[0], "Từ của hôm nay"], [sent[1], "Word of the day"]] as const) assert.ok(m.html.includes(label) && new RegExp(`${label}: .+\\. .+`).test(m.text), "every 07:00 email explains one word (V_34)");
+  assert.ok(sent[1].text.includes("Word of the day: VN-Index."), "one that this briefing uses");
   assert.ok(sent[1].html.includes("You get this because you subscribed to Vietnam"), "says why it came and how to stop");
 
   r = await M.runMorningMail(at("2026-11-17T12:05:00Z")); // 07:05 New York

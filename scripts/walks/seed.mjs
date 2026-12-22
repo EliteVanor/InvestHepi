@@ -1,0 +1,40 @@
+/**
+ * Stand-in story cards for the walks and other browser checks (made up, not news). Start the app once with its own
+ * STORE_DIR so the store has a digest per section, then: node scripts/walks/seed.mjs <STORE_DIR> [1|2]
+ * (2 = an update later the same day: one card changed, one new). Never point it at a store people use.
+ */
+import fs from 'node:fs';
+const D=process.argv[2]; const ver=process.argv[3]||'1';
+const rd=k=>JSON.parse(fs.readFileSync(`${D}/${k}.json`)); const wr=(k,v)=>fs.writeFileSync(`${D}/${k}.json`,JSON.stringify(v));
+const PE=fs.readFileSync(new URL('../../src/lib/stories/past-events.ts',import.meta.url),'utf8');const PAST=PE.match(/"?id"?: ?"([^"]+)"/)[1];
+const raw=rd('digest_world_en'); const env=raw.v!==undefined&&!raw.section?'v':null; const un=x=>env?x[env]:x; const re=(o,x)=>env?{...o,[env]:x}:x;
+const now=Date.now(); const iso=m=>new Date(now-m*60000).toISOString();
+const EN=[
+ ['oil','Oil jumps after OPEC+ agrees a surprise output cut','OPEC+ agreed to cut output from January, more than traders expected. Crude rose within minutes of the statement.','Fuel and shipping cost more when oil stays high, and that feeds into the price of food and travel within a few months.',[['CL=F','up',3.9,'Less supply with the same demand lifts the price of crude.'],['^GSPC','down',-0.4,'Higher energy costs squeeze company profits.']],['OPEC+','supply shock']],
+ ['fed','Fed officials split on a January rate cut','Minutes showed officials divided over cutting rates again next month. Several want to see one more inflation report first.','Borrowers wait longer for cheaper loans, and savers keep earning more on deposits.',[['^TNX','up',0.8,'Fewer expected cuts push bond yields higher.']],['bond yield','rate cut']],
+ ['chips','US weighs new export controls on AI chips','Washington is drafting rules that would limit sales of advanced chips to more countries.','Chipmakers could lose a large group of buyers, and AI projects abroad may slow down.',[['^NDX','down',-1.1,'Chip companies carry a large weight in the index.']],['export control']],
+ ['japan','Japan raises wages at the fastest pace in decades','Large firms agreed to the biggest pay rise in more than thirty years, unions said.','Higher pay lets households spend more, and gives the central bank a reason to raise rates.',[['^N225','up',0.6,'Household spending supports company sales at home.']],['wage-price spiral']],
+ ['whale','Scientists record a new blue whale song in the Indian Ocean','Researchers found a song that does not match any known group of blue whales.','A hidden population could change how shipping lanes are planned to protect whales.',[],[]],
+];
+const VI=[
+ ['oil','Giá dầu tăng mạnh sau khi OPEC+ bất ngờ đồng ý cắt giảm sản lượng','OPEC+ đồng ý cắt giảm sản lượng từ tháng 1, nhiều hơn dự đoán của giới giao dịch. Giá dầu tăng ngay trong vài phút sau thông báo.','Khi giá dầu ở mức cao, chi phí xăng dầu và vận chuyển tăng, kéo theo giá thực phẩm và đi lại sau vài tháng.'],
+ ['fed','Quan chức Fed chia rẽ về việc giảm lãi suất trong tháng 1','Biên bản họp cho thấy các quan chức chưa thống nhất về việc giảm lãi suất tháng tới. Một số người muốn chờ thêm một báo cáo lạm phát.','Người vay phải chờ lâu hơn để có lãi suất thấp, còn người gửi tiết kiệm vẫn được lãi cao.'],
+ ['chips','Mỹ cân nhắc siết xuất khẩu chip AI','Washington đang soạn quy định hạn chế bán chip tiên tiến sang nhiều nước hơn.','Các hãng chip có thể mất một nhóm khách hàng lớn, và nhiều dự án AI ở nước ngoài có thể chậm lại.'],
+ ['japan','Lương ở Nhật tăng nhanh nhất trong nhiều thập kỷ','Các công ty lớn đồng ý mức tăng lương cao nhất trong hơn ba mươi năm, theo các công đoàn.','Lương cao hơn giúp các gia đình chi tiêu nhiều hơn và tạo lý do để ngân hàng trung ương tăng lãi suất.'],
+ ['whale','Phát hiện tiếng hát mới của cá voi xanh ở Ấn Độ Dương','Các nhà khoa học ghi lại một bài hát không giống nhóm cá voi xanh nào đã biết.','Một quần thể chưa ai biết có thể làm thay đổi cách vạch tuyến tàu biển để bảo vệ cá voi.'],
+];
+const outs=['Reuters','AP','BBC','CNBC','NPR','VnExpress'];
+const cards=(sec,lang)=>EN.map((e,i)=>{const v=lang==='vi'?VI[i]:e; const upd=ver==='2'&&e[0]==='fed'; const nw=ver==='2'&&e[0]==='japan';
+ return {id:(nw?'japan2':e[0]),scope:sec,kind:e[0]==='whale'?'interesting':'important',lang,explainedAt:ver==='2'&&(upd||nw)?iso(20):iso(400),outletsAtExplain:3,title:v[1],outlets:outs.slice(0,2+i%4),what:v[2],why:v[3],
+ markets:e[4].map(([symbol,direction,changePct,text])=>({symbol,direction,changePct,text})),world:lang==='vi'?'Người dân ở nhiều nước có thể thấy giá cả thay đổi.':'People in many countries may notice prices change.',past:i===2?{id:PAST,different:lang==='vi'?'Lần này quy định rộng hơn.':'This time the rules are wider.'}:null,watch:lang==='vi'?'Cuộc họp tiếp theo.':'The next meeting.',concepts:e[5],memberIds:[],importance:5-i>0?5-i:1,
+ ...(i===1?{earlier:[...(upd?[{at:iso(400),what:'Minutes due today should show how divided officials are.'}]:[]),{at:iso(700),what:lang==='vi'?'Trước đó, thị trường cho rằng Fed gần như chắc chắn sẽ giảm lãi suất.':'Earlier, markets saw a cut as almost certain.'}]}:{})}});
+
+const big={en:['Oil and rates set the tone: a surprise OPEC+ cut and a divided Fed.','Chip rules under discussion weigh on technology shares.','Japan’s pay rise is the bright spot for household spending.'],vi:['Dầu và lãi suất dẫn dắt thị trường: OPEC+ bất ngờ cắt giảm, còn Fed chia rẽ.','Quy định mới về chip đang được bàn thảo gây áp lực lên cổ phiếu công nghệ.','Lương tăng ở Nhật là điểm sáng cho chi tiêu gia đình.']};
+for(const sec of ['world','us','vn']){const o=rd(`digest_${sec}_en`);const d=un(o);const lang=sec==='vn'?'vi':'en';
+ d.generatedAt=iso(ver==='2'?20:400);d.provider='gemini:gemini-3.5-flash-lite';d.language=lang;d.stories=cards(sec,lang);d.bigPicture=big[lang];d.analysis.headline=big[lang][0];d.analysis.summary=big[lang].slice(1);d.analysis.events=[];delete d.providerNote;
+ wr(`digest_${sec}_en`,re(o,d));
+ const other=lang==='vi'?'en':'vi';const t=structuredClone(d);t.language=other;t.stories=cards(sec,other).map(c=>({...c,explainedAt:d.stories.find(x=>x.id===c.id).explainedAt,lang:other}));t.bigPicture=big[other];t.analysis.headline=big[other][0];t.analysis.summary=big[other].slice(1);t.translatedFrom=lang;
+ wr(`tr_digest_${sec}_en_${other}`,re(o,t));}
+for(const [slug,term,plain,vt,vp] of [['opec','OPEC+','OPEC+ is a group of oil-producing countries that agree how much oil to pump. When OPEC+ pumps less, prices tend to rise.','OPEC+','OPEC+ là nhóm các nước sản xuất dầu cùng thống nhất lượng dầu khai thác. Khi nhóm này khai thác ít hơn, giá thường tăng.'],['supply-shock','supply shock','A sudden change in how much of something is available. A supply shock can raise prices quickly.','cú sốc nguồn cung','Lượng hàng có sẵn thay đổi đột ngột. Giá có thể tăng nhanh.'],['bond-yield','bond yield','What a bond pays you each year, as a share of its price. When the price falls, the bond yield rises.','lợi suất trái phiếu','Số tiền trái phiếu trả mỗi năm so với giá của nó. Khi giá giảm, lợi suất trái phiếu tăng.'],['rate-cut','rate cut','A central bank lowers its key interest rate, so loans get cheaper.','giảm lãi suất','Ngân hàng trung ương hạ lãi suất chính, nên vay tiền rẻ hơn.'],['export-control','export control','A rule that limits what can be sold to other countries.','kiểm soát xuất khẩu','Quy định giới hạn hàng được bán ra nước ngoài.']]){
+ wr(`concept_${slug}`,re(raw,{slug,term,plain,example:'Example.',lang:'en',writtenAt:iso(9)}));wr(`concept_${slug}_vi`,re(raw,{slug,term:vt,plain:vp,lang:'vi',writtenAt:iso(9)}));}
+console.log('seeded v'+ver,'wrapped:',env);

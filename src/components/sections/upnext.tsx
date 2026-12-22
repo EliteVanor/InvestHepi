@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo } from "react";
 import { langInfo } from "@/lib/languages";
 import type { CalendarEvent, SectionId } from "@/lib/types";
@@ -8,7 +9,10 @@ import { useAccount } from "../account";
 import { usePrefs } from "../prefs";
 import { calNotes, calTitle, calWhen } from "../labels";
 import { dayIn } from "@/lib/dates";
+import { loadOr } from "../on-demand";
 
+/** Its own file: the first screen is up before anyone reads down here. If it can't be fetched, the calendar shows without it. */
+const Closures = dynamic(() => loadOr<{ timeZone: string; today: string }>(() => import("./closures").then((m) => m.Closures), () => null), { ssr: false });
 
 export function UpNext({ events, notes, timeZone = "America/New_York", section }: { events: CalendarEvent[]; notes: string[]; timeZone?: string; section: SectionId }) {
   const { t, lang } = usePrefs();
@@ -29,6 +33,8 @@ export function UpNext({ events, notes, timeZone = "America/New_York", section }
       <h2 className="card-title" id="cal-h">
         <IconCalendar /> {t("cal.title")}
       </h2>
+      {/* World spans many exchanges, so no single closing day fits it. */}
+      {section !== "world" && <Closures timeZone={timeZone} today={today} />}
       {byDay.length === 0 && <p className="muted">{t("cal.empty")}</p>}
       {byDay.map(([date, evs]) => (
         <div className="cal-day" key={date}>

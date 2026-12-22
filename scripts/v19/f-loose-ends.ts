@@ -120,35 +120,44 @@ const trCalls = () => ai.filter((a) => a.system.startsWith("You translate"));
   const run = (scope: "world" | "us" | "vn" | `ib:${string}`, section: "world" | "us" | "vn" | "interests", title: string) =>
     J.runStories(scope, { section, headlines: [item(`${scope}-${title.length}a`, "Reuters", title), item(`${scope}-${title.length}b`, "AP", title)], route: "shared", now: new Date("2026-11-25T14:00:00Z"), market: { quotes: [] }, calendar: [] });
 
-  CONCEPT[0] = "Yield curve";
+  CONCEPT[0] = "Yield spread";
   ai.length = 0;
   await run("world", "world", "Treasury yields move after the auction");
   assert.equal(trCalls().length, 1, "World: one translation call for the new concept");
-  assert.equal((await getJSON<{ lang: string; plain: string }>("concept:yield-curve:vi"))?.lang, "vi", "cached at concept:<slug>:vi");
-  assert.match((await getJSON<{ plain: string }>("concept:yield-curve:vi"))!.plain, /^\[vi\]/);
+  assert.equal((await getJSON<{ lang: string; plain: string }>("concept:yield-spread:vi"))?.lang, "vi", "cached at concept:<slug>:vi");
+  assert.match((await getJSON<{ plain: string }>("concept:yield-spread:vi"))!.plain, /^\[vi\]/);
 
   ai.length = 0;
-  CONCEPT[0] = "Yield curve";
+  CONCEPT[0] = "Yield spread";
   await run("us", "us", "Wall Street ends flat as bond yields settle");
   assert.equal(trCalls().length, 0, "US: the concept is already stored and translated, so nothing is asked again (cached forever)");
 
-  CONCEPT[0] = "Stock buyback";
+  CONCEPT[0] = "Greenshoe option";
   ai.length = 0;
   await run("us", "us", "Apple announces a large share repurchase program");
   assert.equal(trCalls().length, 1, "US: a new concept is translated once");
-  assert.ok(await getJSON("concept:stock-buyback:vi"));
+  assert.ok(await getJSON("concept:greenshoe-option:vi"));
 
-  CONCEPT[0] = "Lam phat";
+  CONCEPT[0] = "Hang ton kho";
   ai.length = 0;
   await run("vn", "vn", "Lạm phát tháng 11 tăng nhẹ so với tháng trước");
   assert.equal(trCalls().length, 0, "Vietnam: written in Vietnamese, nothing to translate");
-  assert.equal(await getJSON("concept:lam-phat:vi"), null);
+  assert.equal(await getJSON("concept:hang-ton-kho:vi"), null);
 
-  CONCEPT[0] = "Dividend";
+  // V_34: a word of the built-in glossary keeps its chip and costs no AI call and no stored card.
+  CONCEPT[0] = "Bond yields";
+  ai.length = 0;
+  const built = await run("us", "us", "Regional lenders slip before the holiday week");
+  assert.equal(trCalls().length, 0);
+  assert.equal(ai.filter((c) => JSON.stringify(c).includes("Bond yields") && JSON.stringify(c).includes("Terms:")).length, 0, "the concept writer is not asked");
+  assert.equal(await getJSON("concept:bond-yields"), null);
+  assert.ok(JSON.stringify(built).includes('"concepts":["Bond yields"]'), "the chip stays");
+
+  CONCEPT[0] = "Block trade";
   ai.length = 0;
   await run("ib:abc123", "interests", "Nvidia declares a quarterly dividend");
   assert.equal(trCalls().length, 0, "interest sets: no pre-translation");
-  assert.equal(await getJSON("concept:dividend:vi"), null);
+  assert.equal(await getJSON("concept:block-trade:vi"), null);
 
   // ---- F3. the story pipeline no longer imports pipeline.ts (no cycle); alignMovers and headlineMentions live in movers.ts
   for (const f of await fs.readdir("src/lib/stories")) {

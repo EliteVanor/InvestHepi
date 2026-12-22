@@ -1,11 +1,12 @@
 /**
  * The browser's dictionaries: English comes with the page (the fallback for a missing key), the reader's
  * language is its own file, fetched once. A failed fetch is tried again after RETRY_MS, then the page
- * goes on in English and the next `loadDict` starts over.
+ * goes on in English and the next `loadDict` starts over. English itself comes in two parts: `en-more.ts` (words no
+ * first-screen file uses) arrives with the first part of the page that is loaded on demand (`on-demand.tsx`).
  */
 import type { LangCode } from "../languages";
 import { translator, type Dict, type T } from "./core";
-import { en } from "./en";
+import { en as enFirst } from "./en";
 
 const FILES: Record<Exclude<LangCode, "en">, () => Promise<Dict>> = {
   vi: () => import("./vi").then((m) => m.vi),
@@ -16,6 +17,17 @@ const FILES: Record<Exclude<LangCode, "en">, () => Promise<Dict>> = {
   fr: () => import("./fr").then((m) => m.fr),
   de: () => import("./de").then((m) => m.de),
 };
+/** The English words at hand: the first screen's, then all of them. */
+const en: Dict = { ...enFirst };
+let more: Promise<void> | null = null;
+
+/** The rest of the English words. Whoever draws a part loaded on demand waits for this; a failure is forgotten, so the next try starts over. */
+export function restOfEnglish(): Promise<void> {
+  more ??= import("./en-more").then((m) => void Object.assign(en, m.enMore));
+  more.catch(() => (more = null));
+  return more;
+}
+
 const RETRY_MS = 1500;
 const loading = new Map<LangCode, Promise<Dict>>();
 

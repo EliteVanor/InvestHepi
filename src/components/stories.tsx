@@ -3,14 +3,12 @@
 /**
  * v19 story cards (owner decision 5): title and outlet count, what happened and why it matters up
  * front; the effect on markets and on the world, a similar past event, what to watch, concepts and
- * sources behind one "More" button. Concept chips open a small sheet (fetched on tap from
- * /api/concepts). Pure logic lives in lib/stories/view.ts.
+ * sources behind one "More" button. Concept chips and marked words open a small sheet (terms.tsx). Pure logic lives in lib/stories/view.ts.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { safeHttpUrl } from "@/lib/safe-url";
 import { linkSection, storyPath, storyUrl } from "@/lib/stories/link";
 import { storyQuestions } from "@/lib/stories/questions";
-import { buildQuiz } from "@/lib/stories/quiz";
 import type { Mark } from "@/lib/stories/seen";
 import { cardMembers, conceptSlug, marketChange, storyDomId } from "@/lib/stories/view";
 import type { StoryCard } from "@/lib/stories/types";
@@ -20,22 +18,25 @@ import { nextBriefingRun } from "@/lib/timetable";
 import { IconArrow, IconEye, IconGlobe, IconHistory, IconNews, IconShare, IconSparkles } from "./Icons";
 import { useAccount } from "./account";
 import { symName } from "./labels";
-import { onDemand, optionalPart } from "./on-demand";
+import { optionalPart } from "./on-demand";
 import { usePrefs } from "./prefs";
-import { Sheet, arrow, fmtPct } from "./primitives";
+import { arrow, fmtPct } from "./primitives";
 import { shareText } from "./share";
-import { cachedConcept, focusStory, loadConcept, type ConceptView } from "./story-links";
+import { useSimpler } from "./simpler";
+import { focusStory } from "./story-links";
 import { useStoryMarks } from "./story-marks";
+import { Marked, useMarks, useTermSheet, type OpenTerm } from "./terms";
 import { useToast } from "./toast";
 
 const loadPast = () => import("./story-past").then((m) => m.Past);
 const Past = optionalPart(loadPast);
-const Quiz = onDemand(() => import("./quiz").then((m) => m.Quiz));
+/** Below every story, so it comes with its own file. */
+const QuickCheck = optionalPart(() => import("./quick-check").then((m) => m.QuickCheck));
 
 /** `past`: an older briefing opened from the history (no New / Updated marks, no quick check). `onAsk`: missing for readers who can't use Ask AI. */
 export function StoryList({ digest, quotes, onTicker, past = false, onAsk }: { digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; past?: boolean; onAsk?: (q: string, c: StoryCard) => void }) {
   const { t, lang } = usePrefs();
-  const [concept, setConcept] = useState<{ term: string; slug: string } | null>(null);
+  const [openTerm, termSheet] = useTermSheet();
   const cards = digest.stories ?? [];
   const marks = useStoryMarks(digest, !past);
   // The past-event block's code and library come once the page is quiet, so opening a card doesn't wait for them.
@@ -54,11 +55,11 @@ export function StoryList({ digest, quotes, onTicker, past = false, onAsk }: { d
       </p>
       <SinceLastRead cards={cards} marks={marks} />
       {cards.map((c) => (
-        <Story key={c.id} card={c} mark={marks[c.id]} digest={digest} quotes={quotes} onTicker={onTicker} onAsk={onAsk} onConcept={(term) => setConcept({ term, slug: conceptSlug(term) })} />
+        <Story key={c.id} card={c} mark={marks[c.id]} digest={digest} quotes={quotes} onTicker={onTicker} onAsk={onAsk} canSimplify={!past} textLang={digest.language ?? c.lang} onTerm={openTerm} />
       ))}
-      {!past && <QuickCheck key={`${digest.section}:${digest.generatedAt}:${digest.language}`} digest={digest} quotes={quotes} />}
+      {!past && <QuickCheck key={`${digest.section}:${digest.generatedAt}:${digest.language}`} stories={cards} seed={digest.generatedAt} quotes={quotes} />}
       <CaughtUp digest={digest} />
-      {concept && <ConceptSheet term={concept.term} slug={concept.slug} onClose={() => setConcept(null)} />}
+      {termSheet}
     </section>
   );
 }
@@ -78,34 +79,7 @@ function SinceLastRead({ cards, marks }: { cards: StoryCard[]; marks: Record<str
   );
 }
 
-/** The end of the read: up to 3 questions built from these cards (lib/stories/quiz.ts). Its code loads on Start. */
-function QuickCheck({ digest, quotes }: { digest: Digest; quotes: Quote[] }) {
-  const { t } = usePrefs();
-  const [started, setStarted] = useState(false);
-  // Fixed when it appears: a price tick or a re-render must not change a question being answered.
-  const [questions] = useState(() => buildQuiz(digest.stories ?? [], digest.generatedAt));
-  if (!questions.length) return null;
-  return (
-    <section className="card quiz" aria-labelledby="quiz-h">
-      <h2 className="card-title" id="quiz-h">{t("quiz.title")}</h2>
-      {started ? (
-        <Quiz
-          onClose={() => setStarted(false)}
-          questions={questions}
-          titles={Object.fromEntries((digest.stories ?? []).map((c) => [c.id, c.title]))}
-          changeOf={(symbol, snapshot) => marketChange({ changePct: snapshot }, quotes.find((q) => q.symbol === symbol))}
-        />
-      ) : (
-        <div className="quiz-intro">
-          <p>{t("quiz.intro", { n: questions.length })}</p>
-          <button className="btn-primary" onClick={() => setStarted(true)}>{t("quiz.start")}</button>
-        </div>
-      )}
-    </section>
-  );
-}
-
-function Story({ card, mark, digest, quotes, onTicker, onAsk, onConcept }: { card: StoryCard; mark?: Mark; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; onAsk?: (q: string, c: StoryCard) => void; onConcept: (term: string) => void }) {
+function Story({ card, mark, digest, quotes, onTicker, onAsk, canSimplify, textLang, onTerm }: { card: StoryCard; mark?: Mark; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; onAsk?: (q: string, c: StoryCard) => void; canSimplify: boolean; textLang: string; onTerm: OpenTerm }) {
   const { t, lang } = usePrefs();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -118,6 +92,10 @@ function Story({ card, mark, digest, quotes, onTicker, onAsk, onConcept }: { car
     if (r === "copied") toast(t("nav.copied"));
   };
   const bodyId = `${storyDomId(card.id)}-more`;
+  const easy = useSimpler(card, digest);
+  // What a folded card shows comes first, so its words are the ones marked.
+  const marks = useMarks([easy.what, easy.why, ...card.markets.map((m) => m.text), card.world, card.watch], textLang);
+  const after = 2 + card.markets.length;
   return (
     <article className="card story" id={storyDomId(card.id)} tabIndex={-1} aria-labelledby={`${storyDomId(card.id)}-h`}>
       <div className="story-tags">
@@ -130,15 +108,25 @@ function Story({ card, mark, digest, quotes, onTicker, onAsk, onConcept }: { car
       <h3 className="story-title" id={`${storyDomId(card.id)}-h`}>
         {card.title}
       </h3>
-      <p className="story-what">{card.what}</p>
+      <p className="story-what">
+        <Marked text={easy.what} pieces={marks?.[0]} onTerm={onTerm} />
+      </p>
       <p className="kv">
-        <b>{t("story.why")}:</b> {card.why}
+        <b>{t("story.why")}:</b> <Marked text={easy.why} pieces={marks?.[1]} onTerm={onTerm} />
+      </p>
+      <p className="story-simple" role="status">
+        {easy.line}
       </p>
       <div className="story-foot">
         <button className="story-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((o) => !o)}>
           {open ? t("story.less") : t("story.more")}
           <IconArrow className={open ? "turned" : undefined} />
         </button>
+        {easy.offered && canSimplify && (
+          <button className="story-toggle" aria-pressed={easy.on} aria-disabled={easy.waiting} onClick={easy.toggle}>
+            {t("story.simpler")}
+          </button>
+        )}
         <button className="icon-btn story-share" onClick={share} aria-label={t("story.share")} title={t("story.share")}>
           <IconShare />
         </button>
@@ -150,8 +138,8 @@ function Story({ card, mark, digest, quotes, onTicker, onAsk, onConcept }: { car
             <div className="story-part">
               <h4>{t("story.markets")}</h4>
               <ul className="story-mkts">
-                {card.markets.map((m) => (
-                  <MarketLine key={m.symbol} m={m} quote={quotes.find((q) => q.symbol === m.symbol)} onTicker={onTicker} />
+                {card.markets.map((m, i) => (
+                  <MarketLine key={m.symbol} m={m} text={<Marked text={m.text} pieces={marks?.[2 + i]} onTerm={onTerm} />} quote={quotes.find((q) => q.symbol === m.symbol)} onTicker={onTicker} />
                 ))}
               </ul>
             </div>
@@ -161,7 +149,9 @@ function Story({ card, mark, digest, quotes, onTicker, onAsk, onConcept }: { car
               <h4>
                 <IconGlobe /> {t("story.world")}
               </h4>
-              <p>{card.world}</p>
+              <p>
+                <Marked text={card.world} pieces={marks?.[after]} onTerm={onTerm} />
+              </p>
             </div>
           )}
           <Past past={card.past} />
@@ -170,7 +160,9 @@ function Story({ card, mark, digest, quotes, onTicker, onAsk, onConcept }: { car
               <h4>
                 <IconEye /> {t("story.watch")}
               </h4>
-              <p>{card.watch}</p>
+              <p>
+                <Marked text={card.watch} pieces={marks?.[after + 1]} onTerm={onTerm} />
+              </p>
             </div>
           )}
           {card.concepts.length > 0 && (
@@ -178,7 +170,7 @@ function Story({ card, mark, digest, quotes, onTicker, onAsk, onConcept }: { car
               <h4>{t("story.concepts")}</h4>
               <div className="story-concepts">
                 {card.concepts.map((c) => (
-                  <button key={c} className="concept-chip" onClick={() => onConcept(c)} disabled={!conceptSlug(c)}>
+                  <button key={c} className="concept-chip" onClick={() => onTerm(conceptSlug(c), c)} disabled={!conceptSlug(c)}>
                     {c}
                   </button>
                 ))}
@@ -213,7 +205,7 @@ function Story({ card, mark, digest, quotes, onTicker, onAsk, onConcept }: { car
 }
 
 /** One market the story moves: today's change from the same current quote the strip shows (the card's snapshot only when there is none), never the model's. */
-function MarketLine({ m, quote, onTicker }: { m: StoryCard["markets"][number]; quote?: Quote; onTicker: (s: string) => void }) {
+function MarketLine({ m, text, quote, onTicker }: { m: StoryCard["markets"][number]; text: ReactNode; quote?: Quote; onTicker: (s: string) => void }) {
   const { t } = usePrefs();
   const chg = marketChange(m, quote);
   return (
@@ -228,7 +220,7 @@ function MarketLine({ m, quote, onTicker }: { m: StoryCard["markets"][number]; q
       )}
       {/* An ETF stand-in is never a level: its % with "via <ETF>" (levelLabel's rule). */}
       {quote?.proxy && <span className="via" title={t("strip.via", { etf: quote.proxy })}>{t("strip.viaShort", { etf: quote.proxy })}</span>}
-      <span className="story-mkt-text">{m.text}</span>
+      <span className="story-mkt-text">{text}</span>
     </li>
   );
 }
@@ -304,7 +296,20 @@ function CaughtUp({ digest }: { digest: Digest }) {
       <b>{t("story.done")}</b> {t("story.doneCount", { n: cards.length, m: outlets })}{" "}
       {t("story.doneUpdated", { time: timeAt(digest.generatedAt, { date: Date.now() - Date.parse(digest.generatedAt) > 12 * 3600_000 }) })}
       {next ? ` ${t("story.doneNext", { time: timeAt(next) })}` : ""}
+      <DayLink section={digest.section} />
     </p>
+  );
+}
+
+/** To the section's day on one page. Those pages are public only in accounts mode (lib/stories/page.ts publicReading). */
+export function DayLink({ section }: { section: Digest["section"] }) {
+  const { t, lang } = usePrefs();
+  const pages = useAccount().mode === "multi";
+  if (!pages || !linkSection(section)) return null;
+  return (
+    <a className="day-link" href={`/day/${section}?lang=${lang}`}>
+      {t("story.day")} ›
+    </a>
   );
 }
 
@@ -355,42 +360,5 @@ function ReportProblem({ card, section }: { card: StoryCard; section: Digest["se
         </div>
       )}
     </div>
-  );
-}
-
-function ConceptSheet({ term, slug, onClose }: { term: string; slug: string; onClose: () => void }) {
-  const { t, api, lang } = usePrefs();
-  const [state, setState] = useState<{ c?: ConceptView | null; failed?: boolean }>(() => ({ c: cachedConcept(slug, lang) }));
-  useEffect(() => {
-    let live = true;
-    setState({ c: cachedConcept(slug, lang) });
-    loadConcept(api, slug, lang).then((c) => live && setState({ c }), () => live && setState({ failed: true }));
-    return () => {
-      live = false;
-    };
-  }, [api, slug, lang]);
-  const c = state.c;
-  return (
-    <Sheet title={c?.term ?? term} onClose={onClose}>
-      <div className="concept-body" aria-live="polite">
-        {state.failed ? (
-          <p className="muted">{t("concept.failed")}</p>
-        ) : c === undefined ? (
-          <p className="muted">{t("concept.loading")}</p>
-        ) : c === null ? (
-          <p className="muted">{t("concept.missing")}</p>
-        ) : (
-          <>
-            <p className="concept-plain">{c.plain}</p>
-            {c.example && (
-              <div className="concept-example">
-                <b>{t("concept.example")}</b>
-                <p>{c.example}</p>
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </Sheet>
   );
 }

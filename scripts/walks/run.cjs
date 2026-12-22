@@ -1,0 +1,60 @@
+/**
+ * Walks: what each reader of docs/research/readers-products-apis.md comes to do, done by hand in a real browser.
+ * Each round adds the walks of its readers. Not part of `npm test`: they need a running build with story cards.
+ *
+ *   STORE_DIR=/tmp/walk npx next start -p 3111      (open it once, so the store has a digest per section)
+ *   node scripts/walks/seed.mjs /tmp/walk           (made-up story cards)
+ *   node scripts/walks/run.cjs http://localhost:3111 [name ...]
+ *
+ * A walk is `{ who, does, lang, width, size?, dark?, tab?, steps(page, tools) }` in walks/<round>.cjs. A step that fails
+ * throws; the runner then names the walk and saves a picture next to the others (WALK_SHOTS, default: no pictures).
+ */
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+
+const [base = "http://localhost:3111", ...only] = process.argv.slice(2);
+const shots = process.env.WALK_SHOTS;
+if (!/^http:\/\/(localhost|127\.0\.0\.1)[:/]?/.test(base)) throw new Error("Walks click and type: run them on your own machine, never on the live site.");
+const walks = fs
+  .readdirSync(__dirname)
+  .filter((f) => /^v\d+.*\.cjs$/i.test(f))
+  .flatMap((f) => require(path.join(__dirname, f)))
+  .filter((w) => !only.length || only.includes(w.who.toLowerCase()));
+
+(async () => {
+  const browser = await chromium.launch();
+  let failed = 0;
+  for (const w of walks) {
+    const context = await browser.newContext({ viewport: { width: w.width, height: w.height ?? 780 }, hasTouch: w.width < 720, colorScheme: w.dark ? "dark" : "light", locale: w.lang });
+    await context.addInitScript((o) => {
+      if (localStorage.getItem("ih-lang")) return;
+      localStorage.setItem("ih-lang", JSON.stringify(o.lang));
+      if (o.tab) localStorage.setItem("ih-tab", o.tab);
+      if (o.size) localStorage.setItem("ih-size", JSON.stringify(o.size));
+    }, w);
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    const shot = async (name) => shots && (await page.screenshot({ path: path.join(shots, `${w.who.toLowerCase()}-${name}.png`) }));
+    /** Nothing past the edge of the screen. */
+    const fits = async () => {
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert.ok(wide <= 0, `the page is ${wide} px wider than the screen`);
+    };
+    try {
+      await w.steps(page, { base, context, shot, fits, assert });
+      assert.deepEqual(errors, [], "no script errors");
+      console.log(`  ok   ${w.who}: ${w.does}`);
+    } catch (e) {
+      failed++;
+      await shot("failed").catch(() => {});
+      console.log(`  FAIL ${w.who}: ${w.does}\n       ${String(e.message).split("\n").slice(0, 4).join("\n       ")}`);
+    }
+    await context.close();
+  }
+  await browser.close();
+  console.log(failed ? `${failed} of ${walks.length} walks failed` : `All ${walks.length} walks done`);
+  process.exit(failed ? 1 : 0);
+})();

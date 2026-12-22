@@ -38,8 +38,8 @@ export default function Privacy() {
         </li>
         <li>
           <b>In your browser only:</b> theme, language, which headlines you&apos;ve read and saved, which stories you&apos;ve seen (for the New
-          and Updated marks), your text size, your own up, flat or down picks, and the last World, US and Vietnam briefings so the app opens
-          offline. These stay on your device.
+          and Updated marks), your text size, your own up, flat or down picks, which money words you opened or missed (so the quick check can
+          bring them back), and the last World, US and Vietnam briefings, glossary pages and day pages so they open offline. These stay on your device.
         </li>
       </ul>
 
@@ -48,7 +48,7 @@ export default function Privacy() {
         <li><b>Vercel</b> hosts the app. <b>Upstash</b> stores account data (interests, settings, holdings, alert settings and alerts waiting for the daily email, Ask AI conversations).</li>
         <li>
           <b>AI providers</b> (Groq, Google Gemini, and Anthropic when enabled) receive public headlines, market data, and your followed tickers to write
-          briefings, and the text being translated. For Ask AI they also receive your question and, if you added holdings, position weights and gain percentages. Share counts and
+          briefings, and the text being translated. &quot;Simpler words&quot; sends only the story card, nothing about you. For Ask AI they also receive your question and, if you added holdings, position weights and gain percentages. Share counts and
           money amounts are never sent.
         </li>
         <li><b>Email providers</b> (Resend or an SMTP service) receive your alert email address and the alert text, only if you turn alerts on.</li>

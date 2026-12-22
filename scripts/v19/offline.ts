@@ -50,6 +50,19 @@ const X = "https://x.test";
   await assert.rejects(ask(`${X}/`, { mode: "navigate" }), /Failed to fetch/, "nothing saved: the browser's own offline page");
   online = true;
 
+  /* glossary pages (V_34): from the network, and again without one once read; at most 40 */
+  const learn = (u: string) => ask(`${X}/learn${u}`, { mode: "navigate" });
+  assert.match(await (await learn("/dividend?lang=vi"))!.text(), /dividend/);
+  await new Promise((r) => setTimeout(r, 5));
+  online = false;
+  assert.match(await (await learn("/dividend?lang=vi"))!.text(), /dividend/);
+  await assert.rejects(learn("/dividend?lang=fr"), /Failed to fetch/, "another language was never read");
+  online = true;
+  for (let i = 0; i < 60; i++) await learn(`/w${i}`);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.ok(all.get("ih-read-1")!.m.size <= 40, `${all.get("ih-read-1")!.m.size} pages kept`);
+  assert.equal(await ask(`${X}/learn/a/b`, { mode: "navigate" }), null);
+
   /* files: asked for once, and old releases don't pile up */
   await ask(`${X}/_next/static/a.js`);
   const h = hits;
@@ -82,7 +95,7 @@ const X = "https://x.test";
   await caches.open("ih-files-0");
   on.activate({ waitUntil: (p: Promise<unknown>) => (done = p) });
   await done;
-  assert.deepEqual([...all.keys()].sort(), ["ih-briefings-1", "ih-files-1", "ih-page-1"]);
+  assert.deepEqual([...all.keys()].sort(), ["ih-briefings-1", "ih-files-1", "ih-page-1", "ih-read-1"]);
   delete (globalThis as unknown as { caches?: unknown }).caches;
   assert.equal(await O.savedBriefing("world", "en"), null, "a browser without the Cache API");
   console.log("OFFLINE OK");

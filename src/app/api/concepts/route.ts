@@ -2,6 +2,8 @@ import { withCeiling } from "@/lib/context";
 import { isLang } from "@/lib/languages";
 import { loadConcepts } from "@/lib/stories/concepts";
 import { CONCEPTS_PER_REQUEST, SLUG_MAX, SLUG_RE } from "@/lib/stories/view";
+import { termsIn } from "@/lib/terms/all";
+import { termForSlug } from "@/lib/terms/ids";
 import { gate } from "@/lib/users";
 
 export const dynamic = "force-dynamic";
@@ -23,9 +25,17 @@ export async function GET(req: Request) {
       return Response.json({ error: "bad request" }, { status: 400 });
     }
     try {
-      const load = () => loadConcepts(slugs, lang);
-      const concepts = await (user ? load() : withCeiling(load));
-      return Response.json({ concepts: concepts.map(({ slug, term, plain, example, lang: l }) => ({ slug, term, plain, ...(example ? { example } : {}), lang: l })) });
+      // The built-in glossary answers its own words (V_34); a page opened before it existed still asks here.
+      const own = slugs.flatMap((slug) => {
+        const id = termForSlug(slug);
+        if (!id) return [];
+        const { name, plain, example } = termsIn(lang).terms[id];
+        return [{ slug, term: name, plain, example, lang }];
+      });
+      const rest = slugs.filter((s) => !termForSlug(s));
+      const load = () => loadConcepts(rest, lang);
+      const concepts = !rest.length ? [] : await (user ? load() : withCeiling(load));
+      return Response.json({ concepts: [...own, ...concepts.map(({ slug, term, plain, example, lang: l }) => ({ slug, term, plain, ...(example ? { example } : {}), lang: l }))] });
     } catch (e) {
       console.error("concepts failed:", e);
       return Response.json({ error: "Concepts unavailable, try again later" }, { status: 502 });

@@ -37,3 +37,5 @@ jobs:
           AUTH_SECRET: ci-dummy-secret-not-real
           AUTH_GOOGLE_ID: ci-dummy-id
           AUTH_GOOGLE_SECRET: ci-dummy-secret
+      - name: Size of the front page
+        run: node scripts/first-load-size.mjs

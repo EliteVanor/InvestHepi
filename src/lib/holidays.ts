@@ -286,3 +286,6 @@ export function holidayGaps(now: Date | number, tables: Record<string, Record<nu
   for (const [cal, years] of Object.entries(tables)) if (!years[need]) out.push(`${cal} ${need}`);
   return out;
 }
+
+/** Local early-close time as written in the table ("13:00"), or undefined. */
+export const earlyCloseAt = (tz: string, date: string): string | undefined => tableOf(tz, date)?.early[date];

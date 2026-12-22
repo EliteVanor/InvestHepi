@@ -1,0 +1,148 @@
+/**
+ * V_34: a section's day on one page: the big picture and every story, with no menus, charts or script to wait for.
+ * For paper, an old phone, a slow network, or slow reading. The stored briefing, or while there is none (or it is
+ * over a day old) the grouped headlines the front page shows too (built at most every 15 minutes, no AI).
+ */
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { LinkedText } from "@/components/linked-text";
+import { LocalTime, StoryActions } from "@/components/story-page";
+import { appUrl } from "@/lib/app-url";
+import { isStaleBriefing } from "@/lib/briefings";
+import { makeT, type MsgKey } from "@/lib/i18n";
+import { isLang, LANGUAGES, type LangCode } from "@/lib/languages";
+import { rulesVariant } from "@/lib/pipeline";
+import { safeHttpUrl } from "@/lib/safe-url";
+import { LINK_SECTIONS, linkSection, storyPath, type LinkSection } from "@/lib/stories/link";
+import { pageLang, publicReading, sectionBriefing } from "@/lib/stories/page";
+import { PAGE_WORDS } from "@/lib/stories/page-words";
+import { withMemo } from "@/lib/store";
+import type { TermId } from "@/lib/terms/ids";
+import type { Digest } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+type Props = { params: Promise<{ section: string }>; searchParams: Promise<{ lang?: string | string[] }> };
+
+const read = cache(async (section: LinkSection, lang: string): Promise<Digest | null> => {
+  const d = await sectionBriefing(section, lang).catch(() => null);
+  if (d?.stories?.length && !isStaleBriefing(d)) return d;
+  const live = await withMemo(() => rulesVariant(section, lang)).catch(() => null);
+  return live?.plainStories?.length ? live : d?.stories?.length ? d : null;
+});
+
+async function open({ params, searchParams }: Props) {
+  const section = linkSection((await params).section);
+  if (!section || !publicReading()) notFound();
+  const q = (await searchParams).lang;
+  const lang = pageLang(typeof q === "string" ? q : undefined, (await headers()).get("accept-language"), isLang) as LangCode;
+  return { section, lang };
+}
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { section, lang } = await open(props);
+  const title = `${PAGE_WORDS[lang].day}: ${makeT(lang)(`sec.${section}` as MsgKey)}`;
+  const at = (l: string) => `/day/${section}?lang=${l}`;
+  return {
+    title: `${title} · InvestHepi`,
+    description: PAGE_WORDS[lang].dayNote,
+    ...(appUrl() ? { alternates: { canonical: at(lang), languages: Object.fromEntries(LANGUAGES.map((l) => [l.code, at(l.code)])) } } : {}),
+    openGraph: { type: "website", siteName: "InvestHepi", title, description: PAGE_WORDS[lang].dayNote, url: at(lang) },
+  };
+}
+
+export default async function DayPage(props: Props) {
+  const { section, lang } = await open(props);
+  const t = makeT(lang);
+  const w = PAGE_WORDS[lang];
+  const d = await read(section, lang);
+  const name = t(`sec.${section}` as MsgKey);
+  const written = (isLang(d?.language) ? d.language : "en") as LangCode;
+  const seen = new Set<TermId>();
+  const linked = (text: string) => <LinkedText text={text} textLang={written} lang={lang} seen={seen} max={12} />;
+  const cards = d?.stories ?? [];
+  const plain = cards.length ? [] : (d?.plainStories ?? []);
+  const titles = new Map((d?.news ?? []).map((n) => [n.id, n.title]));
+  const full = [`${name}`, ...(d?.bigPicture ?? []).map((l) => `• ${l}`), ...cards.flatMap((c) => ["", c.title, c.what, `${t("story.why")}: ${c.why}`]), ...plain.map((s) => `• ${titles.get(s.headId) ?? s.title} (${s.outlets.join(", ")})`)].join("\n");
+  return (
+    <main className="legal story-page day" lang={lang}>
+      <nav className="sp-top" aria-label="InvestHepi">
+        <a href={`/?s=${section}`} className="legal-back">
+          ← {t("sp.back")}
+        </a>
+        <span className="day-tabs">
+          {LINK_SECTIONS.map((s) => (
+            <a key={s} href={`/day/${s}?lang=${lang}`} aria-current={s === section ? "page" : undefined}>
+              {t(`sec.${s}` as MsgKey)}
+            </a>
+          ))}
+        </span>
+      </nav>
+      <h1>
+        {w.day}: {name}
+      </h1>
+      {!d ? (
+        <>
+          <p className="sp-note">
+            <b>{w.empty}.</b> {w.emptyBody}
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="legal-updated">
+            <LocalTime at={d.generatedAt} lang={lang} text={t("sp.written")} />
+          </p>
+          <p className="legal-updated sp-screen">{w.dayNote}</p>
+          <article lang={written}>
+            {!!d.bigPicture?.length && cards.length > 0 && (
+              <ul className="day-big">
+                {d.bigPicture.map((l, i) => (
+                  <li key={i}>{linked(l)}</li>
+                ))}
+              </ul>
+            )}
+            {cards.map((c) => (
+              <section key={c.id}>
+                <h2 className="day-title">
+                  <a href={storyPath(section, c.id, lang)}>{c.title}</a>
+                </h2>
+                <p>{linked(c.what)}</p>
+                <p>
+                  <b lang={lang}>{t("story.why")}:</b> {linked(c.why)}
+                </p>
+                <p className="legal-updated">{c.outlets.join(" · ")}</p>
+              </section>
+            ))}
+            {plain.length > 0 && (
+              <p className="sp-note" lang={lang}>
+                {t("plain.trust")}
+              </p>
+            )}
+            {plain.map((s) => {
+              const href = safeHttpUrl(s.links[0]?.link);
+              const title = titles.get(s.headId) ?? s.title;
+              return (
+                <section key={s.id}>
+                  <h2 className="day-title">{href ? <a href={href} rel="noreferrer">{title}</a> : title}</h2>
+                  <p className="legal-updated">{s.outlets.join(" · ")}</p>
+                </section>
+              );
+            })}
+          </article>
+          {cards.length > 0 && (
+            <p className="story-trust">
+              {t("story.trust")} <a href={lang === "vi" ? "/about?lang=vi#honest" : "/about#honest"}>{t("story.howMade")}</a>
+            </p>
+          )}
+          <StoryActions title={`${w.day}: ${name}`} text={w.dayNote} full={full} url={`/day/${section}?lang=${lang}`} lang={lang} words={{ share: t("nav.share"), copy: t("sp.copy"), print: t("sp.print"), copied: t("nav.copied") }} />
+        </>
+      )}
+      <footer className="legal-foot">
+        <a href={`/learn?lang=${lang}`}>{t("term.all")}</a> · <a href={lang === "vi" ? "/about?lang=vi" : "/about"}>{t("foot.about")}</a> · <a href="/privacy">{t("foot.privacy")}</a> · <a href="/terms">{t("foot.terms")}</a> · <a href="/">InvestHepi</a>
+      </footer>
+    </main>
+  );
+}

@@ -254,6 +254,16 @@ globalThis.fetch = (async (input: string | URL | Request) => {
   // Every exchange the app has a clock for has a table (Seoul, Shanghai, Mumbai are weekends-only on purpose).
   assert.deepEqual(Object.keys(H.CALENDAR_OF_TZ).sort(), ["America/New_York", "Asia/Ho_Chi_Minh", "Asia/Hong_Kong", "Asia/Tokyo", "Europe/Berlin", "Europe/London", "Europe/Paris"]);
 
+  // V_34: what "Up next" says about closing days.
+  const B = await import("../../src/lib/market-breaks");
+  assert.deepEqual(B.nextBreaks(NY, "2026-12-22"), [{ from: "2026-12-25", to: "2026-12-25", opens: "2026-12-28", provisional: false }, { from: "2027-01-01", to: "2027-01-01", opens: "2027-01-04", provisional: false }]);
+  assert.deepEqual(B.nextEarlyClose(NY, "2026-12-22"), { date: "2026-12-24", at: "13:00" });
+  assert.equal(B.nextEarlyClose(NY, "2026-12-25"), null);
+  assert.deepEqual(B.nextBreaks(HANOI, "2026-12-22"), [{ from: "2027-01-01", to: "2027-01-01", opens: "2027-01-04", provisional: false }, { from: "2027-02-04", to: "2027-02-10", opens: "2027-02-11", provisional: true }], "Tết shows two months ahead, over its weekend, marked as expected");
+  assert.deepEqual(B.nextBreaks(HANOI, "2027-02-08").map((b) => [b.from, b.opens]), [["2027-02-08", "2027-02-11"]], "during the break: what is left of it");
+  assert.deepEqual(B.nextBreaks(NY, "2027-01-20"), [], "a single day a month away is no news yet");
+  assert.deepEqual(B.nextBreaks("Asia/Seoul", "2026-12-22"), [], "no table, no claim");
+
   console.log("ROW09 HOLIDAYS OK");
 })().catch((e) => {
   console.error(e);

@@ -39,6 +39,8 @@ export const limits = {
   translateIp: () => Number(process.env.TRANSLATE_IP_DAILY_LIMIT) || 10,
   /** Headline translation batches a signed-out visitor can start per address per day. */
   headlineIp: () => Number(process.env.HEADLINE_TRANSLATE_IP_DAILY_LIMIT) || 30,
+  /** "Simpler words" rewrites one address can start per day (SIMPLER_DAILY_LIMIT stays the outer cap). */
+  simplerIp: () => Number(process.env.SIMPLER_IP_DAILY_LIMIT) || 6,
   /** "Send test email" presses per person per day. */
   alertTest: () => Number(process.env.ALERT_TEST_DAILY_LIMIT) || 3,
 };

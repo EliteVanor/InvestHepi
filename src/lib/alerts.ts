@@ -24,6 +24,8 @@ import { multiUser } from "./mode";
 import { listUsers } from "./users";
 import { newsItemsOf } from "./stories/view";
 import { delJSON, getJSON, setJSON } from "./store";
+import { termsIn } from "./terms/all";
+import { wordOfDay } from "./terms/daily";
 import type { CalendarEvent, Digest, Interest, Outlook } from "./types";
 import { dayIn, NY } from "./dates";
 import { nextTradingDay } from "./markets";
@@ -656,11 +658,18 @@ function briefingMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now:
     : "";
   const mood = d.gauge ? ` · ${esc(t("mood.title"))} ${d.gauge.score}/100 (${esc(t(`mood.${d.gauge.label}` as MsgKey))})` : "";
   const cal = (o.calendar ?? []).slice(0, 5).map((e) => row(esc(e.title), esc(calWhen(e, lang)))).join("");
+  const id = wordOfDay(dayIn(zone, now), [a.headline, ...a.summary, ...items.flatMap((e) => [e.title, e.why])], d.language ?? "en");
+  const word = termsIn(lang).terms[id];
+  const site = appUrl();
+  const wordBox = section(
+    t("mail.word"),
+    `<div class="tx" style="font-size:15px;line-height:1.5"><b style="font-weight:600">${esc(word.name)}</b>. ${esc(word.plain)}</div><div class="mu" style="margin-top:6px;font-size:14px;line-height:1.5;color:#6e6e73">${esc(t("concept.example"))}: ${esc(word.example)}</div>${site ? `<div style="margin-top:8px;font-size:14px"><a href="${esc(`${site}/learn?lang=${lang}`)}" style="color:#0071e3;text-decoration:none">${esc(t("mail.wordMore"))} ›</a></div>` : ""}`,
+  );
   const why = o.why ? `<div class="mu" style="margin-top:22px;font-size:13px;line-height:1.5;color:#6e6e73">${esc(o.why)}</div>` : "";
   const body = `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 14px">${esc(dateStr)} · ${esc(t(`mood.${a.mood}` as MsgKey))}${mood}</div>
 <div class="tx" style="font-size:18px;line-height:1.4;font-weight:600;margin:0 0 14px">${esc(a.headline)}</div>
-${summary}${o.calls?.length ? section(t("pred.title"), calls) : ""}${scenarios}${movers}${events}${others ? section(t("mail.worldUs"), table(others)) : ""}${cal ? section(t("cal.title"), table(cal)) : ""}${why}`;
-  const text = [a.headline, "", ...a.summary.map((s) => `• ${s}`), "", ...(o.calls ?? []).map((c) => `${c.interest} (${c.ticker}): ${t(`act.${c.action}` as MsgKey)} ${c.confidence}%: ${c.actionTrigger}`), ...(o.why ? ["", o.why] : [])].join("\n");
+${summary}${o.calls?.length ? section(t("pred.title"), calls) : ""}${scenarios}${movers}${events}${others ? section(t("mail.worldUs"), table(others)) : ""}${cal ? section(t("cal.title"), table(cal)) : ""}${wordBox}${why}`;
+  const text = [a.headline, "", ...a.summary.map((s) => `• ${s}`), "", ...(o.calls ?? []).map((c) => `${c.interest} (${c.ticker}): ${t(`act.${c.action}` as MsgKey)} ${c.confidence}%: ${c.actionTrigger}`), "", `${t("mail.word")}: ${word.name}. ${word.plain}`, ...(o.why ? ["", o.why] : [])].join("\n");
   return { subject: o.subject, html: shell({ lang, preheader: a.summary[0] ?? a.headline, title: o.title, body, t }), text };
 }
 

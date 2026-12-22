@@ -6,10 +6,10 @@
  * stays light. A reader who chose a language in the app gets the page in it.
  */
 import { useEffect, useRef, useState } from "react";
-import { isStringOrNull, parseShaped } from "@/lib/ls-shape";
-import { isLang, langInfo, type LangCode } from "@/lib/languages";
+import { langInfo, type LangCode } from "@/lib/languages";
 import { conceptSlug } from "@/lib/stories/view";
 import { IconCheck, IconCopy, IconShare } from "./Icons";
+import { useChosenLang } from "./chosen-lang";
 import { shareText } from "./share";
 import { cachedConcept, loadConcept, type ConceptView } from "./story-links";
 
@@ -23,17 +23,7 @@ export function LocalTime({ at, lang, text }: { at: string; lang: LangCode; text
 
 export function StoryActions({ title, text, full, url, lang, words }: { title: string; text: string; full: string; url: string; lang: LangCode; words: { share: string; copy: string; print: string; copied: string } }) {
   const [done, setDone] = useState<"share" | "copy" | null>(null);
-  useEffect(() => {
-    document.documentElement.lang = lang;
-    let chosen: string | null = null;
-    try {
-      chosen = parseShaped(localStorage.getItem("ih-lang"), null as string | null, isStringOrNull);
-    } catch {}
-    const here = new URL(window.location.href);
-    if (!isLang(chosen) || chosen === lang || here.searchParams.get("lang") === chosen) return;
-    here.searchParams.set("lang", chosen);
-    window.location.replace(here.toString());
-  }, [lang]);
+  useChosenLang(lang);
   const flash = (what: "share" | "copy") => {
     setDone(what);
     window.setTimeout(() => setDone(null), 1800);

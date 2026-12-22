@@ -9,16 +9,17 @@ import { useEffect, useState } from "react";
 import { relTime, type MsgKey } from "@/lib/i18n/core";
 import { exchangeTz, symLabel } from "@/lib/symbols";
 import { type CategoryStats, type Rate, type TrackStats } from "@/lib/track";
-import { CATEGORIES, judge, type Category } from "@/lib/track-view";
+import { CATEGORIES, EARLY_CALLS, judge, type Category } from "@/lib/track-view";
 import { SECTION_IDS, type Call, type Direction, type SectionId } from "@/lib/types";
 import { loadOwnCalls } from "./own-calls";
 import { lsGet, usePrefs } from "./prefs";
 import { Sheet, arrow, fmtPct } from "./primitives";
+import { linkSection } from "@/lib/stories/link";
+import { useAccount } from "./account";
+import { sharePicture } from "./share";
 import { useToast } from "./toast";
 
 const pctOf = (x: number | null | undefined) => (x == null ? "–" : `${Math.round(x * 100)}%`);
-/** Fewer graded calls than this and the numbers are labeled early data. */
-const EARLY = 30;
 
 /** When a call was made: "Before market", "Mid-day" or, for weekly calls, "Week from Wed". Calls before v18 count as before market. */
 function madeLabel(t: ReturnType<typeof usePrefs>["t"], lang: string, c: { id: string; phase?: string; date: string }) {
@@ -102,7 +103,7 @@ export function TrackSheet({ onClose, section = "interests" }: { onClose: () => 
           <Summary s={v} all={view === "all" ? s : null} />
           <Calibration s={v} />
           <ByAction s={v} />
-          <TrackExtras stats={v} section={sec} />
+          <TrackExtras stats={v} section={sec} picture={view !== "all" && (sec !== "world" || market === "all") && v.direction.n > 0 ? view : null} />
           {v.pending.length > 0 && (
             <div className="sheet-section">
               <h3>
@@ -203,7 +204,7 @@ function Summary({ s, all }: { s: CategoryStats; all: TrackStats | null }) {
         <div className="tr-chips">
           {d.low != null && <span className="chip num">{t("track.likely", { lo: Math.round(d.low * 100), hi: Math.round(d.high! * 100) })}</span>}
           {skillPts != null && <span className={`chip num ${skillPts > 0 ? "ok" : skillPts < 0 ? "bad" : ""}`}>{t("track.skill", { pts: `${skillPts > 0 ? "+" : ""}${skillPts}` })}</span>}
-          {d.n < EARLY && <span className="chip">{t("track.early")}</span>}
+          {d.n < EARLY_CALLS && <span className="chip">{t("track.early")}</span>}
         </div>
       </div>
       <div className="tr-tiles">
@@ -348,9 +349,18 @@ function EquityChart({ equity }: { equity: CategoryStats["equity"] }) {
   );
 }
 
-export function TrackExtras({ stats, section = "interests" }: { stats: CategoryStats; section?: string }) {
-  const { t } = usePrefs();
+/** `picture`: the kind of call on screen, when its record can be shared as a picture (a public section, one kind, something graded). */
+export function TrackExtras({ stats, section = "interests", picture = null }: { stats: CategoryStats; section?: string; picture?: Category | null }) {
+  const { t, lang } = usePrefs();
   const toast = useToast();
+  const pages = useAccount().mode === "multi";
+  const [drawing, setDrawing] = useState(false);
+  const share = async () => {
+    setDrawing(true);
+    const r = await sharePicture(`/api/track/image?section=${section}&view=${picture}&lang=${lang}`, `investhepi-${section}-${picture}.png`);
+    setDrawing(false);
+    if (r === "failed") toast(t("track.pictureFail"), "error");
+  };
   const exportCsv = async () => {
     try {
       // Fetch with the password header, then hand the browser a file.
@@ -406,6 +416,9 @@ export function TrackExtras({ stats, section = "interests" }: { stats: CategoryS
       {stats.total > 0 && (
         <div className="sheet-actions" style={{ justifyContent: "flex-start" }}>
           <button className="btn-plain" onClick={exportCsv}>{t("track.export")}</button>
+          {pages && picture && linkSection(section) && (
+            <button className="btn-plain" disabled={drawing} onClick={share}>{t("track.picture")}</button>
+          )}
         </div>
       )}
     </>

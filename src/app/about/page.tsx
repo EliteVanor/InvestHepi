@@ -39,6 +39,10 @@ export default async function About({ searchParams }: Props) {
           Kết quả được công khai trong mục Thành tích. Bạn có thể tự dự đoán trước khi xem dự đoán của AI.
         </li>
         <li>
+          <b>Từ về tiền.</b> 60 thuật ngữ được giải thích bằng lời thường, kèm ví dụ có số, trong <a href="/learn?lang=vi">mục Từ về tiền</a>. Trong câu
+          chuyện và dự đoán, chạm vào từ được gạch chân để đọc tại chỗ. Bạn cũng có thể nhờ AI nói một thẻ bằng lời dễ hiểu hơn.
+        </li>
+        <li>
           <b>Khi không dùng được AI</b>, mỗi mục hiển thị tiêu đề của các báo gom theo từng câu chuyện, kèm đường dẫn và giá, và ghi rõ là AI
           chưa giải thích.
         </li>
@@ -88,6 +92,10 @@ export default async function About({ searchParams }: Props) {
         <li>
           <b>Predictions</b> are a side feature: twice each trading day per market, on that market&apos;s clock, graded right or wrong at its close.
           The results are public in the track record. You can choose to make your own call before you see the AI&apos;s.
+        </li>
+        <li>
+          <b>Money words.</b> 60 terms are explained in plain words, with an example in numbers, in <a href="/learn">the glossary</a>. In stories and
+          calls, tap an underlined word to read it on the spot. You can also ask for a card in simpler words.
         </li>
         <li>
           <b>When no AI is available</b>, a section shows the headlines grouped by story, with links and prices, and says that AI has not
