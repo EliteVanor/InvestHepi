@@ -415,6 +415,8 @@ export const ko: Dict = {
   "mkt.breakIn": "{t} 후 점심 휴장",
   "foot.about": "소개",
   "foot.install": "홈 화면에 추가",
+  "new.here": "투자가 처음이세요? 짧은 수업 7개",
+  "safe.link": "이거 사기일까요? 질문 8개",
   "foot.privacy": "개인정보",
   "foot.terms": "이용약관",
   "strip.indexes": "지수",

@@ -196,6 +196,8 @@ export const en = {
   "mkt.breakIn": "Lunch break in {t}",
   "foot.about": "About",
   "foot.install": "Put it on your home screen",
+  "new.here": "New to investing? Seven short lessons",
+  "safe.link": "Is this a scam? Eight questions",
   "foot.privacy": "Privacy",
   "foot.terms": "Terms",
   "strip.indexes": "Indexes",

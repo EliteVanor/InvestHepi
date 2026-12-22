@@ -15,6 +15,7 @@ import { LocalTime, StoryActions, StoryTerms } from "@/components/story-page";
 import { appUrl } from "@/lib/app-url";
 import { makeT, type MsgKey } from "@/lib/i18n";
 import { isLang, LANGUAGES, langInfo, type LangCode } from "@/lib/languages";
+import { isFraud } from "@/lib/guide/fraud";
 import { safeHttpUrl } from "@/lib/safe-url";
 import { appStoryPath, linkSection, storyPath, type LinkSection } from "@/lib/stories/link";
 import { PAGE_WORDS } from "@/lib/stories/page-words";
@@ -265,6 +266,11 @@ export default async function StoryPage(props: Props) {
           <p>{card.outlets.join(" · ")}</p>
         )}
       </article>
+      {isFraud(card.title, card.what) && (
+        <a className="scam-link" href={`/safe?lang=${lang}`}>
+          {t("safe.link")} ›
+        </a>
+      )}
       <p className="story-trust">
         {t("story.trust")} <a href={lang === "vi" ? "/about?lang=vi#honest" : "/about#honest"}>{t("story.howMade")}</a>
       </p>

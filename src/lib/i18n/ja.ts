@@ -415,6 +415,8 @@ export const ja: Dict = {
   "mkt.breakIn": "あと{t}で昼休み",
   "foot.about": "概要",
   "foot.install": "ホーム画面に置く",
+  "new.here": "投資ははじめて？ 7つの短いレッスン",
+  "safe.link": "これって詐欺？ 8つの質問",
   "foot.privacy": "プライバシー",
   "foot.terms": "利用規約",
   "strip.indexes": "指数",

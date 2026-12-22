@@ -62,6 +62,9 @@ export default async function LearnPage(props: Props) {
       </nav>
       <h1>{w.title}</h1>
       <p>{w.intro}</p>
+      <p>
+        <a href={`/start?lang=${lang}`}>{t("new.here")} ›</a>
+      </p>
       <LearnList groups={groups} lang={lang} words={{ search: w.search, none: w.none, found: w.found }} />
       <footer className="legal-foot">
         <p>{w.madeUp}</p>
