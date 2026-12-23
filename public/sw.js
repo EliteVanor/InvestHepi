@@ -61,9 +61,12 @@ async function page(req) {
 }
 
 async function keepRead(url, res) {
+  // First all of it, then the exchange: a network that drops halfway must not cost the reader the copy they had (V_41).
+  const whole = new Response(await res.arrayBuffer(), { status: res.status, headers: res.headers });
   const c = await caches.open(READ);
-  await c.delete(url); // read again: the newest
-  await c.put(url, res);
+  const had = await c.keys();
+  if (had.length && had[had.length - 1].url !== url) await c.delete(url); // read again: the newest
+  await c.put(url, whole);
   const keys = await c.keys();
   for (const k of keys.slice(0, Math.max(0, keys.length - MAX_READ))) await c.delete(k);
 }
@@ -92,7 +95,7 @@ self.addEventListener("fetch", (e) => {
   else if (isFile(u)) e.respondWith(keepFile(e.request.url).catch(() => fetch(e.request)));
 });
 
-// The first visit loaded its files, and perhaps a page to keep, before this worker ran: the page sends their addresses once.
+// The first visit loaded its files, and perhaps a page to keep, before this worker ran: the page sends their addresses once. A page already kept is not asked for again.
 self.addEventListener("message", (e) => {
   if (e.data?.type !== "keep" || !Array.isArray(e.data.urls)) return;
   const urls = e.data.urls.filter((u) => typeof u === "string" && isFile(new URL(u, self.location.origin))).slice(0, MAX_FILES);
@@ -100,7 +103,7 @@ self.addEventListener("message", (e) => {
   e.waitUntil(
     (async () => {
       await Promise.all(urls.map((u) => keepFile(u).catch(() => {})));
-      if (own && own.origin === self.location.origin && KEPT.some((k) => k.test(own.pathname))) await fetch(own.href).then((r) => (r.ok && !r.redirected ? keepRead(keptAs(own.href), r) : undefined)).catch(() => {});
+      if (own && own.origin === self.location.origin && KEPT.some((k) => k.test(own.pathname)) && !(await (await caches.open(READ)).match(keptAs(own.href), { ignoreVary: true }))) await fetch(own.href).then((r) => (r.ok && !r.redirected ? keepRead(keptAs(own.href), r) : undefined)).catch(() => {});
       const c = await caches.open(PAGE);
       if (!(await c.match("/"))) await fetch("/").then((r) => (r.ok && !r.redirected ? c.put("/", r) : undefined)).catch(() => {});
     })(),

@@ -10,8 +10,10 @@
  * Everything here is normalized to full VND for stocks and points for indexes.
  */
 import type { Bar } from "./chart";
+import { USER_AGENT } from "./user-agent";
+import { hanoiDay } from "./dates";
+import { VND } from "./vndirect";
 
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
 /** Our symbols: "FPT.VN" for any listed stock/ETF (HOSE, HNX, UPCoM), "^VNINDEX.VN" etc. for indexes. */
 export const isVnSymbol = (s: string) => /\.VN$/i.test(s);
@@ -35,11 +37,11 @@ export function vnCode(symbol: string): { code: string; index: boolean } {
 const num = (v: unknown) => (typeof v === "number" ? v : Number(v));
 const sane = (b: Bar) => Number.isFinite(b.c) && b.c > 0 && Number.isFinite(b.t);
 
-async function getJson(url: string, init: RequestInit & { referer: string }, ms = 8000): Promise<unknown> {
+async function getJson(url: string, init: RequestInit = {}, ms = 8000): Promise<unknown> {
   const host = new URL(url).hostname;
   const res = await fetch(url, {
     ...init,
-    headers: { "User-Agent": UA, Accept: "application/json", Referer: init.referer, Origin: init.referer.replace(/\/$/, ""), ...(init.headers ?? {}) },
+    headers: { "User-Agent": USER_AGENT, Accept: "application/json", ...(init.headers ?? {}) },
     cache: "no-store",
     signal: AbortSignal.timeout(ms),
   });
@@ -74,7 +76,7 @@ export async function dnseBars(symbol: string, res: DnseRes, days: number): Prom
   const to = Math.floor(Date.now() / 1000) + 3600;
   const from = to - Math.ceil(days * 86400);
   const url = `https://services.entrade.com.vn/chart-api/v2/ohlcs/${index ? "index" : "stock"}?from=${from}&to=${to}&symbol=${encodeURIComponent(code)}&resolution=${res}`;
-  const bars = parseDnse(await getJson(url, { referer: "https://banggia.dnse.com.vn/" }), index);
+  const bars = parseDnse(await getJson(url), index);
   if (bars.length < 2) throw new Error("dnse: no data");
   return bars;
 }
@@ -102,7 +104,7 @@ export async function vietcapBars(symbol: string, frame: VietcapFrame, count: nu
   const code = VN_INDEXES[s]?.vietcap ?? vnCode(s).code;
   const body = JSON.stringify({ timeFrame: frame, symbols: [code], to: Math.floor(Date.now() / 1000) + 3600, countBack: count });
   const bars = parseVietcap(
-    await getJson("https://trading.vietcap.com.vn/api/chart/OHLCChart/gap-chart", { method: "POST", body, headers: { "Content-Type": "application/json" }, referer: "https://trading.vietcap.com.vn/" }),
+    await getJson("https://trading.vietcap.com.vn/api/chart/OHLCChart/gap-chart", { method: "POST", body, headers: { "Content-Type": "application/json" } }),
   );
   if (bars.length < 2) throw new Error("vietcap: no data");
   return bars;
@@ -152,8 +154,8 @@ export async function vndirectDaily(symbols: string[], days: number): Promise<Ma
     const codes = list.map((s) => (index ? VN_INDEXES[s.toUpperCase()].vndirect : vnCode(s).code));
     const table = index ? "vnmarket_prices" : "stock_prices";
     const size = Math.min(codes.length * Math.ceil(days * 1.1 + 5), 6000);
-    const url = `https://api-finfo.vndirect.com.vn/v4/${table}?sort=date&q=code:${codes.join(",")}~date:gte:${from}&size=${size}&page=1`;
-    const byCode = parseVndirect(await getJson(url, { referer: "https://dstock.vndirect.com.vn/" }, 12_000), index);
+    const url = `${VND}/${table}?sort=date&q=code:${codes.join(",")}~date:gte:${from}&size=${size}&page=1`;
+    const byCode = parseVndirect(await getJson(url, {}, 12_000), index);
     list.forEach((s, i) => {
       const bars = byCode.get(codes[i]);
       if (bars && bars.length >= 2) out.set(s.toUpperCase(), bars.slice(-days));
@@ -194,7 +196,6 @@ export async function vnDaily(symbol: string, days: number): Promise<{ bars: Bar
 export type VnSource = "dnse" | "vietcap" | "vndirect";
 
 /** Session date in Vietnam (UTC+7) for a unix time. */
-export const ictDay = (t: number) => new Date((t + 7 * 3600) * 1000).toISOString().slice(0, 10);
 
 /** Run async jobs with at most `n` in flight. */
 export async function pool<T, R>(items: T[], n: number, fn: (x: T) => Promise<R>): Promise<R[]> {

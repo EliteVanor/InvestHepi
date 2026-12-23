@@ -10,6 +10,7 @@ import { getJSON, setJSON } from "./store";
 import type { CalendarEvent, Interest } from "./types";
 import { dayIn, NY } from "./dates";
 import { FTSE_STEPS, ftseTitle, HNX_MOVE } from "./vn-events";
+import { USER_AGENT } from "./user-agent";
 
 // Decision day (second day of each meeting). Statement 2:00 PM ET, press conference 2:30 PM ET.
 // Source: https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm (2026), and the Fed's revised 2027
@@ -23,13 +24,12 @@ const FOMC: Record<number, string[]> = {
 };
 const SEP_MONTHS = new Set(["03", "06", "09", "12"]); // meetings with economic projections (dot plot)
 
-const BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 const WINDOW_DAYS = 21;
 const CACHE_HOURS = 6;
 
 /** The limit covers the body too, not only the headers. */
 const get = (url: string, headers: Record<string, string> = {}, ms = 8000): Promise<Response> =>
-  fetch(url, { headers: { "User-Agent": BROWSER_UA, ...headers }, signal: AbortSignal.timeout(ms), cache: "no-store" });
+  fetch(url, { headers: { "User-Agent": USER_AGENT, ...headers }, signal: AbortSignal.timeout(ms), cache: "no-store" });
 
 function addDays(iso: string, n: number): string {
   const d = new Date(iso + "T12:00:00Z");
@@ -143,7 +143,7 @@ async function nasdaqEarnings(tickers: string[], from: string, to: string): Prom
   await Promise.all(
     days.map(async (d) => {
       try {
-        const res = await get(`https://api.nasdaq.com/api/calendar/earnings?date=${d}`, { Accept: "application/json, text/plain, */*", Origin: "https://www.nasdaq.com", Referer: "https://www.nasdaq.com/" });
+        const res = await get(`https://api.nasdaq.com/api/calendar/earnings?date=${d}`, { Accept: "application/json, text/plain, */*" });
         if (!res.ok) throw new Error(String(res.status));
         const j = await res.json();
         for (const r of (j?.data?.rows ?? []) as { symbol: string; time?: string; epsForecast?: string }[]) {

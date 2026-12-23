@@ -13,7 +13,7 @@
  * Nobody publishes Vietnamese results dates or US dividend dates freely in a way a server may read: the page says so.
  */
 import { INDEX_ENDS } from "../config";
-import { dayIn } from "../dates";
+import { dayIn, daysBack } from "../dates";
 import { getJson, inTime, keeper } from "../day-parts";
 import { finnhubNews, finnhubNextEarnings } from "../finnhub";
 import { daysLike } from "../long/days-like";
@@ -28,10 +28,10 @@ import { FORMS, ITEMS, type Filing, type FormId, type ItemId, type Notice, type 
 import { isTip } from "./headline";
 import { namesCompany } from "./names";
 import type { Who } from "./who";
+import { rowsOf, VND } from "../vndirect";
+import { SOURCE_NAMES } from "../source-names";
 
-const VND = "https://api-finfo.vndirect.com.vn/v4";
 type Row = Record<string, unknown>;
-const rowsOf = (j: unknown): Row[] => ((j as { data?: unknown })?.data as Row[] | undefined) ?? [];
 const num = (v: unknown) => (typeof v === "number" ? v : NaN);
 const day = (v: unknown) => (/^\d{4}-\d{2}-\d{2}/.test(String(v)) ? String(v).slice(0, 10) : "");
 
@@ -119,7 +119,6 @@ export function marketIndex(who: Pick<Who, "symbol" | "floor">, now: Date): stri
 
 /* ------------------------------------------------------------- reading */
 
-const SOURCE: Record<string, string> = { yahoo: "Yahoo", nasdaq: "Nasdaq", dnse: "DNSE", vietcap: "Vietcap", vndirect: "VNDirect", "vndirect-world": "VNDirect", eastmoney: "Eastmoney", finnhub: "Finnhub" };
 const HOUR = 3600_000;
 /** A few hundred companies in memory, all their parts together. */
 const parts = keeper(1500);
@@ -127,7 +126,6 @@ const parts = keeper(1500);
 export const clearFacts = parts.clear;
 const PART_MS = 6000;
 
-const back = (now: Date, days: number) => new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10);
 
 export async function stockDay(who: Who, now = new Date()): Promise<StockDay> {
   const { symbol } = who;
@@ -158,7 +156,7 @@ export async function stockDay(who: Who, now = new Date()): Promise<StockDay> {
     company || who.kind === "fund" ? (index === symbol ? null : quote(index)) : null,
     fund ? quote(fund) : null,
     part(sector, "sectors", dayMs, async () => {
-      const s = parseSectors(await getJson(`${VND}/vnmarket_prices?q=code:${SECTOR_INDEXES.join(",")}~date:gte:${back(now, 14)}&sort=date:desc&size=30&fields=code,date,pctChange`));
+      const s = parseSectors(await getJson(`${VND}/vnmarket_prices?q=code:${SECTOR_INDEXES.join(",")}~date:gte:${daysBack(now, 14)}&sort=date:desc&size=30&fields=code,date,pctChange`));
       if (!s) throw new Error("no sectors");
       return s;
     }),
@@ -173,14 +171,14 @@ export async function stockDay(who: Who, now = new Date()): Promise<StockDay> {
       return r;
     }),
     part(ny, `news:${symbol}`, open ? 10 * 60_000 : 20 * 60_000, async () => {
-      const r = await finnhubNews(symbol, back(now, 5), back(now, 0));
+      const r = await finnhubNews(symbol, daysBack(now, 5), daysBack(now, 0));
       if (!r) throw new Error("no answer");
       return r.filter((n) => namesCompany(n.title, who) && !isTip(n.title)).slice(0, 25);
     }),
   ]);
 
   // An ETF's price is not an index's level, but its move of the day is the index's move of the day.
-  if (q) out.price = { value: q.price, pct: q.changePct, session: q.session, live: q.intraday && q.state === "open" && !q.stale, ...(q.currency ? { currency: q.currency } : {}), source: SOURCE[q.source] ?? q.source, stale: q.stale };
+  if (q) out.price = { value: q.price, pct: q.changePct, session: q.session, live: q.intraday && q.state === "open" && !q.stale, ...(q.currency ? { currency: q.currency } : {}), source: SOURCE_NAMES[q.source] ?? q.source, stale: q.stale };
   else out.missing.push("price");
   const like = q && !q.stale ? await daysLike(symbol, q.session, q.changePct) : null;
   if (like) out.like = like;

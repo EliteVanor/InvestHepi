@@ -1,4 +1,6 @@
 /** Per-day counters in the store. Not atomic, which is fine for a single-user app. */
+import { SYMBOL_LABELS } from "./symbols";
+import { ALIASES } from "./tickers";
 import { currentUid, OWNER, ukey } from "./context";
 import { getJSON, incrWindow, setJSON } from "./store";
 import { dayIn, NY } from "./dates";
@@ -45,8 +47,7 @@ export const limits = {
   alertTest: () => Number(process.env.ALERT_TEST_DAILY_LIMIT) || 3,
 };
 
-/** Counts one background briefing against the caller's daily cap; false when the cap is reached. */
-/** Also false while visitor-triggered AI work is paused for the day (every model in the chain past the ceiling): nothing is counted then. */
+/** Counts one background briefing against the caller's daily cap; false when it is reached, and (nothing counted) while visitor-triggered AI work is paused for the day because every model in the chain is past its ceiling. */
 export const autogenAllowed = async () => (currentUid() === OWNER || !(await userAiBusy("userAuto"))) && (await hit("autogen", limits.autogen())).ok;
 
 /** A user's refresh-button state: presses left today and when the next one is allowed. */
@@ -104,8 +105,31 @@ export function memHit(name: string, req: Request, limit: number, windowSec: num
   return { ok: e.n <= limit, retryAfterSec: Math.max(1, Math.ceil(((win + 1) * windowSec * 1000 - now.getTime()) / 1000)) };
 }
 
-/** Price routes (/api/quotes, /api/chart): requests per address per minute, counted in memory (no Redis commands). */
-export function priceLimited(req: Request): Response | null {
-  const r = memHit("px", req, limits.pricePerMin(), 60);
+/** Price routes (/api/quotes, /api/chart): requests per address per minute, counted in memory (no Redis commands). `name`: search counts on its own, so typing never uses up a reader's prices. */
+export function priceLimited(req: Request, name: "px" | "find" = "px"): Response | null {
+  const r = memHit(name, req, limits.pricePerMin(), 60);
   return r.ok ? null : Response.json({ error: "slow down" }, { status: 429, headers: { "Retry-After": String(r.retryAfterSec) } });
+}
+
+/**
+ * V_41: symbols nobody could price, per address. A reader's screens hold a fixed set, even when a source is down; somebody walking
+ * through made-up symbols does not, and each of those asks up to five sources. Over the limit the address waits for the next window.
+ */
+const STRANGE_MOST = 200;
+const STRANGE_MS = 10 * 60_000;
+const strange = new Map<string, { until: number; symbols: Set<string> }>();
+export function strangeLimited(req: Request, now = Date.now()): Response | null {
+  const had = strange.get(ipKey(req));
+  if (!had || had.until <= now || had.symbols.size < STRANGE_MOST) return null;
+  return Response.json({ error: "slow down" }, { status: 429, headers: { "Retry-After": String(Math.ceil((had.until - now) / 1000)) } });
+}
+export function noteStrange(req: Request, symbols: string[], now = Date.now()): void {
+  const key = ipKey(req);
+  const had = strange.get(key);
+  const mine = had && had.until > now ? had : { until: now + STRANGE_MS, symbols: new Set<string>() };
+  // Symbols on our own lists are no guesses, even while their source is down.
+  for (const s of symbols) if (!SYMBOL_LABELS[s] && !ALIASES[s] && mine.symbols.size < STRANGE_MOST) mine.symbols.add(s);
+  if (!mine.symbols.size) return;
+  strange.set(key, mine);
+  if (strange.size > 2000) for (const [k, v] of strange) if (v.until <= now || strange.size > 4000) strange.delete(k);
 }

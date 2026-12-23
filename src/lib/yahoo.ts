@@ -6,8 +6,8 @@
  *   - at most YAHOO_CONCURRENCY requests in flight per server instance;
  *   - after a 429, skip Yahoo entirely for a cooldown so callers go straight to fallbacks.
  */
+import { USER_AGENT } from "./user-agent";
 
-const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 const HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"];
 const YAHOO_CONCURRENCY = 3;
 const COOLDOWN_MS = 90_000;
@@ -42,7 +42,7 @@ export async function yahooJson(path: string, ms = 8000): Promise<unknown> {
     for (const host of HOSTS) {
       if (yahooCooling()) break;
       try {
-        const res = await fetch(`https://${host}${path}`, { headers: { "User-Agent": UA, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(ms) });
+        const res = await fetch(`https://${host}${path}`, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(ms) });
         if (res.status === 429) {
           coolUntil = Date.now() + COOLDOWN_MS;
           last = `${host.split(".")[0]} 429`;

@@ -9,6 +9,7 @@
 import { SESSIONS, calendarKey, closeMinsOn, isTradingDay, lastFinishedSession, localNow, zonedToUtc } from "./markets";
 import { exchangeTz, priceDigits } from "./symbols";
 import type { Quote } from "./types";
+import { NY } from "./dates";
 
 /** What the price is: a real level, a tracking ETF's price (never shown as a level), or a real level estimated from a same-hours ETF. */
 export type QuoteBasis = "level" | "proxy" | "estimate";
@@ -59,7 +60,6 @@ export interface CurrentQuote {
   changes?: Record<QuoteWindow, number | null>;
 }
 
-const NY = "America/New_York";
 /**
  * Lunch breaks, minutes after local midnight: the one place they live. The v18 timetable puts the
  * Tokyo (11:45) and Hong Kong (12:15) mid-day prediction runs inside them on purpose.

@@ -41,3 +41,10 @@ export const isStoriesSeen: Guard<Record<string, Record<string, string>>> = (v):
 /** The reader's own calls (own-calls.ts). */
 export const isOwnCalls: Guard<OwnCalls> = (v): v is OwnCalls =>
   isObj(v) && typeof v.on === "boolean" && recordOf(v.picks, (x) => isObj(x) && (x.d === "up" || x.d === "down" || x.d === "flat") && typeof x.at === "string" && Number.isFinite(Date.parse(x.at)));
+
+/** A read or write of the browser's storage that may be refused (private windows, full storage): then nothing happens. */
+export const lsTry = (fn: () => void) => {
+  try {
+    fn();
+  } catch {}
+};

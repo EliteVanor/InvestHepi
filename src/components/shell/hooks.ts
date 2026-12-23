@@ -4,7 +4,8 @@
  * The page's state, one concern per hook (page.tsx composes them). Each hook owns its state and
  * the effects that keep it in sync; nothing here renders.
  */
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { lsTry } from "@/lib/ls-shape";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { Account } from "@/components/account";
 import { focusStory } from "@/components/story-links";
 import type { T } from "@/lib/i18n/core";
@@ -15,12 +16,6 @@ import { SECTION_IDS, type Digest, type NewsItem, type SectionId } from "@/lib/t
 export type Api = <R = unknown>(url: string, init?: RequestInit) => Promise<R>;
 
 const TAB_KEY = "ih-tab";
-
-const lsTry = (fn: () => void) => {
-  try {
-    fn();
-  } catch {}
-};
 
 /* -------------------------------------------------------------- layout */
 
@@ -72,24 +67,54 @@ export function useWideLayout() {
   return { sideRail, dockOpen, toggleRail, toggleDock };
 }
 
-/** The open section, restored from this device and saved on every change. */
-export function useSavedTab() {
+/** Set while somebody is signed in on this device, so that the next visit opens on the right section at once. */
+const SIGNED_IN_KEY = "ih-in";
+
+/**
+ * The section this visit opens on: the one open last time. Visitors have no interests to show, so they get one they can read (Vietnam for
+ * Vietnamese readers). `guess`: we took them for a visitor only because this device has no mark yet; corrected when the account is known.
+ */
+export function landingTab(lang: string): { tab: SectionId; guess: boolean } {
+  let saved: string | null = null;
+  let signedIn = false;
+  lsTry(() => {
+    saved = localStorage.getItem(TAB_KEY);
+    signedIn = localStorage.getItem(SIGNED_IN_KEY) !== null;
+  });
+  if (saved && saved !== "interests" && (SECTION_IDS as string[]).includes(saved)) return { tab: saved as SectionId, guess: false };
+  if (signedIn || !document.documentElement.hasAttribute("data-accounts")) return { tab: "interests", guess: false };
+  return { tab: visitorTab(lang), guess: true };
+}
+const visitorTab = (lang: string): SectionId => (lang === "vi" ? "vn" : "world");
+/** The section once the account is known. `guess`: the one we opened because we took the reader for a visitor. */
+export const settledTab = (now: SectionId, signedIn: boolean, guess: SectionId | null, lang: string): SectionId => (signedIn ? (now === guess ? "interests" : now) : now === "interests" ? visitorTab(lang) : now);
+export const noteSignedIn = (yes: boolean) => lsTry(() => (yes ? localStorage.setItem(SIGNED_IN_KEY, "1") : localStorage.removeItem(SIGNED_IN_KEY)));
+
+/** The open section, set before the first paint of the app (V_41: it moved the page twice on a slow phone) and saved on every change. */
+export function useSavedTab(startLang: () => string) {
   const [tab, setTab] = useState<SectionId>("interests");
-  useEffect(() => {
-    lsTry(() => {
-      const saved = localStorage.getItem(TAB_KEY) as SectionId | null;
-      if (saved && SECTION_IDS.includes(saved)) setTab(saved);
-    });
+  const guessed = useRef<SectionId | null>(null);
+  useLayoutEffect(() => {
+    const l = landingTab(startLang());
+    if (l.guess) guessed.current = l.tab;
+    setTab(l.tab);
+    // Once, at the start.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => lsTry(() => localStorage.setItem(TAB_KEY, tab)), [tab]);
-  return [tab, setTab] as const;
-}
-
-/** The tab a visitor chose before on this device, if any. */
-export function savedTab(): string | null {
-  let saved: string | null = null;
-  lsTry(() => (saved = localStorage.getItem(TAB_KEY)));
-  return saved;
+  /** Once the account is known: a visitor leaves "My Interests", and somebody signed in whom we took for a visitor goes there, unless they moved on already. */
+  const settle = useCallback((signedIn: boolean, lang: string) => {
+    noteSignedIn(signedIn);
+    const guess = guessed.current; // read now: the updater runs later
+    guessed.current = null;
+    setTab((now) => settledTab(now, signedIn, guess, lang));
+  }, []);
+  /** Chosen (a tap, a link to a story): no longer our guess. */
+  const open = useCallback((s: SectionId) => {
+    guessed.current = null;
+    setTab(s);
+  }, []);
+  return [tab, open, settle] as const;
 }
 
 /**

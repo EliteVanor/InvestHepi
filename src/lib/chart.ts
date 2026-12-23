@@ -13,19 +13,19 @@
  * is why every source is checked, not just asked. Daily ranges of US stocks and ETFs that end before the
  * latest finished session get that session's close (and the one before) from Finnhub (`mergeFinnhub`).
  */
-import { VN_INDEXES, dnseBars, ictDay, isVnSymbol, vietcapBars, vndirectDaily, type DnseRes, type VietcapFrame } from "./vnmarket";
+import { VN_INDEXES, dnseBars, isVnSymbol, vietcapBars, vndirectDaily, type DnseRes, type VietcapFrame } from "./vnmarket";
 import { getJSON, setJSON } from "./store";
 import { PROXIES, exchangeTz, symLabel } from "./symbols";
 import { SAME_HOURS_ETF, estimateFromEtf, hasWorldDaily, worldDaily } from "./worldmarket";
 import { yahooCooling, yahooJson } from "./yahoo";
-import { dayIn } from "./dates";
+import { dayIn, hanoiDay, NY } from "./dates";
 import { emSession, hasEastmoney } from "./eastmoney";
 import { SESSIONS as EXCHANGE_HOURS, addDays, calendarKey, closeMinsOn, isTradingDay, lastFinishedSession, localNow, sessionClosed } from "./markets";
 import { emUsSeries, type EmSession } from "./eastmoney";
 import { finnhubQuote, isFinnhubSymbol, prevTradingDay, type FinnhubQuote } from "./finnhub";
 import { isStale } from "./quote-view";
+import { USER_AGENT } from "./user-agent";
 
-const NY_TZ = "America/New_York";
 
 export type ChartRange = "1d" | "5d" | "1mo" | "6mo" | "1y";
 export const CHART_RANGES: ChartRange[] = ["1d", "5d", "1mo", "6mo", "1y"];
@@ -77,7 +77,6 @@ export interface ChartData {
 
 const INTERVAL: Record<ChartRange, string> = { "1d": "1m", "5d": "5m", "1mo": "60m", "6mo": "1d", "1y": "1d" };
 const TTL_MS: Record<ChartRange, number> = { "1d": 20_000, "5d": 60_000, "1mo": 5 * 60_000, "6mo": 30 * 60_000, "1y": 60 * 60_000 };
-const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
 const cache = new Map<string, { at: number; data: ChartData }>();
 const STALE_CACHE_MS = 15 * 60_000;
@@ -132,7 +131,7 @@ async function yahooChart(symbol: string, range: ChartRange): Promise<ChartData>
 
 /** Nasdaq's public quote API (US stocks, ETFs and the Nasdaq indexes, no key). Prices come as "$123.45". */
 const nasdaqNum = (v: unknown) => Number(String(v ?? "").replace(/[$,%]/g, ""));
-const NASDAQ_HEADERS = { Accept: "application/json, text/plain, */*", Origin: "https://www.nasdaq.com", Referer: "https://www.nasdaq.com/" };
+const NASDAQ_HEADERS = { Accept: "application/json, text/plain, */*" };
 const NASDAQ_INDEX: Record<string, string> = { "^NDX": "NDX", "^IXIC": "COMP" };
 
 /**
@@ -149,7 +148,7 @@ async function nasdaqJson(path: string, classes: string[]): Promise<{ data: unkn
   for (const cls of classes) {
     let res: Response;
     try {
-      res = await fetch(`https://api.nasdaq.com/api/quote/${path}${path.includes("?") ? "&" : "?"}assetclass=${cls}`, { headers: { "User-Agent": UA, ...NASDAQ_HEADERS }, cache: "no-store", signal: AbortSignal.timeout(8000) });
+      res = await fetch(`https://api.nasdaq.com/api/quote/${path}${path.includes("?") ? "&" : "?"}assetclass=${cls}`, { headers: { "User-Agent": USER_AGENT, ...NASDAQ_HEADERS }, cache: "no-store", signal: AbortSignal.timeout(8000) });
     } catch (e) {
       nasdaqRestUntil = Date.now() + NASDAQ_REST_MS;
       throw new Error(`nasdaq unreachable: ${(e as Error).message.slice(0, 40)}`);
@@ -199,12 +198,12 @@ export function parseNasdaqIntraday(d: unknown, symbol: string): ChartData {
     .sort((a, b) => a.t - b.t)
     .map((p) => ({ t: p.t, o: p.c, h: p.c, l: p.c, c: p.c, v: 0 }));
   if (all.length < 2) throw new Error("nasdaq: no intraday data");
-  const ny = (b: Bar) => localNow(b.t * 1000, NY_TZ);
+  const ny = (b: Bar) => localNow(b.t * 1000, NY);
   const lastDay = ny(all.at(-1)!).date;
   const day = all.filter((b) => ny(b).date === lastDay);
   // The day's own close (13:00 on an early-close day like Nov 27): prints after it are extended hours.
-  const { open } = EXCHANGE_HOURS[NY_TZ];
-  const close = closeMinsOn(NY_TZ, lastDay);
+  const { open } = EXCHANGE_HOURS[NY];
+  const close = closeMinsOn(NY, lastDay);
   const regular = day.filter((b) => ny(b).mins >= open && ny(b).mins <= close);
   const after = day.filter((b) => ny(b).mins > close);
   const pre = day.filter((b) => ny(b).mins < open);
@@ -263,17 +262,17 @@ function vnChartData(symbol: string, range: ChartRange, all: Bar[], daily: Bar[]
   const plan = VN_PLAN[range];
   let bars = all;
   if (plan.sessions) {
-    const days = [...new Set(all.map((b) => ictDay(b.t)))];
+    const days = [...new Set(all.map((b) => hanoiDay(b.t)))];
     const keep = new Set(days.slice(-plan.sessions));
-    bars = all.filter((b) => keep.has(ictDay(b.t)));
+    bars = all.filter((b) => keep.has(hanoiDay(b.t)));
   }
   if (bars.length < 1) throw new Error(`${source}: no data`);
   const last = bars.at(-1)!;
-  const lastDay = ictDay(last.t);
+  const lastDay = hanoiDay(last.t);
   const ref = daily ?? all;
-  const prevDaily = ref.filter((b) => ictDay(b.t) < lastDay).at(-1)?.c;
+  const prevDaily = ref.filter((b) => hanoiDay(b.t) < lastDay).at(-1)?.c;
   const prevClose = prevDaily ?? (bars.length > 1 ? bars.at(-2)!.c : last.c);
-  const today = bars.filter((b) => ictDay(b.t) === lastDay);
+  const today = bars.filter((b) => hanoiDay(b.t) === lastDay);
   const year = range === "1y" ? bars : null;
   return {
     symbol,
@@ -435,7 +434,7 @@ async function eastmoneyUsChart(symbol: string, range: ChartRange): Promise<Char
   const pts = em.points.filter((_, i) => i % 5 === 0 || i === em.points.length - 1);
   const bars: Bar[] = pts.map(([t, c]) => ({ t, o: c, h: c, l: c, c, v: 0 }));
   // The latest session's previous close: the last price of the session before it.
-  const day = (t: number) => dayIn(NY_TZ, t * 1000);
+  const day = (t: number) => dayIn(NY, t * 1000);
   const prev = em.points.filter(([t]) => day(t) < em.session).at(-1)?.[1] ?? em.preClose;
   return { symbol, range, bars, price: em.last, prevClose: prev, changePct: pct(em.last, prev), asOf: em.asOf, source: "eastmoney" };
 }
@@ -459,7 +458,7 @@ async function finnhubChart(symbol: string, range: ChartRange): Promise<ChartDat
 const nyOffsetOpen = (date: string) => {
   const noonUtc = Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10), 12) / 1000;
   const shift = nyWallToUtc(noonUtc) - noonUtc; // 4 or 5 hours
-  return EXCHANGE_HOURS[NY_TZ].open * 60 + shift;
+  return EXCHANGE_HOURS[NY].open * 60 + shift;
 };
 
 /** Bar time for a daily close (21:00 UTC, the convention of the daily sources above). */
@@ -472,7 +471,7 @@ const closeBarT = (date: string) => Math.floor(Date.UTC(+date.slice(0, 4), +date
  */
 export function mergeFinnhub(d: ChartData, q: FinnhubQuote, now: Date | number): ChartData {
   if (!d.bars.length) return d;
-  const lastDate = dayIn(NY_TZ, d.bars.at(-1)!.t * 1000);
+  const lastDate = dayIn(NY, d.bars.at(-1)!.t * 1000);
   const add: Bar[] = [];
   if (q.prevSession > lastDate) add.push({ t: closeBarT(q.prevSession), o: q.prevClose, h: q.prevClose, l: q.prevClose, c: q.prevClose, v: 0 });
   if (q.session > lastDate) add.push({ t: sessionClosed(q.session, calendarKey(d.symbol), now) ? closeBarT(q.session) : q.asOf, o: q.open, h: q.high, l: q.low, c: q.price, v: 0 });
@@ -481,7 +480,7 @@ export function mergeFinnhub(d: ChartData, q: FinnhubQuote, now: Date | number):
   const last = bars.at(-1)!;
   const prev = bars.at(-2)!.c;
   const gap = add[0].t === closeBarT(q.prevSession) && prevTradingDay(q.prevSession, d.symbol) > lastDate;
-  const out: ChartData = { ...d, bars, price: last.c, prevClose: prev, changePct: pct(last.c, prev), asOf: last.t, closeVia: "finnhub", ...(gap ? { freshFrom: dayIn(NY_TZ, add[0].t * 1000) } : {}) };
+  const out: ChartData = { ...d, bars, price: last.c, prevClose: prev, changePct: pct(last.c, prev), asOf: last.t, closeVia: "finnhub", ...(gap ? { freshFrom: dayIn(NY, add[0].t * 1000) } : {}) };
   delete out.stale;
   return out;
 }
@@ -518,6 +517,8 @@ export async function getChart(symbol: string, range: ChartRange): Promise<Chart
   const key = `${symbol}|${range}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL_MS[range]) return hit.data;
+  const failed = misses.get(key);
+  if (failed && Date.now() - failed.at < MISS_MS) throw new Error(failed.why);
   // Cloud IPs often get refused by one source, so try several in order and report every failure.
   const vn = isVnSymbol(symbol);
   const sources: [string, () => Promise<ChartData>][] = vn
@@ -575,15 +576,21 @@ export async function getChart(symbol: string, range: ChartRange): Promise<Chart
   }
   const saved = await savedDaily(symbol, range).catch(() => null);
   if (saved) return withLatestCloses(saved);
+  misses.set(key, { at: Date.now(), why: errors.join(" · ") });
+  if (misses.size > 500) misses.delete(misses.keys().next().value!);
   throw new Error(errors.join(" · "));
 }
+
+/** A symbol no source and no saved copy could price rests this long: before V_41 every request for a made-up one asked all of them again. */
+const MISS_MS = 30_000;
+const misses = new Map<string, { at: number; why: string }>();
 
 /** Daily ranges of a US stock or ETF that end before the latest finished session: Finnhub's latest closes appended. */
 async function withLatestCloses(d: ChartData): Promise<ChartData> {
   if (d.range === "1d" || d.range === "5d" || !isFinnhubSymbol(d.symbol) || d.proxy) return d;
   if (d.range === "1mo" && d.source === "yahoo") return d; // hourly bars, not daily
   const now = Date.now();
-  if (dayIn(NY_TZ, d.bars.at(-1)!.t * 1000) >= lastFinishedSession(d.symbol, now)) return d;
+  if (dayIn(NY, d.bars.at(-1)!.t * 1000) >= lastFinishedSession(d.symbol, now)) return d;
   const q = await finnhubQuote(d.symbol);
   return q ? mergeFinnhub(d, q, now) : d;
 }
@@ -620,6 +627,7 @@ async function savedDaily(symbol: string, range: ChartRange): Promise<ChartData 
 /** Tests only. */
 export function clearPriceCaches() {
   cache.clear();
+  misses.clear();
   nasdaqRestUntil = 0;
 }
 

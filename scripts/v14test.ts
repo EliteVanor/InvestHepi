@@ -104,10 +104,10 @@ const until = async (cond: () => Promise<boolean>, ms = 8000) => {
   assert.equal(dayIn(NY, t0), "2026-11-16");
   assert.equal(dayIn("Asia/Ho_Chi_Minh", new Date(t0)), "2026-11-17", "Date or epoch ms");
   assert.equal(dayIn("UTC", t0), "2026-11-17");
-  const { ictDay } = await import("../src/lib/vnmarket");
+  const { hanoiDay } = await import("../src/lib/dates");
   for (const h of [0, 6, 16, 17, 23]) {
     const sec = Date.parse(`2026-11-16T${String(h).padStart(2, "0")}:30:00Z`) / 1000;
-    assert.equal(ictDay(sec), dayIn("Asia/Ho_Chi_Minh", sec * 1000), `ictDay's fixed +7 h shortcut agrees at ${h}:30 UTC`);
+    assert.equal(hanoiDay(sec), dayIn("Asia/Ho_Chi_Minh", sec * 1000), `hanoiDay's fixed +7 h shortcut agrees at ${h}:30 UTC`);
   }
 
   /* ---------------- storage-key contract */

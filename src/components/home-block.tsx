@@ -94,7 +94,7 @@ export function HomeBlock({ short, onLines, onTab, onTicker }: { short?: boolean
     return () => onLines?.(null);
   }, [got, id, t, lang, onLines]);
   return (
-    <section className={`card day-card home-block${day ? "" : " home-wait"}`} id={storyDomId("day")} data-place="day" aria-labelledby="home-h">
+    <section className={`card day-card home-block${day ? "" : ` home-wait${id === "vn" ? " home-vn" : ""}`}`} id={storyDomId("day")} data-place="day" aria-labelledby="home-h">
       <div className="home-head">
         <h2 className="card-title" id="home-h">
           <IconFlag /> {t("home.title")}

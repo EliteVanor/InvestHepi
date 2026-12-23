@@ -27,6 +27,7 @@ import { MORNING_MAIL_AT, MORNING_MAIL_UNTIL } from "./timetable";
 import type { Settings } from "./types";
 import { activeUsers } from "./users";
 import { isZone } from "./zones";
+import { HANOI, minsOf, NY } from "./dates";
 
 export type MailKind = "interests" | MailSection;
 
@@ -51,15 +52,12 @@ export const SENT_KEY = "mail:sent";
 export const MAIL_TRIES = 4;
 const RETRY_GAP_MS = 10 * 60_000;
 
-const HANOI = "Asia/Ho_Chi_Minh";
-const NEW_YORK = "America/New_York";
-const mins = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
 /** The zone a reader's 07:00 is in: chosen zone, else the device's (reported by the page), else by language. */
 export function mailZone(s: Partial<Settings>): string {
   if (s.timeZone && s.timeZone !== "auto" && isZone(s.timeZone)) return s.timeZone;
   if (s.deviceZone && s.deviceZone !== "auto" && isZone(s.deviceZone)) return s.deviceZone;
-  return s.briefingLanguage === "vi" ? HANOI : NEW_YORK;
+  return s.briefingLanguage === "vi" ? HANOI : NY;
 }
 
 /** Local date, weekday (0 = Sunday) and minute of the day in `zone`. */
@@ -81,7 +79,7 @@ export function localClock(zone: string, now: Date): { date: string; weekday: nu
 export function mailDue(zone: string, sent: MailSent | undefined, now: Date): string | null {
   const c = localClock(zone, now);
   if (c.weekday === 0 || c.weekday === 6) return null;
-  if (c.mins < mins(MORNING_MAIL_AT) || c.mins >= mins(MORNING_MAIL_UNTIL)) return null;
+  if (c.mins < minsOf(MORNING_MAIL_AT) || c.mins >= minsOf(MORNING_MAIL_UNTIL)) return null;
   if (!sent || sent.day !== c.date) return c.date;
   if (sent.ok || sent.tries >= MAIL_TRIES) return null;
   return now.getTime() - Date.parse(sent.at) >= RETRY_GAP_MS ? c.date : null;
@@ -89,9 +87,9 @@ export function mailDue(zone: string, sent: MailSent | undefined, now: Date): st
 
 /** The exchange whose holidays skip a kind's email (World spans many: none). */
 export function holidayZone(kind: MailKind, benchmark?: string): string | null {
-  if (kind === "us") return NEW_YORK;
+  if (kind === "us") return NY;
   if (kind === "vn") return HANOI;
-  if (kind === "interests") return benchmark ? calendarKey(benchmark) : NEW_YORK;
+  if (kind === "interests") return benchmark ? calendarKey(benchmark) : NY;
   return null;
 }
 

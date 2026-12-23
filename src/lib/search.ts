@@ -8,12 +8,13 @@
  * Results are ranked by match quality; Vietnamese results get a boost for Vietnamese readers or
  * queries typed with Vietnamese accents.
  */
-import { PROXIES, SYMBOL_LABELS } from "./symbols";
+import { PROXIES, SYMBOL_LABELS, SYMBOL_RE } from "./symbols";
 import { hasWorldDaily } from "./worldmarket";
 import { US_COMPANIES } from "./stock/us-companies";
 import { ALIASES } from "./tickers";
 import { fold, scoreVn, searchVn } from "./vnlist";
 import { yahooJson } from "./yahoo";
+import { USER_AGENT } from "./user-agent";
 
 export interface SearchHit {
   symbol: string;
@@ -34,7 +35,7 @@ export function parseYahooSearch(j: unknown): SearchHit[] {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const quotes: any[] = (j as any)?.quotes ?? [];
   return quotes
-    .filter((q) => q?.symbol && /^[A-Z0-9.^=\-]{1,12}$/.test(q.symbol))
+    .filter((q) => q?.symbol && SYMBOL_RE.test(q.symbol))
     // Futures only when they're ones we name (oil, gold); Yahoo otherwise lists odd single-stock futures.
     .filter((q) => !q.quoteType || TYPES.has(q.quoteType) || (q.quoteType === "FUTURE" && SYMBOL_LABELS[q.symbol]))
     .slice(0, 8)
@@ -60,7 +61,7 @@ export function parseNasdaqSearch(j: unknown): SearchHit[] {
 async function nasdaqSearch(q: string): Promise<SearchHit[]> {
   const res = await fetch(`https://api.nasdaq.com/api/autocomplete/slookup/10?search=${encodeURIComponent(q)}`, {
     // Same headers as the Nasdaq price calls in chart.ts.
-    headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36", Accept: "application/json, text/plain, */*", Origin: "https://www.nasdaq.com", Referer: "https://www.nasdaq.com/" },
+    headers: { "User-Agent": USER_AGENT, Accept: "application/json, text/plain, */*" },
     cache: "no-store",
     signal: AbortSignal.timeout(5000),
   });

@@ -17,7 +17,7 @@ import { markBigStory } from "./stories/big";
 import { toHeadlines, type Story } from "./stories/cluster";
 import { indexStories } from "./stories/store";
 import type { StoryScope } from "./stories/types";
-import type { Interest, NewsItem, SectionId } from "./types";
+import { SHARED_SECTIONS, type Interest, type NewsItem, type SectionId } from "./types";
 
 export interface LiveNews {
   at: string;
@@ -29,7 +29,7 @@ export interface LiveNews {
 export const SHARED_EVERY_MIN = 15;
 export const SET_EVERY_MIN = 30;
 const SLACK_MIN = 2;
-const SHARED: SharedSection[] = ["world", "us", "vn"];
+const SHARED: readonly SharedSection[] = SHARED_SECTIONS;
 const ACTIVE_KEY = "news:active";
 /** A set counts as being read for this long after its last /api/news request (the page polls every 5 min). */
 export const ACTIVE_MIN = 35;

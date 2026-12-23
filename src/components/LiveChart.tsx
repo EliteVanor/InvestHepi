@@ -349,6 +349,10 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
             ? t("strip.closeOf", { date: new Intl.DateTimeFormat(locale, { timeZone: tz, day: "numeric", month: "short" }).format(new Date(asOf * 1000)) })
             : "";
 
+  // The line for somebody who cannot see it: the range, its first and its last value (V_41).
+  const ends = data?.bars.length ? [data.bars[0], data.bars.at(-1)!].map((b) => `${fmtTime(b.t, range !== "1d" || !!data.dailyOnly)} ${fmtPrice(b.c, priceDigits(symbol, b.c))}`) : [];
+  const inWords = `${symbol}, ${rangeLabel[range]}${proxyVia ? `: ${fmtPct(chgPct)}, ${viaText(proxyVia)}` : ends.length ? `: ${ends.join(" → ")}` : ""}`;
+
   return (
     <div className="chart">
       {showHeader && (
@@ -383,7 +387,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
         </div>
       )}
       {showHeader && sourceNote && <div className="chart-note">{sourceNote}</div>}
-      <div className="chart-canvas" ref={box} style={{ height }} aria-label={`${symbol} chart`} role="img">
+      <div className="chart-canvas" ref={box} style={{ height }} aria-label={inWords} role="img">
         {!data && !err && <div className="skeleton chart-skel" />}
         {err && (
           <div className="chart-err">

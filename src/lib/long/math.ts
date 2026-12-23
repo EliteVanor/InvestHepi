@@ -2,9 +2,9 @@
  * V_40: the sums behind "The long view": falls and how long they lasted, the same amount every month, and how common a day's move is.
  * Pure and browser-safe. A row is [day, value], oldest first, the day as "YYYY-MM-DD" (a monthly series stands on the 1st).
  */
+import { DAY_MS } from "../dates";
 export type Row = readonly [date: string, value: number];
 
-const DAY_MS = 86_400_000;
 const at = (d: string) => Date.parse(`${d}T12:00:00Z`);
 export const daysBetween = (a: string, b: string) => Math.round((at(b) - at(a)) / DAY_MS);
 

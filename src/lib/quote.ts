@@ -19,7 +19,7 @@ import { dayIn } from "./dates";
 import { getQuotes } from "./market";
 import { calendarKey, closeUtc, lastFinishedSession, prevWeekday } from "./markets";
 import { currencyOf, isStale, quoteTz, sessionState, windowChange, type CurrentQuote, type QuoteWindow } from "./quote-view";
-import { exchangeTz } from "./symbols";
+import { exchangeTz, SYMBOL_RE } from "./symbols";
 import type { Quote } from "./types";
 import { isVnSymbol, pool, vndirectDaily } from "./vnmarket";
 import { yahooSpark } from "./yahoo";
@@ -47,7 +47,6 @@ interface Reading {
   closes?: [string, number][];
 }
 
-const SYMBOL_RE = /^[A-Z0-9.^=\-]{1,12}$/;
 const pct = (a: number, b: number) => (b ? ((a - b) / b) * 100 : NaN);
 const thin = (xs: number[], n = 48) => {
   const step = Math.max(1, Math.floor(xs.length / n));
@@ -262,12 +261,15 @@ function finish(r: Reading, h: Quote | undefined, now: Date, windows: boolean): 
 
 /* -------------------------------------------------------------- public */
 
+/** Symbols one request can ask for. */
+export const QUOTES_MOST = 60;
+
 /**
  * The current quote for each symbol (unknown or failing symbols are left out). `windows` adds the
  * 5-session and one-month changes (daily history, cached 10 min); `now` is for state and stale.
  */
 export async function currentQuotes(symbols: string[], opts: { windows?: boolean; now?: Date } = {}): Promise<CurrentQuote[]> {
-  const uniq = [...new Set(symbols.map((s) => s.trim().toUpperCase()))].filter((s) => SYMBOL_RE.test(s)).slice(0, 60);
+  const uniq = [...new Set(symbols.map((s) => s.trim().toUpperCase()))].filter((s) => SYMBOL_RE.test(s)).slice(0, QUOTES_MOST);
   const now = opts.now ?? new Date();
   const got = await read(uniq);
   const rs = uniq.map((s) => got.get(s)).filter((r): r is Reading => r != null);

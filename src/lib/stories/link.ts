@@ -4,11 +4,11 @@
  * card; `&ask=<n>` also opens Ask AI about it with the card's n-th question typed in, never sent. Only shared
  * sections: a My Interests card exists for its reader alone, so it shares the site's address.
  */
-import type { SectionId } from "../types";
+import { SHARED_SECTIONS, type SectionId } from "../types";
 
 export type LinkSection = Exclude<SectionId, "interests">;
 export type StoryLink = { section: LinkSection; id: string; ask?: number };
-export const LINK_SECTIONS = ["world", "us", "vn"] as const;
+export const LINK_SECTIONS = SHARED_SECTIONS;
 export const STORY_ID_RE = /^[\w~-]{1,64}$/;
 
 export const linkSection = (s: unknown): LinkSection | null => LINK_SECTIONS.find((x) => x === s) ?? null;

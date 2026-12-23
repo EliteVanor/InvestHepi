@@ -24,6 +24,7 @@ import { steadyMove } from "./reading";
 import type { Quote } from "./types";
 import { vndirectDaily } from "./vnmarket";
 import { worldDaily } from "./worldmarket";
+import { SOURCE_NAMES } from "./source-names";
 
 /** `general`: all of a country's news, so only what is about money is kept. */
 type HomeFeed = Feed & { lang: string; general?: true };
@@ -96,8 +97,7 @@ export function withoutRepeats(symbol: string, rows: [string, number][]): [strin
   return rows.slice(0, end);
 }
 
-const SOURCE: Record<string, string> = { yahoo: "Yahoo", nasdaq: "Nasdaq", dnse: "DNSE", vietcap: "Vietcap", vndirect: "VNDirect", "vndirect-world": "VNDirect", eastmoney: "Eastmoney", finnhub: "Finnhub" };
-const sourceName = (s: string) => SOURCE[s] ?? s;
+const sourceName = (s: string) => SOURCE_NAMES[s] ?? s;
 
 const dateOf = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 const DAYS = 45;

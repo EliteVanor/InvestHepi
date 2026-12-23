@@ -15,6 +15,8 @@
 import type { Bar } from "./chart";
 import { isHoliday } from "./holidays";
 import { exchangeTz } from "./symbols";
+import { USER_AGENT } from "./user-agent";
+import { VND } from "./vndirect";
 
 type Table = "stock_prices" | "currencies" | "commodities";
 
@@ -82,7 +84,7 @@ export function parseTreasuryCsv(csv: string): Map<string, Bar[]> {
 
 async function treasuryYear(year: number): Promise<Map<string, Bar[]>> {
   const url = `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/${year}/all?type=daily_treasury_yield_curve&field_tdr_date_value=${year}&page&_format=csv`;
-  const res = await fetch(url, { headers: { "User-Agent": "InvestHepi/1.0 (market news reader)", Accept: "text/csv" }, cache: "no-store", signal: AbortSignal.timeout(12_000) });
+  const res = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "text/csv" }, cache: "no-store", signal: AbortSignal.timeout(12_000) });
   if (!res.ok) throw new Error(`treasury ${res.status}`);
   return parseTreasuryCsv(await res.text());
 }
@@ -101,7 +103,6 @@ async function treasuryDaily(symbols: string[], days: number): Promise<Map<strin
   return out;
 }
 
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 const n = (v: unknown) => (typeof v === "number" ? v : Number(v));
 
 /** Noon UTC of the trading date: the same calendar day in every exchange's time zone. */
@@ -187,9 +188,9 @@ export async function worldDaily(symbols: string[], days = 400): Promise<Map<str
       const dateField = table === "stock_prices" ? "date" : "tradingDate";
       // Two rows per day (Vietnamese and English labels) for currencies and commodities.
       const size = Math.min(9000, Math.ceil(days * 0.75) * syms.length * (table === "stock_prices" ? 1 : 2) + 50);
-      const url = `https://api-finfo.vndirect.com.vn/v4/${table}?sort=${dateField}&q=code:${codes}~${dateField}:gte:${from}&size=${size}&page=1`;
+      const url = `${VND}/${table}?sort=${dateField}&q=code:${codes}~${dateField}:gte:${from}&size=${size}&page=1`;
       try {
-        const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json", Referer: "https://dstock.vndirect.com.vn/" }, cache: "no-store", signal: AbortSignal.timeout(12_000) });
+        const res = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(12_000) });
         if (!res.ok) return;
         const parsed = parseWorld(await res.json(), table);
         for (const s of syms) {

@@ -142,6 +142,13 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
+/* V_41: what the keyboard reaches never lands under the bars that stay on the screen (top bar; tab bar and player below). */
+.page :where(a, button, input, select, textarea, summary, [tabindex]) { scroll-margin-top: calc(var(--safe-top) + var(--topbar-h) + 12px); }
+html:has(.player) { scroll-padding-bottom: calc(var(--safe-bottom) + 120px); }
+@media (max-width: 719px) {
+  html:has(.tabbar) { scroll-padding-bottom: calc(var(--safe-bottom) + 84px); }
+  html:has(.tabbar):has(.player) { scroll-padding-bottom: calc(var(--safe-bottom) + 200px); }
+}
 body {
   background: var(--bg);
   color: var(--label);
@@ -221,6 +228,8 @@ input, select, textarea { font: inherit; color: inherit; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* Words the server sent in English wait for the reader's language (layout.tsx, prefs.tsx). */
+/* Only "My Interests" has the search line; most visits open elsewhere. */
+[data-words="wait"] .ss-bar { display: none; }
 [data-words="wait"] :is(.topbar nav, .page-head, .tabbar, .sidebar) { visibility: hidden; }
 
 /* ---------- Page ---------- */
@@ -722,7 +731,11 @@ details[open] > summary > .day-open::after { margin-top: 3px; transform: rotate(
 .day-more > summary:focus-visible, .day-fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 .day-more[open] { padding-bottom: 8px; }
 /* The home market (V_38), first on World. */
-.home-wait { min-height: calc(480px * var(--read)); }
+/* As high as the block will be (measured V_41; Vietnam has more lines), so the stories below do not move when it comes. */
+.home-wait { min-height: calc(570px * var(--read)); }
+.home-vn { min-height: calc(730px * var(--read)); }
+@media (min-width: 480px) { .home-wait { min-height: calc(445px * var(--read)); } .home-vn { min-height: calc(565px * var(--read)); } }
+@media (min-width: 720px) { .home-wait { min-height: calc(725px * var(--read)); } .home-vn { min-height: calc(780px * var(--read)); } }
 [data-mode="calm"] .home-wait { min-height: calc(250px * var(--read)); }
 .home-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px; }
 .home-head .card-title { margin: 0; }

@@ -7,6 +7,7 @@ import { type MsgKey, relTime } from "@/lib/i18n/core";
 import { IconX } from "./Icons";
 import { usePrefs } from "./prefs";
 import { Toggle } from "./primitives";
+import { SHARED_SECTIONS } from "@/lib/types";
 
 export function AlertsTab({ prefillSymbol }: { prefillSymbol?: string }) {
   const { t, api, lang } = usePrefs();
@@ -121,7 +122,7 @@ export function AlertsTab({ prefillSymbol }: { prefillSymbol?: string }) {
           {ruleRow(t("al.morning"), t("al.morningHint"), s.morningBriefing, (v) => up({ morningBriefing: v }))}
           {ruleRow(t("al.weekly"), t("al.weeklyHint"), s.weeklyRecap, (v) => up({ weeklyRecap: v }))}
           {/* Section emails ("Subscribe" on the page) don't need alerts on: they only need an address. */}
-          {(["world", "us", "vn"] as const).map((k) => (
+          {SHARED_SECTIONS.map((k) => (
             <div className="row" key={k}>
               <span className="label">
                 {t("al.section", { section: t(`sec.${k}`) })}

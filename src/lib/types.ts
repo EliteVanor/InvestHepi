@@ -4,7 +4,8 @@ import type { Reading } from "./reading";
 export type SectionId = "interests" | "world" | "us" | "vn";
 
 export const SECTION_IDS: SectionId[] = ["interests", "world", "us", "vn"];
-export const SHARED_SECTIONS: SectionId[] = ["world", "us", "vn"];
+/** The sections that are the same for every reader. */
+export const SHARED_SECTIONS = ["world", "us", "vn"] as const;
 
 /** Something the user follows, e.g. "Semiconductors". */
 export interface Interest {

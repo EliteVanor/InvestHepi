@@ -7,12 +7,14 @@ import { getJson, inTime, keeper } from "../day-parts";
 import { finnhubProfile, isFinnhubSymbol } from "../finnhub";
 import { currentQuotes } from "../quote";
 import { exactListing } from "../search";
-import { isMarketWide, SYMBOL_LABELS } from "../symbols";
+import { isMarketWide, SYMBOL_LABELS, SYMBOL_RE } from "../symbols";
 import { ALIASES } from "../tickers";
 import { bigVnName, vnListings } from "../vnlist";
 import { isVnSymbol } from "../vnmarket";
 import { ICB, type Industry } from "./industries";
 import { US_COMPANIES } from "./us-companies";
+import { DAY_MS } from "../dates";
+import { rowsOf, VND } from "../vndirect";
 
 export interface Who {
   symbol: string;
@@ -32,7 +34,6 @@ export interface Who {
 }
 export type WhoRead = { kind: "ok"; who: Who } | { kind: "moved"; to: string } | { kind: "gone" } | { kind: "unsure" };
 
-export const STOCK_RE = /^[A-Z0-9.^=\-]{1,12}$/;
 const SECTOR_FUNDS = new Set(["XLK", "XLC", "XLY", "XLF", "XLI", "XLV", "XLE", "XLB", "XLP", "XLU", "XLRE", "SMH", "SOXX"]);
 const FUND_NAMES: Record<string, string> = {
   SPY: "S&P 500 ETF", QQQ: "Nasdaq 100 ETF", DIA: "Dow Jones ETF", IWM: "Russell 2000 ETF", GLD: "Gold ETF", SLV: "Silver ETF", IBIT: "Bitcoin ETF", USO: "Oil ETF", VOO: "S&P 500 ETF (Vanguard)", VTI: "US stock market ETF",
@@ -46,10 +47,6 @@ interface VnExtra {
   industry: Map<string, Industry>;
   gone: Map<string, { name: string; on: string; floor: string }>;
 }
-const VND = "https://api-finfo.vndirect.com.vn/v4";
-const DAY_MS = 24 * 3600_000;
-type Row = Record<string, unknown>;
-const rowsOf = (j: unknown): Row[] => ((j as { data?: unknown })?.data as Row[] | undefined) ?? [];
 
 /** Company code → what it does. Exported for tests. */
 export function parseIndustries(j: unknown): Map<string, Industry> {
@@ -108,7 +105,7 @@ async function vnWho(symbol: string, now: number): Promise<WhoRead> {
 /** `raw`: the last part of the address. `allowed`: asks the caller's limiter, only when a lookup is needed. */
 export async function whoIs(raw: string, allowed: () => boolean, now = Date.now()): Promise<WhoRead> {
   const symbol = raw.trim().toUpperCase();
-  if (!STOCK_RE.test(symbol)) return { kind: "gone" };
+  if (!SYMBOL_RE.test(symbol)) return { kind: "gone" };
   if (symbol !== raw) return { kind: "moved", to: symbol };
   const label = SYMBOL_LABELS[symbol];
   if (label && isMarketWide(symbol) && !FUND_NAMES[symbol] && !isVnFund(symbol)) return { kind: "ok", who: { symbol, kind: "market", name: label, known: true } };

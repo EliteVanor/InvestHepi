@@ -11,7 +11,8 @@ module.exports = [
       const word = page.locator("article.story a.term").first();
       await word.waitFor({ timeout: 15000 });
       await word.scrollIntoViewIfNeeded();
-      const at = await page.evaluate(() => scrollY);
+      const top = () => word.evaluate((e) => e.getBoundingClientRect().top);
+      const at = await top();
       const name = await word.textContent();
       await word.click();
       const sheet = page.getByRole("dialog");
@@ -25,7 +26,7 @@ module.exports = [
       assert.equal(await sheet.locator("h2").innerText(), first, "back to the first word");
       await page.keyboard.press("Escape");
       await sheet.waitFor({ state: "detached" });
-      assert.ok(Math.abs((await page.evaluate(() => scrollY)) - at) < 4, "the page has not moved");
+      assert.ok(Math.abs((await top()) - at) < 4, "the word is where it was");
       assert.ok(await word.evaluate((e) => e === document.activeElement), "the keyboard is back on the word");
       await fits();
     },
