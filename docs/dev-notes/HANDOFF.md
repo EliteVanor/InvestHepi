@@ -904,3 +904,19 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **For V_42.** The US calendar has no release dates on production: `www.bls.gov` answers 403.
 
 **Next.** V_42 (`docs/rounds-plan.md`).
+
+## Dec 23 2026: the trading day (branch `V_42-trading-day`)
+
+**Asked.** The scheduled round V_42 of [`docs/rounds-plan.md`](../rounds-plan.md). The approval covers the plan and the merge.
+
+**What changed.** `/today`, `GET /api/today`, `/api/today/ics`, and `releases.ts`, the list of official dates that replaced the BLS feed our server never got. Files and rules are in `CLAUDE.md`, "What comes next (V_42)" and "Official dates".
+
+**Decisions.** Dates are typed in, not fetched: they change once a year, and the publishers refuse servers. Other countries' central banks reach a section's calendar only when it follows that market. A release's last result comes from the US card (`/api/day?market=us`), not from a new source. The page's market choice does not touch the saved home.
+
+**Data facts, Dec 23.** VNDirect's world table is a day late for some exchanges, so a finished session known from the quote is added as the next row of the levels. Spain's IBEX has no daily table there: no levels. The inflation line has no month before, because the October 2025 figure was never published. January's release has one again.
+
+**Traps found.** VNDirect's firewall refuses date ranges in the events query: use the form the app already has. The largest text is `ih-size`, stored as JSON: a sweep that sets it wrongly tests the normal size and passes.
+
+**Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
+
+**Next.** V_43 (`docs/rounds-plan.md`).

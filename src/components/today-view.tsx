@@ -134,7 +134,8 @@ function Today({ lang, market, w, dividend, terms, open, children }: TodayProps)
     const src = m.release ? RELEASES[m.release].src : null;
     const first = !!what && !told.has(what);
     if (what) told.add(what);
-    if (!first && !last && !src) return null;
+    const from = m.results ? "Finnhub" : m.dividends ? "VNDirect" : "";
+    if (!first && !last && !src && !from) return null;
     const term: TermId | undefined = m.release === "fed" ? "federal-reserve" : what ? TERM_OF[what] : undefined;
     return (
       <>
@@ -142,7 +143,8 @@ function Today({ lang, market, w, dividend, terms, open, children }: TodayProps)
         {last && <p>{last}</p>}
         <p className="day-src">
           {first && term && <a href={`/learn/${term}?lang=${lang}`}>{fill(w.read, { t: terms[term] })}</a>}
-          {first && term && src && " · "}
+          {first && term && (src || from) && " · "}
+          {from}
           {src && (
             <a href={src} target="_blank" rel="noopener noreferrer">
               {RELEASES[m.release!].paper ? new URL(src).hostname.replace(/^www\./, "") : w.source}

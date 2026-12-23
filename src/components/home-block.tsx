@@ -111,8 +111,24 @@ export function HomeBlock({ short, onLines, onTab, onTicker }: { short?: boolean
           </button>
         </p>
       )}
+      {reading !== "calm" && <HomeClock id={id} now={now} />}
       {day === "failed" ? <p className="muted">{t("vd.failed")}</p> : got && <HomeBody day={got} now={now} calm={reading === "calm"} full={reading === "full"} short={!!short} onTab={onTab} onTicker={onTicker} />}
     </section>
+  );
+}
+
+/** Open or closed, and when that changes. It needs no answer from the server, so it is there first and stays when the numbers do not come. */
+function HomeClock({ id, now }: { id: HomeId; now: number }) {
+  const { t, lang, marketTime } = usePrefs();
+  const { tz } = HOME_MARKETS[id];
+  const clock = homeClock(id, now);
+  return (
+    <>
+      <p className="home-clock">
+        {t(`home.${clock.state}`, { time: marketTime(clock.at, tz, { day: true }) })} <a href={todayPath({ market: id, lang })}>{t("cal.day")}</a>
+      </p>
+      <Closures timeZone={tz} today={localNow(now, tz).date} nextOnly />
+    </>
   );
 }
 
@@ -121,7 +137,6 @@ function HomeBody({ day, now, calm, full, short, onTab, onTicker }: { day: HomeD
   const [openTerm, termSheet] = useTermSheet();
   const { tz, money, companies } = HOME_MARKETS[day.market];
   const lines = homeLines(day, t, lang, now);
-  const clock = homeClock(day.market, now);
   const missing = homeMissing(day, t, lang);
   const tab = TAB_OF[day.market];
   if (calm)
@@ -153,8 +168,6 @@ function HomeBody({ day, now, calm, full, short, onTab, onTicker }: { day: HomeD
   );
   return (
     <>
-      <p className="home-clock">{t(`home.${clock.state}`, { time: marketTime(clock.at, tz, { day: true }) })} <a href={todayPath({ market: day.market, lang })}>{t("cal.day")}</a></p>
-      <Closures timeZone={tz} today={localNow(now, tz).date} nextOnly />
       <div className="day-rows">
         {lines.map((l) => (
           <Row
