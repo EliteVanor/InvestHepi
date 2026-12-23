@@ -123,7 +123,7 @@ export default async function About({ searchParams }: Props) {
       <p>
         News comes from public RSS feeds (BBC, NPR, CNBC, Al Jazeera, VnExpress, CafeF, Vietstock, Tuổi Trẻ, tagesschau.de, Google News and other outlets).
         Prices come from free, public, unofficial sources, so they may be delayed or wrong. &quot;Today in Vietnam&quot; uses numbers from VNDirect
-        and CafeF, &quot;Today in the US&quot; from the US Treasury, the US Bureau of Labor Statistics and VNDirect. &quot;Your home market&quot; and the company pages name the source next to each number; what US companies filed comes from SEC EDGAR. &quot;The long view&quot; uses data from Robert Shiller (S&amp;P 500, dividends, US prices), the World Bank (gold), the US Federal Reserve (exchange rates), DNSE, VNDirect and CafeF. Code puts those sentences
+        and CafeF, &quot;Today in the US&quot; from the US Treasury, the US Bureau of Labor Statistics and VNDirect. &quot;Your home market&quot; and the company pages name the source next to each number; what US companies filed comes from SEC EDGAR. &quot;The long view&quot; uses data from Robert Shiller (S&amp;P 500, dividends, US prices), the World Bank (gold), the US Federal Reserve (exchange rates), DNSE, VNDirect and CafeF. &quot;What comes next&quot; uses dates that we typed in from the schedules statistics agencies and central banks publish (the Bank of Korea&apos;s from a newspaper that quotes it). Each date links to its schedule, which counts if the two differ. Company results there come from Finnhub, and dividend dates from VNDirect. Code puts those sentences
         together from the numbers, not AI. The AI runs on the free tiers of Google Gemini and
         Groq.
       </p>

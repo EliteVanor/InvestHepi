@@ -55,6 +55,9 @@ export function UpNext({ events, notes, timeZone = "America/New_York", section }
           ))}
         </div>
       ))}
+      <a className="meta-link cal-all" href={`/today?lang=${lang}`}>
+        {t("cal.day")} <IconArrow />
+      </a>
       {files && (
         <a className="meta-link cal-all" href={ics()}>
           {t("cal.addAll")}

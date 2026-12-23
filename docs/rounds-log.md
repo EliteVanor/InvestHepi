@@ -24,6 +24,19 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Order changed.** `find-anything` is now V_44 and `share-and-teach` V_45, with review 3. Threads, evidence and the week follow as V_46 to V_48. They need stored cards, and each day later is a better chance that the database is back. The scheduled tasks have the new order.
 - **Question looked up:** does a chart as sound help blind readers? As a companion. In interviews with 12 screen reader users it gave the overview and the trend but little detail ([study](https://faculty.washington.edu/wobbrock/pubs/w4a-25.01.pdf)). Seen in a search summary, not in the full paper. So V_43 builds words and tables first and sound last.
 
+## V_42: the trading day (Dec 23 2026)
+
+- **Shipped, core:** `/today`, the next 24 hours on one line on the reader's clock, with the market's own clock beside it. It shows markets opening and closing, US statistics, five central banks, results of large US companies, and Vietnamese dividend and futures dates. "Now" is marked. Each kind of event is explained in two sentences with a glossary link. Below the line: what comes in the next three weeks, the last session of the chosen market, what moved and was reported while it was shut, and where its index stands against 52 weeks and the 50 and 200-day averages, in words. Filters by market and importance. Any official date can go into a calendar. In 8 languages, linked from "Up next" and the home market.
+- **Release dates:** the live site had none, because the US statistics agency refuses servers. The dates of 2027 are now typed in (`releases.ts`), each with its source. They came from search results that quote the official schedules, because most of those pages could not be opened from here. Where two results disagreed, the date is left out and the page says that it is not known yet.
+- **Shipped, stretch:** the last inflation and unemployment numbers under their release, with the month before when it exists.
+- **Faster front page:** "open or closed" no longer waits for the server. On a phone four times slower on slow 4G the largest text comes after about 2.4 seconds, 3.5 on the version before (five runs each, in turns). It also stays when the numbers do not load. This was on the V_41 list.
+- **Fixed on the way:** eight older German lines in alerts and emails said "Sie" while the app says "du". A test now guards the tone.
+- **Checked:** 20 suites with fixed clocks for a clock change, half days, holidays, and a reader whose date differs from the market's. Types, both builds, 30 walks (2 new), 256 views of `/today` in 8 languages with none broken, keyboard only, four states (normal, database refusing, AI refusing, no network), 2,329 strange requests, 1,658 crawled addresses.
+- **Not checked:** the new texts by native speakers. Company results with real data before the merge, because this needs the Finnhub key of the live site. The typed-in dates against every official page.
+- **Known gaps:** no levels for Spain's IBEX (no free daily table). The Banks of Japan and Korea publish no hour, so their days stand under "no hour given".
+- **Cost:** no AI, no new database command. First load 172.0 kB of 175. The simulated weekday: 5,394 database commands.
+- **Production at the start (19:00 UTC):** the database still refuses.
+
 ## V_41: stress test (Dec 23 2026)
 
 No new features. The question was whether V_34 to V_40 work together, for every reader and on a bad day.

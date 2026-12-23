@@ -235,10 +235,11 @@ globalThis.fetch = (async (input: string | URL | Request) => {
   assert.deepEqual(stj.holidayGaps, [], "the admin's Status panel data carries the guard (empty when the tables cover the year ahead)");
 
   /* ---------------- FOMC 2027 */
-  const f27 = CAL.fomcEvents("2027-01-01", "2027-12-31");
-  assert.equal(f27.covered, true);
-  assert.deepEqual(f27.events.map((e) => e.date), ["2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15", "2027-11-17"], "decision days of the Fed's revised 2027 schedule (Oct 26-27 is strategy only)");
-  assert.equal(CAL.fomcEvents("2028-01-01", "2028-01-31").covered, false, "2028 isn't in the app yet");
+  const f27 = CAL.officialEvents("2027-01-01", "2027-12-31").events.filter((e) => e.title.startsWith("FOMC"));
+  assert.deepEqual(f27.map((e) => e.date), ["2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15", "2027-11-17"], "decision days of the Fed's revised 2027 schedule (Oct 26-27 is strategy only)");
+  assert.deepEqual(f27.filter((e) => e.title.endsWith("+ projections")).map((e) => e.date.slice(5, 7)), ["03", "06", "09"]);
+  assert.equal(CAL.officialEvents("2026-12-01", "2026-12-31").events[0].date, "2026-12-09", "FOMC Dec 2026");
+  assert.equal(CAL.officialEvents("2028-01-01", "2028-01-31").ended, true, "2028 isn't in the app yet");
 
   /* ---------------- guard: from Dec 1 of year Y, year Y+1 must be in the table for every exchange */
   assert.deepEqual(H.holidayGaps(at("2026-11-30T23:59:00Z")), [], "Nov 30 2026: 2026 needed, present");

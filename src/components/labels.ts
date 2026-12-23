@@ -46,6 +46,12 @@ const CAL: Record<string, MsgKey> = {
   "Jobs report (nonfarm payrolls)": "cal.jobs",
   "PPI inflation": "cal.ppi",
   "JOLTS job openings": "cal.jolts",
+  "US GDP": "cal.gdp",
+  "PCE inflation": "cal.pce",
+  "ECB rate decision": "cal.ecb",
+  "Bank of Japan rate decision": "cal.boj",
+  "Bank of England rate decision": "cal.boe",
+  "Bank of Korea rate decision": "cal.bok",
   "VN30 futures expiry": "cal.vn30f",
   "Last trading day of HNX shares before the move to HOSE": "cal.hnxLast",
   "HNX shares pause for two days": "cal.hnxPause",
@@ -61,13 +67,13 @@ export function calTitle(t: T, e: CalendarEvent): string {
   return e.title;
 }
 
-export const calWhen = (t: T, s?: string) => (s === "before open" ? t("cal.beforeOpen") : s === "after close" ? t("cal.afterClose") : (s ?? ""));
+export const calWhen = (t: T, s?: string) => (s === "before open" ? t("cal.beforeOpen") : s === "after close" ? t("cal.afterClose") : (s ?? "").replace(/ (Frankfurt|London|Tokyo|Seoul)$/, (_, c: string) => ` ${t(`tz.${c.toLowerCase()}` as MsgKey)}`));
 
 /** Server notes are diagnostics in English; readers get a plain sentence, developers' hints are dropped. */
 export function calNotes(t: T, notes: string[]): string[] {
   const out = new Set<string>();
   for (const n of notes) {
-    if (n.startsWith("Economic releases unavailable")) out.add(t("cal.noteMacro"));
+    if (n.startsWith("Economic releases incomplete")) out.add(t("cal.noteMacro"));
     else if (n.startsWith("Earnings dates unavailable")) out.add(t("cal.noteEarnings"));
   }
   return [...out];
