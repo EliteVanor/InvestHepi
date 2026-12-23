@@ -29,6 +29,8 @@ Mỗi mục có, từ trên xuống:
 4. **Dự đoán**: cho từng thị trường, các nhận định trước giờ mở cửa, giữa phiên và theo tuần, kèm điều kiện, lý do và rủi ro. Bật "Tôi tự dự đoán trước" để tự chọn tăng, đi ngang hay giảm trước khi xem dự đoán của AI.
 5. **Tin mới**: danh sách cập nhật mỗi 15 phút, không dùng AI.
 
+**Mỗi công ty một trang.** Chạm vào tên công ty để mở `/stock/<mã>`: công ty làm gì (một câu), giá, và ngành cùng thị trường thay đổi thế nào trong ngày đó. Mục "Vì sao giá thay đổi?" liệt kê các bài nhắc đến công ty và không bao giờ khẳng định nguyên nhân. Không có bài nào giải thích thì trang nói rõ. Công ty Việt Nam có thêm 20 phiên mua bán của khối ngoại, số cổ phiếu khối ngoại còn được mua, cổ tức và những gì công ty báo với sàn. Có thể đặt hai công ty cạnh nhau.
+
 **Chưa từng đầu tư?** `/start` có bảy bài học ngắn (chỉ số là gì, vì sao giá thay đổi, phí làm mất bao nhiêu, nên tin ai), mỗi bài có một hình và một câu hỏi. `/safe` hỏi tám câu về một lời mời, một nhóm hoặc một người, nêu các dấu hiệu cảnh báo tìm thấy, và dẫn tới danh sách và trang cảnh báo chính thức của 13 nơi. Trang không bao giờ nói "an toàn", và câu trả lời không rời khỏi máy của bạn. Cả hai trang mở được khi không có mạng sau lần xem đầu, có đủ 8 ngôn ngữ, và không khuyên mua gì.
 
 **Từ về tiền.** `/learn` giải thích 60 thuật ngữ bằng cả 8 ngôn ngữ, mỗi từ có một câu dễ hiểu và một ví dụ có số. Các từ này được gạch chân trong câu chuyện và dự đoán: chạm vào để đọc ngay tại chỗ. Từ bạn đã mở hoặc trả lời sai sẽ quay lại trong phần kiểm tra nhanh sau 1, 3 và 7 ngày, và email 07:00 có một từ mỗi ngày.

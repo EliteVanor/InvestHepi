@@ -856,3 +856,19 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
 
 **Next.** V_39 (`docs/rounds-plan.md`).
+
+## Dec 23 2026: one page per company (branch `V_39-stock-pages`)
+
+**Asked.** The scheduled round V_39 of [`docs/rounds-plan.md`](../rounds-plan.md). The approval covers the plan and the merge.
+
+**What changed.** `/stock/<symbol>`, `GET /api/stock`, company names as links, headline matching by whole words. Files and rules are in `CLAUDE.md`, "Company pages (V_39)".
+
+**Decisions.** The server renders only what we hold. The browser asks for prices. So a crawler starts no price request, and a page opens at once. A symbol that nobody could check right now is not called unknown. A hit rate shows only from 5 days on, with its range and "always up". Price boards ("Giá vàng hôm nay: PNJ ...") never stand under "Why did it move?": the company is their source, not their subject.
+
+**Data facts, measured Dec 23.** VNDirect: `effectiveDate` is the first day without the right, `currentRoom` is what foreigners may still buy, `totalRoom` the most they may hold. Ratio codes 51006 (P/E), 51012 (P/B), 51003 (market value) and 53007 (profit per share) were recomputed for PNJ, VNM and VCB. 51033 (dividend yield) did not fit and is left out. SEC's data host answers a generic client name.
+
+**Traps found.** A listing request can fail for a minute: the page then says "cannot check". A page of its own never loads `en-more.ts` unless its provider asks for it. German and French short dates end in a full stop.
+
+**Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
+
+**Next.** V_40 (`docs/rounds-plan.md`).

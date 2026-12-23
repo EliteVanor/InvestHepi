@@ -6,9 +6,7 @@ import type { Digest, Interest, NewsItem } from "@/lib/types";
 import { IconBookmark, IconSearch, IconSparkles } from "../Icons";
 import { usePrefs } from "../prefs";
 import { safeHttpUrl } from "@/lib/safe-url";
-import { mentionsIn } from "@/lib/mentions";
-import { symLabel } from "@/lib/symbols";
-import { StockLink, useStockPages } from "../stock-link";
+import { StockLink } from "../stock-link";
 
 
 /* ------------------------------------------------------------- Headlines */
@@ -43,11 +41,6 @@ export function Headlines({
   const keyIds = useMemo(() => new Set([...digest.analysis.events.flatMap((e) => e.sourceIds.map((i) => digest.news[i]?.id)), ...(digest.stories ?? []).flatMap((c) => c.memberIds)].filter(Boolean)), [digest]);
   const tags = useMemo(() => [...new Set(news.flatMap((n) => n.tags ?? []))], [news]);
   const tagName = (id: string) => interests.find((i) => i.id === id)?.name ?? id;
-
-  // Companies a headline names, among those this section prices: the way to their pages.
-  const pages = useStockPages();
-  const firms = useMemo(() => (pages ? digest.quotes.map((x) => x.symbol).filter((s) => /^[A-Z]{1,5}(\.VN)?$/.test(s)) : []), [pages, digest]);
-  const named = useMemo(() => new Map(firms.length ? news.map((n) => [n.id, firms.filter((s) => mentionsIn(n.titleOrig ?? n.title, s)).slice(0, 2)]) : []), [news, firms]);
 
   const base = filter === "saved" ? saved : filter === "new" ? news.filter((n) => newIds.has(n.id)) : filter === "all" ? news : news.filter((n) => n.tags?.includes(filter));
   const needle = q.trim().toLowerCase();
@@ -110,9 +103,9 @@ export function Headlines({
             <span>{relTime(n.publishedAt, lang)}</span>
             {keyIds.has(n.id) && <span className="tag key">{t("news.key")}</span>}
             {n.alsoIn?.length ? <span className="tag" title={n.alsoIn.join(", ")}>{t("news.sources", { n: n.alsoIn.length })}</span> : null}
-            {named.get(n.id)?.map((s) => (
-              <StockLink key={s} className="tag firm" symbol={s} onQuick={onTicker}>
-                {symLabel(s)}
+            {n.firms?.map(([symbol, name]) => (
+              <StockLink key={symbol} className="tag firm" symbol={symbol} onQuick={onTicker}>
+                {name}
               </StockLink>
             ))}
             {n.tags?.slice(0, 3).map((tg) => (

@@ -9,10 +9,12 @@ import type { Who } from "./who";
 /** Names of US companies that are also everyday words, places or other companies: only their code counts. */
 const EVERYDAY = new Set(
   (
-    "Ball|Block|Booking|Carlisle|Carnival|Carrier|Celsius|Coherent|Crane|Crown|Dover|Dow|Elastic|Equitable|Everest|Extra Space|Ferguson|Flex|Gen|Global Payments|Grab|Mosaic|Nasdaq|Parsons|Pool|" +
+    "Ball|Block|Booking|Carlisle|Carnival|Carrier|Celsius|Coherent|Crane|Crown|Dover|Dow|Elastic|Equitable|Everest|Extra Space|Ferguson|Flex|Gen|Global Payments|Grab|HP|Mosaic|Nasdaq|Parsons|Pool|" +
     "Principal|Progressive|Prudential|Public Storage|Reliance|Rollins|Sea|Snowflake|Strategy|Tapestry|Target|Toast|Toro|Travelers|Unity|Ventas|Vertex|Visa|Waters|Woodward|Zoom|Ally|American Water|Best Buy"
   ).split("|"),
 );
+/** People and places that carry a company's name. */
+const NOT_IT = /\b(amazon (rain|basin|river|jungle|forest|tribe)\w*|(harrison|gerald|betty|rob|doug|tom|glenn) ford|ford's theat\w+|jd vance|j\.d\. vance|tim apple|apple (pie|juice|cider|orchard)s?)\b/gi;
 const LEGAL = /[,.]?\s+(corp(oration)?|inc|ltd|limited|plc|co|company|holdings?|group|sa|ag|nv|se)\.?$/i;
 const LETTER = /[\p{L}\d]/u;
 
@@ -38,6 +40,7 @@ export function namesFor(who: Pick<Who, "symbol" | "name" | "kind">): { exact: s
   return { exact: names.filter((n) => n.length >= 2 && !EVERYDAY.has(n) && n.toUpperCase() !== who.symbol), loose: [] };
 }
 
-export function namesCompany(title: string, who: Pick<Who, "symbol" | "name" | "kind">, names = namesFor(who)): boolean {
+export function namesCompany(headline: string, who: Pick<Who, "symbol" | "name" | "kind">, names = namesFor(who)): boolean {
+  const title = headline.replace(NOT_IT, " ");
   return mentionsIn(title, who.symbol, names.loose) || names.exact.some((n) => written(title, n));
 }

@@ -158,7 +158,8 @@ export async function stockNews(who: Who, lang: string, now = new Date()): Promi
   return {
     since: from,
     sinceDay: since.day,
-    cards: cards.sort((a, b) => b.outlets - a.outlets).slice(0, 4),
+    // One story can have its card on World and in its own section.
+    cards: cards.sort((a, b) => b.outlets - a.outlets).filter((c, i, all) => all.findIndex((x) => x.id === c.id || x.title === c.title) === i).slice(0, 4),
     why: named.filter(isWhy).slice(0, NEWS_MAX).map(strip),
     older: named.filter((n) => !isWhy(n)).slice(0, NEWS_MAX).map(strip),
     read: seen.size,

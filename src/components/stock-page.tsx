@@ -41,6 +41,8 @@ interface Props {
 const AGAIN_MS = 60_000;
 /** Short dates end in a full stop in some languages ("Dez."), and so does the sentence. */
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? "")).replace(/\.\.(?=\s|$)/g, ".");
+/** A sentence that may already end in a short date's full stop ("22. Dez."). */
+const end = (s: string, lang: LangCode) => (s.endsWith(".") ? s : lang === "ja" || lang === "zh" ? `${s}。` : `${s}.`);
 const plainDay = (d: string, lang: LangCode, year = false) => new Intl.DateTimeFormat(langInfo(lang).locale, { ...(year ? {} : { weekday: "short" as const }), day: "numeric", month: "short", ...(year ? { year: "numeric" as const } : {}), timeZone: "UTC" }).format(new Date(d + "T12:00:00Z"));
 const pctOf = (x: number, lang: LangCode) => new Intl.NumberFormat(langInfo(lang).locale, { style: "percent", maximumFractionDigits: 0 }).format(x);
 const tone = (n: number) => (Math.abs(n) < 0.005 ? "flat" : n > 0 ? "up" : "down");
@@ -102,7 +104,7 @@ function Numbers({ who, lang, w, news, calls, children }: Props) {
             {day.beside.market && <LegRow name={legName(t, day.beside.market)} note={day.beside.market.via ? t("strip.viaShort", { etf: day.beside.market.via }) : undefined} pct={day.beside.market.pct} lang={lang} />}
           </ul>
           <p>{v === "alone" && !day.beside.group ? w.aloneMarket : v ? w.verdict[v] : null}</p>
-          <p className="day-src">{fill(w.sameDay, { d: plainDay(day.price.session, lang) })}. {fill(w.source, { s: [...new Set([day.price.source, ...(day.beside.group && who.vn ? ["VNDirect"] : [])])].join(", ") })}</p>
+          <p className="day-src">{end(fill(w.sameDay, { d: plainDay(day.price.session, lang) }), lang)} {fill(w.source, { s: [...new Set([day.price.source, ...(day.beside.group && who.vn ? ["VNDirect"] : [])])].join(", ") })}</p>
         </section>
       )}
       <Suspense fallback={<section><h2>{w.why}</h2><p className="muted">{w.loading}</p></section>}>
@@ -346,13 +348,14 @@ function Ratios({ r, lang, w, t }: { r: NonNullable<StockDay["ratios"]>; lang: L
       </dl>
       <p>{w.ratioNote}</p>
       <p className="day-src">
-        {plainDay(r.date, lang, true)}. {fill(w.source, { s: "VNDirect" })}
+        {end(plainDay(r.date, lang, true), lang)} {fill(w.source, { s: "VNDirect" })}
       </p>
     </section>
   );
 }
 
 const FIRST_CALLS = 5;
+const LEAST_DAYS = 5;
 function Calls({ calls, lang, w, t }: { calls: StockCalls; lang: LangCode; w: StockWords; t: T | null }) {
   const r = calls.rate;
   const end: Record<CallEnd, string> = { right: w.right, wrong: w.wrong, small: w.small, open: w.open, uncounted: w.uncounted, closed: w.closed };
@@ -376,7 +379,8 @@ function Calls({ calls, lang, w, t }: { calls: StockCalls; lang: LangCode; w: St
         <p>{w.callsNone}</p>
       ) : (
         <>
-          {r && (
+          {/* A share of one or two days says nothing: the list below does. */}
+          {r && r.n >= LEAST_DAYS && (
             <p>
               {fill(w.callsRate, { p: pctOf(r.rate, lang), n: r.n, a: pctOf(r.low, lang), b: pctOf(r.high, lang), u: pctOf(r.base, lang) })} {r.n < 30 ? w.callsFew : ""}
             </p>

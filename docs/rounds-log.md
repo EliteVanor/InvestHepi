@@ -15,6 +15,19 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Decided: Quick and Full.** The plan called both "today's page". Quick is today's page, with cards closed. Full is the same page with every card open.
 - **Order of rounds:** no change.
 
+## V_39: one page per company (Dec 23 2026)
+
+- **Shipped, core:** `/stock/<symbol>` for US and Vietnamese companies, funds and indexes. What the company does in one line, price and chart, and its sector and market on the same day. "Why did it move?" lists the reports that name it. When none does: "No report we read explains this move." Dates, 20 days of foreign buying and selling, how much foreigners may still buy, what the company told the exchange, and our model's past calls next to "always up".
+- **Shipped, stretch:** SEC filings with what each form is. Two companies side by side from the same start. A share picture without a price. Price to profit, price to book value and market value for Vietnamese companies, each with its meaning.
+- **Names open the page:** in story cards, headlines, movers, the home market, search, the watchlist and holdings. The number next to a name still opens the quick look.
+- **Fixed on the way:** "Intel" was found in every headline with "intelligence", so a story could show the wrong company. Names now match as whole words. An index could show a change from two sessions ago while Yahoo's summary was a day behind (V_38's fix covered one of two cases). A server page showed the raw key "vd.dong" to English readers.
+- **Different from the plan:** the news list also uses Finnhub's company news for US companies. Our own feeds rarely name one US company.
+- **Left out, with the reason:** next results date for Vietnamese companies, dividend dates and ratios for US companies: no free source we could check. The page says so in one line each.
+- **Checked:** 20 suites with two new parts, types, both builds, 22 walks (3 new), 2,240 browser views in 8 languages at 320 to 1440 px with none broken, the database refusing, unknown and delisted symbols, dead sources, and a crawler over eight symbols.
+- **Not checked:** SEC's document links (the site is blocked in the build sandbox, its data host is not). Finnhub's news and results dates before the merge (no key there). The new texts by native speakers.
+- **Cost:** no AI. A page view costs at most two database commands, and the next views in that language none for 5 minutes. First load 171 kB of 175.
+- **Production at the start (04:00 UTC):** the database still refuses.
+
 ## V_38: your own market first (Dec 22 2026, PR #35)
 
 - **Shipped, core:** the World tab starts with a home market, 11 to choose from. It shows the index with its last session in words, five large companies, the currency against the dollar, open or closed, and headlines. The first guess comes from language and time zone, says so, and changes with one pick. Every number has its day and its source. Real calendars for Korea, Shanghai, Madrid and Mumbai.

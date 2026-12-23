@@ -59,6 +59,13 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   assert.equal(namesCompany("Fed holds to its inflation target", target), false, "a name that is an everyday word counts only as a code");
   assert.equal(namesCompany("Shares of (NYSE: TGT) slide", target), true);
 
+  const { firmsIn, withFirms } = await import("../../src/lib/stock/firms");
+  const firms = (t: string) => firmsIn(t).map(([s]) => s);
+  assert.deepEqual(firms("Hòa Phát, Vingroup dẫn đầu").sort(), ["HPG.VN", "VIC.VN"]);
+  assert.deepEqual(firmsIn("Meta fined by EU"), [["META", "Meta"]], "the short name on the link");
+  for (const t of ["Amazon rainforest fires spread", "Harrison Ford returns", "JD Vance speaks in Ohio", "Universities in HP should get funds", "Fed target unchanged as visa rules shift", "Delta variant returns", "Giá heo hơi hôm nay"]) assert.deepEqual(firms(t), [], t);
+  assert.deepEqual(withFirms([{ id: "1", title: "Apfel", titleOrig: "Apple cuts prices", link: "https://e.org", source: "x", publishedAt: "" }])[0].firms, [["AAPL", "Apple"]], "read as published, not as translated");
+
   /* ---- the facts */
   const today = "2026-12-23";
   const events = F.parseEvents(
@@ -125,6 +132,15 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   assert.deepEqual(new Set(first.v.news.older.map((n) => n.title)), new Set([news[1].title, news[2].title, news[4].title]));
   assert.equal(first.v.news.sinceDay, "2026-12-22");
   assert.deepEqual(first.v.calls, { down: false, list: [], rate: null });
+
+  // The same story with a card in two sections is one line.
+  const card = (section: string) => ({ section, generatedAt: "2026-12-23T07:00:00.000Z", language: section === "vn" ? "vi" : "en", provider: "gemini:x", news: [], quotes: [], analysis: { headline: "", summary: [], events: [], outlooks: [] }, stories: [{ id: "s1", scope: section, kind: "important", lang: "en", explainedAt: "2026-12-23T07:00:00.000Z", title: "PNJ sells less gold", outlets: ["A"], what: "x", why: "x", markets: [{ symbol: "PNJ.VN", direction: "down", text: "x" }], world: "", past: null, concepts: [], memberIds: [] }] });
+  await store.setJSON("digest:world:en", card("world"));
+  await store.setJSON("digest:us:en", card("us"));
+  P.clearStockPage();
+  assert.equal((await P.stockNews(pnj, "en", now)).cards.length, 1);
+  P.clearStockPage();
+  await P.stockNews(pnj, "vi", now);
 
   /* ---- a crawler over symbols */
   asked.length = 0;
