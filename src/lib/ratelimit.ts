@@ -109,3 +109,25 @@ export function priceLimited(req: Request): Response | null {
   const r = memHit("px", req, limits.pricePerMin(), 60);
   return r.ok ? null : Response.json({ error: "slow down" }, { status: 429, headers: { "Retry-After": String(r.retryAfterSec) } });
 }
+
+/**
+ * V_41: symbols nobody could price, per address. A reader's screens hold a fixed set, even when a source is down; somebody walking
+ * through made-up symbols does not, and each of those asks up to five sources. Over the limit the address waits for the next window.
+ */
+const STRANGE_MOST = 200;
+const STRANGE_MS = 10 * 60_000;
+const strange = new Map<string, { until: number; symbols: Set<string> }>();
+export function strangeLimited(req: Request, now = Date.now()): Response | null {
+  const had = strange.get(ipKey(req));
+  if (!had || had.until <= now || had.symbols.size < STRANGE_MOST) return null;
+  return Response.json({ error: "slow down" }, { status: 429, headers: { "Retry-After": String(Math.ceil((had.until - now) / 1000)) } });
+}
+export function noteStrange(req: Request, symbols: string[], now = Date.now()): void {
+  if (!symbols.length) return;
+  const key = ipKey(req);
+  const had = strange.get(key);
+  const mine = had && had.until > now ? had : { until: now + STRANGE_MS, symbols: new Set<string>() };
+  for (const s of symbols) if (mine.symbols.size < STRANGE_MOST) mine.symbols.add(s);
+  strange.set(key, mine);
+  if (strange.size > 2000) for (const [k, v] of strange) if (v.until <= now || strange.size > 4000) strange.delete(k);
+}

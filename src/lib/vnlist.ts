@@ -5,6 +5,7 @@
  */
 import { fold } from "./mentions";
 import { getJSON, setJSON } from "./store";
+import { USER_AGENT } from "./user-agent";
 
 export { fold };
 
@@ -19,7 +20,6 @@ export interface VnListing {
   type: "STOCK" | "ETF";
 }
 
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 const KEY = "vnlist";
 const TTL_MS = 24 * 3600_000;
 
@@ -68,7 +68,7 @@ export async function vnListings(): Promise<VnListing[]> {
   try {
     const res = await fetch(
       "https://api-finfo.vndirect.com.vn/v4/stocks?q=type:STOCK,ETF~status:LISTED&fields=code,companyName,companyNameEng,shortName,floor,type&size=4000",
-      { headers: { "User-Agent": UA, Accept: "application/json", Referer: "https://dstock.vndirect.com.vn/" }, cache: "no-store", signal: AbortSignal.timeout(10_000) },
+      { headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(10_000) },
     );
     if (!res.ok) throw new Error(String(res.status));
     const list = parseVnList(await res.json());

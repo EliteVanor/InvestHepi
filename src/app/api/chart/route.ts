@@ -1,5 +1,5 @@
 import { authorized, unauthorized } from "@/lib/auth";
-import { priceLimited } from "@/lib/ratelimit";
+import { noteStrange, priceLimited, strangeLimited } from "@/lib/ratelimit";
 import { CHART_RANGES, type ChartRange } from "@/lib/chart";
 import { chartWithQuote } from "@/lib/quote";
 
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   if (!authorized(req)) return unauthorized();
-  const limited = priceLimited(req);
+  const limited = priceLimited(req) ?? strangeLimited(req);
   if (limited) return limited;
   const p = new URL(req.url).searchParams;
   const symbol = (p.get("symbol") ?? "").toUpperCase();
@@ -17,7 +17,8 @@ export async function GET(req: Request) {
   try {
     return Response.json(await chartWithQuote(symbol, range), { headers: { "Cache-Control": "private, max-age=10" } });
   } catch (e) {
-    console.error("chart failed:", symbol, range, e);
+    noteStrange(req, [symbol]);
+    console.error("chart failed:", symbol, range, (e as Error).message);
     return Response.json({ error: "Chart unavailable" }, { status: 502 });
   }
 }

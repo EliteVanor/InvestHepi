@@ -14,6 +14,7 @@ import { US_COMPANIES } from "./stock/us-companies";
 import { ALIASES } from "./tickers";
 import { fold, scoreVn, searchVn } from "./vnlist";
 import { yahooJson } from "./yahoo";
+import { USER_AGENT } from "./user-agent";
 
 export interface SearchHit {
   symbol: string;
@@ -60,7 +61,7 @@ export function parseNasdaqSearch(j: unknown): SearchHit[] {
 async function nasdaqSearch(q: string): Promise<SearchHit[]> {
   const res = await fetch(`https://api.nasdaq.com/api/autocomplete/slookup/10?search=${encodeURIComponent(q)}`, {
     // Same headers as the Nasdaq price calls in chart.ts.
-    headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36", Accept: "application/json, text/plain, */*", Origin: "https://www.nasdaq.com", Referer: "https://www.nasdaq.com/" },
+    headers: { "User-Agent": USER_AGENT, Accept: "application/json, text/plain, */*" },
     cache: "no-store",
     signal: AbortSignal.timeout(5000),
   });

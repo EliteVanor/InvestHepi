@@ -2,11 +2,12 @@
  * V_35: reading for the "Today in ..." cards (vn-day.ts, us-day.ts): each part of a snapshot is its own read with its
  * own last good value in this instance, and a snapshot is one promise shared by all readers.
  */
+import { USER_AGENT } from "./user-agent";
 const RETRY_MS = 60_000;
 const STAND_IN_MS = 24 * 3600_000;
 
 export async function getJson(url: string, headers: Record<string, string> = {}): Promise<unknown> {
-  const res = await fetch(url, { headers: { "User-Agent": "news-reader/1.0", Accept: "application/json", ...headers }, cache: "no-store", signal: AbortSignal.timeout(8000) });
+  const res = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/json", ...headers }, cache: "no-store", signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error(`${new URL(url).hostname} ${res.status}`);
   return res.json();
 }

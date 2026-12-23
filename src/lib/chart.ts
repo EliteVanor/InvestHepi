@@ -24,6 +24,7 @@ import { SESSIONS as EXCHANGE_HOURS, addDays, calendarKey, closeMinsOn, isTradin
 import { emUsSeries, type EmSession } from "./eastmoney";
 import { finnhubQuote, isFinnhubSymbol, prevTradingDay, type FinnhubQuote } from "./finnhub";
 import { isStale } from "./quote-view";
+import { USER_AGENT } from "./user-agent";
 
 const NY_TZ = "America/New_York";
 
@@ -77,7 +78,6 @@ export interface ChartData {
 
 const INTERVAL: Record<ChartRange, string> = { "1d": "1m", "5d": "5m", "1mo": "60m", "6mo": "1d", "1y": "1d" };
 const TTL_MS: Record<ChartRange, number> = { "1d": 20_000, "5d": 60_000, "1mo": 5 * 60_000, "6mo": 30 * 60_000, "1y": 60 * 60_000 };
-const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
 const cache = new Map<string, { at: number; data: ChartData }>();
 const STALE_CACHE_MS = 15 * 60_000;
@@ -132,7 +132,7 @@ async function yahooChart(symbol: string, range: ChartRange): Promise<ChartData>
 
 /** Nasdaq's public quote API (US stocks, ETFs and the Nasdaq indexes, no key). Prices come as "$123.45". */
 const nasdaqNum = (v: unknown) => Number(String(v ?? "").replace(/[$,%]/g, ""));
-const NASDAQ_HEADERS = { Accept: "application/json, text/plain, */*", Origin: "https://www.nasdaq.com", Referer: "https://www.nasdaq.com/" };
+const NASDAQ_HEADERS = { Accept: "application/json, text/plain, */*" };
 const NASDAQ_INDEX: Record<string, string> = { "^NDX": "NDX", "^IXIC": "COMP" };
 
 /**
@@ -149,7 +149,7 @@ async function nasdaqJson(path: string, classes: string[]): Promise<{ data: unkn
   for (const cls of classes) {
     let res: Response;
     try {
-      res = await fetch(`https://api.nasdaq.com/api/quote/${path}${path.includes("?") ? "&" : "?"}assetclass=${cls}`, { headers: { "User-Agent": UA, ...NASDAQ_HEADERS }, cache: "no-store", signal: AbortSignal.timeout(8000) });
+      res = await fetch(`https://api.nasdaq.com/api/quote/${path}${path.includes("?") ? "&" : "?"}assetclass=${cls}`, { headers: { "User-Agent": USER_AGENT, ...NASDAQ_HEADERS }, cache: "no-store", signal: AbortSignal.timeout(8000) });
     } catch (e) {
       nasdaqRestUntil = Date.now() + NASDAQ_REST_MS;
       throw new Error(`nasdaq unreachable: ${(e as Error).message.slice(0, 40)}`);
@@ -518,6 +518,8 @@ export async function getChart(symbol: string, range: ChartRange): Promise<Chart
   const key = `${symbol}|${range}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL_MS[range]) return hit.data;
+  const failed = misses.get(key);
+  if (failed && Date.now() - failed.at < MISS_MS) throw new Error(failed.why);
   // Cloud IPs often get refused by one source, so try several in order and report every failure.
   const vn = isVnSymbol(symbol);
   const sources: [string, () => Promise<ChartData>][] = vn
@@ -575,8 +577,14 @@ export async function getChart(symbol: string, range: ChartRange): Promise<Chart
   }
   const saved = await savedDaily(symbol, range).catch(() => null);
   if (saved) return withLatestCloses(saved);
+  misses.set(key, { at: Date.now(), why: errors.join(" · ") });
+  if (misses.size > 500) misses.delete(misses.keys().next().value!);
   throw new Error(errors.join(" · "));
 }
+
+/** A symbol no source and no saved copy could price rests this long: before V_41 every request for a made-up one asked all of them again. */
+const MISS_MS = 30_000;
+const misses = new Map<string, { at: number; why: string }>();
 
 /** Daily ranges of a US stock or ETF that end before the latest finished session: Finnhub's latest closes appended. */
 async function withLatestCloses(d: ChartData): Promise<ChartData> {
@@ -620,6 +628,7 @@ async function savedDaily(symbol: string, range: ChartRange): Promise<ChartData 
 /** Tests only. */
 export function clearPriceCaches() {
   cache.clear();
+  misses.clear();
   nasdaqRestUntil = 0;
 }
 

@@ -15,13 +15,14 @@ import { parseDnse } from "../vnmarket";
 import { parseWorld, VND_WORLD, withoutClosedDays, withoutSlips } from "../worldmarket";
 import type { Row } from "./math";
 import { LONG, pack, type LongId, type LongReply, type RateId } from "./series";
+import { USER_AGENT } from "../user-agent";
 
 const SETS = "https://raw.githubusercontent.com/datasets";
 const HOUR = 3600_000;
 const TIMEOUT_MS = 10_000;
 
 async function getText(url: string): Promise<string> {
-  const res = await fetch(url, { headers: { "User-Agent": "news-reader/1.0", Accept: "text/csv, text/plain" }, cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const res = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "text/csv, text/plain" }, cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) throw new Error(`${new URL(url).hostname} ${res.status}`);
   return res.text();
 }
