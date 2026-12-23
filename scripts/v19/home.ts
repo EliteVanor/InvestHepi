@@ -202,6 +202,23 @@ assert.deepEqual(playItems("day", src("us"), makeT("en")).map((i) => i.id), ["he
   assert.equal(dax.changePct.toFixed(2), "0.59", "measured from Dec 21 (25,786.97), not from Dec 18");
   assert.equal(btc.prevClose, 25900, "a coin's change is over 24 hours, so its own previous close stays");
 
+  // Recorded Dec 23 2026, 04:15 UTC: the price line is Dec 22's, the summary fields still Dec 21's. +0.20% was shown, -0.45% is right.
+  Q.clearQuoteCaches();
+  const spx = { timestamp: [1797949800, 1797972900], previousClose: 7301.33, chartPreviousClose: 7301.33, fulldayChange: 47.83, fulldayPrice: 7349.16, close: [7340, 7315.88] };
+  globalThis.fetch = (async (u: unknown) => (String(u).includes("/spark") && String(u).includes("range=1d") ? Response.json({ "^GSPC": spx }) : new Response("", { status: 404 }))) as typeof fetch;
+  const at = new Date("2026-12-23T04:15:00Z");
+  assert.equal((await Q.currentQuotes(["^GSPC"], { now: at }))[0].changePct.toFixed(2), "-0.45", "no daily table: the summary price is the close before");
+  Q.clearQuoteCaches();
+  // The daily table has the trading day before: it decides, whatever the summary says.
+  const days = ["2026-12-17", "2026-12-18", "2026-12-21"].map((d) => Date.parse(`${d}T14:30:00Z`) / 1000);
+  globalThis.fetch = (async (u: unknown) => {
+    const url = String(u);
+    if (url.includes("/spark")) return Response.json({ "^GSPC": url.includes("range=1d") ? { ...spx, fulldayPrice: 7316, fulldayChange: 14.7 } : { timestamp: days, close: [7196.6, 7301.33, 7349.16], chartPreviousClose: 7000 } });
+    return new Response("", { status: 404 });
+  }) as typeof fetch;
+  assert.equal((await Q.currentQuotes(["^GSPC"], { now: at }))[0].prevClose, 7349.16);
+  Q.clearQuoteCaches();
+
   /* ---------------- the stand-in copy of an index: few writes, and none lost when the source stops */
   const E = await import("../../src/lib/eastmoney");
   const { getJSON } = await import("../../src/lib/store");

@@ -15,6 +15,7 @@ import { levelLabel, overlayQuote, quoteFromCurrent, type QuoteWindow } from "@/
 import { type SearchHit } from "@/lib/search";
 import { type Technicals } from "@/lib/technicals";
 import { useLiveQuotes } from "./live";
+import { StockLink } from "./stock-link";
 import { useToast } from "./toast";
 
 type SortKey = "symbol" | "price" | "day" | "d5" | "m1" | "rsi" | "vs50" | "range" | "call";
@@ -101,7 +102,7 @@ export function Watchlist({ symbols, quotes, technicals, outlook, onOpen }: { sy
           <tbody>
             {rows.map((r) => (
               <tr key={r.symbol} onClick={() => onOpen(r.symbol)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onOpen(r.symbol)}>
-                <td className="wl-sticky"><b>{r.symbol}</b></td>
+                <td className="wl-sticky"><StockLink symbol={r.symbol} onQuick={onOpen}><b>{r.symbol}</b></StockLink></td>
                 <td className={`num${r.stale ? " stale" : ""}`} title={r.stale ? t("strip.stale") : undefined}>{r.label}</td>
                 <td>{pct(r.day, 2)}</td>
                 <td className="wl-m-hide">{pct(r.d5)}</td>
@@ -197,14 +198,14 @@ export function PortfolioCard({ holdings, onEdit, onOpen }: { holdings: Holding[
               </div>
               <div className="pf-rows">
                 {g.positions.map((p) => (
-                  <button key={p.symbol} className="pf-row" onClick={() => onOpen(p.symbol)}>
-                    <b>{p.symbol}</b>
+                  <div key={p.symbol} className="pf-row" onClick={() => onOpen(p.symbol)}>
+                    <StockLink symbol={p.symbol} onQuick={onOpen}><b>{p.symbol}</b></StockLink>
                     <span className="pf-weight" title={`${p.weight.toFixed(0)}%`}>
                       <i style={{ width: `${p.weight}%` }} />
                     </span>
                     <span className={`num ${p.dayPct >= 0 ? "up" : "down"}`}>{fmtPct(p.dayPct)}</span>
-                    <span className="num pf-val">{p.via ? t("strip.viaShort", { etf: p.via }) : amt(p.value, p.currency)}</span>
-                  </button>
+                    <button className="num pf-val" aria-label={`${p.symbol}: ${t("chart.title")}`}>{p.via ? t("strip.viaShort", { etf: p.via }) : amt(p.value, p.currency)}</button>
+                  </div>
                 ))}
               </div>
             </div>

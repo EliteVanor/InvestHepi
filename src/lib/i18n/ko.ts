@@ -171,6 +171,7 @@ export const ko: Dict = {
   "tk.5d": "5일",
   "tk.1m": "1개월",
   "tk.call": "AI 전망",
+  "tk.page": "뉴스, 일정과 더 많은 정보",
   "tk.related": "관련 헤드라인",
   "tk.noRelated": "오늘 이 종목을 언급한 뉴스가 없습니다.",
   "foot.disclaimer": "공개 뉴스를 바탕으로 한 AI 예측이며 틀릴 수 있습니다. 신뢰도를 믿기 전에 성적을 확인하세요. 투자 조언이 아닙니다.",

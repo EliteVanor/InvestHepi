@@ -4,7 +4,7 @@
  * structure, but confidence is capped low.
  */
 import { EVENT_BIAS, EVENT_KEYWORDS, PLAYBOOK, type EventType } from "../analogs";
-import { tickerMatcher } from "../tickers";
+import { mentionsIn } from "../mentions";
 import type { Analysis, Direction, Interest, KeyEvent, NewsItem, Quote } from "../types";
 
 function biasIndex(it: Interest): 0 | 1 | 2 {
@@ -82,8 +82,7 @@ function rulesMovers(news: NewsItem[], interests: Interest[], quotes: Quote[]) {
     .slice(0, 3)
     .filter((q) => Math.abs(q.changePct) >= 1)
     .map((q) => {
-      const re = tickerMatcher(q.symbol);
-      const hit = news.find((n) => re.test(n.title));
+      const hit = news.find((n) => mentionsIn(n.title, q.symbol));
       return { ticker: q.symbol, changePct: q.changePct, why: hit ? `Headline: ${hit.title}` : "No clear news catalyst in today's headlines." };
     });
 }

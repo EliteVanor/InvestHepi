@@ -89,6 +89,7 @@ export const enMore = {
   "tk.5d": "5 days",
   "tk.1m": "1 month",
   "tk.call": "AI call",
+  "tk.page": "News, dates and more about it",
   "tk.related": "Related headlines",
   "tk.noRelated": "No headlines mention this ticker today.",
   "err.password": "Password required",

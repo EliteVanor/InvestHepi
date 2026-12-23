@@ -31,6 +31,8 @@ export interface NewsItem {
   alsoIn?: string[];
   /** The headline as published, when `title` holds a translation. */
   titleOrig?: string;
+  /** `[symbol, name]` of the companies it names; only in a reply, never stored (stock/firms.ts). */
+  firms?: [string, string][];
   /** Set from the feed (`Feed.kind`): science and culture feeds mark their items "interesting". */
   feedKind?: "interesting";
 }

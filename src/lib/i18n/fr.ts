@@ -171,6 +171,7 @@ export const fr: Dict = {
   "tk.5d": "5 jours",
   "tk.1m": "1 mois",
   "tk.call": "Prévision de l'IA",
+  "tk.page": "Actualités, dates et plus d'infos",
   "tk.related": "Titres liés",
   "tk.noRelated": "Aucun titre ne mentionne ce ticker aujourd'hui.",
   "foot.disclaimer": "Prévisions générées par IA à partir de titres publics. Elles peuvent être fausses. Consultez le bilan avant de vous fier aux niveaux de confiance. Ceci n'est pas un conseil financier.",

@@ -15,6 +15,7 @@
  */
 import { dayIn } from "./dates";
 import { addDays, calendarKey, isTradingDay } from "./markets";
+import { safeHttpUrl } from "./safe-url";
 
 const NY = "America/New_York";
 
@@ -105,4 +106,56 @@ export function clearFinnhub() {
   cache.clear();
   restUntil = 0;
   window = { start: 0, n: 0 };
+}
+
+/** One more read of Finnhub inside the same per-minute allowance; null when it can't be asked or doesn't answer. */
+async function ask(path: string): Promise<unknown> {
+  const key = process.env.FINNHUB_API_KEY;
+  if (!key || !takeCall(Date.now())) return null;
+  try {
+    const r = await fetch(`https://finnhub.io/api/v1/${path}`, { headers: { "X-Finnhub-Token": key }, cache: "no-store", signal: AbortSignal.timeout(5000) });
+    if (r.status === 429) restUntil = Date.now() + 60_000;
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** V_39: a US company's name and exchange; false when Finnhub has no company under that symbol (a fund, or nothing); null when it can't say. */
+export async function finnhubProfile(symbol: string): Promise<{ name: string; floor?: string; fund?: boolean } | false | null> {
+  if (!isFinnhubSymbol(symbol)) return null;
+  const j = (await ask(`stock/profile2?symbol=${encodeURIComponent(code(symbol))}`)) as { name?: unknown; exchange?: unknown } | null;
+  if (!j || typeof j !== "object") return null;
+  if (typeof j.name !== "string" || !j.name.trim()) return false;
+  const ex = String(j.exchange ?? "");
+  return { name: j.name.trim().slice(0, 80), floor: /NASDAQ/i.test(ex) ? "Nasdaq" : /NEW YORK STOCK/i.test(ex) ? "NYSE" : undefined };
+}
+
+/** V_39: the company's next earnings date in the coming 100 days; "none": Finnhub answers and has no date; null: no answer. */
+export async function finnhubNextEarnings(symbol: string, today: string): Promise<{ date: string; hour?: "bmo" | "amc" } | "none" | null> {
+  if (!isFinnhubSymbol(symbol)) return null;
+  const j = (await ask(`calendar/earnings?from=${today}&to=${addDays(today, 100)}&symbol=${encodeURIComponent(code(symbol))}`)) as { earningsCalendar?: { date?: string; hour?: string; symbol?: string }[] } | null;
+  if (!Array.isArray(j?.earningsCalendar)) return null;
+  const next = j.earningsCalendar.filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.date ?? "") && e.date! >= today && (!e.symbol || e.symbol === code(symbol))).sort((a, b) => a.date!.localeCompare(b.date!))[0];
+  return next ? { date: next.date!, ...(next.hour === "bmo" || next.hour === "amc" ? { hour: next.hour } : {}) } : "none";
+}
+
+export interface CompanyReport {
+  title: string;
+  link: string;
+  source: string;
+  /** ISO. */
+  at: string;
+}
+/** V_39: what the press wrote about a US company between two days, newest first; null: no answer. Many entries only mention it: the caller checks the headline. */
+export async function finnhubNews(symbol: string, from: string, to: string): Promise<CompanyReport[] | null> {
+  if (!isFinnhubSymbol(symbol)) return null;
+  const j = await ask(`company-news?symbol=${encodeURIComponent(code(symbol))}&from=${from}&to=${to}`);
+  if (!Array.isArray(j)) return null;
+  return (j as { headline?: unknown; url?: unknown; source?: unknown; datetime?: unknown }[])
+    .flatMap((n) => {
+      const [title, link] = [typeof n.headline === "string" ? n.headline.replace(/\s+/g, " ").trim().slice(0, 300) : "", safeHttpUrl(n.url)];
+      return title && link && Number(n.datetime) > 0 ? [{ title, link, source: String(n.source || "Finnhub").slice(0, 60), at: new Date(Number(n.datetime) * 1000).toISOString() }] : [];
+    })
+    .sort((a, b) => b.at.localeCompare(a.at));
 }

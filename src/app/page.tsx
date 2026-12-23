@@ -611,6 +611,7 @@ function App() {
                       {!newsFirst && <Events events={shown.analysis.events} news={shown.news} />}
                       {isMobile && aheadCards}
                       <Headlines
+                        onTicker={openTicker}
                         digest={shown}
                         items={activeList?.items ?? shown.news}
                         interests={interests}

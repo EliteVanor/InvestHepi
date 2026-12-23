@@ -171,6 +171,7 @@ export const de: Dict = {
   "tk.5d": "5 Tage",
   "tk.1m": "1 Monat",
   "tk.call": "KI-Einschätzung",
+  "tk.page": "Nachrichten, Termine und mehr dazu",
   "tk.related": "Passende Schlagzeilen",
   "tk.noRelated": "Heute erwähnt keine Schlagzeile diesen Ticker.",
   "foot.disclaimer": "KI-Prognosen auf Basis öffentlicher Schlagzeilen. Sie können falsch sein. Prüfe die Bilanz, bevor du den Zuversichtswerten vertraust. Keine Anlageberatung.",

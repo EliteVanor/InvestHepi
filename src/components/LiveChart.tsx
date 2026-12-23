@@ -89,7 +89,9 @@ function useLiveFlash(value: number | undefined, scope: string) {
   return flash;
 }
 
-export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeader = true, onData }: { symbol: string; height?: number; initialRange?: ChartRange; showHeader?: boolean; onData?: (d: ChartReply) => void }) {
+type MarkedCall = Pick<Call, "date" | "direction" | "correct">;
+
+export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeader = true, onData, calls: given }: { symbol: string; height?: number; initialRange?: ChartRange; showHeader?: boolean; /** The AI calls to mark, when the page has them; otherwise they are asked for. */ calls?: MarkedCall[]; onData?: (d: ChartReply) => void }) {
   const { t, lang, api } = usePrefs();
   const box = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -101,11 +103,13 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
   const areaMarks = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
   const candleMarks = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
   const [opts, setOpts] = useState<ChartOpts>(DEFAULT_OPTS);
-  const [calls, setCalls] = useState<Call[]>([]);
+  const [asked, setCalls] = useState<MarkedCall[]>([]);
+  const calls = given ?? asked;
   useEffect(() => setOpts({ ...DEFAULT_OPTS, ...lsGet<Partial<ChartOpts>>(OPTS_KEY, {}, isBooleanFlags<ChartOpts>()) }), []);
   const toggle = (k: keyof ChartOpts) => setOpts((o) => (lsSet(OPTS_KEY, { ...o, [k]: !o[k] }), { ...o, [k]: !o[k] }));
   // Past AI calls for this ticker, drawn as markers.
   useEffect(() => {
+    if (given) return;
     let stop = false;
     api<{ calls: Call[] }>(`/api/track?ticker=${encodeURIComponent(symbol)}`)
       .then((j) => !stop && setCalls(j.calls.filter((c) => c.id.endsWith(":d"))))
@@ -113,7 +117,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
     return () => {
       stop = true;
     };
-  }, [api, symbol]);
+  }, [api, symbol, given]);
   const prevLineRef = useRef<IPriceLine | null>(null);
   const [range, setRange] = useState<ChartRange>(initialRange);
   const [data, setData] = useState<ChartReply | null>(null);

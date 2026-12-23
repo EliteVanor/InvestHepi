@@ -8,7 +8,7 @@ import { isNewsItems, isString, isStringArray, isStringOrNull, oneOf } from "@/l
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { MsgKey, T } from "@/lib/i18n/core";
-import { dictT, englishT, loadDict } from "@/lib/i18n/load";
+import { dictT, englishT, loadDict, restOfEnglish } from "@/lib/i18n/load";
 import { isLang, langInfo, type LangCode } from "@/lib/languages";
 import { HOME_KEY, isHomeChoice, type HomeChoice } from "@/lib/home-id";
 import { READING_KEY, isReading, type Reading } from "@/lib/reading";
@@ -106,10 +106,11 @@ interface Prefs {
 
 const Ctx = createContext<Prefs | null>(null);
 
-export function PrefsProvider({ children }: { children: ReactNode }) {
+/** `lang`: a server page's own language (V_39); the app itself takes the reader's choice. */
+export function PrefsProvider({ children, lang: pageLang }: { children: ReactNode; lang?: LangCode }) {
   const [ready, setReady] = useState(false);
   const [theme, setThemeState] = useState<Theme>("system");
-  const [lang, setLangState] = useState<LangCode>("en");
+  const [lang, setLangState] = useState<LangCode>(pageLang ?? "en");
   // The words on screen: they change once the chosen language's file is here (the old ones stay until then).
   const [t, setT] = useState<T>(() => englishT);
   const wantLang = useRef<LangCode>("en");
@@ -130,7 +131,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setThemeState(lsGet<Theme>(K.theme, "system", oneOf<Theme>("system", "light", "dark")));
-    const l = startLang();
+    const l = pageLang ?? startLang();
     setLangState(l);
     const z = lsGet<string>(K.tz, "auto", isString);
     setTzSetting(isZone(z) ? z : "auto");
@@ -142,8 +143,9 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     setSeen(new Set(lsGet<string[]>(K.seen, [], isStringArray)));
     setSaved(lsGet<NewsItem[]>(K.saved, [], isNewsItems));
     // The page stays on its skeleton until the words are here, so nobody sees a flash of English.
-    showLang(l).then(() => setReady(true));
-  }, [showLang]);
+    // A page of its own loads no part on demand, which is what brings the rest of the English words to the app (on-demand.tsx).
+    Promise.all([pageLang ? restOfEnglish().catch(() => {}) : null, showLang(l)]).then(() => setReady(true));
+  }, [showLang, pageLang]);
 
   useEffect(() => {
     document.documentElement.lang = lang;

@@ -6,14 +6,16 @@ import type { Digest, Interest, NewsItem } from "@/lib/types";
 import { IconBookmark, IconSearch, IconSparkles } from "../Icons";
 import { usePrefs } from "../prefs";
 import { safeHttpUrl } from "@/lib/safe-url";
+import { StockLink } from "../stock-link";
 
 
 /* ------------------------------------------------------------- Headlines */
 
 export function Headlines({
-  digest, items, interests, newIds, onMarkRead, searchRef, onExplain,
+  digest, items, interests, newIds, onMarkRead, searchRef, onExplain, onTicker,
 }: {
   onExplain?: (title: string) => void;
+  onTicker: (symbol: string) => void;
   digest: Digest;
   /** The live list (refreshed every 15/30 min); "Key" marks the headlines this briefing's events cite. */
   items?: NewsItem[];
@@ -101,6 +103,11 @@ export function Headlines({
             <span>{relTime(n.publishedAt, lang)}</span>
             {keyIds.has(n.id) && <span className="tag key">{t("news.key")}</span>}
             {n.alsoIn?.length ? <span className="tag" title={n.alsoIn.join(", ")}>{t("news.sources", { n: n.alsoIn.length })}</span> : null}
+            {n.firms?.map(([symbol, name]) => (
+              <StockLink key={symbol} className="tag firm" symbol={symbol} onQuick={onTicker}>
+                {name}
+              </StockLink>
+            ))}
             {n.tags?.slice(0, 3).map((tg) => (
               <span className="tag" key={tg}>
                 {tagName(tg)}

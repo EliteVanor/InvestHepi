@@ -9,7 +9,7 @@ import { vnNameSync } from "./vnlist";
 
 const NO_CLEAR_NEWS = "No clear news in today's headlines.";
 
-/** Whether a headline mentions the company (code as a whole word, names as substrings; accents ignored), the Vietnamese listing's short name included. */
+/** Whether a headline mentions the company (its code or a name of it as whole words; accents ignored), the Vietnamese listing's short name included. */
 export function headlineMentions(title: string, symbol: string): boolean {
   return mentionsIn(title, symbol, [vnNameSync(symbol.replace(/\.VN$/i, "").replace(/^\^/, "")) ?? ""]);
 }

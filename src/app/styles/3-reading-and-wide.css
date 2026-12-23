@@ -150,7 +150,7 @@
 
 /* ---------- Chart tools, levels, equity ---------- */
 .chart-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.chart-tools { display: flex; gap: 6px; }
+.chart-tools { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .chart-tools .filter { height: 28px; font-size: 12px; padding: 0 10px; }
 .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 8px; }
 .level { padding: 10px 12px; border-radius: 12px; background: var(--fill-2); display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: baseline; }
@@ -413,7 +413,8 @@
 .story-page .story-sofar, .story-page .story-mkts, .story-page .story-sources { padding-left: 0; font-size: calc(16px * var(--read)); }
 .story-page .story-sofar { padding-left: 14px; }
 .story-page .story-sources li, .story-page .story-mkts li { margin: 0; }
-.story-page .story-mkt-name:hover { color: inherit; }
+.story-page .story-mkt-name { color: inherit; text-decoration: underline; text-decoration-color: var(--sep); text-underline-offset: 3px; }
+.story-page .story-mkt-name:hover { color: var(--accent); }
 .story-page .story-sources { gap: 12px; }
 .story-page .story-trust { margin: 28px 0 14px; }
 .sp-mkts { gap: 14px !important; }

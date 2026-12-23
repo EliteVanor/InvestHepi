@@ -7,6 +7,7 @@ import { ipHit, limits } from "@/lib/ratelimit";
 import { liveWhileStoreDown, loadHeadlines, noteReading, refreshSetIfStale, setStale } from "@/lib/headlines";
 import { currentInterestSet } from "@/lib/interests";
 import { multiUser } from "@/lib/mode";
+import { withFirms } from "@/lib/stock/firms";
 import { SECTION_IDS, type SectionId } from "@/lib/types";
 import { gate } from "@/lib/users";
 
@@ -54,6 +55,6 @@ export async function GET(req: Request) {
       items = r.items;
       translating = r.pending;
     }
-    return Response.json({ at: n?.at ?? null, items, ...(refreshing ? { refreshing } : {}), ...(translating ? { translating } : {}) });
+    return Response.json({ at: n?.at ?? null, items: withFirms(items), ...(refreshing ? { refreshing } : {}), ...(translating ? { translating } : {}) });
   });
 }

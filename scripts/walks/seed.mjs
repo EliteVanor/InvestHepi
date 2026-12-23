@@ -23,8 +23,11 @@ const VI=[
  ['japan','Lương ở Nhật tăng nhanh nhất trong nhiều thập kỷ','Các công ty lớn đồng ý mức tăng lương cao nhất trong hơn ba mươi năm, theo các công đoàn.','Lương cao hơn giúp các gia đình chi tiêu nhiều hơn và tạo lý do để ngân hàng trung ương tăng lãi suất.'],
  ['whale','Phát hiện tiếng hát mới của cá voi xanh ở Ấn Độ Dương','Các nhà khoa học ghi lại một bài hát không giống nhóm cá voi xanh nào đã biết.','Một quần thể chưa ai biết có thể làm thay đổi cách vạch tuyến tàu biển để bảo vệ cá voi.'],
 ];
+// Vietnam only: a story about one company, the way to its page (V_39).
+const PNJ={en:['pnj','PNJ sells less gold as buyers wait','PNJ said it sold less gold jewelry in November than a year earlier. The company blamed high gold prices.','Shops that sell gold earn less when buyers wait for prices to fall.'],vi:['pnj','PNJ bán ít vàng hơn vì người mua chờ giá','PNJ cho biết doanh số trang sức vàng tháng 11 thấp hơn cùng kỳ. Công ty nói nguyên nhân là giá vàng cao.','Cửa hàng vàng thu ít hơn khi người mua chờ giá giảm.']};
+const PNJ_MOVE=[['PNJ.VN','down',-1.2,'Lower sales mean lower profit.']];
 const outs=['Reuters','AP','BBC','CNBC','NPR','VnExpress'];
-const cards=(sec,lang)=>EN.map((e,i)=>{const v=lang==='vi'?VI[i]:e; const upd=ver==='2'&&e[0]==='fed'; const nw=ver==='2'&&e[0]==='japan';
+const cards=(sec,lang)=>(sec==='vn'?[...EN,[...PNJ.en,PNJ_MOVE,[]]]:EN).map((e,i)=>{const v=e[0]==='pnj'?PNJ[lang]:lang==='vi'?VI[i]:e; const upd=ver==='2'&&e[0]==='fed'; const nw=ver==='2'&&e[0]==='japan';
  return {id:(nw?'japan2':e[0]),scope:sec,kind:e[0]==='whale'?'interesting':'important',lang,explainedAt:ver==='2'&&(upd||nw)?iso(20):iso(400),outletsAtExplain:3,title:v[1],outlets:outs.slice(0,2+i%4),what:v[2],why:v[3],
  markets:e[4].map(([symbol,direction,changePct,text])=>({symbol,direction,changePct,text})),world:lang==='vi'?'Người dân ở nhiều nước có thể thấy giá cả thay đổi.':'People in many countries may notice prices change.',past:i===2?{id:PAST,different:lang==='vi'?'Lần này quy định rộng hơn.':'This time the rules are wider.'}:null,watch:lang==='vi'?'Cuộc họp tiếp theo.':'The next meeting.',concepts:e[5],memberIds:[],importance:5-i>0?5-i:1,
  ...(i===1?{earlier:[...(upd?[{at:iso(400),what:'Minutes due today should show how divided officials are.'}]:[]),{at:iso(700),what:lang==='vi'?'Trước đó, thị trường cho rằng Fed gần như chắc chắn sẽ giảm lãi suất.':'Earlier, markets saw a cut as almost certain.'}]}:{})}});
