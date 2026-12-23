@@ -9,10 +9,3 @@ export const ALIASES: Record<string, string[]> = {
   SMH: ["chip stocks", "semiconductor", "chipmakers"], DIA: ["Dow"], IWM: ["Russell 2000", "small caps"], "BTC-USD": ["Bitcoin"],
   "^VIX": ["VIX", "volatility"], "^TNX": ["Treasury yield", "10-year"], "CL=F": ["oil", "crude"], "GC=F": ["gold"], "DX-Y.NYB": ["dollar"],
 };
-
-const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-export function tickerMatcher(symbol: string): RegExp {
-  const terms = [symbol.replace(/^\^/, ""), ...(ALIASES[symbol.toUpperCase()] ?? [])].map(esc);
-  return new RegExp(`\\b(${terms.join("|")})\\b`, "i");
-}

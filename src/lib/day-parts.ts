@@ -54,3 +54,27 @@ export function dayReader<S extends { missing: unknown[] }>(freshMs: (now: Date)
 }
 
 export type PartReader = <T>(key: string, get: () => Promise<T | null>) => Promise<T | null>;
+
+/**
+ * One read per key for everybody in this instance (V_39, company pages): kept `ms`, a failed one tried again after a minute with
+ * the last good value standing in for a day. `max` keys at most, the oldest go first.
+ */
+export function keeper(max: number) {
+  const kept = new Map<string, { until: number; value: Promise<unknown>; good: { at: number; v: unknown } | null }>();
+  return {
+    get<T>(key: string, now: number, ms: number, read: () => Promise<T>): Promise<T | null> {
+      const had = kept.get(key);
+      if (had && had.until > now) return had.value as Promise<T | null>;
+      const slot: { until: number; value: Promise<unknown>; good: { at: number; v: unknown } | null } = { until: now + ms, good: had?.good ?? null, value: Promise.resolve(null) };
+      slot.value = read().then(
+        (v) => ((slot.good = { at: now, v }), v),
+        () => ((slot.until = now + RETRY_MS), slot.good && now - slot.good.at < ms + STAND_IN_MS ? slot.good.v : null),
+      );
+      kept.delete(key);
+      kept.set(key, slot);
+      while (kept.size > max) kept.delete(kept.keys().next().value!);
+      return slot.value as Promise<T | null>;
+    },
+    clear: () => kept.clear(),
+  };
+}

@@ -10,6 +10,7 @@
  */
 import { PROXIES, SYMBOL_LABELS } from "./symbols";
 import { hasWorldDaily } from "./worldmarket";
+import { US_COMPANIES } from "./stock/us-companies";
 import { ALIASES } from "./tickers";
 import { fold, scoreVn, searchVn } from "./vnlist";
 import { yahooJson } from "./yahoo";
@@ -70,12 +71,22 @@ async function nasdaqSearch(q: string): Promise<SearchHit[]> {
 /** Symbols only Yahoo can price (foreign listings, yields): don't offer them while Yahoo is unreachable. */
 export const yahooOnly = (s: string) => !s.endsWith(".VN") && !PROXIES[s] && !hasWorldDaily(s) && s !== "^IXIC" && /[\^=.]|-USD$/.test(s);
 
+/** Without Yahoo and Nasdaq (both refuse cloud servers): our own names and the large US companies (`stock/us-companies.ts`). */
 export function localSearch(q: string): SearchHit[] {
   const needle = q.toLowerCase();
-  return Object.entries(ALIASES)
-    .filter(([sym, names]) => sym.toLowerCase().startsWith(needle) || names.some((n) => n.toLowerCase().includes(needle)))
-    .slice(0, 8)
-    .map(([symbol, names]) => ({ symbol, name: names[0], region: "intl" as const }));
+  const fq = fold(q);
+  const out = new Map<string, { hit: SearchHit; score: number }>();
+  const add = (symbol: string, names: string[], exchange?: string) => {
+    if (out.has(symbol)) return;
+    const sym = symbol.toLowerCase();
+    const folded = names.map(fold);
+    const starts = (n: string) => ` ${n}`.includes(` ${fq}`);
+    const score = sym === needle ? 5 : folded.some((n) => n === fq) ? 4 : sym.startsWith(needle) ? 3 : fq && folded.some((n) => n.startsWith(fq)) ? 2 : fq && folded.some((n) => starts(n) || (fq.length >= 4 && n.includes(fq))) ? 1 : 0;
+    if (score) out.set(symbol, { hit: { symbol, name: names[0], ...(exchange ? { exchange } : {}), region: "intl" }, score });
+  };
+  for (const [symbol, names] of Object.entries(ALIASES)) add(symbol, names, US_COMPANIES.get(symbol)?.floor);
+  for (const c of US_COMPANIES.values()) add(c.symbol, [c.name], c.floor);
+  return [...out.values()].sort((a, b) => b.score - a.score).slice(0, 8).map((x) => x.hit);
 }
 
 /** Indexes, currencies and commodities by name ("s&p", "vn30", "gold"). */
@@ -97,6 +108,13 @@ function labelSearch(q: string, yahooUp = true): { hit: SearchHit; score: number
 async function yahooSearch(q: string): Promise<SearchHit[]> {
   const j = await yahooJson(`/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=8&newsCount=0&listsCount=0`, 5000);
   return parseYahooSearch(j);
+}
+
+/** The listing with exactly this symbol; false when a search that answers does not know it; throws when none answers. */
+export async function exactListing(symbol: string): Promise<{ name: string; floor?: string; fund?: boolean } | false> {
+  const hits = await yahooSearch(symbol).catch(() => nasdaqSearch(symbol));
+  const h = hits.find((x) => x.symbol === symbol);
+  return h ? { name: h.name, floor: h.exchange, fund: h.type === "ETF" } : false;
 }
 
 export async function searchTickers(query: string, opts: { lang?: string } = {}): Promise<SearchHit[]> {

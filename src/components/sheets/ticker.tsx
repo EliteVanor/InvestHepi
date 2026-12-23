@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { relTime, type MsgKey } from "@/lib/i18n/core";
 import { langInfo } from "@/lib/languages";
 import type { AlertSettings } from "@/lib/alerts";
-import { tickerMatcher } from "@/lib/tickers";
+import { mentionsIn } from "@/lib/mentions";
 import { exchangeTz } from "@/lib/symbols";
 import { type Digest, type Outlook, type Quote } from "@/lib/types";
 import { usePrefs } from "../prefs";
@@ -26,11 +26,10 @@ export function TickerSheet({ symbol, quote, digests, calls = [], onClose, onAle
   const mover = digests.flatMap((d) => d.analysis.movers ?? []).find((m) => m.ticker === symbol);
   const tech = digests.map((d) => d.technicals?.[symbol]).find(Boolean);
   const related = useMemo(() => {
-    const re = tickerMatcher(symbol);
     const seen = new Set<string>();
     return digests
       .flatMap((d) => d.news)
-      .filter((n) => re.test(n.title) || n.link.includes(`s=${symbol}`))
+      .filter((n) => mentionsIn(n.title, symbol) || n.link.includes(`s=${symbol}`))
       .filter((n) => (seen.has(n.id) ? false : (seen.add(n.id), true)))
       .slice(0, 10);
   }, [digests, symbol]);
