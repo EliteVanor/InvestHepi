@@ -94,7 +94,7 @@ function Numbers({ who, lang, w, news, calls, children }: Props) {
       <div className="card st-chart">{ready ? <LiveChart symbol={who.symbol} height={240} calls={markers(calls)} /> : <div className="skeleton st-wait" />}</div>
       {got === "failed" && <p className="sp-note">{w.noPrice}</p>}
       {waiting && (
-        <p className="muted" role="status">
+        <p className="muted st-late" role="status">
           {w.loading}
         </p>
       )}

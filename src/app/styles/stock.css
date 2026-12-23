@@ -11,7 +11,9 @@
 .stock-page section p { margin: 6px 0; }
 .stock-page section p.day-src { margin-top: 8px; }
 .st-chart { margin: 18px 0 0; padding: 14px; line-height: 1.4; }
-.st-wait { height: 330px; border-radius: 12px; }
+/* As high as what comes in their place (measured V_41), so the reports below do not move. */
+.st-wait { height: 384px; border-radius: 12px; }
+.stock-page .st-late { min-height: calc(235px * var(--read)); }
 .stock-page ul { list-style: none; margin: 0; padding: 0; }
 .stock-page li { margin: 0; }
 .st-legs li, .st-calls li { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 14px; padding: 8px 0; border-bottom: 0.5px solid var(--sep); font-size: calc(16px * var(--read)); }

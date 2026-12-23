@@ -3,7 +3,8 @@
  * Every source is optional; the panel just shows what loaded.
  *  - FOMC: hard-coded from the Fed's published 2026 and 2027 schedules (update yearly).
  *  - BLS (CPI, jobs, PPI, JOLTS): BLS release-schedule iCal feed, when reachable.
- *  - Earnings: Finnhub (if FINNHUB_API_KEY) else Nasdaq's public calendar API.
+ *  - Earnings: Finnhub (with FINNHUB_API_KEY), for US companies only. Without a key: Nasdaq's public calendar, which
+ *    refuses most servers.
  */
 import { createHash } from "node:crypto";
 import { getJSON, setJSON } from "./store";
@@ -11,6 +12,7 @@ import type { CalendarEvent, Interest } from "./types";
 import { dayIn, NY } from "./dates";
 import { FTSE_STEPS, ftseTitle, HNX_MOVE } from "./vn-events";
 import { USER_AGENT } from "./user-agent";
+import { finnhubEarnings, isFinnhubSymbol } from "./finnhub";
 
 // Decision day (second day of each meeting). Statement 2:00 PM ET, press conference 2:30 PM ET.
 // Source: https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm (2026), and the Fed's revised 2027
@@ -26,6 +28,7 @@ const SEP_MONTHS = new Set(["03", "06", "09", "12"]); // meetings with economic 
 
 const WINDOW_DAYS = 21;
 const CACHE_HOURS = 6;
+const GAPS_HOURS = 0.5;
 
 /** The limit covers the body too, not only the headers. */
 const get = (url: string, headers: Record<string, string> = {}, ms = 8000): Promise<Response> =>
@@ -110,28 +113,30 @@ async function blsEvents(from: string, to: string): Promise<CalendarEvent[]> {
 
 const hourLabel = (h: string) => (h === "bmo" ? "before open" : h === "amc" ? "after close" : undefined);
 
-async function finnhubEarnings(tickers: string[], from: string, to: string, key: string): Promise<CalendarEvent[]> {
-  const out: CalendarEvent[] = [];
-  for (const t of tickers) {
-    const res = await get(`https://finnhub.io/api/v1/calendar/earnings?from=${from}&to=${to}&symbol=${encodeURIComponent(t)}&token=${key}`);
-    if (!res.ok) throw new Error(`Finnhub earnings ${res.status}`);
-    const j = (await res.json()) as { earningsCalendar?: { date: string; hour: string; symbol: string; epsEstimate?: number }[] };
-    for (const e of j.earningsCalendar ?? []) {
-      out.push({
+/**
+ * Earnings days from Finnhub, one question per company. V_41: a symbol without an answer (an index, a Vietnamese
+ * share, a refused request) used to throw away the answers for all the others and send us to Nasdaq, which refuses
+ * our honest name. Now each one stands for itself, and `missing` names the companies nobody could tell us about.
+ */
+async function earningsOf(tickers: string[], from: string, to: string): Promise<{ events: CalendarEvent[]; missing: string[] }> {
+  const got = await Promise.all(tickers.map(async (t) => ({ t, days: await finnhubEarnings(t, from, to) })));
+  return {
+    missing: got.filter((g) => !g.days).map((g) => g.t),
+    events: got.flatMap(({ t, days }) =>
+      (days ?? []).map((e) => ({
         date: e.date,
-        time: hourLabel(e.hour),
-        kind: "earnings",
-        ticker: e.symbol,
-        title: `${e.symbol} earnings${e.epsEstimate != null ? ` (EPS est. ${e.epsEstimate.toFixed(2)})` : ""}`,
-        importance: 2,
-      });
-    }
-  }
-  return out;
+        time: e.hour && hourLabel(e.hour),
+        kind: "earnings" as const,
+        ticker: t,
+        title: `${t} earnings${e.estimate != null ? ` (EPS est. ${e.estimate.toFixed(2)})` : ""}`,
+        importance: 2 as const,
+      })),
+    ),
+  };
 }
 
 /** Nasdaq's public calendar: one request per weekday, filtered to our tickers. */
-async function nasdaqEarnings(tickers: string[], from: string, to: string): Promise<CalendarEvent[]> {
+async function nasdaqEarnings(tickers: string[], from: string, to: string): Promise<{ events: CalendarEvent[]; missing: string[] }> {
   const want = new Set(tickers);
   const days: string[] = [];
   for (let d = from; d <= to; d = addDays(d, 1)) {
@@ -163,13 +168,15 @@ async function nasdaqEarnings(tickers: string[], from: string, to: string): Prom
     }),
   );
   if (failures === days.length && days.length) throw new Error("Nasdaq calendar unreachable");
-  return out;
+  return { events: out, missing: [] };
 }
 
 export interface CalendarData {
   generatedAt: string;
   events: CalendarEvent[];
   notes: string[];
+  /** Companies whose earnings days nobody could tell us: asked again sooner. */
+  gaps?: boolean;
 }
 
 export async function buildCalendar(interests: Interest[], now = new Date()): Promise<CalendarData> {
@@ -184,15 +191,17 @@ export async function buildCalendar(interests: Interest[], now = new Date()): Pr
 
   const tickers = [...new Set(interests.flatMap((i) => i.tickers))];
   if (tickers.some((t) => t.toUpperCase().endsWith(".VN"))) events.push(...vnFuturesExpiry(from, to), ...vnEvents(from, to));
+  const companies = tickers.filter(isFinnhubSymbol);
   const [bls, earnings] = await Promise.allSettled([
     blsEvents(from, to),
-    process.env.FINNHUB_API_KEY
-      ? finnhubEarnings(tickers, from, to, process.env.FINNHUB_API_KEY).catch(() => nasdaqEarnings(tickers, from, to))
-      : nasdaqEarnings(tickers, from, to),
+    !companies.length ? { events: [], missing: [] } : (process.env.FINNHUB_API_KEY ? earningsOf : nasdaqEarnings)(companies, from, to),
   ]);
   if (bls.status === "fulfilled") events.push(...bls.value);
   else notes.push(`Economic releases unavailable (${(bls.reason as Error).message}).`);
-  if (earnings.status === "fulfilled") events.push(...earnings.value);
+  if (earnings.status === "fulfilled") {
+    events.push(...earnings.value.events);
+    if (earnings.value.missing.length) notes.push(`Earnings dates unavailable for ${earnings.value.missing.join(", ")}.`);
+  }
   else notes.push(`Earnings dates unavailable (${(earnings.reason as Error).message}).`);
 
   const seen = new Set<string>();
@@ -203,7 +212,8 @@ export async function buildCalendar(interests: Interest[], now = new Date()): Pr
     return true;
   });
   unique.sort((a, b) => a.date.localeCompare(b.date) || b.importance - a.importance);
-  return { generatedAt: now.toISOString(), events: unique, notes };
+  const gaps = earnings.status === "rejected" || earnings.value.missing.length > 0;
+  return { generatedAt: now.toISOString(), events: unique, notes, ...(gaps ? { gaps } : {}) };
 }
 
 /** Cached calendar; rebuilt at most every few hours or when interests change. */
@@ -211,7 +221,7 @@ export async function getCalendar(interests: Interest[], { force = false } = {})
   const key = `calendar:${interests.flatMap((i) => i.tickers).sort().join(",")}`.slice(0, 200);
   const slot = `calendar:${createHash("sha1").update(key).digest("hex").slice(0, 12)}`;
   const cached = await getJSON<CalendarData & { key: string }>(slot);
-  const fresh = cached && cached.key === key && Date.now() - new Date(cached.generatedAt).getTime() < CACHE_HOURS * 3600_000;
+  const fresh = cached && cached.key === key && Date.now() - new Date(cached.generatedAt).getTime() < (cached.gaps ? GAPS_HOURS : CACHE_HOURS) * 3600_000;
   if (fresh && !force) {
     // Drop events that are now in the past.
     const today = dayIn(NY);

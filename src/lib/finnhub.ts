@@ -130,13 +130,26 @@ export async function finnhubProfile(symbol: string): Promise<{ name: string; fl
   return { name: j.name.trim().slice(0, 80), floor: /NASDAQ/i.test(ex) ? "Nasdaq" : /NEW YORK STOCK/i.test(ex) ? "NYSE" : undefined };
 }
 
-/** V_39: the company's next earnings date in the coming 100 days; "none": Finnhub answers and has no date; null: no answer. */
-export async function finnhubNextEarnings(symbol: string, today: string): Promise<{ date: string; hour?: "bmo" | "amc" } | "none" | null> {
+export interface EarningsDay {
+  date: string;
+  hour?: "bmo" | "amc";
+  estimate?: number;
+}
+/** The days a US company reports between two dates, earliest first ([]: Finnhub answers and has none); null: no answer. */
+export async function finnhubEarnings(symbol: string, from: string, to: string): Promise<EarningsDay[] | null> {
   if (!isFinnhubSymbol(symbol)) return null;
-  const j = (await ask(`calendar/earnings?from=${today}&to=${addDays(today, 100)}&symbol=${encodeURIComponent(code(symbol))}`)) as { earningsCalendar?: { date?: string; hour?: string; symbol?: string }[] } | null;
+  const j = (await ask(`calendar/earnings?from=${from}&to=${to}&symbol=${encodeURIComponent(code(symbol))}`)) as { earningsCalendar?: { date?: string; hour?: string; symbol?: string; epsEstimate?: number | null }[] } | null;
   if (!Array.isArray(j?.earningsCalendar)) return null;
-  const next = j.earningsCalendar.filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.date ?? "") && e.date! >= today && (!e.symbol || e.symbol === code(symbol))).sort((a, b) => a.date!.localeCompare(b.date!))[0];
-  return next ? { date: next.date!, ...(next.hour === "bmo" || next.hour === "amc" ? { hour: next.hour } : {}) } : "none";
+  return j.earningsCalendar
+    .filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.date ?? "") && e.date! >= from && e.date! <= to && (!e.symbol || e.symbol === code(symbol)))
+    .sort((a, b) => a.date!.localeCompare(b.date!))
+    .map((e) => ({ date: e.date!, ...(e.hour === "bmo" || e.hour === "amc" ? { hour: e.hour } : {}), ...(Number.isFinite(e.epsEstimate) ? { estimate: e.epsEstimate! } : {}) }));
+}
+
+/** V_39: the company's next earnings date in the coming 100 days; "none": Finnhub answers and has no date; null: no answer. */
+export async function finnhubNextEarnings(symbol: string, today: string): Promise<EarningsDay | "none" | null> {
+  const days = await finnhubEarnings(symbol, today, addDays(today, 100));
+  return days && (days[0] ?? "none");
 }
 
 export interface CompanyReport {

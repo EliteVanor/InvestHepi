@@ -899,6 +899,8 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 
 **Traps found.** Walks and the address script must not run at the same time: the flood of requests uses up the limits, and three walks failed for that reason alone. A stand-in for the database must answer like the real one: ours sent base64 without being asked, and every count was wrong until then. Nvidia's 14% fall on Nov 20 2026 looks like a slip in the table and is not: AMD fell 13% the same day.
 
+**Honest name on production.** Yahoo started to answer, Nasdaq's earnings calendar stopped. Earnings dates come from Finnhub, one question per company (`earningsOf` in `calendar.ts`).
+
 **For V_42.** The US calendar has no release dates on production: `www.bls.gov` answers 403.
 
 **Next.** V_42 (`docs/rounds-plan.md`).
