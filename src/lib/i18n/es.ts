@@ -888,6 +888,7 @@ export const es: Dict = {
   "home.ics": "Días de cierre para tu calendario",
   "home.icsClosed": "Bolsa cerrada: {market}",
   "home.icsEarly": "La bolsa cierra a las {time}, hora local: {market}",
+  "home.quiet": "Ningún titular sobre dinero o economía en los dos últimos días.",
   "home.money": "Divisa",
   "home.cur.up": "{one} cuesta {v}, un {p} más que en la sesión anterior ({day}).",
   "home.cur.down": "{one} cuesta {v}, un {p} menos que en la sesión anterior ({day}).",

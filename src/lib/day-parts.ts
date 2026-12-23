@@ -11,6 +11,15 @@ export async function getJson(url: string, headers: Record<string, string> = {})
   return res.json();
 }
 
+/** What `read` gives, or null when it fails or needs longer than `maxMs`: an email or a page does not wait for slow sources. */
+export async function inTime<R>(read: Promise<R>, maxMs: number): Promise<R | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((r) => (timer = setTimeout(() => r(null), maxMs)));
+  const got = await Promise.race([read.catch(() => null), late]);
+  clearTimeout(timer);
+  return got;
+}
+
 export function dayReader<S extends { missing: unknown[] }>(freshMs: (now: Date) => number, read: (now: Date, part: PartReader) => Promise<S>) {
   const kept = new Map<string, { at: number; value: unknown }>();
   let last: { at: number; until: number; value: Promise<S> } | null = null;

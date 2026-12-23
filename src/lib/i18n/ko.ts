@@ -888,6 +888,7 @@ export const ko: Dict = {
   "home.ics": "휴장일을 캘린더에 추가",
   "home.icsClosed": "증권거래소 휴장: {market}",
   "home.icsEarly": "증권거래소 현지 시간 {time} 마감: {market}",
+  "home.quiet": "최근 이틀 동안 돈이나 경제에 관한 기사가 없습니다.",
   "home.money": "환율",
   "home.cur.up": "{one} = {v}. 전 거래일보다 {p} 높습니다({day}).",
   "home.cur.down": "{one} = {v}. 전 거래일보다 {p} 낮습니다({day}).",

@@ -250,7 +250,7 @@ function HomeHeadlines({ day, first: some }: { day: HomeDay; first?: number }) {
     <div className="day-row">
       <h3>{t("news.title")}</h3>
       {!news.length ? (
-        <p className="day-src">{t("home.noNews")}</p>
+        <p className="day-src">{t(day.news ? "home.quiet" : "home.noNews")}</p>
       ) : (
         <>
           {theirs.split("-")[0] !== lang && <p className="day-src">{t("home.inLang", { language: new Intl.DisplayNames([langInfo(lang).locale], { type: "language" }).of(theirs) ?? theirs })}</p>}

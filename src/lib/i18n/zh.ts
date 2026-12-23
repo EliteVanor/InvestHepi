@@ -888,6 +888,7 @@ export const zh: Dict = {
   "home.ics": "把休市日加入日历",
   "home.icsClosed": "证券交易所休市：{market}",
   "home.icsEarly": "证券交易所当地时间{time}收盘：{market}",
+  "home.quiet": "最近两天没有关于金钱或经济的新闻。",
   "home.money": "汇率",
   "home.cur.up": "{one}兑{v}，比前一个交易日高{p}（{day}）。",
   "home.cur.down": "{one}兑{v}，比前一个交易日低{p}（{day}）。",

@@ -11,10 +11,11 @@
  *    feed with clear terms was found: they show prices only and the page says so.
  */
 import { SECTION_FEEDS, type Feed } from "./config";
-import { dayReader } from "./day-parts";
+import { dayReader, inTime } from "./day-parts";
 import type { HomeId } from "./home-id";
 import type { HomeDay, HomeNews, HomePart, MoveContext } from "./home-lines";
 import { HOME_MARKETS } from "./home-markets";
+import { isMoneyNews } from "./money-news";
 import { sessionState } from "./quote-view";
 import { readFeed, FeedRefused } from "./news";
 import { currentQuotes, type CurrentQuote } from "./quote";
@@ -23,19 +24,20 @@ import type { Quote } from "./types";
 import { vndirectDaily } from "./vnmarket";
 import { worldDaily } from "./worldmarket";
 
-type HomeFeed = Feed & { lang: string };
-const bbc = (path: string, outlet: string, lang: string): HomeFeed => ({ name: outlet, outlet, url: `https://feeds.bbci.co.uk/${path}/rss.xml`, lang });
+/** `general`: all of a country's news, so only what is about money is kept. */
+type HomeFeed = Feed & { lang: string; general?: true };
+const bbc = (path: string, outlet: string, lang: string, general?: true): HomeFeed => ({ name: outlet, outlet, url: `https://feeds.bbci.co.uk/${path}/rss.xml`, lang, general });
 const have = (section: "us" | "vn", name: string, lang: string): HomeFeed => ({ ...SECTION_FEEDS[section].find((f) => f.name === name)!, lang });
 export const HOME_FEEDS: Partial<Record<HomeId, HomeFeed[]>> = {
   vn: [have("vn", "VnExpress Kinh doanh", "vi"), have("vn", "CafeF Chứng khoán", "vi")],
   us: [have("us", "CNBC Economy", "en"), have("us", "NPR Business", "en")],
-  jp: [bbc("japanese", "BBC News Japan", "ja")],
-  kr: [bbc("korean", "BBC News 코리아", "ko")],
-  cn: [bbc("zhongwen/simp", "BBC News 中文", "zh-Hans")],
-  hk: [bbc("zhongwen/trad", "BBC News 中文", "zh-Hant")],
+  jp: [bbc("japanese", "BBC News Japan", "ja", true)],
+  kr: [bbc("korean", "BBC News 코리아", "ko", true)],
+  cn: [bbc("zhongwen/simp", "BBC News 中文", "zh-Hans", true)],
+  hk: [bbc("zhongwen/trad", "BBC News 中文", "zh-Hant", true)],
   de: [{ name: "tagesschau.de", outlet: "tagesschau.de", url: "https://www.tagesschau.de/wirtschaft/index~rss2.xml", lang: "de" }],
   gb: [bbc("news/business", "BBC", "en")],
-  in: [bbc("news/world/asia/india", "BBC", "en")],
+  in: [bbc("news/world/asia/india", "BBC", "en", true)],
 };
 
 const NEWS_MS = 15 * 60_000;
@@ -44,19 +46,22 @@ const REST_MS = 30 * 60_000;
 export const HOME_NEWS = 6;
 const TOO_OLD_MS = 48 * 3600_000;
 /** Per address in this instance: what it last said, and when it may be asked again. */
-const feeds = new Map<string, { until: number; items: HomeNews[] }>();
+const feeds = new Map<string, { until: number; items: HomeNews[]; ok: boolean }>();
+
+/** BBC's simplified Chinese feed answers in traditional characters (Dec 22 2026): the title is marked as what it is, the link goes to the simplified page. */
+const inScript = (link: string, lang: string) => (lang === "zh-Hans" && /\/trad(?=$|\?)/.test(link) ? { link: link.replace(/\/trad(?=$|\?)/, "/simp"), lang: "zh-Hant" } : { link, lang });
 
 async function feedNews(f: HomeFeed, now: number): Promise<HomeNews[]> {
   const had = feeds.get(f.url);
   if (had && now < had.until) return had.items;
   try {
-    const items = (await readFeed(f, NEWS_FEED_MS)).filter((i) => i.link && !i.undated).map((i) => ({ title: i.title, link: i.link, source: f.outlet ?? f.name, at: i.publishedAt, lang: f.lang }));
-    feeds.set(f.url, { until: now + NEWS_MS, items });
+    const items = (await readFeed(f, NEWS_FEED_MS)).filter((i) => i.link && !i.undated).filter((i) => !f.general || isMoneyNews(i.title, f.lang)).map((i) => ({ title: i.title, source: f.outlet ?? f.name, at: i.publishedAt, ...inScript(i.link, f.lang) }));
+    feeds.set(f.url, { until: now + NEWS_MS, items, ok: true });
     return items;
   } catch (e) {
     // A refusal rests the address (longer when it says so); any other failure is asked again after a minute. The last good list stands in.
     const items = had?.items ?? [];
-    feeds.set(f.url, { until: now + (e instanceof FeedRefused ? Math.max(REST_MS, e.retryAfterMs) : 60_000), items });
+    feeds.set(f.url, { until: now + (e instanceof FeedRefused ? Math.max(REST_MS, e.retryAfterMs) : 60_000), items, ok: false });
     return items;
   }
 }
@@ -95,6 +100,7 @@ const sourceName = (s: string) => SOURCE[s] ?? s;
 
 const dateOf = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 const DAYS = 45;
+const QUOTES_MS = 5000;
 const TOO_OLD_RATE_MS = 12 * 86_400_000;
 
 async function readHome(id: HomeId, now: Date): Promise<HomeDay> {
@@ -102,7 +108,8 @@ async function readHome(id: HomeId, now: Date): Promise<HomeDay> {
   const symbols = m.companies.map(([s]) => s);
   const feedsHere = HOME_FEEDS[id] ?? [];
   const [quotes, daily, news] = await Promise.all([
-    currentQuotes([m.index, ...symbols], { now }).catch(() => [] as CurrentQuote[]),
+    // Apart, with a limit: with Yahoo and Eastmoney refusing, the KOSPI once took 13 seconds (production, Dec 22 2026).
+    Promise.all([[m.index], symbols].map((list) => inTime(currentQuotes(list, { now }), QUOTES_MS))).then((l) => l.flatMap((x) => x ?? [])),
     // The index's own closes and the currency, one cached read per table.
     Promise.all([
       (id === "vn" ? vndirectDaily([m.index], DAYS) : worldDaily([m.index], DAYS)).catch(() => new Map<string, { t: number; c: number }[]>()),
@@ -118,7 +125,12 @@ async function readHome(id: HomeId, now: Date): Promise<HomeDay> {
     const live = q.intraday && q.state === "open";
     const context = live ? null : moveContext(q, daily.get(m.index) ?? []);
     out.index = { symbol: m.index, price: q.price, changePct: q.changePct, session: q.session, live, source: sourceName(q.source), ...(context ? { context } : {}) };
-  } else lost("index");
+  } else {
+    // No quote in time: the last daily close, with its own date.
+    const [prev, last] = (daily.get(m.index) ?? []).slice(-2);
+    if (last && now.getTime() - Date.parse(last[0]) < TOO_OLD_RATE_MS) out.index = { symbol: m.index, price: last[1], changePct: (last[1] / prev[1] - 1) * 100, session: last[0], live: false, source: sourceName(id === "vn" ? "vndirect" : "vndirect-world") };
+    else lost("index");
+  }
   if (m.money) {
     const [prev, last] = withoutRepeats(m.money.symbol, daily.get(m.money.symbol) ?? []).slice(-2);
     if (last && now.getTime() - Date.parse(last[0]) < TOO_OLD_RATE_MS) out.money = { value: last[1], changePct: (last[1] / prev[1] - 1) * 100, date: last[0], source: sourceName("vndirect-world") };
@@ -135,7 +147,8 @@ async function readHome(id: HomeId, now: Date): Promise<HomeDay> {
     out.companiesFrom = [...new Set(out.companies.map((c) => sourceName(quotes.find((x) => x.symbol === c.symbol)!.source)))].join(", ");
   }
   else lost("companies");
-  if (news.length) out.news = news;
+  // An empty list: the feeds answered, and none of it is about money.
+  if (news.length || (feedsHere.length && feedsHere.every((f) => feeds.get(f.url)?.ok))) out.news = news;
   else if (feedsHere.length) lost("news");
   return out;
 }

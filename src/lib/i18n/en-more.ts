@@ -480,6 +480,7 @@ export const enMore = {
   "home.ics": "Closing days for your calendar",
   "home.icsClosed": "Stock exchange closed: {market}",
   "home.icsEarly": "Stock exchange closes at {time} local time: {market}",
+  "home.quiet": "No headline about money or the economy in the last two days.",
   "home.money": "Currency",
   "home.cur.up": "{one} costs {v}, {p} more than the trading day before ({day}).",
   "home.cur.down": "{one} costs {v}, {p} less than the trading day before ({day}).",

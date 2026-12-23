@@ -1,4 +1,5 @@
 /** V_35: the "Today in ..." lines for server-made texts: `/day/<section>` and the 07:00 section emails. */
+import { inTime } from "./day-parts";
 import { homeDay } from "./home-day";
 import type { HomeId } from "./home-id";
 import { homeLines } from "./home-lines";
@@ -14,15 +15,6 @@ export interface DayView {
   title: string;
   lines: DayLine[];
   missing: string;
-}
-
-/** What `read` gives, or null when it fails or needs longer than `maxMs`: an email or a page does not wait for slow sources. */
-async function inTime<R>(read: Promise<R>, maxMs: number): Promise<R | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<null>((r) => (timer = setTimeout(() => r(null), maxMs)));
-  const got = await Promise.race([read.catch(() => null), late]);
-  clearTimeout(timer);
-  return got;
 }
 
 /** Null for a section without numbers, when none could be read, or when the sources need longer than `maxMs`. */

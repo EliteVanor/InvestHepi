@@ -888,6 +888,7 @@ export const ja: Dict = {
   "home.ics": "休場日をカレンダーに追加",
   "home.icsClosed": "証券取引所の休場：{market}",
   "home.icsEarly": "証券取引所が現地時間{time}に終了：{market}",
+  "home.quiet": "この2日間、お金や経済のニュースはありません。",
   "home.money": "為替",
   "home.cur.up": "{one}は{v}で、前の営業日より{p}高いです（{day}）。",
   "home.cur.down": "{one}は{v}で、前の営業日より{p}安いです（{day}）。",
