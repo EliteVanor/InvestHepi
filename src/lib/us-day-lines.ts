@@ -5,6 +5,7 @@
 import type { MsgKey, T } from "./i18n/core";
 import { langInfo, type LangCode } from "./languages";
 import { DAYS_SHOWN, dayWords, type DayLine } from "./vn-day-lines";
+import { oneStop } from "./one-stop";
 
 export type UsPart = "save" | "y10" | "inflation" | "jobless" | "euro";
 /** A daily rate: percent a year. */
@@ -37,7 +38,7 @@ const monthAgo = (days: RateDay[]) => [...days].reverse().find((d) => Date.parse
 export function usLines(d: UsDay, t: T, lang: LangCode): DayLine[] {
   const w = dayWords(t, lang);
   const locale = langInfo(lang).locale;
-  const say = (key: MsgKey, vars?: Record<string, string | number>) => t(key, vars).replace(/\.\.(?=\s|$)/g, ".");
+  const say = (key: MsgKey, vars?: Record<string, string | number>) => oneStop(t(key, vars));
   const num = (n: number, digits: number) => new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
   const pct = (n: number, digits: number) => new Intl.NumberFormat(locale, { style: "percent", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n / 100);
   const month = (m: string) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${m}-15T12:00:00Z`));

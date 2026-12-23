@@ -26,6 +26,7 @@ import { Headlines } from "@/components/sections/headlines";
 import { Movers } from "@/components/sections/movers";
 import { MarketStrip, StatusPill } from "@/components/sections/strip";
 import { UpNext, WatchNext } from "@/components/sections/upnext";
+import { bigFall } from "@/lib/long/big-fall";
 import { PredictionsCard, type StoryLinks } from "@/components/predictions";
 import { PlainStories } from "@/components/plain-stories";
 import { NewHere } from "@/components/new-here";
@@ -80,6 +81,7 @@ const HomeBlock = optionalPart(() => import("@/components/home-block").then((m) 
 /** My Interests only, below the stories: the chart, the watchlist and the portfolio come when that tab shows them. */
 const ChartCard = optionalPart(() => import("@/components/chart-card").then((m) => m.ChartCard), () => <div className="card chart-wait" aria-hidden="true" />);
 const Watchlist = optionalPart(() => import("@/components/portfolio").then((m) => m.Watchlist), () => <div className="card chart-wait" aria-hidden="true" />);
+const LongOffer = optionalPart(() => import("@/components/long-offer").then((m) => m.LongOffer));
 const PortfolioCard = optionalPart(() => import("@/components/portfolio").then((m) => m.PortfolioCard));
 
 export default function Page() {
@@ -245,6 +247,7 @@ function App() {
   const strip = useMemo(() => buildStripRows(shown, plan, live), [shown, plan, live]);
   const liveQuotes = useMemo(() => (shown ? withLive(shown.quotes, live) : []), [shown, live]);
   // Story market lines may name a macro symbol (VIX, oil, the dollar): the same overlay as the strip.
+  const fell = useMemo(() => (oldDigest ? null : bigFall(liveQuotes, Date.now())), [liveQuotes, oldDigest]);
   const storyQuotes = useMemo(() => (shown ? [...liveQuotes, ...withLive(shown.macro ?? [], live)] : []), [shown, liveQuotes, live]);
   const interestsDigest = digests.interests;
   const interestsLive = useMemo(() => (interestsDigest ? withLive(interestsDigest.quotes, live) : []), [interestsDigest, live]);
@@ -591,6 +594,7 @@ function App() {
                   )}
                 </>
               )}
+              {fell && <LongOffer quote={fell} />}
               {!oldDigest && !calm && <PredictionsCard sets={preds[tab]} section={tab} onTicker={openTicker} onTrack={frame.track} translating={translatingPreds === tab} foldable={newsFirst && isMobile && reading !== "full"} stories={storyLinks} />}
               {calm ? (
                 // Older briefings have no story cards: their first events, then the same end.

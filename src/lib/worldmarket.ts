@@ -136,6 +136,19 @@ export function parseWorld(j: unknown, table: Table): Map<string, Bar[]> {
 export const withoutClosedDays = (symbol: string, bars: Bar[]): Bar[] =>
   bars.filter((b, i) => i === 0 || b.c !== bars[i - 1].c || !isHoliday(exchangeTz(symbol), new Date(b.t * 1000).toISOString().slice(0, 10)));
 
+/**
+ * A price at less than half or more than double of both its neighbours is a slip in the table, not a day: on Sep 22 2026 the dollar cost
+ * "6.70" dong there. The first and the newest price go only from three times on (the fear index doubled in a day once).
+ */
+export const withoutSlips = (bars: Bar[]): Bar[] =>
+  bars.filter((b, i) => {
+    const off = (n: Bar | undefined, times: number) => !!n && (b.c > n.c * times || b.c < n.c / times);
+    const inside = i > 0 && i < bars.length - 1;
+    // At either end the one neighbour may be the slip itself, so the one behind it is asked too.
+    const near = inside ? [bars[i - 1], bars[i + 1]] : i === 0 ? [bars[1], bars[2]] : [bars[i - 1], bars[i - 2]];
+    return !near.every((n) => off(n, inside ? 2 : 3));
+  });
+
 const cache = new Map<string, { at: number; bars: Bar[] }>();
 const TTL_MS = 30 * 60_000; // posted once a day
 
@@ -181,7 +194,8 @@ export async function worldDaily(symbols: string[], days = 400): Promise<Map<str
         const parsed = parseWorld(await res.json(), table);
         for (const s of syms) {
           const rows = parsed.get(VND_WORLD[s].code);
-          const bars = rows && table === "stock_prices" ? withoutClosedDays(s, rows) : rows;
+          const real = rows && withoutSlips(rows);
+          const bars = real && table === "stock_prices" ? withoutClosedDays(s, real) : real;
           if (bars && bars.length >= 2) {
             out.set(s, bars);
             cache.set(`${s}|${days}`, { at: Date.now(), bars });

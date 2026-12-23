@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { relTime, type MsgKey } from "@/lib/i18n/core";
 import { langInfo } from "@/lib/languages";
 import type { AlertSettings } from "@/lib/alerts";
@@ -9,6 +9,10 @@ import { exchangeTz } from "@/lib/symbols";
 import { type Digest, type Outlook, type Quote } from "@/lib/types";
 import { usePrefs } from "../prefs";
 import { useStockPages } from "../stock-link";
+import { homeDate, signed } from "@/lib/home-lines";
+import { likeLine } from "@/lib/long/like-line";
+import { longOf, longPath } from "@/lib/long/series";
+import type { StockDay } from "@/lib/stock/lines";
 import { stockPath } from "@/lib/stock/path";
 import { LiveChart, type ChartReply } from "../LiveChart";
 import { showsLevel, windowChange, type CurrentQuote } from "@/lib/quote-view";
@@ -16,6 +20,27 @@ import { Ring, Sheet, arrow, fmtPct, fmtPrice, symLabel } from "../primitives";
 import { safeHttpUrl } from "@/lib/safe-url";
 
 /* ---------------------------------------------------------------- Ticker */
+
+/** V_40: how common today's move is, for an index. The numbers of its own page, which the CDN keeps for everybody; nothing shows while or when they are not there. */
+function DaysLike({ symbol }: { symbol: string }) {
+  const { t, lang, api } = usePrefs();
+  const [day, setDay] = useState<Pick<StockDay, "price" | "like"> | null>(null);
+  const index = symbol.startsWith("^") || symbol === "000001.SS";
+  useEffect(() => {
+    let live = true;
+    if (index) api<StockDay>(`/api/stock?symbol=${encodeURIComponent(symbol)}`).then((d) => live && setDay(d), () => {});
+    return () => {
+      live = false;
+    };
+  }, [api, symbol, index]);
+  if (!day?.like || !day.price) return null;
+  const i = longOf(symbol);
+  return (
+    <p style={{ margin: "14px 0 0" }}>
+      {homeDate(day.price.session, lang)}: {signed(day.price.pct, lang)}. {likeLine(day.like, day.price.pct, t)} {i && <a className="meta-link" href={longPath({ i, lang })}>{t("long.title")} ›</a>}
+    </p>
+  );
+}
 
 export function TickerSheet({ symbol, quote, digests, calls = [], onClose, onAlert, action }: { symbol: string; quote?: Quote; digests: Digest[]; calls?: Outlook[]; onClose: () => void; onAlert?: (symbol: string) => void; action?: React.ReactNode }) {
   const { t, lang, api, marketTime } = usePrefs();
@@ -76,6 +101,7 @@ export function TickerSheet({ symbol, quote, digests, calls = [], onClose, onAle
         <div className="stat"><small>{t("tk.52w")}</small><b className="num range" style={{ fontSize: 15 }}>{!levels ? "–" : cd?.fiftyTwoWeekLow != null && cd.fiftyTwoWeekHigh != null ? `${fmtPrice(cd.fiftyTwoWeekLow)} – ${fmtPrice(cd.fiftyTwoWeekHigh)}` : tech?.low52 != null && tech.high52 != null ? `${fmtPrice(tech.low52)} – ${fmtPrice(tech.high52)}` : "–"}</b></div>
         <div className="stat"><small>{t("tk.volume")}</small><b className="num">{fmtVol(cd?.volume)}</b></div>
       </div>
+      <DaysLike symbol={symbol} />
       {tech && levels && (
         <div className="sheet-section">
           <h3>

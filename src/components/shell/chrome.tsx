@@ -233,6 +233,10 @@ export function Footer({ feed }: { feed?: string | null }) {
         {t("new.here")}
       </a>
       {" · "}
+      <a href={`/long?lang=${lang}`} style={{ color: "inherit" }}>
+        {t("long.title")}
+      </a>
+      {" · "}
       <a href={`/safe?lang=${lang}`} style={{ color: "inherit" }}>
         {t("safe.link")}
       </a>

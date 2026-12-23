@@ -15,6 +15,7 @@ import { dayReader, inTime } from "./day-parts";
 import type { HomeId } from "./home-id";
 import type { HomeDay, HomeNews, HomePart, MoveContext } from "./home-lines";
 import { HOME_MARKETS } from "./home-markets";
+import { daysLike } from "./long/days-like";
 import { isMoneyNews } from "./money-news";
 import { sessionState } from "./quote-view";
 import { readFeed, FeedRefused } from "./news";
@@ -124,7 +125,8 @@ async function readHome(id: HomeId, now: Date): Promise<HomeDay> {
   if (q) {
     const live = q.intraday && q.state === "open";
     const context = live ? null : moveContext(q, daily.get(m.index) ?? []);
-    out.index = { symbol: m.index, price: q.price, changePct: q.changePct, session: q.session, live, source: sourceName(q.source), ...(context ? { context } : {}) };
+    const like = await daysLike(m.index, q.session, q.changePct);
+    out.index = { symbol: m.index, price: q.price, changePct: q.changePct, session: q.session, live, source: sourceName(q.source), ...(context ? { context } : {}), ...(like ? { like } : {}) };
   } else {
     // No quote in time: the last daily close, with its own date.
     const [prev, last] = (daily.get(m.index) ?? []).slice(-2);

@@ -15,6 +15,7 @@ import { guideIn } from "@/lib/guide/all";
 import { feeExample } from "@/lib/guide/fees";
 import { LESSONS } from "@/lib/guide/types";
 import { makeT } from "@/lib/i18n";
+import { LONG_WORDS } from "@/lib/long/words";
 import { isLang, langInfo, type LangCode } from "@/lib/languages";
 import { pageMeta } from "@/lib/page-meta";
 import { pageLang, publicReading } from "@/lib/stories/page";
@@ -64,6 +65,13 @@ export default async function StartPage(props: Props) {
             </p>
           ))}
           {id === "fees" && <FeeCalc words={w.calc} lang={lang} />}
+          {id === "risk" && (
+            <p>
+              <a href={`/long?lang=${lang}`}>
+                {LONG_WORDS[lang].title}: {LONG_WORDS[lang].fallsTitle} ›
+              </a>
+            </p>
+          )}
           {id === "who" && (
             <p>
               <a href={`/safe?lang=${lang}`}>{guideIn(lang).safe.title} ›</a>

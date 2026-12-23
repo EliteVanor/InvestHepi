@@ -50,7 +50,7 @@ module.exports = [
   ].map((p) => ({
     ...p,
     does: "answers eight questions about a Zalo group, learns the three signs and what to do, and nothing leaves the phone",
-    async steps(page, { base, context, shot, fits, assert }) {
+    async steps(page, { base, context, shot, fits, kept, assert }) {
       await page.goto(`${base}/safe?lang=vi`);
       await page.locator(".scam-list").waitFor();
       await page.waitForLoadState("networkidle");
@@ -72,8 +72,7 @@ module.exports = [
       await page.locator("#paid summary").click();
       assert.match(await page.locator("#paid").innerText(), /ngân hàng/);
       // Opened once, from a link: it opens again on the bus.
-      const kept = () => page.evaluate(async () => !!navigator.serviceWorker.controller && (await (await caches.open("ih-read-1")).keys()).length > 0);
-      for (let i = 0; i < 40 && !(await kept()); i++) await page.waitForTimeout(250);
+      await kept();
       await context.setOffline(true);
       await page.reload();
       await page.locator(".scam-list li").nth(0).locator("label").nth(0).click();

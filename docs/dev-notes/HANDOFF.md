@@ -872,3 +872,19 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
 
 **Next.** V_40 (`docs/rounds-plan.md`).
+
+## Dec 23 2026: the long view (branch `V_40-long-view`)
+
+**Asked.** The scheduled round V_40 of [`docs/rounds-plan.md`](../rounds-plan.md). The approval covers the plan and the merge.
+
+**What changed.** `/long`, `GET /api/long`, `/long/image`, and the sentence that says how common a day's move was. Files and rules are in `CLAUDE.md`, "The long view (V_40)".
+
+**Decisions.** Falls count from 10%. A stay needs 24 start months. In today's prices the savings field goes away, because a savings rate is in the money of its day. The 2% offer covers only indexes that have a long series.
+
+**Data facts, measured Dec 23.** DNSE has the VN-Index daily from 2000-07-28. VNDirect's world table starts on 2023-01-26, its dollar table about a year back, and it can hold a slip. Shiller's S&P 500 file (public domain licence) has dividends and US consumer prices, and its newest dividends come months late. Gold is the World Bank's monthly average, exchange rates are the Federal Reserve's. Monthly averages hide part of a fall that lasts a few days: the page says so.
+
+**Traps found.** Playwright's `waitForFunction` with an async check returns at once: walks use `kept()` from `run.cjs`. A page that writes its state into the address needs one worker copy for all of them. German pages for readers say "du".
+
+**Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
+
+**Next.** V_41 (`docs/rounds-plan.md`), with plan review 2 first. For its repairs: seven readers (`worldmarket.ts`, `vnmarket.ts`, `vnlist.ts`, `chart.ts`, `search.ts`, `calendar.ts`, `yahoo.ts`) still send a browser's name. VNDirect accepts the honest one on production.

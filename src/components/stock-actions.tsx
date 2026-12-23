@@ -7,7 +7,7 @@ import { IconCheck, IconShare } from "./Icons";
 import { useChosenLang } from "./chosen-lang";
 import { shareText } from "./share";
 
-export function StockActions({ title, text, url, lang, words }: { title: string; text: string; url: string; lang: LangCode; words: { share: string; copied: string; print: string } }) {
+export function StockActions({ title, text, url, picture, lang, words }: { title: string; text: string; /** Null: the address as it stands, which a page may have changed since it opened. */ url: string | null; /** The word on a link to the page's own share picture. */ picture?: string; lang: LangCode; words: { share: string; copied: string; print: string } }) {
   const [done, setDone] = useState(false);
   useChosenLang(lang);
   useEffect(() => {
@@ -28,7 +28,7 @@ export function StockActions({ title, text, url, lang, words }: { title: string;
       <button
         className="pill-btn"
         onClick={async () => {
-          if ((await shareText({ title, text, url: window.location.origin + url })) !== "copied") return;
+          if ((await shareText({ title, text, url: url == null ? window.location.href : window.location.origin + url })) !== "copied") return;
           setDone(true);
           window.setTimeout(() => setDone(false), 1800);
         }}
@@ -38,6 +38,11 @@ export function StockActions({ title, text, url, lang, words }: { title: string;
       <button className="pill-btn" onClick={() => window.print()}>
         {words.print}
       </button>
+      {picture && (
+        <a className="pill-btn" href="/long/image" onClick={(e) => (e.currentTarget.href = `${window.location.pathname}/image${window.location.search}`)} target="_blank" rel="noreferrer">
+          {picture}
+        </a>
+      )}
       <span className="sr-only" role="status">
         {done ? words.copied : ""}
       </span>

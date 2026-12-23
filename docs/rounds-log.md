@@ -15,6 +15,19 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Decided: Quick and Full.** The plan called both "today's page". Quick is today's page, with cards closed. Full is the same page with every card open.
 - **Order of rounds:** no change.
 
+## V_40: the long view (Dec 23 2026)
+
+- **Shipped, core:** next to today's move of an index, how many days of the year before moved as much (home market, Vietnam card, quick look, company page, emails). `/long`: 13 series over 1, 5, 10, 20 or all years, the worst falls and how long each took to recover. The same amount every month: money paid in, value, worst moment, and the same with a start one year later. Your own savings rate next to it. After a fall over 2% the front page offers this page above the predictions.
+- **Shipped, stretch:** the reader's own currency (six). A share picture without an amount.
+- **Shipped, extra:** how staying 1, 5, 10 or 20 years ended from every start month there is. The S&P 500 and gold in today's prices, with US price rises taken out. The S&P 500 with dividends. Every year in one list. Two series side by side. The page opens without a network.
+- **How far back:** S&P 500 from 1926 and gold from 1971 (monthly averages), VN-Index from July 2000 (daily), other indexes from January 2023, SJC gold from February 2025, the dollar in dong about one year. The page shows the first date. The DAX counts dividends, the others do not, and the page says so.
+- **Fixed on the way:** a slip in VNDirect's dollar table (6.7 instead of about 26,000) would have been the worst fall in history. A choice made on the page could not be reloaded without a network. Sentences that end in a short date had two full stops in Korean: the rule existed in five copies, now in one.
+- **Checked:** 20 suites, types, both builds, 25 walks (3 new), 2,240 views of `/long` and 128 of the front page in 8 languages with none broken, the database refusing, a dead source, no network. Two results were computed again by a separate script from the raw file: 46 of 247 days, and 121 payments worth 176,573,544 dong. Known history fits: the VN-Index fell 79.9% from March 2007 to February 2009. KOSPI's +17.9% on July 31 2026 looked wrong, but Eastmoney has the same closes.
+- **Not checked:** the new texts by native speakers. Whether the free data sets stay updated: the page shows the date of the newest value.
+- **Left out, with the reason:** the dong as "your currency" (no free source for more than a year). Fees, tax, and dividends other than the S&P 500's. The page says so.
+- **Cost:** no AI, no database command. First load 171.6 kB of 175.
+- **Production at the start (09:00 UTC):** the database still refuses.
+
 ## V_39: one page per company (Dec 23 2026)
 
 - **Shipped, core:** `/stock/<symbol>` for US and Vietnamese companies, funds and indexes. What the company does in one line, price and chart, and its sector and market on the same day. "Why did it move?" lists the reports that name it. When none does: "No report we read explains this move." Dates, 20 days of foreign buying and selling, how much foreigners may still buy, what the company told the exchange, and our model's past calls next to "always up".

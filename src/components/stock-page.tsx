@@ -12,6 +12,9 @@ import { speaksOfMove } from "@/lib/stock/headline";
 import { roomUsed, verdict, type Leg, type StockDate, type StockDay } from "@/lib/stock/lines";
 import type { StockWords } from "@/lib/stock/words";
 import type { CallEnd, NamedCard, NamedNews, StockCalls, StockNews } from "@/lib/stock/page";
+import { signed } from "@/lib/home-lines";
+import { likeLine } from "@/lib/long/like-line";
+import { longOf, longPath } from "@/lib/long/series";
 import { storyPath } from "@/lib/stories/link";
 import { dayWords, sectorName, SECTOR_INDEXES, type SectorId } from "@/lib/vn-day-lines";
 import type { T } from "@/lib/i18n/core";
@@ -19,6 +22,7 @@ import { LiveChart } from "./LiveChart";
 import { PrefsProvider, usePrefs } from "./prefs";
 import { SmallChart } from "./small-chart";
 import { LocalTime } from "./story-page";
+import { fillIn as fill } from "@/lib/one-stop";
 
 /** What the server tells the browser about the company. */
 export interface StockWho {
@@ -40,8 +44,6 @@ interface Props {
 }
 
 const AGAIN_MS = 60_000;
-/** Short dates end in a full stop in some languages ("Dez."), and so does the sentence. */
-const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? "")).replace(/\.\.(?=\s|$)/g, ".");
 /** A sentence that may already end in a short date's full stop ("22. Dez."). */
 const end = (s: string, lang: LangCode) => (s.endsWith(".") ? s : lang === "ja" || lang === "zh" ? `${s}。` : `${s}.`);
 const plainDay = (d: string, lang: LangCode, year = false) => new Intl.DateTimeFormat(langInfo(lang).locale, { ...(year ? {} : { weekday: "short" as const }), day: "numeric", month: "short", ...(year ? { year: "numeric" as const } : {}), timeZone: "UTC" }).format(new Date(d + "T12:00:00Z"));
@@ -94,6 +96,12 @@ function Numbers({ who, lang, w, news, calls, children }: Props) {
       {waiting && (
         <p className="muted" role="status">
           {w.loading}
+        </p>
+      )}
+      {day?.price && day.like && (
+        <p>
+          <b className={`num ${tone(day.price.pct)}`}>{signed(day.price.pct, lang)}</b> ({plainDay(day.price.session, lang)}). {likeLine(day.like, day.price.pct, t)}{" "}
+          {longOf(who.symbol) && <a href={longPath({ i: longOf(who.symbol)!, lang })}>{t("long.title")} ›</a>}
         </p>
       )}
       {day?.price && day.beside && (

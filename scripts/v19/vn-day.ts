@@ -8,6 +8,7 @@ import path from "node:path";
 import { calTitle } from "../../src/components/labels";
 import { renderSectionMail } from "../../src/lib/alerts";
 import { vnEvents } from "../../src/lib/calendar";
+import { clearDaysLike } from "../../src/lib/long/days-like";
 import { dayView } from "../../src/lib/day-view";
 import { planSymbols, stripPlan } from "../../src/components/shell/strip";
 import { INDEX_ENDS, SECTION_STRIPS } from "../../src/lib/config";
@@ -226,14 +227,15 @@ const text = (d: VnDay, lang: LangCode = "en") => Object.fromEntries(dayLines(d,
   }) as typeof fetch;
   try {
     clearVnDay();
+    clearDaysLike();
     clearWorldCache();
     const [a, b] = await Promise.all([vnDay(NOW), vnDay(NOW)]);
     assert.equal(a, b, "readers share one read");
-    assert.equal(calls.length, 8);
+    assert.equal(calls.length, 9, "eight parts, and the year of closes that says how common the move is");
     assert.deepEqual(a.missing, []);
     assert.ok(a.top!.bought.length === 5 && calls.some((u) => u.includes("tradingDate:2026-12-22~type:STOCK")));
     await vnDay(new Date(NOW.getTime() + 60_000));
-    assert.equal(calls.length, 8);
+    assert.equal(calls.length, 9, "eight parts, and the year of closes that says how common the move is");
     // CafeF goes out: its last number stands, with its own date.
     dead = "gold";
     const later = await vnDay(new Date(NOW.getTime() + 31 * 60_000));

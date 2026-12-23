@@ -4,7 +4,7 @@
  *
  *   STORE_DIR=/tmp/walk npx next start -p 3111      (open it once, so the store has a digest per section)
  *   node scripts/walks/seed.mjs /tmp/walk           (made-up story cards)
- *   node scripts/walks/run.cjs http://localhost:3111 [name ...]
+ *   node scripts/walks/run.cjs http://localhost:3111 [name or round, "v40" ...]
  *
  * A walk is `{ who, does, lang, width, size?, dark?, tab?, zone?, steps(page, tools) }` in walks/<round>.cjs. A step that fails
  * throws; the runner then names the walk and saves a picture next to the others (WALK_SHOTS, default: no pictures).
@@ -22,8 +22,10 @@ const KEYS = new Set(["en", "en-more"].flatMap((f) => [...fs.readFileSync(path.j
 const walks = fs
   .readdirSync(__dirname)
   .filter((f) => /^v\d+.*\.cjs$/i.test(f))
-  .flatMap((f) => require(path.join(__dirname, f)))
-  .filter((w) => !only.length || only.includes(w.who.toLowerCase()));
+  .flatMap((f) => require(path.join(__dirname, f)).map((w) => ({ ...w, round: f.split("-")[0] })))
+  .filter((w) => !only.length || only.includes(w.who.toLowerCase()) || only.includes(w.round));
+
+for (const w of walks) if (w.size && !["large", "largest"].includes(w.size)) throw new Error(`${w.who}: the app has no text size "${w.size}"`);
 
 (async () => {
   const browser = await chromium.launch();
@@ -45,8 +47,15 @@ const walks = fs
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       assert.ok(wide <= 0, `the page is ${wide} px wider than the screen`);
     };
+    // Until the worker holds this page. Asked again by hand: waitForFunction takes an unfinished promise for a yes.
+    const kept = async () => {
+      const held = () => page.evaluate(async () => !!navigator.serviceWorker.controller && (await (await caches.open("ih-read-1")).keys()).some((k) => new URL(k.url).pathname === location.pathname));
+      for (let i = 0; i < 80; i++) if (await held()) return;
+        else await page.waitForTimeout(250);
+      assert.fail("the page was never kept for offline");
+    };
     try {
-      await w.steps(page, { base, context, shot, fits, assert });
+      await w.steps(page, { base, context, shot, fits, kept, assert });
       assert.deepEqual(errors, [], "no script errors");
       const raw = (await page.locator("body").innerText()).match(/[a-z]\w*\.[\w.]+/g) ?? [];
       assert.deepEqual(raw.filter((k) => KEYS.has(k)), [], "no word keys on screen");
