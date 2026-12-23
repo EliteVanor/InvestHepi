@@ -1,0 +1,48 @@
+/* V_42: "What comes next". Loaded by /today only, after long.css (its check box). */
+.today-page section { margin-top: 30px; }
+.today-page section > h2 { font-size: calc(19px * var(--read)); color: var(--label); margin: 0 0 8px; letter-spacing: -0.01em; }
+.today-page section > h3 { font-size: calc(16px * var(--read)); margin: 18px 0 4px; }
+.today-page section p { margin: 6px 0; }
+.today-page ul, .today-page ol { list-style: none; margin: 0; padding: 0; }
+.today-page li { margin: 0; }
+.td-wait { height: 640px; border-radius: 12px; margin-top: 18px; }
+.td-late { height: 240px; border-radius: 12px; }
+.td-pick { display: grid; gap: 12px; margin: 18px 0 14px; }
+.td-pick > label:not(.lg-check) { display: grid; gap: 4px; font-size: calc(13px * var(--read)); color: var(--label-2); max-width: 340px; }
+.td-pick select { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--sep); background: var(--surface); color: var(--label); font-size: max(16px, calc(15px * var(--read))); }
+.td-pick select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.td-pick fieldset { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.td-pick legend { padding: 0; margin-bottom: 4px; font-size: calc(13px * var(--read)); color: var(--label-2); }
+.td-pick .pill-btn { height: auto; min-height: 44px; padding: 6px 14px; font-size: calc(14px * var(--read)); white-space: normal; text-align: left; }
+/* The line: times on the left, one stroke down the middle, what happens on the right. */
+.td-line { --at: minmax(calc(74px * var(--read)), 24%); }
+.td-line > li { display: grid; grid-template-columns: var(--at) 1fr; font-size: calc(16px * var(--read)); line-height: 1.45; }
+.td-when { padding: 10px 12px 10px 0; text-align: right; }
+.td-when time { font-weight: 600; font-variant-numeric: tabular-nums; }
+.td-when small { display: block; color: var(--label-2); font-size: calc(13px * var(--read)); line-height: 1.35; overflow-wrap: anywhere; }
+.td-what { min-width: 0; padding: 10px 0 10px 16px; border-left: 2px solid var(--sep); overflow-wrap: anywhere; }
+.td-rest .td-what { padding: 0; border: 0; }
+.td-what p { margin: 4px 0 !important; font-size: calc(15px * var(--read)); color: var(--label-2); }
+.td-what p.day-src { font-size: calc(13px * var(--read)); }
+.td-name { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.td-name .cal-add { flex: none; margin: -8px 0; }
+.td-minor { font-weight: 400; }
+.td-past { opacity: 0.72; }
+.td-past strong { font-weight: 400; }
+.td-line > .td-day { display: block; padding: 14px 0 4px; font-size: calc(14px * var(--read)); font-weight: 600; color: var(--label-2); }
+.td-now .td-what { border-left-color: var(--accent); }
+.td-now .td-when time, .td-now strong { color: var(--accent); }
+.td-rest > li { padding: 10px 0; border-bottom: 0.5px solid var(--sep); font-size: calc(16px * var(--read)); line-height: 1.45; }
+.td-date { display: block; color: var(--label-2); font-size: calc(14px * var(--read)); }
+.td-list li { padding: 4px 0; font-size: calc(15px * var(--read)); line-height: 1.45; }
+.td-said { margin-bottom: 12px; }
+.td-moves li { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 14px; padding: 8px 0; border-bottom: 0.5px solid var(--sep); font-size: calc(16px * var(--read)); }
+.td-moves li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.td-moves small { display: block; color: var(--label-2); font-size: calc(13px * var(--read)); }
+.td-news li { padding: 9px 0; border-bottom: 0.5px solid var(--sep); font-size: calc(16px * var(--read)); line-height: 1.45; }
+.td-news a { text-decoration: none; }
+.td-news a:hover { text-decoration: underline; }
+.td-news small { display: block; margin-top: 2px; color: var(--label-2); font-size: calc(13px * var(--read)); }
+@media print {
+  .td-line > li, .td-rest > li { break-inside: avoid; }
+}

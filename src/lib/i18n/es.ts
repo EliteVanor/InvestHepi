@@ -739,6 +739,7 @@ export const es: Dict = {
   "set.size3": "Muy grande",
   "cal.add": "Añadir al calendario",
   "cal.addAll": "Añadir todo al calendario",
+  "cal.day": "Las próximas 24 horas, hora a hora",
   "off.banner": "Sin conexión. Este es el último informe guardado en este dispositivo, de {time}.",
   "off.none": "Sin conexión, y no hay ningún informe guardado para esta pestaña.",
   "concept.example": "Ejemplo",

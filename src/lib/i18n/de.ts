@@ -739,6 +739,7 @@ export const de: Dict = {
   "set.size3": "Sehr groß",
   "cal.add": "Zum Kalender hinzufügen",
   "cal.addAll": "Alle zum Kalender hinzufügen",
+  "cal.day": "Die nächsten 24 Stunden, Stunde für Stunde",
   "off.banner": "Keine Verbindung. Das ist das letzte auf diesem Gerät gespeicherte Briefing von {time}.",
   "off.none": "Keine Verbindung, und für diesen Tab ist kein Briefing gespeichert.",
   "concept.example": "Beispiel",

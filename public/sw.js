@@ -10,11 +10,11 @@ const FILES = "ih-files-1";
 const MAX_FILES = 120;
 const READ = "ih-read-1";
 const MAX_READ = 40;
-const KEPT = [/^\/(?:start|safe|long)$/, /^\/learn(?:\/[a-z0-9-]+)?$/, /^\/day\/(?:world|us|vn)$/];
-/** The long view writes every choice into its address, but its page is the same one: one copy a language, whatever was picked. */
+const KEPT = [/^\/(?:start|safe|long|today)$/, /^\/learn(?:\/[a-z0-9-]+)?$/, /^\/day\/(?:world|us|vn)$/];
+/** The long view and the next 24 hours write every choice into their address, but the page is the same one: one copy a language, whatever was picked. */
 const keptAs = (href) => {
   const u = new URL(href);
-  if (u.pathname !== "/long") return href;
+  if (u.pathname !== "/long" && u.pathname !== "/today") return href;
   const lang = u.searchParams.get("lang");
   return u.origin + u.pathname + (lang ? "?lang=" + encodeURIComponent(lang) : "");
 };

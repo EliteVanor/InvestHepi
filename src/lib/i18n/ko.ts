@@ -739,6 +739,7 @@ export const ko: Dict = {
   "set.size3": "가장 크게",
   "cal.add": "캘린더에 추가",
   "cal.addAll": "모두 캘린더에 추가",
+  "cal.day": "앞으로 24시간, 시간순으로",
   "off.banner": "연결되지 않았습니다. 이 기기에 저장된 마지막 브리핑({time})입니다.",
   "off.none": "연결되지 않았으며 이 탭에 저장된 브리핑이 없습니다.",
   "concept.example": "예시",

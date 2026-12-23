@@ -146,6 +146,17 @@ export async function finnhubEarnings(symbol: string, from: string, to: string):
     .map((e) => ({ date: e.date!, ...(e.hour === "bmo" || e.hour === "amc" ? { hour: e.hour } : {}), ...(Number.isFinite(e.epsEstimate) ? { estimate: e.epsEstimate! } : {}) }));
 }
 
+/** V_42: everybody who reports between two dates, in one request; `size`: the sales analysts expect, to tell large from small. null: no answer. */
+export async function finnhubReporting(from: string, to: string): Promise<(EarningsDay & { symbol: string; size: number })[] | null> {
+  const j = (await ask(`calendar/earnings?from=${from}&to=${to}`)) as { earningsCalendar?: { date?: string; hour?: string; symbol?: string; revenueEstimate?: number | null }[] } | null;
+  if (!Array.isArray(j?.earningsCalendar)) return null;
+  return j.earningsCalendar.flatMap((e) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(e.date ?? "") && e.date! >= from && e.date! <= to && e.symbol
+      ? [{ symbol: e.symbol.replace(".", "-"), date: e.date!, size: Number(e.revenueEstimate) || 0, ...(e.hour === "bmo" || e.hour === "amc" ? { hour: e.hour as "bmo" | "amc" } : {}) }]
+      : [],
+  );
+}
+
 /** V_39: the company's next earnings date in the coming 100 days; "none": Finnhub answers and has no date; null: no answer. */
 export async function finnhubNextEarnings(symbol: string, today: string): Promise<EarningsDay | "none" | null> {
   const days = await finnhubEarnings(symbol, today, addDays(today, 100));

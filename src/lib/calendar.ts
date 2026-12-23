@@ -11,7 +11,7 @@ import { getJSON, setJSON } from "./store";
 import type { CalendarEvent, Interest } from "./types";
 import { dayIn, NY } from "./dates";
 import { clockName, listsEnding, RELEASES, releasesBetween, type Release } from "./releases";
-import { FTSE_STEPS, ftseTitle, HNX_MOVE } from "./vn-events";
+import { vnEvents, vnFuturesExpiry } from "./vn-events";
 import { USER_AGENT } from "./user-agent";
 import { finnhubEarnings, isFinnhubSymbol } from "./finnhub";
 
@@ -49,31 +49,6 @@ export function officialEvents(from: string, to: string, tickers: string[] = [])
     });
   return { events, ended: listsEnding(to).some((id) => places.has(RELEASES[id].where)) };
 }
-
-/**
- * VN30 index futures expire on the third Thursday of each month (HNX rule; a holiday moves it to the
- * previous session, which isn't modeled). Expiry days often bring sharp moves in VN30 large caps.
- * Exported for tests.
- */
-export function vnFuturesExpiry(from: string, to: string): CalendarEvent[] {
-  const out: CalendarEvent[] = [];
-  const start = new Date(from + "T12:00:00Z");
-  for (let i = 0; i < 3; i++) {
-    const y = start.getUTCFullYear();
-    const m = start.getUTCMonth() + i;
-    const first = new Date(Date.UTC(y, m, 1, 12));
-    const thursday = 1 + ((4 - first.getUTCDay() + 7) % 7) + 14;
-    const date = new Date(Date.UTC(y, m, thursday, 12)).toISOString().slice(0, 10);
-    if (date >= from && date <= to) out.push({ date, time: "14:45 ICT", kind: "macro", title: "VN30 futures expiry", importance: 2 });
-  }
-  return out;
-}
-
-/** Known days ahead for Vietnamese shares (vn-events.ts): FTSE's index steps and the move of HNX shares to HOSE. Exported for tests. */
-export const vnEvents = (from: string, to: string): CalendarEvent[] =>
-  [...FTSE_STEPS.map((s) => ({ date: s.date, time: "after close", title: ftseTitle(s) })), ...HNX_MOVE]
-    .filter((e) => e.date >= from && e.date <= to)
-    .map((e) => ({ ...e, kind: "macro", importance: 2 }));
 
 const hourLabel = (h: string) => (h === "bmo" ? "before open" : h === "amc" ? "after close" : undefined);
 

@@ -739,6 +739,7 @@ export const zh: Dict = {
   "set.size3": "最大",
   "cal.add": "添加到日历",
   "cal.addAll": "全部添加到日历",
+  "cal.day": "未来 24 小时，逐时查看",
   "off.banner": "没有网络连接。这是本设备上保存的最近一份简报，时间：{time}。",
   "off.none": "没有网络连接，此栏目也没有已保存的简报。",
   "concept.example": "例子",

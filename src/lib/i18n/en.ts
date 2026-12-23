@@ -396,6 +396,7 @@ export const en = {
   "ask.storySimple": "Explain this in simpler words",
   "cal.add": "Add to calendar",
   "cal.addAll": "Add all to calendar",
+  "cal.day": "The next 24 hours, hour by hour",
   "off.banner": "No connection. This is the last briefing saved on this device, from {time}.",
   "off.none": "No connection, and no briefing is saved for this tab.",
   "term.all": "Money words explained",

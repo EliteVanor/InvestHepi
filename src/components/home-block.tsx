@@ -11,6 +11,7 @@ import { localNow } from "@/lib/markets";
 import { noAnswer, saveDay, savedDay } from "@/lib/offline";
 import type { DayWords } from "@/lib/play-queue";
 import { storyDomId } from "@/lib/stories/view";
+import { todayPath } from "@/lib/today/path";
 import type { SectionId } from "@/lib/types";
 import { useAccount } from "./account";
 import { IconArrow, IconFlag } from "./Icons";
@@ -18,6 +19,7 @@ import { usePrefs } from "./prefs";
 import { StockLink } from "./stock-link";
 import { Closures } from "./sections/closures";
 import { TermLink, useTermSheet } from "./terms";
+import { useMinute } from "./use-minute";
 
 const AGAIN_MS = 5 * 60_000;
 /** Headlines before "More headlines"; Full shows them all. */
@@ -151,7 +153,7 @@ function HomeBody({ day, now, calm, full, short, onTab, onTicker }: { day: HomeD
   );
   return (
     <>
-      <p className="home-clock">{t(`home.${clock.state}`, { time: marketTime(clock.at, tz, { day: true }) })}</p>
+      <p className="home-clock">{t(`home.${clock.state}`, { time: marketTime(clock.at, tz, { day: true }) })} <a href={todayPath({ market: day.market, lang })}>{t("cal.day")}</a></p>
       <Closures timeZone={tz} today={localNow(now, tz).date} nextOnly />
       <div className="day-rows">
         {lines.map((l) => (
@@ -268,14 +270,4 @@ function HomeHeadlines({ day, first: some }: { day: HomeDay; first?: number }) {
       )}
     </div>
   );
-}
-
-/** The time, once a minute: an exchange opens and closes while the page is open. */
-function useMinute(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
 }

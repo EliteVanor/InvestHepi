@@ -11,9 +11,9 @@ const path = require("node:path");
 const { chromium, devices } = require("playwright");
 const runs = Object.fromEntries(process.argv.slice(2).map((a) => a.split("=")));
 for (const u of Object.values(runs)) if (!/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(u)) throw new Error("local builds only");
-const PAGES = ["/", "/start", "/safe", "/learn", "/learn/etf", "/long", "/stock/PNJ.VN", "/stock/NVDA?with=AAPL", "/day/world", "/day/vn", "/s/vn/none", "/install", "/about", "/privacy", "/terms", "/no-such-page"];
+const PAGES = ["/", "/start", "/safe", "/learn", "/learn/etf", "/long", "/today", "/stock/PNJ.VN", "/stock/NVDA?with=AAPL", "/day/world", "/day/vn", "/s/vn/none", "/install", "/about", "/privacy", "/terms", "/no-such-page"];
 /** Pages the app promises to keep (public/sw.js). */
-const KEPT = ["/", "/start", "/safe", "/learn", "/learn/etf", "/long", "/day/world"];
+const KEPT = ["/", "/start", "/safe", "/learn", "/learn/etf", "/long", "/today", "/day/world"];
 const KEYS = new Set(["en", "en-more"].flatMap((f) => [...fs.readFileSync(path.join(__dirname, `../../src/lib/i18n/${f}.ts`), "utf8").matchAll(/^\s*"([a-z]\w*\.[\w.]+)":/gm)].map((m) => m[1])));
 const LANGS = ["en", "vi", "ja", "ko", "zh", "de", "fr", "es"];
 const bad = [];
@@ -91,7 +91,7 @@ async function look(p, name, errors) {
     console.log(`sweep: ${n} views`);
   }
   if (runs.slow) {
-    for (const path of ["/", "/long", "/stock/NVDA", "/learn"]) {
+    for (const path of ["/", "/long", "/today", "/stock/NVDA", "/learn"]) {
       const c = await b.newContext({ ...devices["Pixel 5"], locale: "en-US" });
       await local(c);
       const p = await c.newPage();

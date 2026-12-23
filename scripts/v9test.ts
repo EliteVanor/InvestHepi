@@ -208,7 +208,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
 
   /* ---------------- calendar: VN30 futures expiry */
   {
-    const { vnFuturesExpiry } = await import("../src/lib/calendar");
+    const { vnFuturesExpiry } = await import("../src/lib/vn-events");
     assert.deepEqual(vnFuturesExpiry("2026-11-16", "2026-12-31").map((e) => e.date), ["2026-11-19", "2026-12-17"], "third Thursdays");
   }
 

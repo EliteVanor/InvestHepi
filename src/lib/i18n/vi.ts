@@ -739,6 +739,7 @@ export const vi: Dict = {
   "set.size3": "Lớn nhất",
   "cal.add": "Thêm vào lịch",
   "cal.addAll": "Thêm tất cả vào lịch",
+  "cal.day": "24 giờ tới, theo từng giờ",
   "off.banner": "Không có kết nối mạng. Đây là bản tin gần nhất đã lưu trên thiết bị này, lúc {time}.",
   "off.none": "Không có kết nối mạng và chưa có bản tin nào được lưu cho mục này.",
   "concept.example": "Ví dụ",

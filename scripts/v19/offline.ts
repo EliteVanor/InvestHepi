@@ -93,6 +93,15 @@ const X = "https://x.test";
   await assert.rejects(async () => open("/learn/never?lang=de"));
   online = true;
 
+  /* the next 24 hours (V_42) keep the market in the address: one copy a language as well */
+  await keep("/today?market=vn&lang=de");
+  await open("/today?market=jp&lang=de");
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal((await all.get("ih-read-1")!.keys()).filter((k) => k.url.includes("/today")).length, 1);
+  online = false;
+  assert.ok(await open("/today?market=kr&lang=de"), "a market never opened with a network");
+  online = true;
+
   /* V_41: the network stops halfway through a page the reader already had: the old copy stays */
   await open("/start?lang=fr");
   await open("/learn/etf");

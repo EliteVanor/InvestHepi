@@ -739,6 +739,7 @@ export const fr: Dict = {
   "set.size3": "Très grande",
   "cal.add": "Ajouter au calendrier",
   "cal.addAll": "Tout ajouter au calendrier",
+  "cal.day": "Les 24 prochaines heures, heure par heure",
   "off.banner": "Pas de connexion. Voici le dernier briefing enregistré sur cet appareil ({time}).",
   "off.none": "Pas de connexion, et aucun briefing n'est enregistré pour cet onglet.",
   "concept.example": "Exemple",

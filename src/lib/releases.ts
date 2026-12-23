@@ -26,6 +26,8 @@ export interface Release {
   /** The list has every date up to this day. */
   known: string;
   src: string;
+  /** `src` is a paper that quotes the notice, not the bank itself: the page names it. */
+  paper?: true;
   dates: readonly string[];
 }
 
@@ -91,7 +93,7 @@ export const RELEASES: Record<ReleaseId, Release> = {
   // As Korean papers quote the bank's notice of Oct 29 2026. They differ on April (9 or 22) and October (15 or 28).
   bok: {
     title: "Bank of Korea rate decision", where: "kr", tz: "Asia/Seoul", importance: 3, known: "2027-03-31",
-    src: "https://www.sedaily.com/article/20107758",
+    src: "https://www.sedaily.com/article/20107758", paper: true,
     dates: ["2027-01-14", "2027-02-25"],
   },
 };

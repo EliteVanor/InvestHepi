@@ -7,7 +7,6 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { calTitle } from "../../src/components/labels";
 import { renderSectionMail } from "../../src/lib/alerts";
-import { vnEvents } from "../../src/lib/calendar";
 import { clearDaysLike } from "../../src/lib/long/days-like";
 import { dayView } from "../../src/lib/day-view";
 import { planSymbols, stripPlan } from "../../src/components/shell/strip";
@@ -21,7 +20,7 @@ import { isTradingDay } from "../../src/lib/markets";
 import { isTermId } from "../../src/lib/terms/ids";
 import { assemble, clearVnDay, freshMs, goldGap, parseFlow, parseGold, parseIndex, parseSectors, parseTop, vnDay } from "../../src/lib/vn-day";
 import { dayLines, dayMissing, DAYS_SHOWN, SECTOR_INDEXES, type VnDay } from "../../src/lib/vn-day-lines";
-import { FTSE_STEPS, HNX_MOVE, nextFtseStep } from "../../src/lib/vn-events";
+import { FTSE_STEPS, HNX_MOVE, nextFtseStep, vnEvents } from "../../src/lib/vn-events";
 import { clearWorldCache, parseWorld } from "../../src/lib/worldmarket";
 
 const fixture = (f: string) => JSON.parse(readFileSync(path.join(__dirname, "../fixtures/vn-day", `${f}.json`), "utf8"));

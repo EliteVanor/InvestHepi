@@ -739,6 +739,7 @@ export const ja: Dict = {
   "set.size3": "最大",
   "cal.add": "カレンダーに追加",
   "cal.addAll": "すべてカレンダーに追加",
+  "cal.day": "これから24時間の予定",
   "off.banner": "接続できません。この端末に保存された最新のブリーフィング（{time}）を表示しています。",
   "off.none": "接続できません。このタブに保存されたブリーフィングはありません。",
   "concept.example": "例",
