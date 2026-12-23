@@ -8,14 +8,14 @@
  *    Vietnamese press), `news` (what the company told its exchange, with the exchange's own address), `ratios/latest`: P/E 51006,
  *    P/B 51012, market value 51003, profit a share 53007. Each code was recomputed for PNJ, VNM and VCB from the price, the
  *    book value (51035) and the number of shares (51004) before use. The dividend yield (51033) could not be recomputed: left out;
- *  - Finnhub: the next results of a US company (our key);
+ *  - Finnhub: the next results of a US company, and the reports of the last days that name it (our key);
  *  - data.sec.gov: what a US company filed. It answers a plain client name; no address of ours is sent.
  * Nobody publishes Vietnamese results dates or US dividend dates freely in a way a server may read: the page says so.
  */
 import { INDEX_ENDS } from "../config";
 import { dayIn } from "../dates";
 import { getJson, inTime, keeper } from "../day-parts";
-import { finnhubNextEarnings } from "../finnhub";
+import { finnhubNews, finnhubNextEarnings } from "../finnhub";
 import { nextBreaks, nextEarlyClose } from "../market-breaks";
 import { sessionState } from "../quote-view";
 import { currentQuotes, type CurrentQuote } from "../quote";
@@ -24,6 +24,7 @@ import { parseFlow, parseSectors } from "../vn-day";
 import { SECTOR_INDEXES, type SectorId } from "../vn-day-lines";
 import { US_FUND, type Industry } from "./industries";
 import { FORMS, ITEMS, type Filing, type FormId, type ItemId, type Notice, type StockDate, type StockDay } from "./lines";
+import { namesCompany } from "./names";
 import type { Who } from "./who";
 
 const VND = "https://api-finfo.vndirect.com.vn/v4";
@@ -138,8 +139,9 @@ export async function stockDay(who: Who, now = new Date()): Promise<StockDay> {
   if (who.delisted) return out;
 
   const company = who.kind === "company";
+  const ny = !vn && company && tz === "America/New_York";
   const index = marketIndex(who, now);
-  const fund = !vn && company && tz === "America/New_York" && who.industry ? US_FUND[who.industry] : undefined;
+  const fund = ny && who.industry ? US_FUND[who.industry] : undefined;
   const sector = vn && company && who.floor === "HOSE" && who.industry ? HOSE_SECTOR[who.industry] : undefined;
   const part = <T>(on: unknown, key: string, ms: number, read: () => Promise<T>): Promise<T | null> => (on ? inTime(parts.get(key, at, ms, read), PART_MS) : Promise.resolve(null));
   const quote = (s: string) =>
@@ -149,7 +151,7 @@ export async function stockDay(who: Who, now = new Date()): Promise<StockDay> {
       return q;
     });
   const dayMs = open ? 10 * 60_000 : 30 * 60_000;
-  const [q, m, g, sectors, foreign, events, notices, ratios, filings, results] = await Promise.all([
+  const [q, m, g, sectors, foreign, events, notices, ratios, filings, results, press] = await Promise.all([
     quote(symbol),
     company || who.kind === "fund" ? (index === symbol ? null : quote(index)) : null,
     fund ? quote(fund) : null,
@@ -163,10 +165,15 @@ export async function stockDay(who: Who, now = new Date()): Promise<StockDay> {
     part(vn && company, `notices:${code}`, HOUR, () => getJson(`${VND}/news?q=tagCodes:${code}~newsGroup:disclosure&size=8&sort=newsDate:desc&fields=newsTitle,newsDate,newsUrl`)),
     part(vn && company, `ratios:${code}`, 6 * HOUR, () => getJson(`${VND}/ratios/latest?filter=itemCode:${Object.values(RATIO).join(",")}&where=code:${code}&order=reportDate&fields=itemCode,value,reportDate`)),
     part(who.cik, `sec:${who.cik}`, HOUR, async () => parseFilings(await getJson(`https://data.sec.gov/submissions/CIK${String(who.cik).padStart(10, "0")}.json`), who.cik!)),
-    part(!vn && company && tz === "America/New_York", `next:${symbol}`, 12 * HOUR, async () => {
+    part(ny, `next:${symbol}`, 12 * HOUR, async () => {
       const r = await finnhubNextEarnings(symbol, today);
       if (!r) throw new Error("no answer");
       return r;
+    }),
+    part(ny, `news:${symbol}`, open ? 10 * 60_000 : 20 * 60_000, async () => {
+      const r = await finnhubNews(symbol, back(now, 5), back(now, 0));
+      if (!r) throw new Error("no answer");
+      return r.filter((n) => namesCompany(n.title, who)).slice(0, 25);
     }),
   ]);
 
@@ -204,10 +211,12 @@ export async function stockDay(who: Who, now = new Date()): Promise<StockDay> {
     out.none.push("earnings");
   } else if (company) {
     if (results && results !== "none") out.dates.push({ kind: "earnings", date: results.date, ...(results.hour ? { at: results.hour } : {}) });
-    else if (results !== "none" && tz === "America/New_York") out.missing.push("dates");
+    else if (results !== "none" && ny) out.missing.push("dates");
+    if (press) out.reports = press;
+    else if (ny) out.missing.push("news");
     if (filings) out.filings = filings;
     else if (who.cik) out.missing.push("filings");
-    out.none.push(...(tz === "America/New_York" ? [] : (["earnings"] as const)), "dividends", "ratios");
+    out.none.push(...(ny ? [] : (["earnings"] as const)), "dividends", "ratios");
   }
   return withClosings(out, tz, today);
 }

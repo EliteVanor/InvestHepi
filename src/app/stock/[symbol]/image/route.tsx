@@ -1,0 +1,33 @@
+/** The picture chat apps show for a company's page: its name and what it does. No price: a preview is fetched by machines and kept for days. */
+import { ImageResponse } from "next/og";
+import { ShareFrame } from "@/components/share-frame";
+import { isLang, type LangCode } from "@/lib/languages";
+import { WHAT } from "@/lib/stock/industries";
+import { whoIs } from "@/lib/stock/who";
+import { STOCK_WORDS } from "@/lib/stock/words";
+import { pageLang, publicReading } from "@/lib/stories/page";
+import { clip } from "@/lib/stories/view";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req: Request, { params }: { params: Promise<{ symbol: string }> }) {
+  const lang = pageLang(new URL(req.url).searchParams.get("lang") ?? undefined, null, isLang) as LangCode;
+  const r = publicReading() ? await whoIs(decodeURIComponent((await params).symbol), () => false) : null;
+  // Nothing we know by ourselves: the site's own preview.
+  if (r?.kind !== "ok") return Response.redirect(new URL("/opengraph-image", req.url), 302);
+  const it = r.who;
+  const w = STOCK_WORDS[lang];
+  const name = clip(it.name, 60);
+  const what = it.kind === "market" ? w.market : it.kind === "fund" ? w.fund : it.industry ? WHAT[lang][it.industry][1] : "";
+  return new ImageResponse(
+    (
+      <ShareFrame right={it.symbol.replace(/\.VN$/, "")} foot={[`${w.why}`, it.floor ?? ""]}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+          <div style={{ display: "flex", fontSize: name.length > 24 ? 72 : 96, lineHeight: 1.15, letterSpacing: -1 }}>{name}</div>
+          <div style={{ display: "flex", fontSize: 40, lineHeight: 1.35, color: "#c7c7cc" }}>{what}</div>
+        </div>
+      </ShareFrame>
+    ),
+    { width: 1200, height: 630, headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } },
+  );
+}

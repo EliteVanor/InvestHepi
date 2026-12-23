@@ -35,6 +35,9 @@ export async function interestBriefingStale(hash: string, maxAgeMs = Infinity, n
 /** Translation cache key for a stored briefing (prefix = ib:<hash> or digest:<section>:<lang>). */
 const trKey = (prefix: string, lang: string) => `tr:${prefix}:${lang}`;
 
+/** Everything a shared section's briefing in a language can touch: one MGET reads it all. */
+export const digestKeys = (section: SectionId, lang: string) => [`digest:${section}:${lang}`, `digest:${section}:en`, trKey(`digest:${section}:en`, lang), `digest:${section}:en:aifail`, `digest:${section}`];
+
 /**
  * The briefing a reader sees. `langOverride` is the reader's interface language: if the briefing was
  * written in another language and a translation of this exact version is cached, that's returned;
@@ -59,7 +62,7 @@ export async function loadDigest(section: SectionId, at?: string, langOverride?:
   // A reader who names a language (the page always does) needs no settings read.
   const lang = want ?? (await currentInterestSet()).display;
   // One MGET for what this read can touch: the native copy, the English base, its translation and the AI-failure mark.
-  if (!at) await prefetch([`digest:${section}:${lang}`, `digest:${section}:en`, trKey(`digest:${section}:en`, lang), `digest:${section}:en:aifail`, `digest:${section}`]);
+  if (!at) await prefetch(digestKeys(section, lang));
   if (at) return (await getJSON<Digest>(`digest:${section}:${lang}:${at}`)) ?? getJSON<Digest>(`digest:${section}:${at}`);
   // Shared sections are written once in English and translated; a native copy (older runs, or a
   // language someone generated directly) wins only if it's at least as new.

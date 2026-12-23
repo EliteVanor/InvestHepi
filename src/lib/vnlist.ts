@@ -88,6 +88,9 @@ export function vnNameSync(code: string): string | undefined {
   return mem?.list.find((x) => x.code === c)?.short ?? BUILTIN.find((b) => b[0] === c)?.[1];
 }
 
+/** The everyday name of one of the largest companies ("Vietcombank"). */
+export const bigVnName = (code: string): string | undefined => BUILTIN.find((b) => b[0] === code)?.[1];
+
 /** Score a listing for a query (0 = no match). Exported for tests. */
 export function scoreVn(l: VnListing, q: string): number {
   const fq = fold(q);

@@ -35,7 +35,14 @@ export interface Notice {
   url: string;
 }
 
-export type StockPart = "price" | "beside" | "flow" | "room" | "dates" | "notices" | "filings" | "ratios";
+/** What the press wrote about a US company (Finnhub), for the days around its last move. */
+export interface Report {
+  title: string;
+  link: string;
+  source: string;
+  at: string;
+}
+export type StockPart = "news" | "price" | "beside" | "flow" | "room" | "dates" | "notices" | "filings" | "ratios";
 export interface StockDay {
   symbol: string;
   at: string;
@@ -49,6 +56,7 @@ export interface StockDay {
   dates: StockDate[];
   /** What the company told its exchange (Vietnam, in Vietnamese). */
   notices?: Notice[];
+  reports?: Report[];
   /** What it filed with the SEC (US). */
   filings?: Filing[];
   ratios?: { date: string; pe?: number; pb?: number; eps?: number; cap?: number };

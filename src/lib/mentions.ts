@@ -55,11 +55,14 @@ function codeIn(title: string, symbol: string): boolean {
   return false;
 }
 
-/** The code as it is written, short names as whole words, longer names as substrings; accents and capitals ignored in names. */
+/**
+ * The code as it is written, or one of the names as whole words, a plural or possessive included; accents and capitals ignored in
+ * names. Never as a part of a word: "Intel" stood in every headline about artificial intelligence (V_39).
+ */
 export function mentionsIn(title: string, symbol: string, extra: string[] = []): boolean {
   if (codeIn(title, symbol)) return true;
   const names = mentionNames(symbol, extra);
   if (!names.length) return false;
-  const t = fold(title);
-  return names.some((n) => (n.length <= 4 ? ` ${t} `.includes(` ${n} `) : t.includes(n)));
+  const t = ` ${fold(title)} `;
+  return names.some((n) => t.includes(` ${n} `) || (n.length > 4 && t.includes(` ${n}s `)));
 }
