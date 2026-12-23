@@ -60,6 +60,9 @@ export interface LongWords {
   account: string;
   planNote: string;
   planReal: string;
+  /** Said while the box is on: these numbers are not all final. */
+  dividendsNote: string;
+  realNote: string;
   noPlan: string;
   both: string;
   worstFall: string;
@@ -113,6 +116,8 @@ export const LONG_WORDS: Record<LangCode, LongWords> = {
     worst: "The worst moment was {d}: {a} paid in, worth {v}.", under: "At the end of {k} of {n} months it was worth less than the money paid in.", never: "At the end of every month it was worth at least the money paid in.",
     later: "The same, started one year later: {a} paid in, worth {v}.",
     rate: "Your own savings rate, % a year", account: "The same payments in a savings account at {r} a year: {v}.",
+    dividendsNote: "Dividends of the newest months are not published yet. The last known one is used for them.",
+    realNote: "US prices of the newest month are not published yet. The source uses its own estimate.",
     planReal: "This is the past. It does not tell what comes next. All amounts are in today's prices. Fees and tax are left out.",
     planNote: "This is the past. It does not tell what comes next. Fees, tax and rising prices are left out.", noPlan: "There are no numbers for this start.",
     both: "Both start at 100. Values are averages of a month.", worstFall: "Worst fall", noPair: "These two have too few months in common.", own: "Each is counted in its own money: {a} in {m}, {b} in {n}.",
@@ -149,6 +154,8 @@ export const LONG_WORDS: Record<LangCode, LongWords> = {
     worst: "Lúc xấu nhất là {d}: đã góp {a}, chỉ còn {v}.", under: "Cuối {k} trong {n} tháng, giá trị thấp hơn số tiền đã góp.", never: "Cuối mọi tháng, giá trị ít nhất bằng số tiền đã góp.",
     later: "Cũng như vậy nhưng bắt đầu muộn hơn một năm: đã góp {a}, trị giá {v}.",
     rate: "Lãi suất tiết kiệm của bạn, % một năm", account: "Cũng những lần góp đó, gửi tiết kiệm {r} một năm: {v}.",
+    dividendsNote: "Cổ tức của những tháng mới nhất chưa được công bố. Ở đây dùng mức gần nhất đã biết.",
+    realNote: "Mức giá cả ở Mỹ của tháng mới nhất chưa được công bố. Nguồn dùng số ước tính của họ.",
     planReal: "Đây là quá khứ, không cho biết điều sắp tới. Mọi số tiền tính theo giá hôm nay. Chưa tính phí và thuế.",
     planNote: "Đây là quá khứ, không cho biết điều sắp tới. Chưa tính phí, thuế và việc giá cả tăng.", noPlan: "Không có số liệu cho thời điểm bắt đầu này.",
     both: "Cả hai bắt đầu từ 100. Mỗi giá trị là trung bình của một tháng.", worstFall: "Đợt giảm mạnh nhất", noPair: "Hai loại này có quá ít tháng chung.", own: "Mỗi loại tính bằng tiền của nó: {a} bằng {m}, {b} bằng {n}.",
@@ -185,6 +192,8 @@ export const LONG_WORDS: Record<LangCode, LongWords> = {
     worst: "最差的时候是 {d}：已投入 {a}，只值 {v}。", under: "在 {n} 个月中，有 {k} 个月底的价值低于已投入的钱。", never: "每个月底的价值都不低于已投入的钱。",
     later: "同样的做法，晚一年开始：投入 {a}，价值 {v}。",
     rate: "你自己的存款利率，每年 %", account: "同样的钱按每年 {r} 存在银行：{v}。",
+    dividendsNote: "最近几个月的股息尚未公布，这里用最后一个已知的数值。",
+    realNote: "美国最近一个月的物价尚未公布，来源使用自己的估计值。",
     planReal: "这是过去，不能说明以后。所有金额都按今天的物价计算。未计入费用和税。",
     planNote: "这是过去，不能说明以后。未计入费用、税和物价上涨。", noPlan: "这个开始时间没有数据。",
     both: "两者都从 100 开始。数值是一个月的平均值。", worstFall: "最大跌幅", noPair: "两者共有的月份太少。", own: "各按自己的货币计算：{a} 用{m}，{b} 用{n}。",
@@ -221,6 +230,8 @@ export const LONG_WORDS: Record<LangCode, LongWords> = {
     worst: "いちばん悪かったのは {d}。払った {a} が {v} になっていました。", under: "{n}か月のうち {k}か月は、月末の価値が払った額より低くなりました。", never: "どの月末も、価値は払った額以上でした。",
     later: "1年遅く始めた場合：払った額 {a}、価値 {v}。",
     rate: "ご自分の預金金利（年%）", account: "同じ額を年 {r} の預金に入れた場合：{v}。",
+    dividendsNote: "最近の数か月の配当はまだ発表されていません。最後にわかっている値を使っています。",
+    realNote: "最新の月の米国の物価はまだ発表されていません。出典の推定値を使っています。",
     planReal: "これは過去の話で、これからのことはわかりません。金額はすべて今の物価で表しています。手数料と税金は含みません。",
     planNote: "これは過去の話で、これからのことはわかりません。手数料、税金、物価の上昇は含みません。", noPlan: "この開始月のデータはありません。",
     both: "どちらも100から始めます。値は1か月の平均です。", worstFall: "最大の下げ", noPair: "共通する月が少なすぎます。", own: "それぞれの通貨で数えています：{a} は{m}、{b} は{n}。",
@@ -257,6 +268,8 @@ export const LONG_WORDS: Record<LangCode, LongWords> = {
     worst: "가장 나빴던 때는 {d}입니다. 넣은 돈 {a}, 가치 {v}.", under: "{n}개월 가운데 {k}개월은 월말 가치가 넣은 돈보다 적었습니다.", never: "모든 월말에 가치가 넣은 돈보다 적지 않았습니다.",
     later: "1년 늦게 시작했다면: 넣은 돈 {a}, 가치 {v}.",
     rate: "내 예금 금리, 연 %", account: "같은 돈을 연 {r} 예금에 넣었다면: {v}.",
+    dividendsNote: "가장 최근 몇 달의 배당은 아직 발표되지 않아, 마지막으로 알려진 값을 씁니다.",
+    realNote: "가장 최근 달의 미국 물가는 아직 발표되지 않아, 출처의 추정값을 씁니다.",
     planReal: "이것은 지난 일이며 앞으로를 알려 주지 않습니다. 모든 금액은 오늘 물가 기준입니다. 수수료와 세금은 뺐습니다.",
     planNote: "이것은 지난 일이며 앞으로를 알려 주지 않습니다. 수수료, 세금, 물가 상승은 뺐습니다.", noPlan: "이 시작 시점의 자료가 없습니다.",
     both: "둘 다 100에서 시작합니다. 값은 한 달 평균입니다.", worstFall: "가장 큰 하락", noPair: "둘이 겹치는 달이 너무 적습니다.", own: "각각 자기 통화로 셉니다: {a} {m}, {b} {n}.",
@@ -293,6 +306,8 @@ export const LONG_WORDS: Record<LangCode, LongWords> = {
     worst: "El peor momento fue {d}: {a} pagados, con un valor de {v}.", under: "Al final de {k} de {n} meses valía menos que el dinero pagado.", never: "Al final de cada mes valía al menos el dinero pagado.",
     later: "Lo mismo, empezando un año después: {a} pagados, con un valor de {v}.",
     rate: "Tu propio interés de ahorro, % al año", account: "Los mismos pagos en una cuenta al {r} al año: {v}.",
+    dividendsNote: "Los dividendos de los últimos meses aún no se han publicado. Se usa el último conocido.",
+    realNote: "Los precios de EE. UU. del último mes aún no se han publicado. La fuente usa su propia estimación.",
     planReal: "Esto es el pasado. No dice qué viene después. Todas las cantidades están a precios de hoy. No incluye comisiones ni impuestos.",
     planNote: "Esto es el pasado. No dice qué viene después. No incluye comisiones, impuestos ni la subida de los precios.", noPlan: "No hay números para este inicio.",
     both: "Los dos empiezan en 100. Los valores son medias de un mes.", worstFall: "Peor caída", noPair: "Tienen muy pocos meses en común.", own: "Cada uno se cuenta en su moneda: {a} en {m}, {b} en {n}.",
@@ -329,6 +344,8 @@ export const LONG_WORDS: Record<LangCode, LongWords> = {
     worst: "Le pire moment : {d}, {a} versés pour une valeur de {v}.", under: "À la fin de {k} mois sur {n}, la valeur était inférieure à l'argent versé.", never: "À la fin de chaque mois, la valeur était au moins égale à l'argent versé.",
     later: "La même chose, commencée un an plus tard : {a} versés, valeur {v}.",
     rate: "Votre propre taux d'épargne, % par an", account: "Les mêmes versements sur un compte à {r} par an : {v}.",
+    dividendsNote: "Les dividendes des derniers mois ne sont pas encore publiés. Le dernier connu est utilisé.",
+    realNote: "Les prix américains du dernier mois ne sont pas encore publiés. La source utilise sa propre estimation.",
     planReal: "C'est le passé. Il ne dit pas ce qui vient. Tous les montants sont aux prix d'aujourd'hui. Les frais et les impôts ne sont pas comptés.",
     planNote: "C'est le passé. Il ne dit pas ce qui vient. Les frais, les impôts et la hausse des prix ne sont pas comptés.", noPlan: "Pas de chiffres pour ce début.",
     both: "Les deux partent de 100. Les valeurs sont des moyennes d'un mois.", worstFall: "Pire baisse", noPair: "Ces deux séries ont trop peu de mois en commun.", own: "Chacun est compté dans sa monnaie : {a} en {m}, {b} en {n}.",
@@ -365,6 +382,8 @@ export const LONG_WORDS: Record<LangCode, LongWords> = {
     worst: "Der schlechteste Moment war {d}: {a} eingezahlt, Wert {v}.", under: "Am Ende von {k} der {n} Monate war es weniger wert als das eingezahlte Geld.", never: "Am Ende jedes Monats war es mindestens so viel wert wie das eingezahlte Geld.",
     later: "Das Gleiche, ein Jahr später begonnen: {a} eingezahlt, Wert {v}.",
     rate: "Dein eigener Sparzins, % pro Jahr", account: "Die gleichen Einzahlungen auf einem Konto mit {r} pro Jahr: {v}.",
+    dividendsNote: "Die Dividenden der neuesten Monate sind noch nicht veröffentlicht. Dafür gilt die letzte bekannte.",
+    realNote: "Die US-Preise des neuesten Monats sind noch nicht veröffentlicht. Die Quelle nimmt ihre eigene Schätzung.",
     planReal: "Das ist die Vergangenheit. Sie sagt nicht, was kommt. Alle Beträge sind in heutigen Preisen. Gebühren und Steuern sind nicht enthalten.",
     planNote: "Das ist die Vergangenheit. Sie sagt nicht, was kommt. Gebühren, Steuern und steigende Preise sind nicht enthalten.", noPlan: "Für diesen Beginn gibt es keine Zahlen.",
     both: "Beide beginnen bei 100. Die Werte sind Monatsdurchschnitte.", worstFall: "Schlimmster Rückgang", noPair: "Die beiden haben zu wenige gemeinsame Monate.", own: "Jeder Wert zählt in eigenem Geld: {a} in {m}, {b} in {n}.",

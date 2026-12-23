@@ -25,6 +25,9 @@ module.exports = [
       const plainWords = await said.innerText();
       for (const i of [0, 1]) await page.locator(".lg-check input").nth(i).check();
       assert.notEqual(await said.innerText(), plainWords);
+      const main = await page.locator("main").innerText();
+      assert.match(main, /Dafür gilt die letzte bekannte/, "a stand-in number is named");
+      assert.match(main, /ihre eigene Schätzung/);
       for (const i of [0, 1]) await page.locator(".lg-check input").nth(i).uncheck();
       assert.equal(await said.innerText(), plainWords);
       assert.match(await page.locator(".lg-stays").innerText(), /10 Jahre\s+Endete tiefer: 1\d\s% \(1\d\d von 1\.\d{3}\)/);

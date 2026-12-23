@@ -119,6 +119,11 @@ export function LongPage({ ask, lang, w, children }: { ask: LongAsk; lang: LangC
                 <input type="checkbox" checked={real} onChange={(e) => setReal(e.target.checked)} /> <span>{w.real}</span>
               </label>
             )}
+            {(dividends && ok(got[at.i])?.reply.div ? [w.dividendsNote] : []).concat(inReal ? [w.realNote] : []).map((note) => (
+              <p key={note} className="day-src">
+                {note}
+              </p>
+            ))}
             <p className="day-src">
               {whatOf(at.i, w)} {fill(w.begins, { d: f.date(all[0][0]) })} <Source id={at.i} last={f.date(all.at(-1)![0])} w={w} /> {rateOf(at.i) && w.rates}
             </p>
