@@ -3,6 +3,7 @@ import { ImageResponse } from "next/og";
 import { ShareFrame } from "@/components/share-frame";
 import { isLang, type LangCode } from "@/lib/languages";
 import { WHAT } from "@/lib/stock/industries";
+import { symbolFrom } from "@/lib/stock/path";
 import { whoIs } from "@/lib/stock/who";
 import { STOCK_WORDS } from "@/lib/stock/words";
 import { pageLang, publicReading } from "@/lib/stories/page";
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request, { params }: { params: Promise<{ symbol: string }> }) {
   const lang = pageLang(new URL(req.url).searchParams.get("lang") ?? undefined, null, isLang) as LangCode;
-  const r = publicReading() ? await whoIs(decodeURIComponent((await params).symbol), () => false) : null;
+  const r = publicReading() ? await whoIs(symbolFrom((await params).symbol), () => false) : null;
   // Nothing we know by ourselves: the site's own preview.
   if (r?.kind !== "ok") return Response.redirect(new URL("/opengraph-image", req.url), 302);
   const it = r.who;

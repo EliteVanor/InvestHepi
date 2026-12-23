@@ -18,6 +18,7 @@ import { pageMeta } from "@/lib/page-meta";
 import { memHit } from "@/lib/ratelimit";
 import { WHAT } from "@/lib/stock/industries";
 import { stockCalls, stockNews } from "@/lib/stock/page";
+import { symbolFrom } from "@/lib/stock/path";
 import { stockPath, whoIs, type Who, type WhoRead } from "@/lib/stock/who";
 import { STOCK_WORDS } from "@/lib/stock/words";
 import { pageLang, publicReading } from "@/lib/stories/page";
@@ -34,26 +35,19 @@ const who = cache(async (raw: string): Promise<WhoRead> => {
   const h = new Headers(await headers());
   return whoIs(raw, () => memHit("who", new Request("http://page.local", { headers: h }), LOOKUPS_PER_MIN, 60).ok);
 });
-const decoded = (raw: string) => {
-  try {
-    return decodeURIComponent(raw);
-  } catch {
-    return raw;
-  }
-};
 
 async function open({ params, searchParams }: Props) {
   if (!publicReading()) notFound();
   const { lang: q, with: beside } = await searchParams;
   const asked = typeof q === "string" && isLang(q) ? (q as LangCode) : undefined;
   const lang = pageLang(asked, (await headers()).get("accept-language"), isLang) as LangCode;
-  const symbol = decoded((await params).symbol);
+  const symbol = symbolFrom((await params).symbol);
   const r = await who(symbol);
   if (r.kind === "gone") notFound();
   if (r.kind === "moved") redirect(stockPath(r.to, asked));
   let second: Who | null = null;
   if (typeof beside === "string" && r.kind === "ok" && !r.who.delisted) {
-    const s = await who(decoded(beside).trim().toUpperCase());
+    const s = await who(beside.trim().toUpperCase());
     const s2 = s.kind === "moved" ? await who(s.to) : s;
     if (s2.kind === "ok" && s2.who.symbol !== r.who.symbol && !s2.who.delisted) second = s2.who;
   }

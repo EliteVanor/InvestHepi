@@ -168,6 +168,8 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   assert.ok(day.missing.includes("price") && !day.price, "no price source answers: no price, and it says so");
   assert.equal(day.flow.net, -18e9);
   assert.deepEqual(day.room, { date: today, left: 129, max: 300 });
+  const image = await import("../../src/app/stock/[symbol]/image/route");
+  for (const s of ["%E0", "ZZZ.VN"]) assert.equal((await image.GET(new Request(`http://x.test/stock/${s}/image`), { params: Promise.resolve({ symbol: s }) })).status, 302, `${s}: the site's own picture, never an error`);
   const flc = await (await get("FLC.VN")).json();
   assert.deepEqual([flc.missing, flc.price], [[], undefined], "a company that left the exchange has no numbers to miss");
 
