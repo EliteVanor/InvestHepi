@@ -51,7 +51,7 @@ Minh, a learner of English from V_34, passes too. That makes 28 walks.
 - **Closing a box could lose the reader's place.** Linh tapped a word while the home market was still loading, and came back 266 px away from it. The page behind an open box now moves with what arrives, and the waiting home block is about as high as the real one.
 - **A page kept for offline could be lost.** The worker deleted the old copy before the new one was complete. A network that dropped in between left nothing. It also downloaded each kept page twice.
 - **A made-up symbol asked up to five sources on every request.** Now a failure rests for 30 seconds, one address can try 200 unknown symbols in 10 minutes, and search has a limit.
-- **Seven files sent a browser's name to data sources,** six of them with a page address that was not ours, against our own rule. Now every price and calendar source gets one honest name. The sources that answered before still answer it.
+- **Seven files sent a browser's name to data sources,** six of them with a page address that was not ours, against our own rule. Now every price and calendar source gets one honest name. On production one source stopped answering it and one started (see below).
 - **Keyboard:** on a phone the focus could land under the tab bar, on `/learn` under the search box. After the sign-in box closed, the place was lost.
 - **Dead ends:** an unknown address showed one English line without a way back. A page whose script fails did the same. Both now speak 8 languages.
 - **Charts for a screen reader:** the price chart was called "PNJ.VN chart" in every language. Now it says the range with its first and last value. Small tables have a name.
@@ -79,6 +79,11 @@ Minh, a learner of English from V_34, passes too. That makes 28 walks.
 **Cost:** no AI. First load 172.3 kB of 175. The simulated weekday: 5,387 database commands.
 
 **Production at the start (14:00 UTC):** the database still refuses.
+
+**Production (15:30 UTC, read-only):** the four pages work, an unknown address answers 404 in the reader's language, no script errors, nothing wider than the screen. Two things differed from the local build:
+
+- Yahoo answers our honest name. It refused the browser's name before, so world prices came from substitutes: gold was an estimate and Bitcoin a fund. Now both are the real level. Whether this lasts is not known.
+- Nasdaq's earnings calendar does not answer our honest name. That uncovered an older fault: one index or Vietnamese share in a reader's list threw away Finnhub's answers for all companies. Follow-up `V_41-earnings-dates`: each company stands for itself, Nasdaq is only asked by installs without a Finnhub key, and gaps are asked again after half an hour. The company page moved too much while its numbers came (0.126, now 0.02).
 
 ## V_40: the long view (Dec 23 2026)
 
