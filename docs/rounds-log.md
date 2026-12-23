@@ -36,6 +36,7 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Known gaps:** no levels for Spain's IBEX (no free daily table). The Banks of Japan and Korea publish no hour, so their days stand under "no hour given".
 - **Cost:** no AI, no new database command. First load 172.0 kB of 175. The simulated weekday: 5,394 database commands.
 - **Production at the start (19:00 UTC):** the database still refuses.
+- **Production (20:03 UTC, read-only):** `/today` works in four languages and time zones, with no script errors and nothing wider than the screen. All 11 indexes answer, levels for 10. The calendar has its US dates again. Finnhub answered with no large company reporting in the next days, so a real results row has not been seen yet: look again in the middle of January. The database still refuses.
 
 ## V_41: stress test (Dec 23 2026)
 
