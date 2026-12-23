@@ -225,7 +225,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
     assert.equal(L.calTitle(t, { date: "2026-12-09", kind: "macro", title: "FOMC rate decision", importance: 3 }), "Fed quyết định lãi suất (FOMC)");
     assert.equal(L.calTitle(t, { date: "2026-11-17", kind: "earnings", title: "NVDA earnings (EPS est. 2.52)", importance: 2 }), "NVDA công bố KQKD (EPS dự kiến 2.52)");
     assert.equal(L.calWhen(t, "after close"), t("cal.afterClose"));
-    assert.deepEqual(L.calNotes(t, ["Economic releases unavailable (BLS 403).", "FOMC dates for next year aren't in the app yet (update src/lib/calendar.ts)."]), [t("cal.noteMacro")], "diagnostics become one plain sentence; developer hints are dropped");
+    assert.deepEqual(L.calNotes(t, ["Economic releases incomplete: a list in src/lib/releases.ts ends inside this window.", "Something for developers."]), [t("cal.noteMacro")], "diagnostics become one plain sentence; developer hints are dropped");
     assert.equal(L.moodDetail(t, "-1.3% vs 125d"), "-1.3% so với TB 125 ngày");
     assert.equal(L.moodDetail(t, "4/9 up"), "4/9 tăng");
     assert.equal(L.moodDetail(t, "RSI 47"), "RSI 47");

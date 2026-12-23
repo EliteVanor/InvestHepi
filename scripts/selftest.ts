@@ -38,15 +38,6 @@ const day = (n: number) => {
 let nd = 2;
 while ([0, 6].includes(new Date(day(nd) + "T12:00:00Z").getUTCDay())) nd++;
 const NASDAQ_DAY = day(nd);
-const BLS_ICS = [
-  "BEGIN:VCALENDAR",
-  "BEGIN:VEVENT", `DTSTART;TZID=America/New_York:${day(3).replace(/-/g, "")}T083000`, "SUMMARY:Consumer Price Index for", " October 2026", "END:VEVENT",
-  "BEGIN:VEVENT", `DTSTART;TZID=America/New_York:${day(5).replace(/-/g, "")}T083000`, "SUMMARY:Employment Situation for October 2026", "END:VEVENT",
-  "BEGIN:VEVENT", `DTSTART;VALUE=DATE:${day(4).replace(/-/g, "")}`, "SUMMARY:County Employment and Wages", "END:VEVENT",
-  "BEGIN:VEVENT", `DTSTART;VALUE=DATE:${day(60).replace(/-/g, "")}`, "SUMMARY:Consumer Price Index far future", "END:VEVENT",
-  "END:VCALENDAR",
-].join("\r\n");
-
 function chart(sym: string) {
   const days: number[] = [];
   const closes: number[] = [];
@@ -65,7 +56,6 @@ globalThis.fetch = (async (input: string | URL | Request) => {
     return new Response(JSON.stringify(chart(sym)), { status: 200 });
   }
   if (url.includes("aljazeera")) return new Response("nope", { status: 503 });
-  if (url.includes("bls.gov")) return new Response(BLS_ICS, { status: 200 });
   if (url.includes("api.nasdaq.com")) {
     const d = new URL(url).searchParams.get("date");
     const rows = d === NASDAQ_DAY ? [{ symbol: "NVDA", time: "time-after-hours", epsForecast: "$1.10" }, { symbol: "ZZZZ", time: "time-pre-market" }] : [];
@@ -111,20 +101,14 @@ async function main() {
   const { loadHistory } = await import("../src/lib/briefings");
   assert.equal((await loadHistory("interests")).length, 1, "digest archived to history");
 
-  // Calendar: BLS parsing (folded lines, irrelevant releases skipped, window), Nasdaq filtered to our tickers.
-  const { getCalendar, parseBlsIcs, fomcEvents } = await import("../src/lib/calendar");
+  // Calendar: Nasdaq filtered to our tickers (the official dates have their own test: scripts/v19/releases.ts).
+  const { getCalendar } = await import("../src/lib/calendar");
   const { DEFAULT_INTERESTS } = await import("../src/lib/config");
   const cal = await getCalendar(DEFAULT_INTERESTS, { force: true });
   const titles = cal.events.map((e) => `${e.date} ${e.title} ${e.time ?? ""}`);
   console.log("Calendar:", titles, cal.notes);
-  assert.ok(cal.events.some((e) => e.title === "CPI inflation" && e.time === "08:30 ET"), "CPI parsed from BLS feed");
-  assert.ok(cal.events.some((e) => e.title.startsWith("Jobs report")), "jobs report parsed");
-  assert.ok(!cal.events.some((e) => /County/.test(e.title)), "irrelevant BLS releases skipped");
   assert.ok(cal.events.some((e) => e.ticker === "NVDA" && e.time === "after close" && e.date === NASDAQ_DAY), "Nasdaq earnings for our ticker");
   assert.ok(!cal.events.some((e) => e.ticker === "ZZZZ"), "other companies' earnings filtered out");
-  assert.equal(parseBlsIcs(BLS_ICS, day(0), day(21)).length, 2);
-  assert.equal(fomcEvents("2026-12-01", "2026-12-31").events[0].date, "2026-12-09", "FOMC Dec 2026");
-  assert.equal(fomcEvents("2027-12-20", "2028-01-10").covered, false, "flags missing next-year FOMC dates (2028 is not in the app yet)");
 
   // History is capped.
   const { refreshSection } = await import("../src/lib/pipeline");

@@ -3,16 +3,16 @@
  * its own calendar. Pure. Times come as text ("14:00 ET", "14:45 ICT"); a day with no clock time is an all-day event.
  */
 import { zonedToUtc } from "./markets";
+import { CLOCKS } from "./releases";
 import type { CalendarEvent } from "./types";
 
-const ZONES: Record<string, string> = { ET: "America/New_York", ICT: "Asia/Ho_Chi_Minh" };
 /** How long an event with a clock time lasts in the calendar. */
 const LENGTH_MS = 30 * 60_000;
 
 /** The instant an event happens, or null when only its day is known. */
 export function eventStart(e: Pick<CalendarEvent, "date" | "time">): Date | null {
-  const m = e.time?.match(/^(\d{1,2}):(\d{2}) (ET|ICT)$/);
-  return m ? zonedToUtc(e.date, Number(m[1]) * 60 + Number(m[2]), ZONES[m[3]]) : null;
+  const m = e.time?.match(/^(\d{1,2}):(\d{2}) (\w+)$/);
+  return m && Object.hasOwn(CLOCKS, m[3]) ? zonedToUtc(e.date, Number(m[1]) * 60 + Number(m[2]), CLOCKS[m[3]]) : null;
 }
 
 const text = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");

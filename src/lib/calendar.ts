@@ -1,8 +1,8 @@
 /**
  * "Up next" catalysts: earnings for the user's tickers + US macro releases.
  * Every source is optional; the panel just shows what loaded.
- *  - FOMC: hard-coded from the Fed's published 2026 and 2027 schedules (update yearly).
- *  - BLS (CPI, jobs, PPI, JOLTS): BLS release-schedule iCal feed, when reachable.
+ *  - Rate decisions and US releases: typed in from the official schedules (releases.ts, update yearly). The labor bureau's own
+ *    calendar feed refuses servers, so it is not asked any more (V_42).
  *  - Earnings: Finnhub (with FINNHUB_API_KEY), for US companies only. Without a key: Nasdaq's public calendar, which
  *    refuses most servers.
  */
@@ -10,20 +10,11 @@ import { createHash } from "node:crypto";
 import { getJSON, setJSON } from "./store";
 import type { CalendarEvent, Interest } from "./types";
 import { dayIn, NY } from "./dates";
+import { clockName, listsEnding, RELEASES, releasesBetween, type Release } from "./releases";
 import { FTSE_STEPS, ftseTitle, HNX_MOVE } from "./vn-events";
 import { USER_AGENT } from "./user-agent";
 import { finnhubEarnings, isFinnhubSymbol } from "./finnhub";
 
-// Decision day (second day of each meeting). Statement 2:00 PM ET, press conference 2:30 PM ET.
-// Source: https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm (2026), and the Fed's revised 2027
-// schedule of Nov 12 2026 (https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm): the last
-// meeting moved from Dec 7-8 to Nov 16-17; Oct 26-27 is a strategy-only meeting with no policy decision, so it is not
-// listed. The Fed marks each date tentative until the meeting before it confirms it. Which 2027 meetings carry
-// projections (SEP_MONTHS covers Mar, Jun, Sep) was not checked for Nov 17.
-const FOMC: Record<number, string[]> = {
-  2026: ["2026-01-28", "2026-03-18", "2026-04-29", "2026-06-17", "2026-07-29", "2026-09-16", "2026-10-28", "2026-12-09"],
-  2027: ["2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15", "2027-11-17"],
-};
 const SEP_MONTHS = new Set(["03", "06", "09", "12"]); // meetings with economic projections (dot plot)
 
 const WINDOW_DAYS = 21;
@@ -40,20 +31,23 @@ function addDays(iso: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export function fomcEvents(from: string, to: string): { events: CalendarEvent[]; covered: boolean } {
-  const years = new Set([Number(from.slice(0, 4)), Number(to.slice(0, 4))]);
-  const covered = [...years].every((y) => FOMC[y]);
-  const events = Object.values(FOMC)
-    .flat()
-    .filter((d) => d >= from && d <= to)
-    .map((d) => ({
-      date: d,
-      time: "14:00 ET",
-      kind: "macro" as const,
-      title: SEP_MONTHS.has(d.slice(5, 7)) ? "FOMC rate decision + projections" : "FOMC rate decision",
-      importance: 3 as const,
-    }));
-  return { events, covered };
+/** Another country's bank belongs on a tab that follows that country's market. */
+const BANK_OF: [RegExp, Release["where"]][] = [
+  [/^\^(GDAXI|STOXX50E|FCHI|IBEX)$/, "eu"],
+  [/^\^FTSE$/, "gb"],
+  [/^\^N225$/, "jp"],
+  [/^\^KS11$/, "kr"],
+];
+/** The official dates of the window: US ones for everybody, the others where the tickers follow that market. `ended`: lists that stop inside it. Exported for tests. */
+export function officialEvents(from: string, to: string, tickers: string[] = []): { events: CalendarEvent[]; ended: boolean } {
+  const places = new Set<Release["where"]>(["us", ...BANK_OF.filter(([re]) => tickers.some((t) => re.test(t))).map(([, w]) => w)]);
+  const events = releasesBetween(from, to)
+    .filter((r) => places.has(RELEASES[r.id].where))
+    .map(({ id, date }): CalendarEvent => {
+      const r = RELEASES[id];
+      return { date, ...(r.at ? { time: `${r.at} ${clockName(r.tz)}` } : {}), kind: "macro", title: id === "fed" && SEP_MONTHS.has(date.slice(5, 7)) ? `${r.title} + projections` : r.title, importance: r.importance };
+    });
+  return { events, ended: listsEnding(to).some((id) => places.has(RELEASES[id].where)) };
 }
 
 /**
@@ -80,36 +74,6 @@ export const vnEvents = (from: string, to: string): CalendarEvent[] =>
   [...FTSE_STEPS.map((s) => ({ date: s.date, time: "after close", title: ftseTitle(s) })), ...HNX_MOVE]
     .filter((e) => e.date >= from && e.date <= to)
     .map((e) => ({ ...e, kind: "macro", importance: 2 }));
-
-const BLS_RELEASES: [RegExp, string, 1 | 2 | 3][] = [
-  [/consumer price index/i, "CPI inflation", 3],
-  [/employment situation/i, "Jobs report (nonfarm payrolls)", 3],
-  [/producer price index/i, "PPI inflation", 2],
-  [/job openings and labor turnover/i, "JOLTS job openings", 2],
-];
-
-/** Parse a BLS iCal feed. Exported for tests. */
-export function parseBlsIcs(ics: string, from: string, to: string): CalendarEvent[] {
-  const out: CalendarEvent[] = [];
-  const unfolded = ics.replace(/\r?\n[ \t]/g, "");
-  for (const block of unfolded.split("BEGIN:VEVENT").slice(1)) {
-    const summary = block.match(/\nSUMMARY[^:]*:(.*)/)?.[1]?.trim() ?? "";
-    const start = block.match(/\nDTSTART[^:]*:(\d{8})(?:T(\d{2})(\d{2}))?/);
-    if (!start) continue;
-    const date = `${start[1].slice(0, 4)}-${start[1].slice(4, 6)}-${start[1].slice(6, 8)}`;
-    if (date < from || date > to) continue;
-    const match = BLS_RELEASES.find(([re]) => re.test(summary));
-    if (!match) continue;
-    out.push({ date, time: start[2] ? `${start[2]}:${start[3]} ET` : "08:30 ET", kind: "macro", title: match[1], importance: match[2] });
-  }
-  return out;
-}
-
-async function blsEvents(from: string, to: string): Promise<CalendarEvent[]> {
-  const res = await get("https://www.bls.gov/schedule/news_release/bls.ics", { Accept: "text/calendar,*/*" });
-  if (!res.ok) throw new Error(`BLS ${res.status}`);
-  return parseBlsIcs(await res.text(), from, to);
-}
 
 const hourLabel = (h: string) => (h === "bmo" ? "before open" : h === "amc" ? "after close" : undefined);
 
@@ -185,19 +149,15 @@ export async function buildCalendar(interests: Interest[], now = new Date()): Pr
   const notes: string[] = [];
   const events: CalendarEvent[] = [];
 
-  const f = fomcEvents(from, to);
-  events.push(...f.events);
-  if (!f.covered) notes.push("FOMC dates for next year aren't in the app yet (update src/lib/calendar.ts).");
-
   const tickers = [...new Set(interests.flatMap((i) => i.tickers))];
+  const official = officialEvents(from, to, tickers);
+  events.push(...official.events);
+  if (official.ended) notes.push("Economic releases incomplete: a list in src/lib/releases.ts ends inside this window.");
   if (tickers.some((t) => t.toUpperCase().endsWith(".VN"))) events.push(...vnFuturesExpiry(from, to), ...vnEvents(from, to));
   const companies = tickers.filter(isFinnhubSymbol);
-  const [bls, earnings] = await Promise.allSettled([
-    blsEvents(from, to),
+  const [earnings] = await Promise.allSettled([
     !companies.length ? { events: [], missing: [] } : (process.env.FINNHUB_API_KEY ? earningsOf : nasdaqEarnings)(companies, from, to),
   ]);
-  if (bls.status === "fulfilled") events.push(...bls.value);
-  else notes.push(`Economic releases unavailable (${(bls.reason as Error).message}).`);
   if (earnings.status === "fulfilled") {
     events.push(...earnings.value.events);
     if (earnings.value.missing.length) notes.push(`Earnings dates unavailable for ${earnings.value.missing.join(", ")}.`);
