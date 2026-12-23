@@ -83,8 +83,11 @@ export function landingTab(lang: string): { tab: SectionId; guess: boolean } {
   });
   if (saved && saved !== "interests" && (SECTION_IDS as string[]).includes(saved)) return { tab: saved as SectionId, guess: false };
   if (signedIn || !document.documentElement.hasAttribute("data-accounts")) return { tab: "interests", guess: false };
-  return { tab: lang === "vi" ? "vn" : "world", guess: true };
+  return { tab: visitorTab(lang), guess: true };
 }
+const visitorTab = (lang: string): SectionId => (lang === "vi" ? "vn" : "world");
+/** The section once the account is known. `guess`: the one we opened because we took the reader for a visitor. */
+export const settledTab = (now: SectionId, signedIn: boolean, guess: SectionId | null, lang: string): SectionId => (signedIn ? (now === guess ? "interests" : now) : now === "interests" ? visitorTab(lang) : now);
 export const noteSignedIn = (yes: boolean) => lsTry(() => (yes ? localStorage.setItem(SIGNED_IN_KEY, "1") : localStorage.removeItem(SIGNED_IN_KEY)));
 
 /** The open section, set before the first paint of the app (V_41: it moved the page twice on a slow phone) and saved on every change. */
@@ -102,8 +105,9 @@ export function useSavedTab(startLang: () => string) {
   /** Once the account is known: a visitor leaves "My Interests", and somebody signed in whom we took for a visitor goes there, unless they moved on already. */
   const settle = useCallback((signedIn: boolean, lang: string) => {
     noteSignedIn(signedIn);
-    setTab((now) => (!signedIn && now === "interests" ? (lang === "vi" ? "vn" : "world") : signedIn && now === guessed.current ? "interests" : now));
+    const guess = guessed.current; // read now: the updater runs later
     guessed.current = null;
+    setTab((now) => settledTab(now, signedIn, guess, lang));
   }, []);
   /** Chosen (a tap, a link to a story): no longer our guess. */
   const open = useCallback((s: SectionId) => {

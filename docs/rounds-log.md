@@ -59,10 +59,11 @@ Minh, a learner of English from V_34, passes too. That makes 27 walks.
 **Checked**
 
 - 2,191 strange requests to every public address (odd characters, long input, script in names, wrong methods): no crash, nothing came back as markup, nothing slow.
-- A crawler over every link and the sitemap: 1,649 addresses, no dead link, no endless loop, 39 database commands in total.
+- A crawler over every link and the sitemap: 1,649 addresses, no dead link, no endless loop, 40 database commands in total.
 - A public page costs 0 to 2 database commands on its first view and none on the next. The simulated weekday stays under 6,000.
 - 16 pages in four states: normal, database refusing, AI refusing, no network. 256 views in 8 languages at 320 px (dark, largest text) and 1440 px.
 - Keyboard only on 13 pages at two widths: every stop has a name and a visible ring, no trap, every box closes with Escape.
+- Seven ways to arrive on the front page, signed in and not, in a browser with a test account. This found a slip of this round before it shipped: a signed-in reader on a new device landed on World.
 - A phone four times slower on slow 4G: first words after about 0.6 seconds on four pages, a tap answers within about 0.12 seconds.
 
 **Listed, not fixed**
@@ -72,9 +73,9 @@ Minh, a learner of English from V_34, passes too. That makes 27 walks.
 - A market chip in a story card shows today's change, also when the story is a day old. The reason next to it can then point the other way ("lifts the price", −3.6%). V_47 has to say since when.
 - No file is over 1,000 lines, so none was split.
 
-**Not checked:** a real phone, a real screen reader, the new texts by native speakers. A signed-in reader's first visit after this change was tested as a rule, not in a browser.
+**Not checked:** a real phone, a real screen reader, the new texts by native speakers.
 
-**Cost:** no AI. First load 171.9 kB of 175.
+**Cost:** no AI. First load 172.1 kB of 175. The simulated weekday: 5,387 database commands.
 
 **Production at the start (14:00 UTC):** the database still refuses.
 

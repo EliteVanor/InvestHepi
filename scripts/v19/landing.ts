@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { openFirst } from "../../src/components/shell/section-data";
-import { landingTab, noteSignedIn } from "../../src/components/shell/hooks";
+import { landingTab, noteSignedIn, settledTab } from "../../src/components/shell/hooks";
 
 const m = new Map<string, string>();
 let accounts = true;
@@ -22,6 +22,11 @@ noteSignedIn(false);
 assert.equal(m.has("ih-in"), false);
 m.set("ih-tab", "nonsense");
 assert.equal(landingTab("en").tab, "world");
+assert.equal(settledTab("world", true, "world", "en"), "interests", "signed in all along, on a device without the mark");
+assert.equal(settledTab("us", true, "world", "en"), "us", "moved on already");
+assert.equal(settledTab("world", true, null, "en"), "world", "chosen, not guessed");
+assert.equal(settledTab("interests", false, null, "vi"), "vn", "signed out since");
+assert.equal(settledTab("us", false, null, "vi"), "us");
 accounts = false;
 assert.deepEqual(landingTab("en"), { tab: "interests", guess: false }, "a private copy has one reader, who has interests");
 g.localStorage = undefined;
