@@ -24,6 +24,60 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Order changed.** `find-anything` is now V_44 and `share-and-teach` V_45, with review 3. Threads, evidence and the week follow as V_46 to V_48. They need stored cards, and each day later is a better chance that the database is back. The scheduled tasks have the new order.
 - **Question looked up:** does a chart as sound help blind readers? As a companion. In interviews with 12 screen reader users it gave the overview and the trend but little detail ([study](https://faculty.washington.edu/wobbrock/pubs/w4a-25.01.pdf)). Seen in a search summary, not in the full paper. So V_43 builds words and tables first and sound last.
 
+## V_41: stress test (Dec 23 2026)
+
+No new features. The question was whether V_34 to V_40 work together, for every reader and on a bad day.
+
+**The ten readers**
+
+| Reader | Came to do | Result |
+|---|---|---|
+| Linh, 22, Hanoi, small phone | say why the VN-Index fell | Pass: 4 walks |
+| Mr. Hùng, 61, Cần Thơ, largest text | gold and dong without help | Pass: 6 walks, nothing cut off |
+| Yuki, 34, Osaka, Japanese | Japan first, words explained | Pass: 2 walks |
+| Jonas, 41, Köln, once a week | done quickly, no push to trade | Pass: 2 walks. His weekly page comes in V_48 |
+| Min-jun, 29, Seoul, dark | what comes next, at what hour | Partly: market hours yes, US inflation and jobs dates no (see "Listed") |
+| Camille, 31, Lyon, French | a first step without an unknown word | Pass: 3 walks |
+| Ana, 38, Madrid, Spanish | a calm summary that ends | Pass: 1 walk |
+| Thu, 47, Đà Nẵng, blind | everything a chart shows | Partly: last day, first and last value and tables by keyboard. The rest is V_43 |
+| David, 45, San Jose | Vietnam in his own time zone | Pass: 4 walks |
+| Wei, 52, Singapore, trusts no AI | who said it, in one tap | Partly: outlets of a story yes. Which outlet said which sentence is V_47 |
+
+Minh, a learner of English from V_34, passes too. That makes 27 walks.
+
+**Found and fixed, each with a test or a script that fails without the fix**
+
+- **The front page jumped on a slow phone.** It arrived as "My Interests", became World, then added two lines: a layout shift of 0.605, where 0.1 is the usual limit. Now 0.006. The open section is asked for before the three behind it, so its text arrives about half a second earlier.
+- **A page kept for offline could be lost.** The worker deleted the old copy before the new one was complete. A network that dropped in between left nothing. It also downloaded each kept page twice.
+- **A made-up symbol asked up to five sources on every request.** Now a failure rests for 30 seconds, one address can try 200 unknown symbols in 10 minutes, and search has a limit.
+- **Seven files sent a browser's name to data sources,** six of them with a page address that was not ours, against our own rule. Now every price and calendar source gets one honest name. The sources that answered before still answer it.
+- **Keyboard:** on a phone the focus could land under the tab bar, on `/learn` under the search box. After the sign-in box closed, the place was lost.
+- **Dead ends:** an unknown address showed one English line without a way back. A page whose script fails did the same. Both now speak 8 languages.
+- **Charts for a screen reader:** the price chart was called "PNJ.VN chart" in every language. Now it says the range with its first and last value. Small tables have a name.
+- **One home for facts that sat in 2 to 7 files:** time zones, VNDirect's address, the shape of a symbol, the shared sections, escaping, source names. A test fails on the next copy.
+
+**Checked**
+
+- 2,191 strange requests to every public address (odd characters, long input, script in names, wrong methods): no crash, nothing came back as markup, nothing slow.
+- A crawler over every link and the sitemap: 1,649 addresses, no dead link, no endless loop, 39 database commands in total.
+- A public page costs 0 to 2 database commands on its first view and none on the next. The simulated weekday stays under 6,000.
+- 16 pages in four states: normal, database refusing, AI refusing, no network. 256 views in 8 languages at 320 px (dark, largest text) and 1440 px.
+- Keyboard only on 13 pages at two widths: every stop has a name and a visible ring, no trap, every box closes with Escape.
+- A phone four times slower on slow 4G: first words after about 0.6 seconds on four pages, a tap answers within about 0.12 seconds.
+
+**Listed, not fixed**
+
+- **US release dates are missing on the live site.** The Bureau of Labor Statistics refuses our server (403), before and after the honest name. V_42 has to find another source or leave the line out.
+- On the slow phone the largest text of the front page comes after 3.4 to 4 seconds, because it holds live prices. Lines without prices are there after 2 to 2.5 seconds.
+- A market chip in a story card shows today's change, also when the story is a day old. The reason next to it can then point the other way ("lifts the price", −3.6%). V_47 has to say since when.
+- No file is over 1,000 lines, so none was split.
+
+**Not checked:** a real phone, a real screen reader, the new texts by native speakers. A signed-in reader's first visit after this change was tested as a rule, not in a browser.
+
+**Cost:** no AI. First load 171.9 kB of 175.
+
+**Production at the start (14:00 UTC):** the database still refuses.
+
 ## V_40: the long view (Dec 23 2026)
 
 - **Shipped, core:** next to today's move of an index, how many days of the year before moved as much (home market, Vietnam card, quick look, company page, emails). `/long`: 13 series over 1, 5, 10, 20 or all years, the worst falls and how long each took to recover. The same amount every month: money paid in, value, worst moment, and the same with a start one year later. Your own savings rate next to it. After a fall over 2% the front page offers this page above the predictions.

@@ -88,7 +88,7 @@ For live checks against real APIs from a cloud sandbox, Node's built-in fetch ig
 | `src/lib/llm/` | prompts, model routing and budgets, schema, rule-based fallback; `predict.ts` is the prediction prompt and schema |
 | `src/lib/quote.ts`, `quote-view.ts` | the current quote every screen reads (see Prices below); `-view` is the browser-safe part (rules, windows, overlay, polling hours) |
 | `src/lib/market.ts`, `chart.ts`, `yahoo.ts`, `vnmarket.ts`, `worldmarket.ts`, `eastmoney.ts`, `finnhub.ts` | price sources behind it: daily history (`getQuotes`, `freshenQuotes`), chart series (`getChart`) |
-| `src/lib/dates.ts` | `dayIn(timeZone, at)`: calendar dates in a zone; use it instead of a new `Intl` formatter |
+| `src/lib/dates.ts`, `vndirect.ts`, `escape-html.ts`, `source-names.ts`, `user-agent.ts` | the one home of shared facts (V_41): `dayIn(timeZone, at)` instead of a new `Intl` formatter, `NY`, `HANOI`, `DAY_MS`, VNDirect's address, the name we give every price and calendar source. `scripts/v19/one-home.ts` fails on a second copy |
 | `src/lib/i18n/` | UI strings, one file per language (`en.ts` + `en-more.ts` define the keys). Browser code imports only `core.ts` (types, `translator`) and `load.ts` (`loadDict`: one language, fetched on its own); `index.ts` holds all 8 and is for the server and tests |
 | `src/app/page.tsx` | the single page: loads data, wires actions, lays out a section; its state lives in `components/shell/hooks.ts` (one hook per concern) and, for per-section data, `shell/section-data.ts`; the frame (top bar, sidebar, tab bar) in `shell/chrome.tsx`, the strip logic in `shell/strip.ts` |
 | `src/lib/reports.ts`, `reports-view.ts` | "Report a problem" on story cards: `POST /api/report`, 5 a day per address, 200 a day app-wide, `reports:<UTC date>` for 30 days, the owner's list in Status |
@@ -216,6 +216,9 @@ Single page: `src/app/page.tsx` loads data and composes components; its state is
 - Saved stories (V_37, `lib/saved-stories.ts`, `ih-cards`): the text as it was, at most 50, on this device only. `saved-file.ts` writes them with the saved headlines as one page any browser opens, and reads it back as untrusted input.
 - A hit rate is never shown or shared without its sample size, its range and "always up" beside it (V_34: `api/track/image` too).
 - Beginners (V_36): nothing on `/start` or `/safe` names a product or says buy, and `/safe` never says "safe" (`guide.ts` looks for forbidden words in all 8 languages). `/safe` sends and stores nothing; `/start` keeps finished lessons in `ih-lessons`. The "New to investing?" line shows for 3 days to a browser with no reading history (`ih-new`); `ih-tab` is not history, the page writes it on the first visit. The worker keeps `/start` and `/safe` even when they are the first page opened (`keep-page.tsx` sends the page's own address). An official link goes in `official.ts` only on the authority's own domain.
+- The section a visit opens on is decided before the first paint (V_41, `landingTab` in `shell/hooks.ts`; `data-accounts` on `<html>` says that the app has accounts, `ih-in` that somebody is signed in on this device). Nothing may be inserted above content that is already on the screen: `states.cjs slow=` fails over 0.1 of layout shift.
+- The open section is asked for first, the other three after its answers or 2.5 s (`openFirst` in `section-data.ts`).
+- Keyboard (V_41): scroll margins in `1-core.css` keep the focus out from under the bars. A sheet gives the focus back through `cameFrom()` (`overlay.ts`), because a button that disables itself has already lost it.
 - Text size (V_33): `data-size` on `<html>` sets `--read`; text people read uses `calc(<n>px * var(--read))`, controls keep plain px.
 - Phones: the big picture is compact so the first story shows above the tab bar; in the top bar the site name gives way (wraps and is clipped) when the buttons need the room. Check all 8 languages at 320-430 px and 720-1023 px (tablets: the section tabs share the top bar), signed out, during market hours: that is when the longest labels show.
 - The price strip (`MarketStrip` in `sections/strip.tsx`) takes labeled groups; for shared sections the page builds them from `Digest.strip` (or `SECTION_STRIPS` for older digests) overlaid with current quotes (`useLiveQuotes` in `live.tsx`, `overlayQuote`); a stand-in shows "via <ETF>" and its %, an after-hours or pre-market print sits in a small line under the price, stale cards are dashed. Mouse users get arrow buttons and drag-to-scroll.
@@ -252,6 +255,11 @@ These are the habits from past sessions. Follow them without being asked.
 - Check all 8 languages, phone and wide screens, light and dark. Phone overlays need a check with a short visual viewport (browser bars showing).
 - For any change, count the AI calls and tokens per day against the free-tier limits in `models.ts` and the schedule.
 - Report each finding with its evidence (the URL, the number, the screenshot), fix it, and add a regression test to that round's `scripts/v<N>test.ts`.
+
+**Stress scripts (V_41, `scripts/stress/`, local builds only; the header of each says how to run it)**
+- `addresses.cjs`: about 2,200 strange requests to every public address. `crawl.cjs`: every link and the sitemap, with a count of database commands from `fake-redis.cjs`. `keyboard.cjs`: every page and box with Tab, Enter and Escape. `states.cjs`: every page in the normal state, with the database or the AI refusing, offline, in 8 languages, and on a slow phone.
+- Never run walks and `addresses.cjs` at the same time: the flood uses up the limits, and walks fail for that reason alone.
+- A new public page goes into the `PAGES` list of `keyboard.cjs` and `states.cjs`, a new public address into `addresses.cjs`.
 
 **Research and ideas**
 - When a data source or outside service is involved, research before building: find the options, test the real endpoints from the sandbox, and prefer official, keyless, free sources. Write down what was rejected and why (see the Prices section).

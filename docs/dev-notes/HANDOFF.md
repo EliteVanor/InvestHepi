@@ -888,3 +888,17 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
 
 **Next.** V_41 (`docs/rounds-plan.md`), with plan review 2 first. For its repairs: seven readers (`worldmarket.ts`, `vnmarket.ts`, `vnlist.ts`, `chart.ts`, `search.ts`, `calendar.ts`, `yahoo.ts`) still send a browser's name. VNDirect accepts the honest one on production.
+
+## Dec 23 2026: stress test (branch `V_41-stress-test`)
+
+**Asked.** The scheduled round V_41 of [`docs/rounds-plan.md`](../rounds-plan.md), with plan review 2 first. The approval covers the plan and the merge. No new features.
+
+**What changed.** Repairs, listed with the ten-reader table in [`docs/rounds-log.md`](../rounds-log.md). New tools in `scripts/stress/`. Rules in `CLAUDE.md`, "Stress scripts (V_41)".
+
+**Decisions.** A visitor's section is decided before the first paint, from what the device knows (`landingTab`). `ih-in` marks a device where somebody is signed in. A source that refuses our honest name is a source we do not have. A symbol nobody could price rests 30 seconds, not longer, because a source can be down for a minute.
+
+**Traps found.** Walks and the address script must not run at the same time: the flood of requests uses up the limits, and three walks failed for that reason alone. A stand-in for the database must answer like the real one: ours sent base64 without being asked, and every count was wrong until then. Nvidia's 14% fall on Nov 20 2026 looks like a slip in the table and is not: AMD fell 13% the same day.
+
+**For V_42.** The US calendar has no release dates on production: `www.bls.gov` answers 403.
+
+**Next.** V_42 (`docs/rounds-plan.md`).

@@ -4,6 +4,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { clearPriceCaches, getChart } from "../../src/lib/chart";
 import { clearQuoteCaches } from "../../src/lib/quote";
 import { noteStrange, strangeLimited } from "../../src/lib/ratelimit";
+import { SYMBOL_LABELS } from "../../src/lib/symbols";
+import { ALIASES } from "../../src/lib/tickers";
 import { resetYahoo } from "../../src/lib/yahoo";
 
 const real = globalThis.fetch;
@@ -50,6 +52,8 @@ let asked: string[] = [];
   for (let i = 0; i < 4; i++) noteStrange(from("9.9.9.2"), codes(60, i * 60), t);
   assert.equal(strangeLimited(from("9.9.9.2"), t)?.status, 429);
   assert.equal(strangeLimited(from("9.9.9.3"), t), null);
+  noteStrange(from("9.9.9.6"), [...Object.keys(SYMBOL_LABELS), ...Object.keys(ALIASES), ...codes(150)], t);
+  assert.equal(strangeLimited(from("9.9.9.6"), t), null, "our own symbols are no guesses, also when their source is down");
   assert.equal(strangeLimited(from("9.9.9.2"), t + 10 * 60_000), null, "the next window starts at zero");
 
   // The routes use both limits.

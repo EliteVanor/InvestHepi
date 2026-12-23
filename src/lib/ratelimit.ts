@@ -1,4 +1,6 @@
 /** Per-day counters in the store. Not atomic, which is fine for a single-user app. */
+import { SYMBOL_LABELS } from "./symbols";
+import { ALIASES } from "./tickers";
 import { currentUid, OWNER, ukey } from "./context";
 import { getJSON, incrWindow, setJSON } from "./store";
 import { dayIn, NY } from "./dates";
@@ -122,11 +124,12 @@ export function strangeLimited(req: Request, now = Date.now()): Response | null 
   return Response.json({ error: "slow down" }, { status: 429, headers: { "Retry-After": String(Math.ceil((had.until - now) / 1000)) } });
 }
 export function noteStrange(req: Request, symbols: string[], now = Date.now()): void {
-  if (!symbols.length) return;
   const key = ipKey(req);
   const had = strange.get(key);
   const mine = had && had.until > now ? had : { until: now + STRANGE_MS, symbols: new Set<string>() };
-  for (const s of symbols) if (mine.symbols.size < STRANGE_MOST) mine.symbols.add(s);
+  // Symbols on our own lists are no guesses, even while their source is down.
+  for (const s of symbols) if (!SYMBOL_LABELS[s] && !ALIASES[s] && mine.symbols.size < STRANGE_MOST) mine.symbols.add(s);
+  if (!mine.symbols.size) return;
   strange.set(key, mine);
   if (strange.size > 2000) for (const [k, v] of strange) if (v.until <= now || strange.size > 4000) strange.delete(k);
 }
