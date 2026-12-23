@@ -44,8 +44,36 @@ export const pageTop = () => (overlays ? savedY : window.scrollY);
 export function shiftPage(dy: number) {
   if (Math.abs(dy) < 1) return;
   if (!overlays) return window.scrollBy({ top: dy, behavior: "instant" });
+  moveFrozen(dy);
+  hold();
+}
+
+function moveFrozen(dy: number) {
   savedY = Math.max(0, savedY + dy);
   document.body.style.top = `-${savedY}px`;
+}
+
+/*
+ * V_41: a frozen page has no scroll anchoring. When something above the reader arrives while a box is open (the home
+ * market on a slow phone), closing the box put them 266 px away from the word they had tapped. So we remember one
+ * line in the middle of the screen, and move the frozen page along with it.
+ */
+let held: { el: Element; y: number } | null = null;
+let growth: ResizeObserver | null = null;
+function hold() {
+  held = null;
+  if (savedY < 40) return; // at the top, the reader wants to see what arrives
+  for (const part of [0.45, 0.55, 0.35, 0.65, 0.25]) {
+    const hit = document.elementsFromPoint(window.innerWidth / 2, window.innerHeight * part).find((e) => e.closest("main"));
+    const el = hit?.closest("p, h2, h3, li, a, button, [data-place]");
+    if (el) return void (held = { el, y: el.getBoundingClientRect().top });
+  }
+}
+function followHeld() {
+  if (!held) return;
+  if (!held.el.isConnected || !held.el.getClientRects().length) return hold(); // gone or hidden: start from what is there now
+  const dy = held.el.getBoundingClientRect().top - held.y;
+  if (Math.abs(dy) >= 1) moveFrozen(dy);
 }
 
 /** Call while an overlay is open: real visible height + page scroll lock. Nested overlays share one lock. Exported for tests. */
@@ -59,12 +87,18 @@ export function openOverlay(): () => void {
     b.right = "0";
     b.overflow = "hidden";
     stopVV = trackViewport();
+    hold();
+    const main = document.querySelector("main");
+    if (main) (growth = new ResizeObserver(followHeld)).observe(main);
   }
   let closed = false;
   return () => {
     if (closed) return;
     closed = true;
     if (--overlays > 0) return;
+    followHeld();
+    growth?.disconnect();
+    growth = held = null;
     const b = document.body.style;
     b.position = b.top = b.left = b.right = b.overflow = "";
     window.scrollTo(0, savedY);

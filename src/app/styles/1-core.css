@@ -731,7 +731,11 @@ details[open] > summary > .day-open::after { margin-top: 3px; transform: rotate(
 .day-more > summary:focus-visible, .day-fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 .day-more[open] { padding-bottom: 8px; }
 /* The home market (V_38), first on World. */
-.home-wait { min-height: calc(480px * var(--read)); }
+/* As high as the block will be (measured V_41; Vietnam has more lines), so the stories below do not move when it comes. */
+.home-wait { min-height: calc(570px * var(--read)); }
+.home-vn { min-height: calc(730px * var(--read)); }
+@media (min-width: 480px) { .home-wait { min-height: calc(445px * var(--read)); } .home-vn { min-height: calc(565px * var(--read)); } }
+@media (min-width: 720px) { .home-wait { min-height: calc(725px * var(--read)); } .home-vn { min-height: calc(780px * var(--read)); } }
 [data-mode="calm"] .home-wait { min-height: calc(250px * var(--read)); }
 .home-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px; }
 .home-head .card-title { margin: 0; }

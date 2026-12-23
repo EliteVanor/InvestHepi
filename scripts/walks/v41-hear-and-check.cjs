@@ -59,4 +59,36 @@ module.exports = [
       await shot("sources");
     },
   },
+  {
+    who: "Linh",
+    does: "taps a word before the page has finished loading, and finds it at the same height when she closes the box",
+    lang: "vi",
+    width: 360,
+    tab: "world",
+    async steps(page, { base, assert }) {
+      let letGo;
+      const wait = new Promise((r) => (letGo = r));
+      await page.route(/\/api\/home/, async (route) => {
+        await wait;
+        await route.continue().catch(() => {});
+      });
+      await page.goto(base);
+      const word = page.locator("article.story a.term").first();
+      await word.waitFor({ timeout: 15000 });
+      await word.scrollIntoViewIfNeeded();
+      const top = () => word.evaluate((e) => e.getBoundingClientRect().top);
+      const tall = () => page.evaluate(() => document.querySelector("main").offsetHeight);
+      const [at, before] = [await top(), await tall()];
+      await word.click();
+      const sheet = page.getByRole("dialog");
+      await sheet.waitFor();
+      letGo();
+      await page.waitForFunction((h) => document.querySelector("main").offsetHeight > h + 50, before, { timeout: 15000 });
+      await page.waitForTimeout(200);
+      assert.ok(Math.abs((await top()) - at) < 4, "the page behind the box stands still");
+      await page.keyboard.press("Escape");
+      await sheet.waitFor({ state: "detached" });
+      assert.ok(Math.abs((await top()) - at) < 4, "the word is where it was");
+    },
+  },
 ];
