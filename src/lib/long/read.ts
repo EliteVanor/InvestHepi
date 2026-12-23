@@ -39,12 +39,13 @@ const SP_FROM = "1926-01-01";
 /** Until August 1971 the dollar price of gold was fixed by law. */
 const GOLD_FROM = "1971-08-01";
 
-export function parseShiller(text: string): { rows: Row[]; div: (number | null)[] } {
+const above = (v: string | undefined) => (Number(v) > 0 ? Number(v) : null);
+export function parseShiller(text: string): { rows: Row[]; div: (number | null)[]; cpi: (number | null)[] } {
   const all = csv(text).flatMap((r) => {
     const x = row(r.Date, r.SP500);
-    return x && x[0] >= SP_FROM ? [{ x, div: Number(r.Dividend) > 0 ? Number(r.Dividend) : null }] : [];
+    return x && x[0] >= SP_FROM ? [{ x, div: above(r.Dividend), cpi: above(r["Consumer Price Index"]) }] : [];
   });
-  return { rows: all.map((r) => r.x), div: all.map((r) => r.div) };
+  return { rows: all.map((r) => r.x), div: all.map((r) => r.div), cpi: all.map((r) => r.cpi) };
 }
 export const parseGoldMonths = (text: string): Row[] =>
   csv(text).flatMap((r) => {
@@ -100,7 +101,7 @@ export async function longSeries(id: LongId | RateId, now = Date.now()): Promise
         return s;
       });
       const out = reply(r?.rows);
-      return out && r ? { ...out, div: r.div } : null;
+      return out && r ? { ...out, div: r.div, cpi: r.cpi } : null;
     }
     case "gold":
       return reply(await day(id, async () => full(parseGoldMonths(await getText(`${SETS}/gold-prices/main/data/monthly.csv`)))));

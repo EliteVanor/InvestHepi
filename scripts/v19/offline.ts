@@ -78,6 +78,18 @@ const X = "https://x.test";
   for (const bad of ["/api/me", "/s/world/a", "/admin", "https://evil.test/safe", 7, undefined]) await keep(bad);
   assert.equal(all.get("ih-read-1")!.m.size, before, "a page that is not on the list is never kept");
 
+  /* the long view (V_40) writes each choice into its address: one copy a language serves them all */
+  await keep("/long?i=sp500&y=10&lang=de");
+  await open("/long?i=dax&y=5&lang=de");
+  await open("/long");
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal((await all.get("ih-read-1")!.keys()).filter((k) => k.includes("/long")).length, 2, "German, and the one without a language");
+  online = false;
+  assert.ok(await open("/long?i=gold&y=all&in=EUR&lang=de"), "a choice never opened with a network");
+  assert.ok(await open("/long?i=gold&y=1&lang=ja"), "opened without a language, then a choice made");
+  await assert.rejects(async () => open("/learn/never?lang=de"));
+  online = true;
+
   /* files: asked for once, and old releases don't pile up */
   await ask(`${X}/_next/static/a.js`);
   const h = hits;

@@ -60,14 +60,32 @@ export interface LongReply {
   d: number[];
   v: number[];
   div?: (number | null)[];
+  /** US consumer prices at each row (S&P 500): what turns old dollars into today's. */
+  cpi?: (number | null)[];
 }
 const DAY_MS = 86_400_000;
 export const pack = (rows: readonly Row[]): Pick<LongReply, "d" | "v"> => ({ d: rows.map(([d]) => Date.parse(d) / DAY_MS), v: rows.map(([, v]) => Number(v.toPrecision(8))) });
 export const unpack = (r: Pick<LongReply, "d" | "v">): Row[] => r.d.map((d, i) => [new Date(d * DAY_MS).toISOString().slice(0, 10), r.v[i]] as const);
 
-/** The page's address with what it shows, for links from elsewhere and for sharing. */
-export function longPath(o: { lang?: string; i?: LongId; beside?: LongId; y?: Period; money?: Money; start?: string } = {}): string {
-  const q = new URLSearchParams(Object.entries({ i: o.i, with: o.beside, y: o.y, in: o.money, from: o.start, lang: o.lang }).filter((e): e is [string, string] => !!e[1]));
+/** What the page shows. */
+export interface LongAsk {
+  i: LongId;
+  beside: LongId | null;
+  y: Period;
+  money: Money;
+  /** First payment, "YYYY-MM"; null: at the start of the period. */
+  start: string | null;
+}
+
+/** From an address to what it asks for: anything unknown is the usual. */
+export function longAsk(q: Record<string, unknown>, lang: string): LongAsk {
+  const i = isLongId(q.i) ? q.i : lang === "vi" ? "vnindex" : "sp500";
+  return { i, beside: isLongId(q.with) && q.with !== i ? q.with : null, y: isPeriod(q.y) ? q.y : "10", money: isMoney(q.in) ? q.in : "USD", start: isStart(q.from) ? q.from : null };
+}
+
+/** And back: the page's address with what it shows, for links from elsewhere and for sharing. */
+export function longPath(o: { lang?: string } & Partial<LongAsk> = {}): string {
+  const q = new URLSearchParams(Object.entries({ i: o.i, with: o.beside, y: o.y, in: o.money === "USD" ? null : o.money, from: o.start, lang: o.lang }).filter((e): e is [string, string] => !!e[1]));
   return q.size ? `/long?${q}` : "/long";
 }
 

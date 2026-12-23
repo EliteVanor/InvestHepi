@@ -22,6 +22,7 @@ import { LiveChart } from "./LiveChart";
 import { PrefsProvider, usePrefs } from "./prefs";
 import { SmallChart } from "./small-chart";
 import { LocalTime } from "./story-page";
+import { fillIn as fill } from "@/lib/one-stop";
 
 /** What the server tells the browser about the company. */
 export interface StockWho {
@@ -43,8 +44,6 @@ interface Props {
 }
 
 const AGAIN_MS = 60_000;
-/** Short dates end in a full stop in some languages ("Dez."), and so does the sentence. */
-const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? "")).replace(/\.\.(?=\s|$)/g, ".");
 /** A sentence that may already end in a short date's full stop ("22. Dez."). */
 const end = (s: string, lang: LangCode) => (s.endsWith(".") ? s : lang === "ja" || lang === "zh" ? `${s}。` : `${s}.`);
 const plainDay = (d: string, lang: LangCode, year = false) => new Intl.DateTimeFormat(langInfo(lang).locale, { ...(year ? {} : { weekday: "short" as const }), day: "numeric", month: "short", ...(year ? { year: "numeric" as const } : {}), timeZone: "UTC" }).format(new Date(d + "T12:00:00Z"));

@@ -84,6 +84,16 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   // 12 a year is 1 a month: 1% more pieces at 100, then half a percent of 200.
   assert.deepEqual(V.withDividends([["a", 100], ["b", 100], ["c", 200]], [12, null, null]).map(([, v]) => Number(v.toFixed(4))), [100, 101, 203.01]);
 
+  // Staying: 36 months that rise by 1 but for the last, which falls to 50. One year from every start: 24 starts, one of them lower.
+  const steady: Row[] = Array.from({ length: 36 }, (_, i) => [new Date(Date.UTC(2020, i, 1)).toISOString().slice(0, 10), i === 35 ? 50 : 100 + i] as const);
+  const one = M.stay(steady, 1)!;
+  assert.deepEqual([one.n, one.lower, Math.round(one.best * 1e6) / 1e6], [24, 1, 12]);
+  near(one.worst, (50 / 123 - 1) * 100);
+  near(one.middle, ((12 / 111 + 12 / 112) / 2) * 100, "between the two in the middle: the starts at 111 and 112");
+  assert.equal(M.stay(steady, 2), null, "12 starts are too few");
+  // Today's prices: 100 when bread cost 1 is 300 now that it costs 3.
+  assert.deepEqual(V.inPricesOfToday([["2020-01-01", 100], ["2020-02-01", 100], ["2020-03-01", 100]], { id: "sp500", at: "", ...S.pack([["2020-01-01", 1], ["2020-02-01", 1], ["2020-03-01", 1]]), cpi: [1, null, 3] }), [["2020-01-01", 300], ["2020-03-01", 100]]);
+
   // How common a day is: 10 falls of 2% and 230 rises of 0.1% in the year before.
   let v = 1000;
   const year: Row[] = [["2025-12-20", 1000]];
@@ -159,6 +169,20 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   assert.equal(S.longPath({ lang: "de", i: "sp500", y: "10", start: "2016-12" }), "/long?i=sp500&y=10&from=2016-12&lang=de");
   assert.equal(S.longPath(), "/long");
   for (const x of ["2016-13", "2016-1", "1816-01", "x", null]) assert.ok(!S.isStart(x), String(x));
+
+  // An address says what the page shows, both ways, and nonsense is the usual page.
+  const wants = { i: "gold", beside: "vnindex", y: "20", money: "JPY", start: "2010-05" } as const;
+  assert.deepEqual(S.longAsk(Object.fromEntries(new URL(`https://x.test${S.longPath({ ...wants, lang: "vi" })}`).searchParams), "vi"), wants);
+  assert.deepEqual(S.longAsk({ i: "<b>", with: ["a"], y: "3", in: "BTC", from: "2010-13" }, "vi"), { i: "vnindex", beside: null, y: "10", money: "USD", start: null });
+  assert.equal(S.longAsk({ i: "gold", with: "gold" }, "en").beside, null);
+
+  // A date that ends in a full stop does not double the sentence's own, and nobody keeps a copy of that rule.
+  const { fillIn } = await import("../../src/lib/one-stop");
+  assert.equal(fillIn(LONG_WORDS.ko.begins, { d: "2000. 7. 28." }).includes(".."), false);
+  assert.equal(fillIn("Seit {d}.", { d: "22. Dez." }), "Seit 22. Dez.");
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const copies = (readdirSync("src", { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && readFileSync(`src/${f}`, "utf8").includes("replace(/\\.\\.("));
+  assert.deepEqual(copies, ["lib/one-stop.ts"]);
 
   // Words: the same blanks in every language, every series named, nothing that tells a reader what to do.
   const flat = (o: object, at = ""): [string, string][] => Object.entries(o).flatMap(([k, x]) => (typeof x === "string" ? [[at + k, x] as [string, string]] : flat(x, `${at}${k}.`)));

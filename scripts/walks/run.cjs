@@ -47,8 +47,15 @@ for (const w of walks) if (w.size && !["large", "largest"].includes(w.size)) thr
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       assert.ok(wide <= 0, `the page is ${wide} px wider than the screen`);
     };
+    // Until the worker holds this page. Asked again by hand: waitForFunction takes an unfinished promise for a yes.
+    const kept = async () => {
+      const held = () => page.evaluate(async () => !!navigator.serviceWorker.controller && (await (await caches.open("ih-read-1")).keys()).some((k) => new URL(k.url).pathname === location.pathname));
+      for (let i = 0; i < 80; i++) if (await held()) return;
+        else await page.waitForTimeout(250);
+      assert.fail("the page was never kept for offline");
+    };
     try {
-      await w.steps(page, { base, context, shot, fits, assert });
+      await w.steps(page, { base, context, shot, fits, kept, assert });
       assert.deepEqual(errors, [], "no script errors");
       const raw = (await page.locator("body").innerText()).match(/[a-z]\w*\.[\w.]+/g) ?? [];
       assert.deepEqual(raw.filter((k) => KEYS.has(k)), [], "no word keys on screen");

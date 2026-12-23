@@ -14,8 +14,16 @@ export function withDividends(rows: Row[], div: (number | null)[]): Row[] {
   });
 }
 
-export function rowsOf(r: LongReply, o: { dividends?: boolean; rate?: LongReply | null } = {}): Row[] {
+/** Old dollars as dollars of the newest month: a month whose prices are not known is left out. */
+export function inPricesOfToday(rows: Row[], prices: LongReply): Row[] {
+  const by = new Map(unpack(prices).flatMap(([d], i) => (prices.cpi?.[i] ? [[d.slice(0, 7), prices.cpi[i]!] as const] : [])));
+  const now = [...by.values()].at(-1);
+  return now ? rows.flatMap(([d, v]) => (by.has(d.slice(0, 7)) ? [[d, (v * now) / by.get(d.slice(0, 7))!] as const] : [])) : rows;
+}
+
+export function rowsOf(r: LongReply, o: { dividends?: boolean; rate?: LongReply | null; prices?: LongReply | null } = {}): Row[] {
   const rows = o.dividends && r.div ? withDividends(unpack(r), r.div) : unpack(r);
+  if (o.prices?.cpi) return inPricesOfToday(rows, o.prices);
   return o.rate ? inMoney(rows, unpack(o.rate)) : rows;
 }
 

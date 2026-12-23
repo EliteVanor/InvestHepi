@@ -7,11 +7,11 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { GuideFoot } from "@/components/guide-foot";
 import { KeepPage } from "@/components/keep-page";
-import { LongPage, type LongAsk } from "@/components/long-view";
+import { LongPage } from "@/components/long-view";
 import { StockActions } from "@/components/stock-actions";
 import { makeT } from "@/lib/i18n";
 import { isLang, type LangCode } from "@/lib/languages";
-import { isLongId, isMoney, isPeriod, isStart, longPath } from "@/lib/long/series";
+import { isLongId, longAsk, longPath, type LongAsk } from "@/lib/long/series";
 import { LONG_WORDS } from "@/lib/long/words";
 import { pageMeta } from "@/lib/page-meta";
 import { pageLang, publicReading } from "@/lib/stories/page";
@@ -23,10 +23,9 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 async function read({ searchParams }: Props): Promise<{ lang: LangCode; ask: LongAsk; named: boolean }> {
   const q = await searchParams;
   const lang = pageLang(typeof q.lang === "string" ? q.lang : undefined, (await headers()).get("accept-language"), isLang) as LangCode;
-  const i = isLongId(q.i) ? q.i : lang === "vi" ? "vnindex" : "sp500";
-  return { lang, named: isLongId(q.i), ask: { i, beside: isLongId(q.with) && q.with !== i ? q.with : null, y: isPeriod(q.y) ? q.y : "10", money: isMoney(q.in) ? q.in : "USD", start: isStart(q.from) ? q.from : null } };
+  return { lang, named: isLongId(q.i), ask: longAsk(q, lang) };
 }
-const pathOf = (a: LongAsk, lang: string, named = true) => longPath({ lang, ...(named ? { i: a.i, beside: a.beside ?? undefined, y: a.y, money: a.money === "USD" ? undefined : a.money, start: a.start ?? undefined } : {}) });
+const pathOf = (a: LongAsk, lang: string, named = true) => longPath({ lang, ...(named ? a : {}) });
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang, ask, named } = await read(props);

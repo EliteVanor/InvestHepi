@@ -3,21 +3,14 @@
 /** V_40: "The long view": one index, gold or the dollar over years, its worst falls, the same amount every month, and a second one beside it. Every sum is made on the device from the values it shows. */
 import { useEffect, useMemo, useState, type PointerEvent, type ReactNode } from "react";
 import { langInfo, type LangCode } from "@/lib/languages";
-import { belowPeak, byYear, falls, growth, plan, savings, since, thin, together, type Fall, type Row } from "@/lib/long/math";
-import { FIRST_AMOUNT, isMoney, LONG, LONG_IDS, longPath, MONEYS, type LongId, type LongReply, type Money, type Period, type RateId } from "@/lib/long/series";
+import { belowPeak, byYear, falls, growth, plan, savings, since, stay, thin, together, type Fall, type Row } from "@/lib/long/math";
+import { longAsk, type LongAsk, FIRST_AMOUNT, isMoney, LONG, LONG_IDS, longPath, MONEYS, type LongId, type LongReply, type Money, type Period, type RateId } from "@/lib/long/series";
 import { longFormat, longView, moneyName, rowsOf, type LongFormat } from "@/lib/long/view";
 import { fill, type LongWords } from "@/lib/long/words";
 import { noAnswer, saveLong, savedLong } from "@/lib/offline";
 import { readNumber } from "./fee-calc";
+import { oneStop } from "@/lib/one-stop";
 
-export interface LongAsk {
-  i: LongId;
-  beside: LongId | null;
-  y: Period;
-  money: Money;
-  /** First payment, "YYYY-MM"; null: at the start of the period. */
-  start: string | null;
-}
 type Got = { reply: LongReply; saved?: true } | "failed";
 
 /** One read per series and visit. Without a network, the copy this device kept. */
@@ -50,26 +43,37 @@ const ok = (g: Got | undefined) => (g && g !== "failed" ? g : null);
 
 export function LongPage({ ask, lang, w, children }: { ask: LongAsk; lang: LangCode; w: LongWords; children?: ReactNode }) {
   const [at, setAt] = useState(ask);
+  // Without a network the page is the copy the device kept, made for other choices: the address knows which ones the reader wants.
+  useEffect(() => {
+    const now = longAsk(Object.fromEntries(new URLSearchParams(window.location.search)), lang);
+    setAt((had) => (longPath({ ...now, lang }) === longPath({ ...had, lang }) ? had : now));
+  }, [lang]);
   const [dividends, setDividends] = useState(false);
+  const [real, setReal] = useState(false);
   const change = (o: Partial<LongAsk>) => {
     const next = { ...at, ...o };
     if (next.beside === next.i) next.beside = null;
     setAt(next);
-    window.history.replaceState(null, "", longPath({ lang, i: next.i, beside: next.beside ?? undefined, y: next.y, money: LONG[next.i].dollars && next.money !== "USD" ? next.money : undefined, start: next.start ?? undefined }));
+    window.history.replaceState(null, "", longPath({ lang, ...next, money: LONG[next.i].dollars ? next.money : undefined }));
   };
   const meta = LONG[at.i];
   const rateOf = (id: LongId | null): RateId | null => (id && LONG[id].dollars && at.money !== "USD" ? `rate-${at.money}` : null);
-  const got = useSeries([at.i, at.beside, rateOf(at.i) ?? rateOf(at.beside)]);
+  // US prices belong to dollars. They come with the S&P 500's own file.
+  const inReal = real && !!meta.dollars && at.money === "USD";
+  const got = useSeries([at.i, at.beside, rateOf(at.i) ?? rateOf(at.beside), inReal ? "sp500" : null]);
   const rowsFor = (id: LongId | null): Row[] | null => {
-    const r = id && ok(got[id]);
+    if (!id) return null;
+    const r = ok(got[id]);
     const need = rateOf(id);
     const rate = need && ok(got[need]);
-    return !r || (need && !rate) ? null : rowsOf(r.reply, { dividends: dividends && id === at.i, rate: rate ? rate.reply : null });
+    const prices = inReal && LONG[id].dollars ? ok(got.sp500) : null;
+    if (!r || (need && !rate) || (inReal && LONG[id].dollars && !prices)) return null;
+    return rowsOf(r.reply, { dividends: dividends && id === at.i, rate: rate ? rate.reply : null, prices: prices?.reply });
   };
-  const all = useMemo(() => rowsFor(at.i), [got, at.i, at.money, dividends]); // eslint-disable-line react-hooks/exhaustive-deps
-  const second = useMemo(() => rowsFor(at.beside), [got, at.beside, at.money]); // eslint-disable-line react-hooks/exhaustive-deps
+  const all = useMemo(() => rowsFor(at.i), [got, at.i, at.money, dividends, inReal]); // eslint-disable-line react-hooks/exhaustive-deps
+  const second = useMemo(() => rowsFor(at.beside), [got, at.beside, at.money, inReal]); // eslint-disable-line react-hooks/exhaustive-deps
   const view = useMemo(() => (all ? longView(all, at.y) : null), [all, at.y]);
-  const failed = (id: LongId | null) => !!id && [id, rateOf(id)].some((x) => x && got[x] === "failed");
+  const failed = (id: LongId | null) => !!id && [id, rateOf(id), inReal ? ("sp500" as const) : null].some((x) => x && got[x] === "failed");
   const cash = meta.dollars ? at.money : meta.cash;
   const f = longFormat(lang, at.i, cash);
   const saved = [at.i, at.beside].map((x) => x && ok(got[x])).find((g) => g && g.saved);
@@ -110,14 +114,20 @@ export function LongPage({ ask, lang, w, children }: { ask: LongAsk; lang: LangC
                 <input type="checkbox" checked={dividends} onChange={(e) => setDividends(e.target.checked)} /> <span>{w.dividends}</span>
               </label>
             )}
+            {meta.dollars && at.money === "USD" && (
+              <label className="lg-check sp-screen">
+                <input type="checkbox" checked={real} onChange={(e) => setReal(e.target.checked)} /> <span>{w.real}</span>
+              </label>
+            )}
             <p className="day-src">
               {whatOf(at.i, w)} {fill(w.begins, { d: f.date(all[0][0]) })} <Source id={at.i} last={f.date(all.at(-1)![0])} w={w} /> {rateOf(at.i) && w.rates}
             </p>
           </section>
           <Falls list={view.falls} f={f} w={w} />
           {at.beside && second && <Pair a={at.i} b={at.beside} rows={view.rows} other={second} start={view.rows[0][0]} money={at.money} lang={lang} w={w} />}
+          <Stays rows={all} f={f} w={w} />
           <Years rows={all} from={view.rows[0][0]} f={f} w={w} />
-          {meta.save && <Monthly key={`${at.i}${cash}`} rows={all} from={view.rows[0][0].slice(0, 7)} start={at.start} onStart={(start) => change({ start })} cash={cash} f={f} lang={lang} w={w} />}
+          {meta.save && <Monthly key={`${at.i}${cash}`} rows={all} from={view.rows[0][0].slice(0, 7)} start={at.start} onStart={(start) => change({ start })} cash={cash} real={inReal} f={f} lang={lang} w={w} />}
         </>
       )}
       {children}
@@ -143,7 +153,7 @@ function Choice({ label, value, on, options }: { label: string; value: string; o
 }
 
 function Source({ id, last, w }: { id: LongId; last: string; w: LongWords }) {
-  const [before, after] = w.source.replace("{d}", last).split("{s}");
+  const [before, after] = oneStop(w.source.replace("{d}", last)).split("{s}");
   return (
     <>
       {before}
@@ -341,6 +351,32 @@ function Pair({ a, b, rows, other, start, money, lang, w }: { a: LongId; b: Long
   );
 }
 
+const STAYS = [1, 5, 10, 20] as const;
+/** Not one start but every one there is: how staying 1, 5, 10 or 20 years ended. */
+function Stays({ rows, f, w }: { rows: Row[]; f: LongFormat; w: LongWords }) {
+  const list = useMemo(() => STAYS.flatMap((y) => stay(rows, y) ?? []), [rows]);
+  if (!list.length) return null;
+  return (
+    <section aria-labelledby="lg-stay">
+      <h2 id="lg-stay">{w.stay}</h2>
+      <ul className="lg-falls lg-stays">
+        {list.map((s) => (
+          <li key={s.years}>
+            <b>{w.y[String(s.years) as Period]}</b>
+            <span>
+              {w.lower}: <b className="num">{f.pct((s.lower / s.n) * 100, 0)}</b> ({fill(w.starts, { k: f.value(s.lower), n: f.value(s.n) })})
+              <small>
+                {w.stayWorst}: {f.signed(s.worst, 0)} · {w.middle}: {f.signed(s.middle, 0)} · {w.best}: {f.signed(s.best, 0)}
+              </small>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="day-src">{fill(w.stayNote, { d: f.month(rows[0][0]) })}</p>
+    </section>
+  );
+}
+
 function Years({ rows, from, f, w }: { rows: Row[]; from: string; f: LongFormat; w: LongWords }) {
   const list = byYear(rows).filter((y) => y.year >= from.slice(0, 4)).reverse();
   if (!list.length) return null;
@@ -376,7 +412,7 @@ function Years({ rows, from, f, w }: { rows: Row[]; from: string; f: LongFormat;
 }
 
 const MOST = 1e13;
-function Monthly({ rows, from, start, onStart, cash, f, lang, w }: { rows: Row[]; from: string; start: string | null; onStart: (s: string) => void; cash: string; f: LongFormat; lang: LangCode; w: LongWords }) {
+function Monthly({ rows, from, start, onStart, cash, real, f, lang, w }: { rows: Row[]; from: string; start: string | null; onStart: (s: string) => void; cash: string; /** Amounts are in today's money. */ real: boolean; f: LongFormat; lang: LangCode; w: LongWords }) {
   const { locale } = langInfo(lang);
   const [text, setText] = useState(() => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(FIRST_AMOUNT[cash] ?? 100));
   const [own, setOwn] = useState("");
@@ -427,11 +463,12 @@ function Monthly({ rows, from, start, onStart, cash, f, lang, w }: { rows: Row[]
             ))}
           </select>
         </label>
-        <label>
+        {/* A savings rate is in the money of its day: beside sums in today's prices it would look better than it was. */}
+        {!real && <label>
           <span>{w.rate}</span>
           <input value={own} inputMode="decimal" autoComplete="off" aria-invalid={(!!own.trim() && !rateOk) || undefined} onChange={(e) => setOwn(e.target.value)} />
           {own.trim() && !rateOk && <small>0 – 30</small>}
-        </label>
+        </label>}
       </div>
       <div role="status" className="lg-result">
         {p ? (
@@ -444,13 +481,13 @@ function Monthly({ rows, from, start, onStart, cash, f, lang, w }: { rows: Row[]
               </>
             )}
             {p2 && p2.n > 2 && <p>{fill(w.later, { a: f.cash(p2.paid), v: f.cash(p2.value) })}</p>}
-            {rateOk && <p>{fill(w.account, { r: f.pct(rate, 1), v: f.cash(savings(p.days, amount, rate, p.last)) })}</p>}
+            {rateOk && !real && <p>{fill(w.account, { r: f.pct(rate, 1), v: f.cash(savings(p.days, amount, rate, p.last)) })}</p>}
           </>
         ) : (
           good && <p>{w.noPlan}</p>
         )}
       </div>
-      <p className="day-src">{w.planNote}</p>
+      <p className="day-src">{real ? w.planReal : w.planNote}</p>
     </section>
   );
 }

@@ -8,7 +8,7 @@ module.exports = [
     height: 900,
     zone: "Europe/Berlin",
     tab: "world",
-    async steps(page, { base, context, shot, fits, assert }) {
+    async steps(page, { base, context, shot, fits, kept, assert }) {
       await page.goto(base);
       // Said without a tap, a number of days out of a year.
       const line = page.locator(".day-text", { hasText: /Im Jahr davor (stieg|fiel) der Wert an \d+ von 2\d\d Handelstagen|An keinem der 2\d\d Handelstage/ }).first();
@@ -20,6 +20,14 @@ module.exports = [
       const h = page.locator("#lg-main");
       assert.equal(await h.innerText(), "S&P 500");
       const result = page.locator(".lg-result");
+      // Both boxes, with nothing beside: this once took the whole page down.
+      const said = page.locator(".lg-said");
+      const plainWords = await said.innerText();
+      for (const i of [0, 1]) await page.locator(".lg-check input").nth(i).check();
+      assert.notEqual(await said.innerText(), plainWords);
+      for (const i of [0, 1]) await page.locator(".lg-check input").nth(i).uncheck();
+      assert.equal(await said.innerText(), plainWords);
+      assert.match(await page.locator(".lg-stays").innerText(), /10 Jahre\s+Endete tiefer: 1\d\s% \(1\d\d von 1\.\d{3}\)/);
       const inDollars = await result.innerText();
       assert.match(inDollars, /12[01] Einzahlungen/);
       assert.match(inDollars, /ein Jahr später begonnen/);
@@ -34,16 +42,14 @@ module.exports = [
       assert.equal(await result.locator("p").count(), 0);
       await page.locator(".lg-plan input").first().fill("150");
       // The same page without a network, from this one visit.
-      await page.waitForFunction(async () => (await caches.keys()).includes("ih-read-1") && (await (await caches.open("ih-read-1")).keys()).length > 0, null, { timeout: 20000 });
-      await page.reload();
-      await page.locator(".lg-said").waitFor();
-      await page.waitForTimeout(1500);
+      await kept();
       // The browser's own cache still has the numbers for ten minutes; without it, the copy the page kept.
       await (await context.newCDPSession(page)).send("Network.clearBrowserCache");
       await context.setOffline(true);
       await page.reload();
       await page.locator(".lg-said").waitFor();
       await page.getByText("Kein Netz").waitFor();
+      assert.match(await page.locator(".lg-result").innerText(), /€/, "the choice made after the page was kept");
       await context.setOffline(false);
       await shot("40-long");
       await fits();

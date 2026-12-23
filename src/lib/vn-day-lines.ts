@@ -10,6 +10,7 @@ import type { MsgKey, T } from "./i18n/core";
 import { langInfo, type LangCode } from "./languages";
 import type { TermId } from "./terms/ids";
 import { nextFtseStep } from "./vn-events";
+import { oneStop } from "./one-stop";
 
 export const DAYS_SHOWN = 20;
 /** Troy ounces in one tael (lượng, 37.5 g). */
@@ -107,7 +108,7 @@ export const sectorName = (t: T, id: SectorId) => t(SECTOR_KEY[id]);
 export function dayLines(d: VnDay, t: T, lang: LangCode): DayLine[] {
   const w = dayWords(t, lang);
   // Short dates end in a full stop in some languages ("Jan."), and so does the sentence.
-  const say = (key: MsgKey, vars?: Record<string, string | number>) => t(key, vars).replace(/\.\.(?=\s|$)/g, ".");
+  const say = (key: MsgKey, vars?: Record<string, string | number>) => oneStop(t(key, vars));
   const on = (date: string, soFar?: boolean) => (soFar ? `${w.day(date)}, ${t("vd.soFar")}` : w.day(date));
   const out: DayLine[] = [];
 

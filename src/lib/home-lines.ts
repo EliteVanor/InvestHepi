@@ -12,6 +12,7 @@ import { symLabel } from "./symbols";
 import type { LikeToday } from "./long/math";
 import { likeLine } from "./long/like-line";
 import type { TermId } from "./terms/ids";
+import { oneStop } from "./one-stop";
 
 export type HomePart = "index" | "money" | "companies" | "news";
 /** How today's move compares with the days before it. `usual`: the size three in four of them stayed within, when this one did too. */
@@ -62,7 +63,7 @@ export function homeClock(id: HomeId, now: Date | number): HomeClock {
 }
 
 /** Full stops that meet ("Dec. 22." at the end of a sentence). */
-export const sayWith = (t: T) => (key: MsgKey, vars?: Record<string, string | number>) => t(key, vars).replace(/\.\.(?=\s|$)/g, ".");
+export const sayWith = (t: T) => (key: MsgKey, vars?: Record<string, string | number>) => oneStop(t(key, vars));
 const pct = (n: number, locale: string, sign = false) => new Intl.NumberFormat(locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, ...(sign ? { signDisplay: "exceptZero" as const } : {}) }).format(n / 100);
 /** "+1.2%", with the plus; 0.0% has no sign. */
 export const signed = (n: number, lang: LangCode) => pct(n, langInfo(lang).locale, true);

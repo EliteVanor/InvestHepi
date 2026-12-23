@@ -11,6 +11,13 @@ const MAX_FILES = 120;
 const READ = "ih-read-1";
 const MAX_READ = 40;
 const KEPT = [/^\/(?:start|safe|long)$/, /^\/learn(?:\/[a-z0-9-]+)?$/, /^\/day\/(?:world|us|vn)$/];
+/** The long view writes every choice into its address, but its page is the same one: one copy a language, whatever was picked. */
+const keptAs = (href) => {
+  const u = new URL(href);
+  if (u.pathname !== "/long") return href;
+  const lang = u.searchParams.get("lang");
+  return u.origin + u.pathname + (lang ? "?lang=" + encodeURIComponent(lang) : "");
+};
 const isFile = (u) => u.origin === self.location.origin && u.pathname.startsWith("/_next/static/");
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -65,10 +72,13 @@ async function keepRead(url, res) {
 async function readPage(req) {
   try {
     const res = await fetch(req);
-    if (res.ok && !res.redirected) keepRead(req.url, res.clone()).catch(() => {});
+    if (res.ok && !res.redirected) keepRead(keptAs(req.url), res.clone()).catch(() => {});
     return res;
   } catch (e) {
-    const had = await (await caches.open(READ)).match(req.url, { ignoreVary: true });
+    const c = await caches.open(READ);
+    const url = keptAs(req.url);
+    // Opened without a language, its address gets one with the first choice: then that copy.
+    const had = (await c.match(url, { ignoreVary: true })) || (url !== req.url && (await c.match(url.split("?")[0], { ignoreVary: true })));
     if (had) return had;
     throw e;
   }
@@ -90,7 +100,7 @@ self.addEventListener("message", (e) => {
   e.waitUntil(
     (async () => {
       await Promise.all(urls.map((u) => keepFile(u).catch(() => {})));
-      if (own && own.origin === self.location.origin && KEPT.some((k) => k.test(own.pathname))) await fetch(own.href).then((r) => (r.ok && !r.redirected ? keepRead(own.href, r) : undefined)).catch(() => {});
+      if (own && own.origin === self.location.origin && KEPT.some((k) => k.test(own.pathname))) await fetch(own.href).then((r) => (r.ok && !r.redirected ? keepRead(keptAs(own.href), r) : undefined)).catch(() => {});
       const c = await caches.open(PAGE);
       if (!(await c.match("/"))) await fetch("/").then((r) => (r.ok && !r.redirected ? c.put("/", r) : undefined)).catch(() => {});
     })(),

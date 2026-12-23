@@ -5,6 +5,7 @@ import type { MsgKey } from "@/lib/i18n/core";
 import { langInfo } from "@/lib/languages";
 import { addDays } from "@/lib/markets";
 import { usePrefs } from "../prefs";
+import { oneStop } from "@/lib/one-stop";
 
 /** Days the tab's exchange is closed or closes early (V_34): a holiday soon, or a long break like Tết up to two months ahead. */
 export function Closures({ timeZone, today, nextOnly = false }: { timeZone: string; today: string; nextOnly?: boolean }) {
@@ -19,7 +20,7 @@ export function Closures({ timeZone, today, nextOnly = false }: { timeZone: stri
   if (!off.length && !early) return null;
   const day = (d: string) => new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(d + "T12:00:00Z"));
   // Short dates end in a full stop in some languages ("Jan."), and so does the sentence.
-  const say = (key: MsgKey, vars?: Record<string, string>) => t(key, vars).replace(/\.\.(?=\s|$)/g, ".");
+  const say = (key: MsgKey, vars?: Record<string, string>) => oneStop(t(key, vars));
   // Vietnam's one break this long is the lunar new year.
   const tet = (b: MarketBreak) => timeZone === "Asia/Ho_Chi_Minh" && Date.parse(b.to) - Date.parse(b.from) >= 4 * 86_400_000;
   return (

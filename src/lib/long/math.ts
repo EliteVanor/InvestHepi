@@ -148,6 +148,31 @@ export function byYear(rows: Row[]): { year: string; pct: number; value: number 
   return list.slice(1).map(([year, value], i) => ({ year, value, pct: (value / list[i][1] - 1) * 100 }));
 }
 
+export interface Stay {
+  years: number;
+  /** Start months, and how many of them ended below their start. */
+  n: number;
+  lower: number;
+  /** In %: the lowest, the one in the middle and the highest. */
+  worst: number;
+  middle: number;
+  best: number;
+}
+const STARTS_LEAST = 24;
+/** Staying `years` from every start month there is. Null with too few starts. The starts overlap, so 200 of them are not 200 separate tries. */
+export function stay(rows: Row[], years: number): Stay | null {
+  const m = monthly(rows);
+  const by = new Map(m);
+  const all = m.flatMap(([d, v]) => {
+    const end = by.get(shift(d, years * 12));
+    return end ? [(end / v - 1) * 100] : [];
+  });
+  if (all.length < STARTS_LEAST) return null;
+  all.sort((a, b) => a - b);
+  const half = all.length >> 1;
+  return { years, n: all.length, lower: all.filter((x) => x < 0).length, worst: all[0], middle: all.length % 2 ? all[half] : (all[half - 1] + all[half]) / 2, best: all.at(-1)! };
+}
+
 export interface LikeToday {
   /** Days that moved at least this much the same way. */
   k: number;
