@@ -214,6 +214,8 @@ On Dec 21 the three sessions together used up a whole window by 23:19 UTC. Khoi 
 4. Levels: the 52-week high and low, and the 50 and 200-day averages, in words. Not signals.
 5. Filter by market and importance. Add to calendar already exists.
 
+**First: release dates.** BLS refuses our server (403, seen on production Dec 23), so the calendar has no inflation or jobs dates. Its data address answers, the schedule does not. Look for the dates at another official source: FRED's release calendar needs a free key from the owner, the statistics agency's yearly schedule can be typed in once with its source if a page that quotes it can be read. If neither works, the page says so in one line.
+
 **Watch out.** Dec 24 is a short day in New York, and Dec 25 and Jan 1 are closed in most places. Test those days.
 **Stretch.** The result of a release next to the previous one, when an official free source gives it.
 **Walk.** Min-jun reads the next three events with Seoul hours. David sees Hanoi's open in Los Angeles time and the right day.
