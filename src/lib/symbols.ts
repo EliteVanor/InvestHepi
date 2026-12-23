@@ -115,3 +115,6 @@ export function exchangeTz(s: string): string {
   if (s.endsWith(".BO") || s.endsWith(".NS") || s === "^BSESN" || s === "^NSEI") return "Asia/Kolkata";
   return "America/New_York";
 }
+
+/** Every symbol we take from an address or a source: "PNJ.VN", "^GSPC", "EURUSD=X", "BRK-B". */
+export const SYMBOL_RE = /^[A-Z0-9.^=\-]{1,12}$/;

@@ -13,7 +13,7 @@
  * while another tab is showing (owner decision Q11), so its list and new-headline dot stay fresh.
  * A hidden page loads nothing.
  */
-import { isStringArray, parseShaped } from "@/lib/ls-shape";
+import { isStringArray, lsTry, parseShaped } from "@/lib/ls-shape";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Api } from "@/components/shell/hooks";
 import type { PredictionSet } from "@/lib/predictions-view";
@@ -112,11 +112,6 @@ export function newsFor(digest: Digest | null | undefined, live?: { at: string; 
   return { at: live.at > digest.generatedAt ? live.at : digest.generatedAt, items: live.items.map((n) => (!n.titleOrig && tr.has(n.id) ? { ...n, title: tr.get(n.id)!.title, titleOrig: n.title } : n)) };
 }
 
-const lsTry = (fn: () => void) => {
-  try {
-    fn();
-  } catch {}
-};
 
 /* ---------------------------------------------------------- the hook */
 

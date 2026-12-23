@@ -16,6 +16,8 @@ import { parseWorld, VND_WORLD, withoutClosedDays, withoutSlips } from "../world
 import type { Row } from "./math";
 import { LONG, pack, type LongId, type LongReply, type RateId } from "./series";
 import { USER_AGENT } from "../user-agent";
+import { hanoiDay } from "../dates";
+import { VND } from "../vndirect";
 
 const SETS = "https://raw.githubusercontent.com/datasets";
 const HOUR = 3600_000;
@@ -64,7 +66,6 @@ export function parseRates(text: string): Map<string, Row[]> {
   return out;
 }
 
-const hanoiDay = (t: number) => new Date((t + 7 * 3600) * 1000).toISOString().slice(0, 10);
 async function vnIndex(now: number): Promise<Row[]> {
   const to = Math.floor(now / 1000) + 3600;
   const j = await getJson(`https://services.entrade.com.vn/chart-api/v2/ohlcs/index?from=946684800&to=${to}&symbol=VNINDEX&resolution=1D`);
@@ -75,7 +76,7 @@ async function vnIndex(now: number): Promise<Row[]> {
 async function vndirect(symbol: string): Promise<Row[]> {
   const { table, code } = VND_WORLD[symbol];
   const date = table === "stock_prices" ? "date" : "tradingDate";
-  const j = await getJson(`https://api-finfo.vndirect.com.vn/v4/${table}?q=code:${encodeURIComponent(code)}&sort=${date}:desc&size=3000&page=1`);
+  const j = await getJson(`${VND}/${table}?q=code:${encodeURIComponent(code)}&sort=${date}:desc&size=3000&page=1`);
   return withoutClosedDays(symbol, withoutSlips(parseWorld(j, table).get(code) ?? [])).map((b) => [new Date(b.t * 1000).toISOString().slice(0, 10), b.c] as const);
 }
 const sjc = async (): Promise<Row[]> => parseGold(await getJson("https://cafef.vn/du-lieu/Ajax/ajaxgoldpricehistory.ashx?index=all")).days.map((d) => [d.date, d.sell] as const);

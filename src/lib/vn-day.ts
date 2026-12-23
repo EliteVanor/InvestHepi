@@ -15,13 +15,12 @@
  */
 import { daysLike } from "./long/days-like";
 import { isTradingDay, localNow } from "./markets";
-import { dayIn } from "./dates";
+import { dayIn, daysBack, HANOI } from "./dates";
 import { dayReader, getJson } from "./day-parts";
 import { worldDaily } from "./worldmarket";
 import { DAYS_SHOWN, SECTOR_INDEXES, TAEL_OUNCES, type DayRow, type GoldDay, type SectorId, type VnDay } from "./vn-day-lines";
+import { rowsOf, VND } from "./vndirect";
 
-const HANOI = "Asia/Ho_Chi_Minh";
-const VND = "https://api-finfo.vndirect.com.vn/v4";
 const GOLD = "https://cafef.vn/du-lieu/Ajax/ajaxgoldpricehistory.ashx?index=1m";
 /** Trading ends at 15:00; on Dec 22 2026 the day's total still grew by 6% between 15:02 and 15:12. */
 const CLOSED_AT = 15 * 60 + 20;
@@ -30,10 +29,6 @@ const TOO_OLD_DAYS = 12;
 
 type Row = Record<string, unknown>;
 const num = (v: unknown): number => (typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN);
-const rowsOf = (j: unknown): Row[] => {
-  const d = (j as { data?: unknown })?.data;
-  return Array.isArray(d) ? (d as Row[]) : [];
-};
 const newest = <T,>(l: T[], ok: (x: T) => boolean): T | undefined => [...l].reverse().find(ok);
 const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
 const dateOf = (v: unknown) => String(v ?? "").slice(0, 10);
@@ -175,10 +170,9 @@ export function freshMs(now: Date): number {
 }
 
 const some = <T,>(l: T[]): T[] | null => (l.length ? l : null);
-const back = (now: Date, days: number) => new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10);
 
 const reader = dayReader<VnDay>(freshMs, async (now, part) => {
-  const from = back(now, 45);
+  const from = daysBack(now, 45);
   const world = async (symbol: string): Promise<DayRow[] | null> => {
     const bars = (await worldDaily([symbol], 45)).get(symbol) ?? [];
     return some(bars.map((b) => ({ date: new Date(b.t * 1000).toISOString().slice(0, 10), net: b.c })));
@@ -186,7 +180,7 @@ const reader = dayReader<VnDay>(freshMs, async (now, part) => {
   const [flow, index, sectors, gold, spot, rate] = await Promise.all([
     part("flow", async () => some(parseFlow(await getJson(`${VND}/foreigns?q=code:STOCK_HOSE~tradingDate:gte:${from}&sort=tradingDate:desc&size=40&fields=tradingDate,buyVal,sellVal`)))),
     part("index", async () => some(parseIndex(await getJson(`${VND}/vnmarket_prices?q=code:VNINDEX~date:gte:${from}&sort=date:desc&size=40&fields=code,date,close,pctChange,accumulatedVal,advances,declines,noChange`)))),
-    part("sectors", async () => parseSectors(await getJson(`${VND}/vnmarket_prices?q=code:${SECTOR_INDEXES.join(",")}~date:gte:${back(now, 14)}&sort=date:desc&size=30&fields=code,date,pctChange`))),
+    part("sectors", async () => parseSectors(await getJson(`${VND}/vnmarket_prices?q=code:${SECTOR_INDEXES.join(",")}~date:gte:${daysBack(now, 14)}&sort=date:desc&size=30&fields=code,date,pctChange`))),
     part("gold", async () => {
       const g = parseGold(await getJson(GOLD));
       return g.days.length ? g : null;

@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Direction } from "@/lib/types";
 import { IconX } from "./Icons";
-import { openOverlay } from "./overlay";
+import { cameFrom, openOverlay } from "./overlay";
 import { usePrefs } from "./prefs";
 
 /**
@@ -16,7 +16,7 @@ export function Sheet({ title, onClose, children, actions, wide }: { title: Reac
   const { t } = usePrefs();
   useEffect(() => openOverlay(), []);
   useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
+    const prev = cameFrom();
     ref.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       // A sheet opened from a sheet: the keys belong to the one on top.

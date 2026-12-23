@@ -1,10 +1,9 @@
 /** US and Vietnam equity market sessions. Holidays and early closes come from holidays.ts. */
 import { earlyCloseMins, isHoliday } from "./holidays";
+import { HANOI, NY } from "./dates";
 
 export type Phase = "pre" | "open" | "after" | "closed" | "break";
 
-const NY = "America/New_York";
-const HANOI = "Asia/Ho_Chi_Minh";
 
 function nyParts(d: Date) {
   const p = Object.fromEntries(

@@ -11,6 +11,8 @@
  */
 import type { Bar } from "./chart";
 import { USER_AGENT } from "./user-agent";
+import { hanoiDay } from "./dates";
+import { VND } from "./vndirect";
 
 
 /** Our symbols: "FPT.VN" for any listed stock/ETF (HOSE, HNX, UPCoM), "^VNINDEX.VN" etc. for indexes. */
@@ -152,7 +154,7 @@ export async function vndirectDaily(symbols: string[], days: number): Promise<Ma
     const codes = list.map((s) => (index ? VN_INDEXES[s.toUpperCase()].vndirect : vnCode(s).code));
     const table = index ? "vnmarket_prices" : "stock_prices";
     const size = Math.min(codes.length * Math.ceil(days * 1.1 + 5), 6000);
-    const url = `https://api-finfo.vndirect.com.vn/v4/${table}?sort=date&q=code:${codes.join(",")}~date:gte:${from}&size=${size}&page=1`;
+    const url = `${VND}/${table}?sort=date&q=code:${codes.join(",")}~date:gte:${from}&size=${size}&page=1`;
     const byCode = parseVndirect(await getJson(url, {}, 12_000), index);
     list.forEach((s, i) => {
       const bars = byCode.get(codes[i]);
@@ -194,7 +196,6 @@ export async function vnDaily(symbol: string, days: number): Promise<{ bars: Bar
 export type VnSource = "dnse" | "vietcap" | "vndirect";
 
 /** Session date in Vietnam (UTC+7) for a unix time. */
-export const ictDay = (t: number) => new Date((t + 7 * 3600) * 1000).toISOString().slice(0, 10);
 
 /** Run async jobs with at most `n` in flight. */
 export async function pool<T, R>(items: T[], n: number, fn: (x: T) => Promise<R>): Promise<R[]> {

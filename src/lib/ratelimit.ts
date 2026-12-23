@@ -45,8 +45,7 @@ export const limits = {
   alertTest: () => Number(process.env.ALERT_TEST_DAILY_LIMIT) || 3,
 };
 
-/** Counts one background briefing against the caller's daily cap; false when the cap is reached. */
-/** Also false while visitor-triggered AI work is paused for the day (every model in the chain past the ceiling): nothing is counted then. */
+/** Counts one background briefing against the caller's daily cap; false when it is reached, and (nothing counted) while visitor-triggered AI work is paused for the day because every model in the chain is past its ceiling. */
 export const autogenAllowed = async () => (currentUid() === OWNER || !(await userAiBusy("userAuto"))) && (await hit("autogen", limits.autogen())).ok;
 
 /** A user's refresh-button state: presses left today and when the next one is allowed. */

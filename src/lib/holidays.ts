@@ -24,6 +24,7 @@
  * those pages, cross-checked with a second source where one existed. Anything the sources left unclear
  * is in `provisional`.
  */
+import { minsOf } from "./dates";
 
 export type CalendarId = "NYSE" | "CME" | "HOSE" | "JPX" | "HKEX" | "LSE" | "XETRA" | "EURONEXT" | "KRX" | "SSE" | "BME" | "NSE";
 
@@ -354,7 +355,6 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
   },
 };
 
-const mins = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 const tableOf = (key: string, date: string): YearTable | undefined => {
   const cal = key === "CME" ? "CME" : CALENDAR_OF_TZ[key];
   return cal ? HOLIDAYS[cal][Number(date.slice(0, 4))] : undefined;
@@ -366,13 +366,13 @@ export const isHoliday = (tz: string, date: string): boolean => !!tableOf(tz, da
 /** Local early-close time in minutes after midnight, or undefined on a normal day. */
 export function earlyCloseMins(tz: string, date: string): number | undefined {
   const e = tableOf(tz, date)?.early[date];
-  return e ? mins(e) : undefined;
+  return e ? minsOf(e) : undefined;
 }
 
 /** Local opening time in minutes after midnight when the exchange opens late that day. */
 export function lateOpenMins(tz: string, date: string): number | undefined {
   const l = tableOf(tz, date)?.late?.[date];
-  return l ? mins(l) : undefined;
+  return l ? minsOf(l) : undefined;
 }
 
 /** A holiday or early close that still needs checking against the exchange's own notice. */

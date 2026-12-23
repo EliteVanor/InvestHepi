@@ -14,6 +14,7 @@
  *    everyone else's 4.
  */
 import { MARKET_TZ, marketCloseOn, preDeadline, runPossible, zonedToUtc, type Phase, type SlotMarket } from "./markets";
+import { DAY_MS, HANOI, NY } from "./dates";
 
 export type BriefItem = "vn" | "world" | "us" | "interests:all" | "interests:admin";
 export type PredItem = `p:${SlotMarket}:${Phase}`;
@@ -35,9 +36,7 @@ const WEEKDAYS = [1, 2, 3, 4, 5];
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 const TOKYO = "Asia/Tokyo";
 const HK = "Asia/Hong_Kong";
-const HANOI = "Asia/Ho_Chi_Minh";
 const LONDON = "Europe/London";
-const NEW_YORK = "America/New_York";
 
 export const TIMETABLE: Slot[] = [
   // Predictions, in each market's local time. Before-market runs start 75-120 minutes before the open,
@@ -54,8 +53,8 @@ export const TIMETABLE: Slot[] = [
   { id: "p-vn-mid", tz: HANOI, days: WEEKDAYS, at: "11:35", items: ["p:vn:mid", "p:ivn:mid"] },
   { id: "p-eu-pre", tz: LONDON, days: WEEKDAYS, at: "06:30", items: ["p:eu:pre"] },
   { id: "p-eu-mid", tz: LONDON, days: WEEKDAYS, at: "12:00", items: ["p:eu:mid"] },
-  { id: "p-us-pre", tz: NEW_YORK, days: WEEKDAYS, at: "07:30", items: ["p:us:pre", "p:wus:pre", "p:oil:pre", "p:gold:pre", "p:ius:pre"] },
-  { id: "p-us-mid", tz: NEW_YORK, days: WEEKDAYS, at: "12:00", items: ["p:us:mid", "p:wus:mid", "p:oil:mid", "p:gold:mid", "p:ius:mid"] },
+  { id: "p-us-pre", tz: NY, days: WEEKDAYS, at: "07:30", items: ["p:us:pre", "p:wus:pre", "p:oil:pre", "p:gold:pre", "p:ius:pre"] },
+  { id: "p-us-mid", tz: NY, days: WEEKDAYS, at: "12:00", items: ["p:us:mid", "p:wus:mid", "p:oil:mid", "p:gold:mid", "p:ius:mid"] },
   // Briefings, every day.
   { id: "b-0115", days: EVERY_DAY, at: "01:15", items: ["vn", "world", "interests:all"] }, // before the HOSE open
   { id: "b-0215", days: EVERY_DAY, at: "02:15", items: ["us"] }, // US evening
@@ -116,7 +115,6 @@ export interface Occurrence {
   end: number;
 }
 
-const DAY = 86_400_000;
 const MIN = 60_000;
 
 function startsOn(dayMs: number): Occurrence[] {
@@ -142,9 +140,9 @@ function startsOn(dayMs: number): Occurrence[] {
 }
 
 function rawOccurrences(from: number, to: number): Occurrence[] {
-  const first = Math.floor(from / DAY) * DAY - 2 * DAY;
+  const first = Math.floor(from / DAY_MS) * DAY_MS - 2 * DAY_MS;
   const all: Occurrence[] = [];
-  for (let day = first; day <= to + 7 * DAY; day += DAY) all.push(...startsOn(day));
+  for (let day = first; day <= to + 7 * DAY_MS; day += DAY_MS) all.push(...startsOn(day));
   return all.sort((a, b) => a.start - b.start);
 }
 
@@ -179,8 +177,8 @@ export function openOccurrences(now: number): Occurrence[] {
 export const runKey = (o: Pick<Occurrence, "date" | "slot">) => `sched:${o.date}:${o.slot.id}`;
 
 const utcDay = (now: Date) => {
-  const d = Math.floor(now.getTime() / DAY) * DAY;
-  return rawOccurrences(d, d + DAY - 1).filter((o) => o.start >= d && o.start < d + DAY);
+  const d = Math.floor(now.getTime() / DAY_MS) * DAY_MS;
+  return rawOccurrences(d, d + DAY_MS - 1).filter((o) => o.start >= d && o.start < d + DAY_MS);
 };
 
 /**
@@ -221,7 +219,7 @@ export function briefingUnitsLeft(now: Date): number {
  */
 export function nextPredictionRuns(market: SlotMarket, now: number, n = 1): { at: number; phase: Phase; tz: string }[] {
   const out: { at: number; phase: Phase; tz: string }[] = [];
-  for (const o of rawOccurrences(now, now + 8 * DAY)) {
+  for (const o of rawOccurrences(now, now + 8 * DAY_MS)) {
     if (o.start <= now) continue;
     for (const i of o.slot.items) {
       if (!isPred(i)) continue;
@@ -239,6 +237,6 @@ export function nextPredictionRuns(market: SlotMarket, now: number, n = 1): { at
  */
 export function nextBriefingRun(section: "world" | "us" | "vn" | "interests", now: number): number | null {
   const item: BriefItem = section === "interests" ? "interests:all" : section;
-  for (const o of rawOccurrences(now, now + 2 * DAY)) if (o.start > now && o.slot.items.includes(item)) return o.start;
+  for (const o of rawOccurrences(now, now + 2 * DAY_MS)) if (o.start > now && o.slot.items.includes(item)) return o.start;
   return null;
 }

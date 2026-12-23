@@ -1,3 +1,4 @@
+import { SYMBOL_RE } from "@/lib/symbols";
 import { authorized, unauthorized } from "@/lib/auth";
 import { noteStrange, priceLimited, strangeLimited } from "@/lib/ratelimit";
 import { CHART_RANGES, type ChartRange } from "@/lib/chart";
@@ -12,7 +13,7 @@ export async function GET(req: Request) {
   const p = new URL(req.url).searchParams;
   const symbol = (p.get("symbol") ?? "").toUpperCase();
   const range = (p.get("range") ?? "1d") as ChartRange;
-  if (!/^[A-Z0-9.^=\-]{1,12}$/.test(symbol)) return Response.json({ error: "bad symbol" }, { status: 400 });
+  if (!SYMBOL_RE.test(symbol)) return Response.json({ error: "bad symbol" }, { status: 400 });
   if (!CHART_RANGES.includes(range)) return Response.json({ error: "bad range" }, { status: 400 });
   try {
     return Response.json(await chartWithQuote(symbol, range), { headers: { "Cache-Control": "private, max-age=10" } });

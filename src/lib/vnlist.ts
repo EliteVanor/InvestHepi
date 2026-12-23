@@ -6,6 +6,7 @@
 import { fold } from "./mentions";
 import { getJSON, setJSON } from "./store";
 import { USER_AGENT } from "./user-agent";
+import { VND } from "./vndirect";
 
 export { fold };
 
@@ -67,7 +68,7 @@ export async function vnListings(): Promise<VnListing[]> {
   }
   try {
     const res = await fetch(
-      "https://api-finfo.vndirect.com.vn/v4/stocks?q=type:STOCK,ETF~status:LISTED&fields=code,companyName,companyNameEng,shortName,floor,type&size=4000",
+      `${VND}/stocks?q=type:STOCK,ETF~status:LISTED&fields=code,companyName,companyNameEng,shortName,floor,type&size=4000`,
       { headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(10_000) },
     );
     if (!res.ok) throw new Error(String(res.status));

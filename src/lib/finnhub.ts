@@ -13,11 +13,10 @@
  * figure). So each server instance keeps to FINNHUB_PER_MIN (default 40) calls a minute, answers are
  * shared for 30 s (failures 15 s), and a 429 rests the source for a minute.
  */
-import { dayIn } from "./dates";
+import { dayIn, NY } from "./dates";
 import { addDays, calendarKey, isTradingDay } from "./markets";
 import { safeHttpUrl } from "./safe-url";
 
-const NY = "America/New_York";
 
 export interface FinnhubQuote {
   symbol: string;

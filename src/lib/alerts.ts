@@ -27,10 +27,11 @@ import { newsItemsOf } from "./stories/view";
 import { delJSON, getJSON, setJSON } from "./store";
 import { termsIn } from "./terms/all";
 import { wordOfDay } from "./terms/daily";
-import type { CalendarEvent, Digest, Interest, Outlook } from "./types";
+import { SHARED_SECTIONS, type CalendarEvent, type Digest, type Interest, type Outlook } from "./types";
 import { dayIn, NY } from "./dates";
 import type { DayView } from "./day-view";
 import { nextTradingDay } from "./markets";
+import { escapeHtml } from "./escape-html";
 
 export type PriceOp = "above" | "below" | "pct_up" | "pct_down";
 
@@ -68,7 +69,7 @@ export interface AlertSettings {
 export type AlertKind = "price" | "move" | "call" | "confidence" | "catalyst" | "morning" | "weekly" | "test";
 
 /** The shared sections a reader can subscribe to by email. */
-export const MAIL_SECTIONS = ["world", "us", "vn"] as const;
+export const MAIL_SECTIONS = SHARED_SECTIONS;
 export type MailSection = (typeof MAIL_SECTIONS)[number];
 
 export interface AlertEvent {
@@ -536,8 +537,8 @@ export async function sendTestEmail(to: string) {
     lang,
     preheader: t("mail.testBody"),
     title: t("mail.testTitle"),
-    body: `<p style="margin:0 0 12px;font-size:16px;line-height:1.5">${esc(t("mail.testBody"))}</p>
-      <p style="margin:0;font-size:14px;color:#6e6e73">${esc(t("mail.provider", { p: emailProvider() }))}</p>`,
+    body: `<p style="margin:0 0 12px;font-size:16px;line-height:1.5">${escapeHtml(t("mail.testBody"))}</p>
+      <p style="margin:0;font-size:14px;color:#6e6e73">${escapeHtml(t("mail.provider", { p: emailProvider() }))}</p>`,
     t,
   });
   const res = await sendToAccount(to, { subject: t("mail.testTitle"), html, text: t("mail.testBody") });
@@ -547,27 +548,26 @@ export async function sendTestEmail(to: string) {
 
 /* ------------------------------------------------------------- templates */
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const TONE = { up: "#248a3d", down: "#d70015", neutral: "#c93400" } as const;
 const ACTION_TONE: Record<string, keyof typeof TONE> = { BUY: "up", ADD: "up", HOLD: "neutral", WAIT: "neutral", TRIM: "down", SELL: "down", AVOID: "down" };
 
 function shell({ lang, preheader, title, body, t }: { lang: LangCode; preheader: string; title: string; body: string; t: T }): string {
   const url = appUrl();
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(title)}</title>
+<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${escapeHtml(title)}</title>
 <style>@media (prefers-color-scheme: dark){.bg{background:#000!important}.card{background:#1c1c1e!important}.tx{color:#f5f5f7!important}.mu{color:#a1a1a6!important}.hr{border-color:#38383a!important}}</style></head>
 <body class="bg" style="margin:0;padding:0;background:#f5f5f7;-webkit-font-smoothing:antialiased">
-<span style="display:none!important;opacity:0;max-height:0;overflow:hidden">${esc(preheader)}</span>
+<span style="display:none!important;opacity:0;max-height:0;overflow:hidden">${escapeHtml(preheader)}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="bg" style="background:#f5f5f7"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
 <tr><td style="padding:0 6px 14px;font:600 15px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" class="tx">
 <span style="display:inline-block;width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,#0a84ff,#5e5ce6,#bf5af2);vertical-align:-3px;margin-right:8px"></span>InvestHepi</td></tr>
 <tr><td class="card" style="background:#ffffff;border-radius:20px;padding:28px 26px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1d1d1f">
-<div class="tx" style="font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-0.02em;margin:0 0 16px">${esc(title)}</div>
+<div class="tx" style="font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-0.02em;margin:0 0 16px">${escapeHtml(title)}</div>
 ${body}
-${url ? `<div style="margin-top:24px"><a href="${esc(url)}" style="display:inline-block;background:#0071e3;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:11px 20px;border-radius:999px">${esc(t("mail.open"))}</a></div>` : ""}
+${url ? `<div style="margin-top:24px"><a href="${escapeHtml(url)}" style="display:inline-block;background:#0071e3;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:11px 20px;border-radius:999px">${escapeHtml(t("mail.open"))}</a></div>` : ""}
 </td></tr>
-<tr><td class="mu" style="padding:16px 8px;font:12px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#86868b;text-align:center">${esc(t("mail.footer"))}<br>${esc(t("foot.disclaimer"))}</td></tr>
+<tr><td class="mu" style="padding:16px 8px;font:12px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#86868b;text-align:center">${escapeHtml(t("mail.footer"))}<br>${escapeHtml(t("foot.disclaimer"))}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -575,7 +575,7 @@ const row = (left: string, right = "", tone?: keyof typeof TONE) =>
   `<tr><td class="tx hr" style="padding:11px 0;border-top:1px solid #e5e5ea;font-size:15px;line-height:1.4">${left}</td><td class="hr" style="padding:11px 0 11px 12px;border-top:1px solid #e5e5ea;text-align:right;white-space:nowrap;font-weight:600;font-size:14px;color:${tone ? TONE[tone] : "#6e6e73"}">${right}</td></tr>`;
 
 const section = (label: string, inner: string) =>
-  `<div class="mu" style="margin:22px 0 6px;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#6e6e73">${esc(label)}</div>${inner}`;
+  `<div class="mu" style="margin:22px 0 6px;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#6e6e73">${escapeHtml(label)}</div>${inner}`;
 
 const fmtDay = (iso: string, lang: LangCode) =>
   new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
@@ -586,10 +586,10 @@ const table = (rows: string) => `<table role="presentation" width="100%" cellpad
 export function renderAlerts(events: AlertEvent[], t: T, lang: LangCode, now: Date) {
   const subject = events.length === 1 ? events[0].title : t("mail.alertsSubject", { n: events.length, first: events[0].title });
   const rows = events
-    .map((e) => row(`<b style="font-weight:600">${esc(e.title)}</b>${e.detail ? `<br><span class="mu" style="color:#6e6e73;font-size:14px">${esc(e.detail)}</span>` : ""}`, "", e.tone))
+    .map((e) => row(`<b style="font-weight:600">${escapeHtml(e.title)}</b>${e.detail ? `<br><span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(e.detail)}</span>` : ""}`, "", e.tone))
     .join("");
   const time = new Intl.DateTimeFormat(langInfo(lang).locale, { hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short" }).format(now);
-  const html = shell({ lang, preheader: events.map((e) => e.title).join(" · "), title: t("mail.alertsTitle"), t, body: `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 8px">${esc(time)}</div>${table(rows)}` });
+  const html = shell({ lang, preheader: events.map((e) => e.title).join(" · "), title: t("mail.alertsTitle"), t, body: `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 8px">${escapeHtml(time)}</div>${table(rows)}` });
   const text = events.map((e) => `• ${e.title}${e.detail ? ` (${e.detail})` : ""}`).join("\n");
   return { subject, html, text };
 }
@@ -606,12 +606,12 @@ export function renderDigest(queued: PendingAlert[], t: T, lang: LangCode, now: 
   const dateStr = new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(now);
   const groups = DIGEST_ORDER.map((k) => ({ k, list: items.filter((e) => e.kind === k) })).filter((g) => g.list.length);
   const body =
-    `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 8px">${esc(dateStr)}${zoneName ? ` · ${esc(zoneName)}` : ""}</div>` +
+    `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 8px">${escapeHtml(dateStr)}${zoneName ? ` · ${escapeHtml(zoneName)}` : ""}</div>` +
     groups
       .map((g) =>
         section(
           t(DIGEST_LABEL[g.k]!),
-          table(g.list.map((e) => row(`<b style="font-weight:600">${esc(e.title)}</b>${e.detail ? `<br><span class="mu" style="color:#6e6e73;font-size:14px">${esc(e.detail)}</span>` : ""}`, esc(clock.format(new Date(e.at))))).join("")),
+          table(g.list.map((e) => row(`<b style="font-weight:600">${escapeHtml(e.title)}</b>${e.detail ? `<br><span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(e.detail)}</span>` : ""}`, escapeHtml(clock.format(new Date(e.at))))).join("")),
         ),
       )
       .join("");
@@ -643,34 +643,34 @@ function briefingMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now:
   if (o.calm) return calmMail(d, o, t, lang, now, zone);
   const a = d.analysis;
   const dateStr = new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(now);
-  const summary = `<ul style="margin:0;padding:0 0 0 18px">${a.summary.map((s) => `<li class="tx" style="margin:0 0 8px;font-size:15px;line-height:1.5">${esc(s)}</li>`).join("")}</ul>`;
+  const summary = `<ul style="margin:0;padding:0 0 0 18px">${a.summary.map((s) => `<li class="tx" style="margin:0 0 8px;font-size:15px;line-height:1.5">${escapeHtml(s)}</li>`).join("")}</ul>`;
   const calls = table(
     (o.calls ?? [])
       .map((c) =>
         row(
-          `<b style="font-weight:600">${esc(c.interest)}</b> <span class="mu" style="color:#6e6e73">${esc(c.ticker)} · ${c.confidence}%</span><br><span style="font-size:14px">${esc(c.actionTrigger)}</span>`,
-          esc(t(`act.${c.action}` as MsgKey)),
+          `<b style="font-weight:600">${escapeHtml(c.interest)}</b> <span class="mu" style="color:#6e6e73">${escapeHtml(c.ticker)} · ${c.confidence}%</span><br><span style="font-size:14px">${escapeHtml(c.actionTrigger)}</span>`,
+          escapeHtml(t(`act.${c.action}` as MsgKey)),
           ACTION_TONE[c.action],
         ),
       )
       .join(""),
   );
-  const movers = a.movers?.length ? section(t("movers.title"), table(a.movers.map((m) => row(`<b style="font-weight:600">${esc(m.ticker)}</b> <span class="mu" style="color:#6e6e73;font-size:14px">${esc(m.why)}</span>`, fmtPct(m.changePct), m.changePct >= 0 ? "up" : "down")).join(""))) : "";
+  const movers = a.movers?.length ? section(t("movers.title"), table(a.movers.map((m) => row(`<b style="font-weight:600">${escapeHtml(m.ticker)}</b> <span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(m.why)}</span>`, fmtPct(m.changePct), m.changePct >= 0 ? "up" : "down")).join(""))) : "";
   const items = newsItemsOf(d).slice(0, 3);
-  const events = items.length ? section(t(d.stories?.length ? "story.heading" : "events.title"), table(items.map((e) => row(`<b style="font-weight:600">${esc(e.title)}</b><br><span class="mu" style="color:#6e6e73;font-size:14px">${esc(e.why)}</span>`)).join(""))) : "";
-  const others = (o.others ?? []).map((x) => row(`<span class="mu" style="color:#6e6e73;font-size:13px">${esc(t(`sec.${x.section}` as MsgKey))}</span><br>${esc(x.analysis.headline)}`)).join("");
+  const events = items.length ? section(t(d.stories?.length ? "story.heading" : "events.title"), table(items.map((e) => row(`<b style="font-weight:600">${escapeHtml(e.title)}</b><br><span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(e.why)}</span>`)).join(""))) : "";
+  const others = (o.others ?? []).map((x) => row(`<span class="mu" style="color:#6e6e73;font-size:13px">${escapeHtml(t(`sec.${x.section}` as MsgKey))}</span><br>${escapeHtml(x.analysis.headline)}`)).join("");
   const sc = a.scenarios?.[0];
   const scenarios = sc
-    ? section(`${t("scen.title")}: ${sc.catalyst} · ${sc.when}`, table(sc.cases.map((c) => row(`<b style="font-weight:600">${esc(c.label)}</b> <span class="mu" style="color:#6e6e73;font-size:14px">${esc(c.reaction)}</span><br><span style="font-size:14px">${esc(c.action)}</span>`, `${c.probability}%`)).join("")))
+    ? section(`${t("scen.title")}: ${sc.catalyst} · ${sc.when}`, table(sc.cases.map((c) => row(`<b style="font-weight:600">${escapeHtml(c.label)}</b> <span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(c.reaction)}</span><br><span style="font-size:14px">${escapeHtml(c.action)}</span>`, `${c.probability}%`)).join("")))
     : "";
-  const mood = d.gauge ? ` · ${esc(t("mood.title"))} ${d.gauge.score}/100 (${esc(t(`mood.${d.gauge.label}` as MsgKey))})` : "";
-  const cal = (o.calendar ?? []).slice(0, 5).map((e) => row(esc(e.title), esc(calWhen(e, lang)))).join("");
+  const mood = d.gauge ? ` · ${escapeHtml(t("mood.title"))} ${d.gauge.score}/100 (${escapeHtml(t(`mood.${d.gauge.label}` as MsgKey))})` : "";
+  const cal = (o.calendar ?? []).slice(0, 5).map((e) => row(escapeHtml(e.title), escapeHtml(calWhen(e, lang)))).join("");
   const id = wordOfDay(dayIn(zone, now), [a.headline, ...a.summary, ...items.flatMap((e) => [e.title, e.why])], d.language ?? "en");
   const word = termsIn(lang).terms[id];
   const site = appUrl();
   const wordBox = section(
     t("mail.word"),
-    `<div class="tx" style="font-size:15px;line-height:1.5"><b style="font-weight:600">${esc(word.name)}</b>. ${esc(word.plain)}</div><div class="mu" style="margin-top:6px;font-size:14px;line-height:1.5;color:#6e6e73">${esc(t("concept.example"))}: ${esc(word.example)}</div>${site ? `<div style="margin-top:8px;font-size:14px"><a href="${esc(`${site}/learn?lang=${lang}`)}" style="color:#0071e3;text-decoration:none">${esc(t("mail.wordMore"))} ›</a></div>` : ""}`,
+    `<div class="tx" style="font-size:15px;line-height:1.5"><b style="font-weight:600">${escapeHtml(word.name)}</b>. ${escapeHtml(word.plain)}</div><div class="mu" style="margin-top:6px;font-size:14px;line-height:1.5;color:#6e6e73">${escapeHtml(t("concept.example"))}: ${escapeHtml(word.example)}</div>${site ? `<div style="margin-top:8px;font-size:14px"><a href="${escapeHtml(`${site}/learn?lang=${lang}`)}" style="color:#0071e3;text-decoration:none">${escapeHtml(t("mail.wordMore"))} ›</a></div>` : ""}`,
   );
   // Label and value on one line, the sentence under them at full width: phones squeeze a second column.
   const day = o.day
@@ -679,14 +679,14 @@ function briefingMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now:
         o.day.lines
           .map(
             (l) =>
-              `<div class="hr" style="padding:10px 0;border-bottom:1px solid #e5e5ea">${table(`<tr><td class="tx" style="font-size:15px;font-weight:600">${esc(l.label)}</td><td align="right" class="tx" style="font-size:15px;font-weight:600">${esc([l.value, l.unit].filter(Boolean).join(" "))}</td></tr>`)}<div class="tx" style="margin-top:3px;font-size:14px;line-height:1.5">${esc(l.text.join(" "))}</div><div class="mu" style="margin-top:2px;color:#6e6e73;font-size:12px">${esc([l.day, l.source].filter(Boolean).join(" · "))}</div></div>`,
+              `<div class="hr" style="padding:10px 0;border-bottom:1px solid #e5e5ea">${table(`<tr><td class="tx" style="font-size:15px;font-weight:600">${escapeHtml(l.label)}</td><td align="right" class="tx" style="font-size:15px;font-weight:600">${escapeHtml([l.value, l.unit].filter(Boolean).join(" "))}</td></tr>`)}<div class="tx" style="margin-top:3px;font-size:14px;line-height:1.5">${escapeHtml(l.text.join(" "))}</div><div class="mu" style="margin-top:2px;color:#6e6e73;font-size:12px">${escapeHtml([l.day, l.source].filter(Boolean).join(" · "))}</div></div>`,
           )
           .join(""),
       )
     : "";
-  const why = o.why ? `<div class="mu" style="margin-top:22px;font-size:13px;line-height:1.5;color:#6e6e73">${esc(o.why)}</div>` : "";
-  const body = `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 14px">${esc(dateStr)} · ${esc(t(`mood.${a.mood}` as MsgKey))}${mood}</div>
-<div class="tx" style="font-size:18px;line-height:1.4;font-weight:600;margin:0 0 14px">${esc(a.headline)}</div>
+  const why = o.why ? `<div class="mu" style="margin-top:22px;font-size:13px;line-height:1.5;color:#6e6e73">${escapeHtml(o.why)}</div>` : "";
+  const body = `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 14px">${escapeHtml(dateStr)} · ${escapeHtml(t(`mood.${a.mood}` as MsgKey))}${mood}</div>
+<div class="tx" style="font-size:18px;line-height:1.4;font-weight:600;margin:0 0 14px">${escapeHtml(a.headline)}</div>
 ${summary}${day}${o.calls?.length ? section(t("pred.title"), calls) : ""}${scenarios}${movers}${events}${others ? section(t("mail.worldUs"), table(others)) : ""}${cal ? section(t("cal.title"), table(cal)) : ""}${wordBox}${why}`;
   const text = [a.headline, "", ...a.summary.map((s) => `• ${s}`), "", ...(o.day ? [o.day.title, ...o.day.lines.map((l) => `• ${l.label}${l.value ? ` ${l.value}` : ""}: ${l.text.join(" ")} (${[l.day, l.source].filter(Boolean).join(", ")})`), ""] : []), ...(o.calls ?? []).map((c) => `${c.interest} (${c.ticker}): ${t(`act.${c.action}` as MsgKey)} ${c.confidence}%: ${c.actionTrigger}`), "", `${t("mail.word")}: ${word.name}. ${word.plain}`, ...(o.why ? ["", o.why] : [])].join("\n");
   return { subject: o.subject, html: shell({ lang, preheader: a.summary[0] ?? a.headline, title: o.title, body, t }), text };
@@ -699,12 +699,12 @@ function calmMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now: Dat
   const a = d.analysis;
   const date = new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(now);
   const items = newsItemsOf(d).slice(0, CALM_STORIES);
-  const small = (s: string) => `<div class="mu" style="margin-top:14px;font-size:13px;line-height:1.5;color:#6e6e73">${esc(s)}</div>`;
-  const body = `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 14px">${esc(date)}</div>
-<div class="tx" style="font-size:18px;line-height:1.4;font-weight:600;margin:0 0 14px">${esc(a.headline)}</div>
-${a.summary.map((s) => `<p class="tx" style="margin:0 0 8px;font-size:15px;line-height:1.5">${esc(s)}</p>`).join("")}
-${items.map((e) => `<div class="hr" style="padding:12px 0;border-top:1px solid #e5e5ea"><div class="tx" style="font-size:16px;font-weight:600;line-height:1.4">${esc(e.title)}</div><div class="tx" style="margin-top:4px;font-size:15px;line-height:1.5">${esc(e.why)}</div></div>`).join("")}
-<div class="tx" style="margin-top:18px;font-size:15px;font-weight:600">${esc(t("calm.end"))}</div>${small(t("mail.calmWhy"))}${o.why ? small(o.why) : ""}`;
+  const small = (s: string) => `<div class="mu" style="margin-top:14px;font-size:13px;line-height:1.5;color:#6e6e73">${escapeHtml(s)}</div>`;
+  const body = `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 14px">${escapeHtml(date)}</div>
+<div class="tx" style="font-size:18px;line-height:1.4;font-weight:600;margin:0 0 14px">${escapeHtml(a.headline)}</div>
+${a.summary.map((s) => `<p class="tx" style="margin:0 0 8px;font-size:15px;line-height:1.5">${escapeHtml(s)}</p>`).join("")}
+${items.map((e) => `<div class="hr" style="padding:12px 0;border-top:1px solid #e5e5ea"><div class="tx" style="font-size:16px;font-weight:600;line-height:1.4">${escapeHtml(e.title)}</div><div class="tx" style="margin-top:4px;font-size:15px;line-height:1.5">${escapeHtml(e.why)}</div></div>`).join("")}
+<div class="tx" style="margin-top:18px;font-size:15px;font-weight:600">${escapeHtml(t("calm.end"))}</div>${small(t("mail.calmWhy"))}${o.why ? small(o.why) : ""}`;
   const text = [a.headline, "", ...a.summary, "", ...items.flatMap((e) => [e.title, e.why, ""]), t("calm.end"), "", t("mail.calmWhy"), ...(o.why ? [o.why] : [])].join("\n");
   return { subject: o.subject, html: shell({ lang, preheader: a.summary[0] ?? a.headline, title: o.title, body, t }), text };
 }
@@ -730,14 +730,14 @@ export function renderWeekly(ctx: RefreshContext, t: T, lang: LangCode, _now: Da
   const ts = ctx.trackSummary;
   const hit = ts?.weekGraded ? Math.round((ts.weekHits / ts.weekGraded) * 100) : null;
   const stat = (big: string, label: string) =>
-    `<td style="width:48%;padding:14px;background:#f5f5f7;border-radius:14px" class="bg"><div class="tx" style="font-size:28px;font-weight:700;letter-spacing:-0.02em">${esc(big)}</div><div class="mu" style="font-size:13px;color:#6e6e73">${esc(label)}</div></td>`;
+    `<td style="width:48%;padding:14px;background:#f5f5f7;border-radius:14px" class="bg"><div class="tx" style="font-size:28px;font-weight:700;letter-spacing:-0.02em">${escapeHtml(big)}</div><div class="mu" style="font-size:13px;color:#6e6e73">${escapeHtml(label)}</div></td>`;
   const stats = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${stat(hit == null ? "–" : `${hit}%`, t("mail.weekHit", { n: ts?.weekGraded ?? 0 }))}<td style="width:4%;font-size:0">&nbsp;</td>${stat(ts?.hitRate == null ? "–" : `${Math.round(ts.hitRate * 100)}%`, t("mail.allTimeHit", { n: ts?.graded ?? 0 }))}</tr></table>`;
   const headlines = (["interests", "world", "us"] as const)
     .map((s) => ctx.digests[s])
     .filter((x): x is Digest => !!x)
-    .map((x) => row(`<span class="mu" style="color:#6e6e73;font-size:13px">${esc(t(`sec.${x.section}` as MsgKey))}</span><br>${esc(x.analysis.headline)}`))
+    .map((x) => row(`<span class="mu" style="color:#6e6e73;font-size:13px">${escapeHtml(t(`sec.${x.section}` as MsgKey))}</span><br>${escapeHtml(x.analysis.headline)}`))
     .join("");
-  const cal = ctx.calendar.slice(0, 8).map((e) => row(esc(e.title), esc(calWhen(e, lang)), e.importance === 3 ? "down" : undefined)).join("");
+  const cal = ctx.calendar.slice(0, 8).map((e) => row(escapeHtml(e.title), escapeHtml(calWhen(e, lang)), e.importance === 3 ? "down" : undefined)).join("");
   const body = `${stats}${headlines ? section(t("mail.whereWeStand"), table(headlines)) : ""}${cal ? section(t("mail.weekAhead"), table(cal)) : ""}`;
   return {
     subject: t("mail.weeklySubject", { p: hit == null ? "–" : `${hit}%` }),

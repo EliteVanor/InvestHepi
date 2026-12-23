@@ -4,6 +4,7 @@
  * The page's state, one concern per hook (page.tsx composes them). Each hook owns its state and
  * the effects that keep it in sync; nothing here renders.
  */
+import { lsTry } from "@/lib/ls-shape";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { Account } from "@/components/account";
 import { focusStory } from "@/components/story-links";
@@ -15,12 +16,6 @@ import { SECTION_IDS, type Digest, type NewsItem, type SectionId } from "@/lib/t
 export type Api = <R = unknown>(url: string, init?: RequestInit) => Promise<R>;
 
 const TAB_KEY = "ih-tab";
-
-const lsTry = (fn: () => void) => {
-  try {
-    fn();
-  } catch {}
-};
 
 /* -------------------------------------------------------------- layout */
 

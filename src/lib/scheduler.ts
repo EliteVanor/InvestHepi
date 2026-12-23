@@ -35,7 +35,7 @@ import { gradeCalls, SHARED_CALLS } from "./track";
 import { loadHoldings } from "./portfolio";
 import { delJSON, flushMeter, getJSON, getMany, prefetch, releaseLock, setJSON, storeDown, takeLock, withMemo } from "./store";
 import { LATE_AFTER_MIN, lastDigestMark, isPred, itemEnd, occurrences, openOccurrences, predParts, runKey, type Occurrence, type SlotItem } from "./timetable";
-import type { Interest, SectionId } from "./types";
+import { SHARED_SECTIONS, type Interest, type SectionId } from "./types";
 import { activeUsers } from "./users";
 import { runMorningMail, SENT_KEY, SUBS_KEY } from "./morning-mail";
 
@@ -230,7 +230,7 @@ async function runUnit(u: Unit, now: Date): Promise<Attempt> {
 
 /* ---------------------------------------------------------- big stories */
 
-const BIG_SCOPES = ["world", "us", "vn"] as const;
+const BIG_SCOPES = SHARED_SECTIONS;
 type BigScope = (typeof BIG_SCOPES)[number];
 const BIG_RETRY_MIN = 20;
 
@@ -437,7 +437,7 @@ function tickStateKeys(now: Date): string[] {
   return [
     ALERTS_KEY, DIGEST_KEY, SUBS_KEY, SENT_KEY, GRADE_KEY, GRADE_FAIL_KEY, "sched:lastUnit:pred", "sched:lastUnit:brief",
     ...headlineStateKeys(), ...FEED_STATE_KEYS, ...bigStateKeys(BIG_SCOPES, now),
-    ...(["world", "us", "vn"] as const).map((s) => `digest:${s}:en:last`),
+    ...SHARED_SECTIONS.map((s) => `digest:${s}:en:last`),
     ...openOccurrences(ms).map((o) => runKey(o)),
   ];
 }

@@ -8,7 +8,7 @@
  * Results are ranked by match quality; Vietnamese results get a boost for Vietnamese readers or
  * queries typed with Vietnamese accents.
  */
-import { PROXIES, SYMBOL_LABELS } from "./symbols";
+import { PROXIES, SYMBOL_LABELS, SYMBOL_RE } from "./symbols";
 import { hasWorldDaily } from "./worldmarket";
 import { US_COMPANIES } from "./stock/us-companies";
 import { ALIASES } from "./tickers";
@@ -35,7 +35,7 @@ export function parseYahooSearch(j: unknown): SearchHit[] {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const quotes: any[] = (j as any)?.quotes ?? [];
   return quotes
-    .filter((q) => q?.symbol && /^[A-Z0-9.^=\-]{1,12}$/.test(q.symbol))
+    .filter((q) => q?.symbol && SYMBOL_RE.test(q.symbol))
     // Futures only when they're ones we name (oil, gold); Yahoo otherwise lists odd single-stock futures.
     .filter((q) => !q.quoteType || TYPES.has(q.quoteType) || (q.quoteType === "FUTURE" && SYMBOL_LABELS[q.symbol]))
     .slice(0, 8)

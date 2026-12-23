@@ -19,7 +19,7 @@ import { dayIn } from "./dates";
 import { getQuotes } from "./market";
 import { calendarKey, closeUtc, lastFinishedSession, prevWeekday } from "./markets";
 import { currencyOf, isStale, quoteTz, sessionState, windowChange, type CurrentQuote, type QuoteWindow } from "./quote-view";
-import { exchangeTz } from "./symbols";
+import { exchangeTz, SYMBOL_RE } from "./symbols";
 import type { Quote } from "./types";
 import { isVnSymbol, pool, vndirectDaily } from "./vnmarket";
 import { yahooSpark } from "./yahoo";
@@ -47,7 +47,6 @@ interface Reading {
   closes?: [string, number][];
 }
 
-const SYMBOL_RE = /^[A-Z0-9.^=\-]{1,12}$/;
 const pct = (a: number, b: number) => (b ? ((a - b) / b) * 100 : NaN);
 const thin = (xs: number[], n = 48) => {
   const step = Math.max(1, Math.floor(xs.length / n));

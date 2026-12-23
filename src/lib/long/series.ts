@@ -1,5 +1,6 @@
 /** V_40: what "The long view" can show. Pure and browser-safe; the reading is in read.ts. */
 import type { Row } from "./math";
+import { DAY_MS } from "../dates";
 
 /** The two with decades first, then gold and the dong, then the other exchanges, for which our source begins in January 2023. */
 export const LONG_IDS = ["vnindex", "sp500", "gold", "sjc", "dollar", "nikkei", "kospi", "shanghai", "hangseng", "dax", "cac", "ftse", "nifty"] as const;
@@ -63,7 +64,6 @@ export interface LongReply {
   /** US consumer prices at each row (S&P 500): what turns old dollars into today's. */
   cpi?: (number | null)[];
 }
-const DAY_MS = 86_400_000;
 export const pack = (rows: readonly Row[]): Pick<LongReply, "d" | "v"> => ({ d: rows.map(([d]) => Date.parse(d) / DAY_MS), v: rows.map(([, v]) => Number(v.toPrecision(8))) });
 export const unpack = (r: Pick<LongReply, "d" | "v">): Row[] => r.d.map((d, i) => [new Date(d * DAY_MS).toISOString().slice(0, 10), r.v[i]] as const);
 

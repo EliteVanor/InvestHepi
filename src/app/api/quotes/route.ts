@@ -1,3 +1,4 @@
+import { SYMBOL_RE } from "@/lib/symbols";
 import { authorized, unauthorized } from "@/lib/auth";
 import { noteStrange, priceLimited, strangeLimited } from "@/lib/ratelimit";
 import { currentQuotes, QUOTES_MOST } from "@/lib/quote";
@@ -10,7 +11,7 @@ export async function GET(req: Request) {
   const limited = priceLimited(req) ?? strangeLimited(req);
   if (limited) return limited;
   const raw = new URL(req.url).searchParams.get("symbols") ?? "";
-  const symbols = raw.split(",").map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z0-9.^=\-]{1,12}$/.test(s));
+  const symbols = raw.split(",").map((s) => s.trim().toUpperCase()).filter((s) => SYMBOL_RE.test(s));
   if (!symbols.length) return Response.json({ quotes: [] });
   const windows = new URL(req.url).searchParams.get("windows") === "1";
   const quotes = await currentQuotes(symbols, { windows });

@@ -39,7 +39,7 @@ const ALSO_WORDS = new Set(
     "SE SEA SEC SEE SHOP SI SNAP SO STAY SUN TEAM TECH TEL TELL TEN TET THE TIN TRUE TT TV TWO UAE UK UN US USA USD VERY VIP VND WELL WHO WTO YOU"
   ).split(" "),
 );
-const LETTER = /[\p{L}\d]/u;
+export const LETTER = /[\p{L}\d]/u;
 /** What stands before a code that is also a word: "(", "(NYSE: ", "$", "cổ phiếu ", "mã ". */
 const AS_CODE = /(\((?:[A-Za-z][A-Za-z .]*:\s*)?|\$|(?:cổ phiếu|mã|mã chứng khoán|mã CK|ticker)\s+)$/iu;
 

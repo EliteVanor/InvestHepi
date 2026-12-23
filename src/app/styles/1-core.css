@@ -142,6 +142,13 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
+/* V_41: what the keyboard reaches never lands under the bars that stay on the screen (top bar; tab bar and player below). */
+.page :where(a, button, input, select, textarea, summary, [tabindex]) { scroll-margin-top: calc(var(--safe-top) + var(--topbar-h) + 12px); }
+html:has(.player) { scroll-padding-bottom: calc(var(--safe-bottom) + 120px); }
+@media (max-width: 719px) {
+  html:has(.tabbar) { scroll-padding-bottom: calc(var(--safe-bottom) + 84px); }
+  html:has(.tabbar):has(.player) { scroll-padding-bottom: calc(var(--safe-bottom) + 200px); }
+}
 body {
   background: var(--bg);
   color: var(--label);

@@ -16,6 +16,7 @@ import type { Bar } from "./chart";
 import { isHoliday } from "./holidays";
 import { exchangeTz } from "./symbols";
 import { USER_AGENT } from "./user-agent";
+import { VND } from "./vndirect";
 
 type Table = "stock_prices" | "currencies" | "commodities";
 
@@ -187,7 +188,7 @@ export async function worldDaily(symbols: string[], days = 400): Promise<Map<str
       const dateField = table === "stock_prices" ? "date" : "tradingDate";
       // Two rows per day (Vietnamese and English labels) for currencies and commodities.
       const size = Math.min(9000, Math.ceil(days * 0.75) * syms.length * (table === "stock_prices" ? 1 : 2) + 50);
-      const url = `https://api-finfo.vndirect.com.vn/v4/${table}?sort=${dateField}&q=code:${codes}~${dateField}:gte:${from}&size=${size}&page=1`;
+      const url = `${VND}/${table}?sort=${dateField}&q=code:${codes}~${dateField}:gte:${from}&size=${size}&page=1`;
       try {
         const res = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(12_000) });
         if (!res.ok) return;

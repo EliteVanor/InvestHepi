@@ -8,6 +8,12 @@
  * and lock the page behind it the way iOS respects (body fixed at the current scroll position;
  * `overflow: hidden` alone doesn't stop iOS from scrolling the page).
  */
+/** V_41: what the reader last had the focus on. A button that switches itself off while it works loses the focus before its box opens. */
+let lastFocus: HTMLElement | null = null;
+if (typeof document !== "undefined") document.addEventListener("focusin", (e) => (lastFocus = e.target as HTMLElement));
+/** Where the focus goes back to when the box that opens now is closed. */
+export const cameFrom = () => (document.activeElement && document.activeElement !== document.body ? (document.activeElement as HTMLElement) : lastFocus);
+
 let overlays = 0;
 let savedY = 0;
 let stopVV: (() => void) | null = null;

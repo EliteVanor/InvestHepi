@@ -2,7 +2,7 @@
  * V_39: whether a headline is about a company, for its own page. Stricter than `mentionsIn` where the names are everyday words: a
  * page that lists news about targets and visas under Target and Visa would mislead. Pure, no I/O.
  */
-import { fold, mentionsIn } from "../mentions";
+import { fold, LETTER, mentionsIn } from "../mentions";
 import { bigVnName } from "../vnlist";
 import type { Who } from "./who";
 
@@ -16,7 +16,6 @@ const EVERYDAY = new Set(
 /** People and places that carry a company's name. */
 const NOT_IT = /\b(amazon (rain|basin|river|jungle|forest|tribe)\w*|(harrison|gerald|betty|rob|doug|tom|glenn) ford|ford's theat\w+|jd vance|j\.d\. vance|tim apple|apple (pie|juice|cider|orchard)s?)\b/gi;
 const LEGAL = /[,.]?\s+(corp(oration)?|inc|ltd|limited|plc|co|company|holdings?|group|sa|ag|nv|se)\.?$/i;
-const LETTER = /[\p{L}\d]/u;
 
 /** As it is written, as whole words: "Shell" is the company, "shell" is not. */
 function written(title: string, name: string): boolean {

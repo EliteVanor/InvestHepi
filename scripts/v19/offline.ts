@@ -10,7 +10,7 @@ class FakeCache {
   k = (r: unknown) => new URL(typeof r === "string" ? r : (r as Request).url, "https://x.test").href;
   async match(r: unknown) { return this.m.get(this.k(r))?.clone(); }
   async put(r: unknown, res: Response) { this.m.set(this.k(r), res); }
-  async keys() { return [...this.m.keys()]; }
+  async keys() { return [...this.m.keys()].map((url) => ({ url })); }
   async delete(r: unknown) { return this.m.delete(this.k(r)); }
 }
 const all = new Map<string, FakeCache>();
@@ -18,14 +18,17 @@ const caches = { open: async (n: string) => all.get(n) ?? (all.set(n, new FakeCa
 
 let online = true;
 let hits = 0;
+/** The network stops in the middle of an answer. */
+let cut = false;
 const fetchIt = async (r: unknown) => {
   hits++;
   if (!online) throw new TypeError("Failed to fetch");
+  if (cut) return new Response(new ReadableStream({ start: (c) => (c.enqueue(new TextEncoder().encode("half")), c.error(new TypeError("network"))) }));
   return new Response(`body of ${typeof r === "string" ? r : (r as { url: string }).url}`);
 };
 const on: Record<string, (e: unknown) => void> = {};
 const scope = { location: { origin: "https://x.test" }, addEventListener: (k: string, f: (e: unknown) => void) => (on[k] = f), skipWaiting() {}, clients: { claim: async () => {} } };
-vm.runInNewContext(readFileSync("public/sw.js", "utf8"), { self: scope, caches, fetch: fetchIt, URL, Promise, Array, Math });
+vm.runInNewContext(readFileSync("public/sw.js", "utf8"), { self: scope, caches, fetch: fetchIt, URL, Response, Promise, Array, Math });
 
 /** What the worker answers, or null when it leaves the request alone. */
 const ask = async (url: string, o: { mode?: string; method?: string } = {}): Promise<Response | null> => {
@@ -83,12 +86,26 @@ const X = "https://x.test";
   await open("/long?i=dax&y=5&lang=de");
   await open("/long");
   await new Promise((r) => setTimeout(r, 5));
-  assert.equal((await all.get("ih-read-1")!.keys()).filter((k) => k.includes("/long")).length, 2, "German, and the one without a language");
+  assert.equal((await all.get("ih-read-1")!.keys()).filter((k) => k.url.includes("/long")).length, 2, "German, and the one without a language");
   online = false;
   assert.ok(await open("/long?i=gold&y=all&in=EUR&lang=de"), "a choice never opened with a network");
   assert.ok(await open("/long?i=gold&y=1&lang=ja"), "opened without a language, then a choice made");
   await assert.rejects(async () => open("/learn/never?lang=de"));
   online = true;
+
+  /* V_41: the network stops halfway through a page the reader already had: the old copy stays */
+  await open("/start?lang=fr");
+  await open("/learn/etf");
+  await new Promise((r) => setTimeout(r, 5));
+  cut = true;
+  await open("/start?lang=fr");
+  await new Promise((r) => setTimeout(r, 5));
+  cut = online = false;
+  assert.match(await (await open("/start?lang=fr"))!.text(), /body of .*start/);
+  online = true;
+  const asked = hits;
+  await keep("/start?lang=fr");
+  assert.equal(hits, asked, "a page already kept is not downloaded a second time");
 
   /* files: asked for once, and old releases don't pile up */
   await ask(`${X}/_next/static/a.js`);
@@ -98,7 +115,7 @@ const X = "https://x.test";
   let done: Promise<unknown> = Promise.resolve();
   on.message({ data: { type: "keep", urls: Array.from({ length: 200 }, (_, i) => `${X}/_next/static/f${i}.js`).concat("https://evil.test/_next/static/x.js", `${X}/api/me`) }, waitUntil: (p: Promise<unknown>) => (done = p) });
   await done;
-  const files = await all.get("ih-files-1")!.keys();
+  const files = (await all.get("ih-files-1")!.keys()).map((k) => k.url);
   assert.ok(files.length <= 120, `${files.length} files kept`);
   assert.ok(files.every((f) => f.startsWith(`${X}/_next/static/`)));
 

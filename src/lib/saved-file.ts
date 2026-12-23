@@ -8,6 +8,7 @@ import { isNewsItems } from "./ls-shape";
 import { safeHttpUrl } from "./safe-url";
 import { SAVED_MAX, isSavedStories, type SavedStory } from "./saved-stories";
 import type { NewsItem } from "./types";
+import { escapeHtml } from "./escape-html";
 
 export interface SavedFile {
   stories: SavedStory[];
@@ -17,22 +18,21 @@ export interface SavedFile {
 export const FILE_MAX = 2_000_000;
 const OPEN = '<script type="application/json" id="investhepi-saved">';
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const link = (l: { source: string; title: string; link: string }) => {
   const href = safeHttpUrl(l.link);
-  return `<li><small>${esc(l.source)}</small> ${href ? `<a href="${esc(href)}" rel="noreferrer">${esc(l.title)}</a>` : esc(l.title)}</li>`;
+  return `<li><small>${escapeHtml(l.source)}</small> ${href ? `<a href="${escapeHtml(href)}" rel="noreferrer">${escapeHtml(l.title)}</a>` : escapeHtml(l.title)}</li>`;
 };
 
 export function savedPage(f: SavedFile, o: { lang: string; title: string; headlines: string; date: (iso: string) => string }): string {
-  const story = (s: SavedStory) => `<article lang="${langInfo(s.lang).code}"><h2>${esc(s.title)}</h2><p><small>${esc(o.date(s.savedAt))}</small></p>${[s.what, s.why].filter((x) => x !== undefined).map((x) => `<p>${esc(x)}</p>`).join("")}${s.links.length ? `<ul>${s.links.map(link).join("")}</ul>` : ""}</article>`;
+  const story = (s: SavedStory) => `<article lang="${langInfo(s.lang).code}"><h2>${escapeHtml(s.title)}</h2><p><small>${escapeHtml(o.date(s.savedAt))}</small></p>${[s.what, s.why].filter((x) => x !== undefined).map((x) => `<p>${escapeHtml(x)}</p>`).join("")}${s.links.length ? `<ul>${s.links.map(link).join("")}</ul>` : ""}</article>`;
   // "<" is written so that no text can close the data block.
   const data = JSON.stringify({ v: 1, ...f }).replace(/</g, "\\u003c");
   return `<!doctype html>
-<html lang="${langInfo(o.lang).code}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>${esc(o.title)}</title>
+<html lang="${langInfo(o.lang).code}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>${escapeHtml(o.title)}</title>
 <style>body{max-width:680px;margin:0 auto;padding:20px;font:17px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}article{border-top:1px solid #8886;padding:8px 0}h2{font-size:1.2em;line-height:1.35}small{opacity:.75}</style></head>
-<body><h1>${esc(o.title)}</h1>
+<body><h1>${escapeHtml(o.title)}</h1>
 ${f.stories.map(story).join("\n")}
-${f.headlines.length ? `<h2>${esc(o.headlines)}</h2><ul>${f.headlines.map(link).join("")}</ul>` : ""}
+${f.headlines.length ? `<h2>${escapeHtml(o.headlines)}</h2><ul>${f.headlines.map(link).join("")}</ul>` : ""}
 ${OPEN}${data}</script></body></html>
 `;
 }
