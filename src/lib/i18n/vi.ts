@@ -888,6 +888,7 @@ export const vi: Dict = {
   "home.ics": "Thêm ngày nghỉ vào lịch",
   "home.icsClosed": "Sàn chứng khoán nghỉ: {market}",
   "home.icsEarly": "Sàn chứng khoán đóng cửa lúc {time} giờ địa phương: {market}",
+  "home.quiet": "Hai ngày qua không có tin nào về tiền bạc hay kinh tế.",
   "home.money": "Tiền tệ",
   "home.cur.up": "{one} giá {v}, cao hơn phiên trước {p} ({day}).",
   "home.cur.down": "{one} giá {v}, thấp hơn phiên trước {p} ({day}).",

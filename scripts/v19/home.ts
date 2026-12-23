@@ -145,10 +145,10 @@ assert.deepEqual(playItems("day", src("us"), makeT("en")).map((i) => i.id), ["he
   assert.ok(!fr.missing.includes("news") && !fr.news, "a market without a source is not reported as a failure");
 
   const item = (title: string) => `<item><title>${title}</title><link>https://bbc.test/${title}</link><pubDate>${new Date(now - 3600_000).toUTCString()}</pubDate></item>`;
-  bbc = () => new Response(`<rss><channel>${item("One")}${item("Two")}<item><title>No date</title><link>https://bbc.test/x</link></item></channel></rss>`);
+  bbc = () => new Response(`<rss><channel>${item("日銀が利上げ")}${item("ホッキョクグマ2頭を射殺")}${item("トヨタが工場を新設")}<item><title>No date</title><link>https://bbc.test/x</link></item></channel></rss>`);
   clearHomeDay();
   const up = await homeDay("jp", later);
-  assert.deepEqual(up.news!.map((x) => [x.title, x.source, x.lang]), [["One", "BBC News Japan", "ja"], ["Two", "BBC News Japan", "ja"]], "titles with a date, their source and language; no text of the article");
+  assert.deepEqual(up.news!.map((x) => [x.title, x.source, x.lang]), [["日銀が利上げ", "BBC News Japan", "ja"], ["トヨタが工場を新設", "BBC News Japan", "ja"]], "titles about money with a date, their source and language; no text of the article");
   const min = (m: number) => new Date(later.getTime() + m * 60_000);
   bbc = () => new Response("", { status: 429, headers: { "retry-after": "7200" } });
   let before = feedAsks();
@@ -161,6 +161,38 @@ assert.deepEqual(playItems("day", src("us"), makeT("en")).map((i) => i.id), ["he
   await homeDay("jp", min(150));
   assert.equal(feedAsks(), before + 1);
   assert.deepEqual((await homeDay("jp", min(60 * 50))).missing.includes("news"), true, "two-day-old headlines are not today's");
+
+  /* ---------------- headlines about money only, from feeds of all news (recorded on production, Dec 22 2026) */
+  const { isMoneyNews } = await import("../../src/lib/money-news");
+  const YES: [string, string][] = [
+    ["ko", "이란, 에너지 부족으로 한 달 만에 3번째 '공공부문 셧다운' 조치 돌입"], ["ko", "미 의회, '엔비디아 스캔들' 이후 AI 반도체 수출 규제 법안 통과"], ["ko", "캐나다 정부가 시민들에게 '현금 보유' 당부하는 이유"],
+    ["ja", "米議会、AI半導体の輸出規制強化法案を可決 エヌビディアのスキャンダル受け"], ["zh-Hant", "美國國會通過「史上最強」AI晶片出口管制法案 對中國意味著甚麼？"], ["zh-Hant", "保留標籤、立即轉售：如何靠不想要的聖誕禮物賺錢"], ["en", "India's inflation falls to 2%"],
+  ];
+  const NO: [string, string][] = [
+    ["ko", "'동물 짓밟기 영상' 위해 햄스터 여러 마리 죽인 남성, 일본서 징역형"], ["ko", "사상 첫 대법원장 탄핵심판 본격화…앞으로 어떻게 진행되나?"], ["ja", "意識ない妻を他人にレイプさせ撮影、インターネットで公開……元夫に終身刑 イギリス"], ["ja", "流氷で流れ着いた？ ホッキョクグマ2頭を住民の安全のため射殺、アイスランド"],
+    ["zh-Hant", "「我在派對上感到恐慌」：如何應對聖誕節社交焦慮"], ["en", "Drug-carrying drones leave India's Punjab gripped by fear and addiction"], ["en", "Stokes named Kolkata Knight Riders captain"],
+  ];
+  for (const [l, h] of YES) assert.ok(isMoneyNews(h, l), h);
+  for (const [l, h] of NO) assert.ok(!isMoneyNews(h, l), h);
+  assert.ok(isMoneyNews("Alles", "de"), "a language without a list is not filtered");
+  bbc = () => new Response(`<rss><channel>${item("ホッキョクグマ2頭を射殺")}</channel></rss>`);
+  clearHomeDay();
+  const quiet = await homeDay("jp", later);
+  assert.ok(quiet.news?.length === 0 && !quiet.missing.includes("news"), "the feed answered with nothing about money: said as that, not as a failure");
+  bbc = () => new Response(`<rss><channel><item><title>美國經濟放緩</title><link>https://www.bbc.com/zhongwen/articles/c5/trad?at_medium=RSS</link><pubDate>${new Date(now - 3600_000).toUTCString()}</pubDate></item></channel></rss>`);
+  const cn = (await homeDay("cn", later)).news![0];
+  assert.deepEqual([cn.link, cn.lang], ["https://www.bbc.com/zhongwen/articles/c5/simp?at_medium=RSS", "zh-Hant"]);
+
+  /* ---------------- quotes that never come: the last daily close after 5 s, not a block that waits (production took 13 s for Seoul) */
+  clearHomeDay();
+  const realFetch = globalThis.fetch;
+  const rows = Array.from({ length: 12 }, (_, i) => ({ tradingDate: `2026-12-${String(10 + i).padStart(2, "0")}`, date: `2026-12-${String(10 + i).padStart(2, "0")}`, close: 5000 + i * 10, open: 5000, high: 5200, low: 4900 }));
+  globalThis.fetch = ((u: unknown) => (String(u).includes("api-finfo") ? Promise.resolve(Response.json({ data: rows.map((r) => ({ ...r, code: /code:([^,~]+)/.exec(decodeURIComponent(String(u)))![1] })) })) : String(u).includes("bbci") ? Promise.reject(new Error("no answer")) : new Promise(() => {}))) as typeof fetch;
+  const began = Date.now();
+  const kr = await homeDay("kr", later);
+  assert.ok(Date.now() - began < 8000, `${Date.now() - began} ms`);
+  assert.deepEqual([kr.index?.price, kr.index?.session, kr.index?.live, kr.index?.source, kr.index?.changePct.toFixed(2)], [5110, "2026-12-21", false, "VNDirect", "0.20"]);
+  globalThis.fetch = realFetch;
 
   /* ---------------- Yahoo's previous close, two sessions old for the DAX (recorded Dec 22 2026, 23:30 UTC) */
   const Q = await import("../../src/lib/quote");
