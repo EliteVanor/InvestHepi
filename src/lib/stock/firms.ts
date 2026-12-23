@@ -26,6 +26,8 @@ export function firmsIn(title: string): [string, string][] {
   if (had) return had;
   const out: [string, string][] = [];
   for (const { firm, names } of all()) {
+    // HDB is HDBank in Hanoi and HDFC Bank in New York: the Vietnamese one stands first in the table.
+    if (out.some(([s]) => s.replace(".VN", "") === firm.symbol)) continue;
     if (namesCompany(title, firm, names)) out.push([firm.symbol, firm.name]);
     if (out.length === MOST) break;
   }
