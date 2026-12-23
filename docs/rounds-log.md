@@ -15,6 +15,15 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Decided: Quick and Full.** The plan called both "today's page". Quick is today's page, with cards closed. Full is the same page with every card open.
 - **Order of rounds:** no change.
 
+## Plan review 2 (Dec 23 2026, start of V_41)
+
+- **Is the database back?** No. At 14:00 UTC `/api/status` still says the store is down, and no briefing ran.
+- **What did the rounds learn?** The bugs worth finding came from real data and from walks, not from unit tests: real headlines linked a broker to the wrong company, one slip in a price table became a record fall, a choice in the address could not be opened offline. Rules that live in several copies are missed in the next place: the double full stop came back three times until one helper held it.
+- **What did they cost?** V_38 to V_40 each finished in 1 to 2 of their 4 hours, with the stretch and reserve lists done. The limit is no longer the time but the list of things worth building.
+- **Does each coming round still beat the reserve list?** V_42 to V_45 work without the database. The reserve list is empty, so yes.
+- **Order changed.** `find-anything` is now V_44 and `share-and-teach` V_45, with review 3. Threads, evidence and the week follow as V_46 to V_48. They need stored cards, and each day later is a better chance that the database is back. The scheduled tasks have the new order.
+- **Question looked up:** does a chart as sound help blind readers? As a companion. In interviews with 12 screen reader users it gave the overview and the trend but little detail ([study](https://faculty.washington.edu/wobbrock/pubs/w4a-25.01.pdf)). Seen in a search summary, not in the full paper. So V_43 builds words and tables first and sound last.
+
 ## V_40: the long view (Dec 23 2026)
 
 - **Shipped, core:** next to today's move of an index, how many days of the year before moved as much (home market, Vietnam card, quick look, company page, emails). `/long`: 13 series over 1, 5, 10, 20 or all years, the worst falls and how long each took to recover. The same amount every month: money paid in, value, worst moment, and the same with a start one year later. Your own savings rate next to it. After a fall over 2% the front page offers this page above the predictions.
@@ -27,6 +36,7 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Left out, with the reason:** the dong as "your currency" (no free source for more than a year). Fees, tax, and dividends other than the S&P 500's. The page says so.
 - **Cost:** no AI, no database command. First load 171.6 kB of 175.
 - **Production at the start (09:00 UTC):** the database still refuses.
+- **Production (10:00 UTC, read-only):** all series answer, a strange one is refused, the share picture is a picture, the counts show on the front page and on index pages, no script errors, nothing wider than the screen.
 
 ## V_39: one page per company (Dec 23 2026)
 

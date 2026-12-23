@@ -16,19 +16,20 @@ A person with little time and no finance background understands what moved the m
 
 ```
  WORKS WITHOUT AI OR DATABASE                         NEEDS STORED CARDS
- V_34 terms ─► V_35 Vietnam ─► V_36 start here        V_44 threads ─► V_45 evidence [R]
-                                    │                       │               │
- V_37 read your way [R] ◄───────────┘                       ▼               ▼
-      │                                               V_46 find ──────► V_47 week
- V_38 home market ─► V_39 stock pages ─► V_40 long view                     │
-      │                                                                     ▼
- V_41 stress test [R] ─► V_42 trading day ─► V_43 all access    V_48 share ─► V_49 lighter [R]
-                                                                            │
-                                                 V_50 open slot ◄───────────┘ ─► V_51 final test
+ V_34 terms ─► V_35 Vietnam ─► V_36 start here         V_46 threads ─► V_47 evidence
+                                    │                       ▲                │
+ V_37 read your way [R] ◄───────────┘                       │                ▼
+      │                                                     │          V_48 week
+ V_38 home market ─► V_39 stock pages ─► V_40 long view     │                │
+      │                                                     │                ▼
+ V_41 stress test [R] ─► V_42 trading day ─► V_43 all access│   V_49 lighter [R] ─► V_50 open slot
+                                                  │         │                              │
+                                                  ▼         │                              ▼
+                                    V_44 find ─► V_45 share [R]                      V_51 final test
  [R] = starts with a plan review
 ```
 
-An arrow means the later round uses, or follows on from, the earlier one. The two halves run one after the other: V_43 is followed by V_44.
+An arrow means the later round uses, or follows on from, the earlier one. The two halves run one after the other: V_45 is followed by V_46. Review 2 (Dec 23) moved find and share before threads, because the database still refuses.
 
 ## Schedule
 
@@ -44,11 +45,11 @@ An arrow means the later round uses, or follows on from, the earlier one. The tw
 | Dec 23 14:00 | Wed 06:00 | `V_41-stress-test` | **Review 2.** Stress test one and repairs | all |
 | Dec 23 19:00 | Wed 11:00 | `V_42-trading-day` | What is next, in your time zone | R5 R9 |
 | Dec 24 00:00 | Wed 16:00 | `V_43-all-access` | Charts in words, tables and sound | R8 R2 |
-| Dec 24 05:00 | Wed 21:00 | `V_44-story-threads` | Follow a story over days | R4 R5 |
-| Dec 24 10:00 | Thu 02:00 | `V_45-evidence` | **Review 3.** Who said it, what was corrected | R10 |
-| Dec 24 15:00 | Thu 07:00 | `V_46-find-anything` | Search everything, and past days | R5 R9 |
-| Dec 24 20:00 | Thu 12:00 | `V_47-week-in-review` | The week in five minutes | R4 R7 |
-| Dec 25 01:00 | Thu 17:00 | `V_48-share-and-teach` | Explain it to family or a class | R1 R2 R9 |
+| Dec 24 05:00 | Wed 21:00 | `V_44-find-anything` | Search everything, and past days | R5 R9 |
+| Dec 24 10:00 | Thu 02:00 | `V_45-share-and-teach` | **Review 3.** Explain it to family or a class | R1 R2 R9 |
+| Dec 24 15:00 | Thu 07:00 | `V_46-story-threads` | Follow a story over days | R4 R5 |
+| Dec 24 20:00 | Thu 12:00 | `V_47-evidence` | Who said it, what was corrected | R10 |
+| Dec 25 01:00 | Thu 17:00 | `V_48-week-in-review` | The week in five minutes | R4 R7 |
 | Dec 25 06:00 | Thu 22:00 | `V_49-lighter-faster` | **Review 4.** Old phones and slow networks | R1 R8 |
 | Dec 25 11:00 | Fri 03:00 | `V_50-open-slot` | What review 4 found most valuable | review decides |
 | Dec 25 16:00 | Fri 08:00 | `V_51-final-test` | Last stress test and final report. Merged by 18:30, report by 18:45 | all |
@@ -199,7 +200,7 @@ On Dec 21 the three sessions together used up a whole window by 23:19 UTC. Khoi 
 **Done when** the sums are checked by hand on a fixed series, a start on a holiday works, and no text says what to do.
 
 ### V_41: stress test one (review 2 first)
-**Review 2 also decides the order of V_44 to V_48.** If the database is still down, `find-anything` and `share-and-teach` go before threads, evidence and the week. Update the later scheduled tasks to match.
+**Review 2 changed the order of V_44 to V_48** (see the log): `find-anything` and `share-and-teach` come before threads, evidence and the week.
 **Goal.** Rounds 34 to 40 work together. No new features.
 **Do.** All ten walks. The four states of rule 5 on every page. A keyboard-only pass. Slow network and a mid-range phone (4 times slower processor). A security pass on every new public address: strange symbols, long input, script in names, crawler loops, cost per request. The simulated Redis and AI day. Duplicated constants, dates and helpers removed. Files over 1,000 lines split when it makes them clearer.
 **Done when** every problem is fixed with a test or listed with its reason, and the log has a table of the ten readers with pass or fail.
@@ -221,7 +222,7 @@ On Dec 21 the three sessions together used up a whole window by 23:19 UTC. Khoi 
 ### V_43: all access
 **Goal.** Nothing here needs sight, a mouse or steady hands. **Why.** Charts shut out screen reader users, and older readers meet small and pale text.
 **Build**
-1. Every chart gets "In words" (start, end, high, low, the biggest move, made by code), "As a table", and "Play": the line as tones, 5 seconds, with stop. The small charts get words only.
+1. Every chart gets "In words" (start, end, high, low, the biggest move, made by code) and "As a table". The small charts get words only. Then "Play": the line as tones, 5 seconds, with stop. In that order: in two studies with blind readers sound gave the overview and the trend, words confirmed it, and sound alone was weak for detail (review 2).
 2. A full keyboard path: skip links, focus order, focus kept on open and close, Escape everywhere, no trap.
 3. Live updates are announced politely and rarely. Prices never spam a screen reader.
 4. Contrast at least 4.5 to 1 for text in both themes, 7 to 1 in a new "high contrast" choice. Up and down never by color alone. Tap targets of at least 44 px for main actions.
@@ -231,7 +232,32 @@ On Dec 21 the three sessions together used up a whole window by 23:19 UTC. Khoi 
 **Walk.** Thu gets the week's shape of the VN-Index by keyboard, in words and in sound. Mr. Hùng at the largest text and high contrast reads a full card.
 **Done when** the scan has no serious finding, and a test fails when a chart has no words.
 
-### V_44: follow a story over days
+### V_44: find anything
+**Without the database** (review 2): core 1, 3 and 4 work on live headlines, the glossary, companies, the calendar and the help pages. Stored stories and `/day/<date>` are built and tested on made-up history, and say plainly when nothing is stored.
+**Goal.** One box finds a story, a word, a company or a day.
+**Build**
+1. Search over stored stories, live headlines, the glossary, companies, the calendar and the help pages, without accents, grouped by kind, with the best match first. In the existing palette and sheet, plus an address `/search?q=`.
+2. `/day/<date>`: what the page said that day, for as long as it is stored, with what happened next. Built from history that already exists.
+3. Nothing found: say what was searched, and offer the nearest term or company.
+4. Typing mistakes: one wrong letter still finds a term or company.
+
+**Stretch.** Filters by market and date. Search in the reader's language over translated titles.
+**Walk.** David types "vinamik" and gets Vinamilk. Min-jun finds what was said on Monday.
+**Done when** a search costs at most one Redis command, ten fixed queries per language return the right first result, and nothing typed is stored or logged.
+
+### V_45: explain it to someone else (review 3 first)
+**Goal.** One tap turns a story into something a parent, a friend or a class understands. **Why.** Links travel in Zalo, Messenger, KakaoTalk, LINE and WhatsApp, and scams travel there too.
+**Build**
+1. "Explain it to..." on a story: a friend (three lines), my parents (larger words, what it means for savings, gold and prices), a class (the story, two questions, the terms). Made from the card by code, and copied or shared by the device's own share sheet.
+2. A picture of the day: the big picture in one 1080 by 1350 image, readable on a phone, in 8 languages, with the date and address.
+3. A one-page print sheet for teachers: today's story, terms, questions, and answers on the back.
+4. Language on the link: the receiver gets their own language, and one tap switches.
+
+**Stretch.** A small embed for a blog or school page: headline and link, no tracking, cached.
+**Walk.** Linh sends her father today's gold story in large words. David sends a Vietnamese version to his mother.
+**Done when** pictures are right in Vietnamese, Chinese, Japanese and Korean, the print sheet fits one sheet of two sides, and nothing about the sender is in the link.
+
+### V_46: follow a story over days
 **Goal.** A story does not vanish after three days. **Why.** R4 reads weekly, and Kagi shows that a linked past helps.
 **Build**
 1. A thread links a new story to an older one about the same event: title, date and one line per step, 30 days, one stored key per section, read in the run's MGET.
@@ -244,7 +270,7 @@ On Dec 21 the three sessions together used up a whole window by 23:19 UTC. Khoi 
 **Walk.** Jonas comes back after five days and understands a story from its page alone.
 **Done when** a week of recorded headlines gives no false link in a sample of 50 checked by hand, and the simulated day stays under 6,000.
 
-### V_45: evidence (review 3 first)
+### V_47: evidence
 **Goal.** Wei can check any sentence in one tap. **Why.** Only 20% trust AI chatbots with news.
 **Build**
 1. Each sentence of what and why carries the headline ids it came from (the model already receives them). Code checks them and drops made-up ones. Small numbers open the source.
@@ -256,19 +282,7 @@ On Dec 21 the three sessions together used up a whole window by 23:19 UTC. Khoi 
 **Walk.** Wei opens the source of a sentence in one tap, and finds the last correction in two.
 **Done when** a made-up id is dropped by a test, an old card without ids still renders, and the extra tokens (100 to 200 a briefing, to be measured) fit the free AI day.
 
-### V_46: find anything
-**Goal.** One box finds a story, a word, a company or a day.
-**Build**
-1. Search over stored stories, live headlines, the glossary, companies, the calendar and the help pages, without accents, grouped by kind, with the best match first. In the existing palette and sheet, plus an address `/search?q=`.
-2. `/day/<date>`: what the page said that day, for as long as it is stored, with what happened next. Built from history that already exists.
-3. Nothing found: say what was searched, and offer the nearest term or company.
-4. Typing mistakes: one wrong letter still finds a term or company.
-
-**Stretch.** Filters by market and date. Search in the reader's language over translated titles.
-**Walk.** David types "vinamik" and gets Vinamilk. Min-jun finds what was said on Monday.
-**Done when** a search costs at most one Redis command, ten fixed queries per language return the right first result, and nothing typed is stored or logged.
-
-### V_47: the week in five minutes
+### V_48: the week in five minutes
 **Goal.** R4 reads once a week and misses nothing that mattered.
 **Build**
 1. `/week`: the threads that moved most, the week's numbers per market, five terms worth keeping, the week's calls against "always up", and next week's dates. Built once on Saturday from stored data.
@@ -279,18 +293,6 @@ On Dec 21 the three sessions together used up a whole window by 23:19 UTC. Khoi 
 **Stretch.** Past weeks by date. A week quiz like the quick check. A share image.
 **Walk.** Jonas finishes in five minutes at reading speed. Ana reads it in Calm.
 **Done when** every number comes from a stored record (a test traces them), and the cost is three AI calls a week plus translation.
-
-### V_48: explain it to someone else
-**Goal.** One tap turns a story into something a parent, a friend or a class understands. **Why.** Links travel in Zalo, Messenger, KakaoTalk, LINE and WhatsApp, and scams travel there too.
-**Build**
-1. "Explain it to..." on a story: a friend (three lines), my parents (larger words, what it means for savings, gold and prices), a class (the story, two questions, the terms). Made from the card by code, and copied or shared by the device's own share sheet.
-2. A picture of the day: the big picture in one 1080 by 1350 image, readable on a phone, in 8 languages, with the date and address.
-3. A one-page print sheet for teachers: today's story, terms, questions, and answers on the back.
-4. Language on the link: the receiver gets their own language, and one tap switches.
-
-**Stretch.** A small embed for a blog or school page: headline and link, no tracking, cached.
-**Walk.** Linh sends her father today's gold story in large words. David sends a Vietnamese version to his mother.
-**Done when** pictures are right in Vietnamese, Chinese, Japanese and Korean, the print sheet fits one sheet of two sides, and nothing about the sender is in the link.
 
 ### V_49: lighter and faster (review 4 first)
 **Goal.** It is quick on an old phone and a weak network.
@@ -313,7 +315,7 @@ Each stands alone, needs no AI and stays on free tiers. V_33 built six (own call
 
 V_34 built all of these but one: the record as a picture, the printable day, two languages side by side, Tết and other closing days, the install guide.
 
-- "What changed since this morning" moved to V_44: it is the same machinery as following a story, it overlaps "Since your last visit", and it needs stored cards.
+- "What changed since this morning" moved to V_46 (story threads): it is the same machinery as following a story, it overlaps "Since your last visit", and it needs stored cards.
 - Lunar dates (rằm, mùng một) for Vietnamese readers. V_35 had room and left them out: they do not belong among market dates, and the page already gained a card.
 - From Dec 28 the card's "stocks rose" and traded value include about 300 former HNX shares, so for 20 sessions the average is a little low. Check the sentence after the move.
 - V_37 built both of its leftovers: listening on the one-page day and on a story page, and saved stories and headlines as one file.
