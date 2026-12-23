@@ -42,7 +42,7 @@ function detectLang(): LangCode {
 }
 
 /** The language this device chose, else the browser's. */
-function startLang(): LangCode {
+export function startLang(): LangCode {
   const l = lsGet<string | null>(K.lang, null, isStringOrNull);
   return isLang(l) ? l : detectLang();
 }

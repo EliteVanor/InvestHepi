@@ -17,7 +17,7 @@ import type { AskAbout, AskRequest } from "@/components/ask";
 import type { PaletteActions } from "@/components/palette";
 import { onDemand, optionalPart } from "@/components/on-demand";
 import { lsGet } from "@/components/ls";
-import { PrefsProvider, usePrefs } from "@/components/prefs";
+import { PrefsProvider, usePrefs, startLang } from "@/components/prefs";
 import { isStringOrNull } from "@/lib/ls-shape";
 import { FollowButton, useFollow } from "@/components/search";
 import { Briefing, heroOf, steadyText } from "@/components/sections/briefing";
@@ -41,7 +41,7 @@ import type { StoryCard } from "@/lib/stories/types";
 import { SetupChecklist } from "@/components/setup";
 import type { Tab as SettingsTab } from "@/components/sheets/settings";
 import { Ambient, Footer, Sidebar, Skeleton, TabBar, TopBar, sectionName, type FrameActions } from "@/components/shell/chrome";
-import { refreshState, savedTab, useNewHeadlines, useSavedTab, useShortcuts, useStoryLink, useTitleHidden, useViewport, useWideLayout, type RefreshUi } from "@/components/shell/hooks";
+import { landingTab, refreshState, useNewHeadlines, useSavedTab, useShortcuts, useStoryLink, useTitleHidden, useViewport, useWideLayout, type RefreshUi } from "@/components/shell/hooks";
 import { newsFor, useSectionData } from "@/components/shell/section-data";
 import { chartSymbols as chartSymbolsFor, planSymbols, stripPlan, stripRows as buildStripRows } from "@/components/shell/strip";
 import { ToastProvider, useToast } from "@/components/toast";
@@ -77,7 +77,10 @@ const AskSheet = onDemand(() => import("@/components/ask").then((m) => m.AskShee
 /** "Today in Vietnam" and "Today in the US" (V_35), under those briefings. */
 const DayCard = optionalPart(() => import("@/components/day-card").then((m) => m.DayCard), () => <div className="card day-card day-wait" aria-hidden="true" />);
 /** The reader's own market, first on World (V_38). */
-const HomeBlock = optionalPart(() => import("@/components/home-block").then((m) => m.HomeBlock), () => <div className="card day-card home-wait" aria-hidden="true" />);
+const loadHome = () => import("@/components/home-block").then((m) => m.HomeBlock);
+// Asked for before the page has read its settings: on a slow phone it came two seconds after everything else.
+if (typeof window !== "undefined" && landingTab(startLang()).tab === "world") loadHome().catch(() => {});
+const HomeBlock = optionalPart(loadHome, () => <div className="card day-card home-wait" aria-hidden="true" />);
 /** My Interests only, below the stories: the chart, the watchlist and the portfolio come when that tab shows them. */
 const ChartCard = optionalPart(() => import("@/components/chart-card").then((m) => m.ChartCard), () => <div className="card chart-wait" aria-hidden="true" />);
 const Watchlist = optionalPart(() => import("@/components/portfolio").then((m) => m.Watchlist), () => <div className="card chart-wait" aria-hidden="true" />);
@@ -112,7 +115,7 @@ const marketTz = (tab: SectionId) => (tab === "vn" ? "Asia/Ho_Chi_Minh" : "Ameri
 function App() {
   const { ready, t, lang, setLang, reading, setReading, home, setHome, api, timeAt, needPassword, seen, markSeen, toggleTheme, tz, tzSetting, setTz } = usePrefs();
   const toast = useToast();
-  const [tab, setTab] = useSavedTab();
+  const [tab, setTab, settleTab] = useSavedTab(startLang);
   const { isMobile, isWide } = useViewport();
   const { sideRail, dockOpen, toggleRail, toggleDock } = useWideLayout();
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -183,10 +186,7 @@ function App() {
       }
       // Signed-out visitors land on a section they can read (Vietnam for Vietnamese readers), unless
       // they picked a tab before.
-      if (me?.mode === "multi" && !me.user) {
-        const saved = savedTab();
-        if (!saved || saved === "interests") setTab(lang === "vi" ? "vn" : "world");
-      }
+      if (me?.mode === "multi") settleTab(!!me.user, lang);
       const viewer = me?.mode === "multi" ? !me.user : st?.role === "viewer";
       setReadOnly(viewer);
       if (!viewer) api<{ holdings: Holding[] }>("/api/portfolio").then((h) => setHoldings(h.holdings)).catch(() => {});
@@ -508,7 +508,7 @@ function App() {
           )}
 
           {ready && <NewHere />}
-          {shown && !gated && <ReadingLine />}
+          {ready && !needPassword && (shown || loading) && !gated && <ReadingLine />}
 
           {offline && !oldDigest && (
             <div className="banner info" role="status">
@@ -534,7 +534,8 @@ function App() {
           {ready && !needPassword && tab === "world" && !oldDigest && home !== "none" && <HomeBlock short={isMobile} onLines={onDayLines} onTab={switchTab} onTicker={openTicker} />}
 
           {loading ? (
-            <Skeleton />
+            // New boxes with the words: the first ones would jump down as the lines above them arrive.
+            <Skeleton key={ready ? "words" : "wait"} />
           ) : gated ? (
             <InterestsGate onBrowse={() => switchTab(lang === "vi" ? "vn" : "world")} />
           ) : !shown ? (

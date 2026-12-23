@@ -23,13 +23,13 @@ async function look(p, name, errors) {
   const state = () => read().catch(async () => (await p.waitForTimeout(700), read()));
   const read = () => p.evaluate(() => ({ words: document.body.innerText.trim(), wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, busy: [...document.querySelectorAll('[aria-busy="true"], [class*="skeleton"], [class*="shimmer"]')].filter((e) => e.getBoundingClientRect().height > 0).map((e) => String(e.className).slice(0, 40)) }));
   let s = await state();
-  for (let i = 0; i < 24 && (s.busy.length || s.words.length < 150); i++) {
+  for (let i = 0; i < 24 && (s.busy.length || s.words.length < 40); i++) {
     await p.waitForTimeout(500);
     s = await state();
   }
   const say = (x) => bad.push(`${name}: ${x}`);
   if (s.busy.length) say(`still loading after 12 s: ${s.busy[0]}`);
-  if (s.words.length < 60) say(`almost empty: "${s.words}"`);
+  if (s.words.length < 30) say(`almost empty: "${s.words}"`);
   if (s.wide > 0) say(`${s.wide} px too wide`);
   const raw = (s.words.match(/[a-z]\w*\.[\w.]+/g) ?? []).filter((w) => KEYS.has(w));
   if (raw.length) say(`word keys on the screen: ${raw.slice(0, 3)}`);

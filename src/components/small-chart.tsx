@@ -56,6 +56,7 @@ export function SmallChart({ chart }: { chart: DayChart }) {
           <span className="day-open">{t("vd.last", { n: rows.length })}</span>
         </summary>
         <table className="day-table">
+          <caption className="sr-only">{chart.title}</caption>
           <tbody>
             {[...rows].reverse().map((r) => (
               <tr key={r.date}>

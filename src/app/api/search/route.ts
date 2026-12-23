@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   if (!authorized(req)) return unauthorized();
-  const limited = priceLimited(req); // a new word asks two or three sources
+  const limited = priceLimited(req, "find"); // a new word asks two or three sources
   if (limited) return limited;
   const p = new URL(req.url).searchParams;
   const lang = (p.get("lang") ?? "").slice(0, 5);

@@ -1,7 +1,7 @@
 /**
  * V_41: every public address with strange input. Run by hand against a local production build, never against production:
  *   node scripts/stress/addresses.cjs http://localhost:3112
- * It fails on a 5xx (503 with a JSON body is an honest "no answer"), on input that comes back as markup, on an answer over 2 MB and on one over 12 s.
+ * It fails on a 5xx (502 or 503 with a JSON body is an honest "no answer"), on input that comes back as markup, on an answer over 2 MB and on one over 12 s.
  * Prices are asked from an address of its own for each request, so the limit per visitor does not hide a crash.
  */
 const base = process.argv[2] ?? "http://localhost:3112";
@@ -68,7 +68,8 @@ async function ask(path, init = {}) {
   const ms = Date.now() - t;
   const say = (what) => bad.push(`${init.method ?? "GET"} ${path.slice(0, 120)}: ${what}`);
   const json = /json/.test(res.headers.get("content-type") ?? "");
-  if (res.status >= 500 && !(res.status === 503 && json)) say(res.status);
+  // 502 and 503 with a JSON body are honest: "no source has this chart", "no answer right now".
+  if (res.status >= 500 && !([502, 503].includes(res.status) && json)) say(res.status);
   if (/html|xml|svg/.test(res.headers.get("content-type") ?? "") && (body.includes(MARK) || /<img src=x onerror/.test(body))) say("the input came back as markup");
   if (res.headers.get("set-cookie")?.startsWith("x=")) say("a header was planted");
   if (body.length > 2_000_000) say(`${body.length} bytes`);

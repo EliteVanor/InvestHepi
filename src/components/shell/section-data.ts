@@ -112,6 +112,15 @@ export function newsFor(digest: Digest | null | undefined, live?: { at: string; 
   return { at: live.at > digest.generatedAt ? live.at : digest.generatedAt, items: live.items.map((n) => (!n.titleOrig && tr.has(n.id) ? { ...n, title: tr.get(n.id)!.title, titleOrig: n.title } : n)) };
 }
 
+/** On a slow phone the open section shares the line with the ones behind it, so until its first answers are here (or this long) only it is asked for (V_41). */
+export const OPEN_FIRST_MS = 2500;
+/** Which of the due loads go out now, and whether the others wait for them. */
+export function openFirst<L extends { section: SectionId }>(loads: L[], tab: SectionId, o: { holding: boolean; tabKnown: boolean }): { now: L[]; hold: boolean } {
+  const mine = loads.filter((l) => l.section === tab);
+  if (o.holding) return { now: mine, hold: false };
+  const hold = !o.tabKnown && mine.length > 0 && mine.length < loads.length;
+  return { now: hold ? mine : loads, hold };
+}
 
 /* ---------------------------------------------------------- the hook */
 
@@ -143,6 +152,7 @@ export function useSectionData(o: Opts) {
   const last = useRef<LastLoaded>({ digest: {}, news: {}, predictions: {} });
   const failures = useRef<Failures>({ digest: {}, news: {}, predictions: {} });
   const hiddenSince = useRef<number | null>(null);
+  const holding = useRef(false);
   // Async callbacks that outlive a render (answers, timers, listeners) read the latest props here.
   const cur = useRef(o);
   useLayoutEffect(() => {
@@ -208,18 +218,33 @@ export function useSectionData(o: Opts) {
   );
 
   /* ---- the adapter: clock + visibility in, due loads out */
-  const evaluate = useCallback(() => {
+  const evaluate = useCallback(function evaluate() {
     if (!cur.current.enabled) return;
     const visible = document.visibilityState !== "hidden";
     const loads = dueLoads({ now: Date.now(), last: last.current, tab: cur.current.tab, visible, hiddenSince: hiddenSince.current, failed: failures.current });
     if (visible) hiddenSince.current = null;
-    for (const l of loads) {
+    const { now, hold } = openFirst(loads, cur.current.tab, { holding: holding.current, tabKnown: last.current.digest[cur.current.tab] !== undefined });
+    const asked = now.map((l) => {
       if (l.kind === "digest") {
         const first = last.current.digest[l.section] === undefined;
-        loadDigest(l.section).catch((e: Error) => first && cur.current.onError(e));
-      } else if (l.kind === "news") void loadNews(l.section);
-      else void loadPreds(l.section);
-    }
+        return loadDigest(l.section).catch((e: Error) => void (first && cur.current.onError(e)));
+      }
+      return l.kind === "news" ? loadNews(l.section) : loadPreds(l.section);
+    });
+    if (!hold) return;
+    holding.current = true;
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      window.clearTimeout(id);
+      timers.current.delete(id);
+      holding.current = false;
+      evaluate();
+    };
+    const id = window.setTimeout(go, OPEN_FIRST_MS);
+    timers.current.add(id);
+    void Promise.allSettled(asked).then(go);
   }, [loadDigest, loadNews, loadPreds]);
 
   // Password prompt or prefs not ready: forget what was loaded, so everything loads again once allowed.

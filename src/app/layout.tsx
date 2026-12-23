@@ -43,7 +43,7 @@ const wordsScript = `(function(){if(location.pathname!=='/')return;var r=documen
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning {...(multiUser() ? { "data-accounts": "" } : {})}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `${themeScript};${wordsScript}` }} />
       </head>

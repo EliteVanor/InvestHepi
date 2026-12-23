@@ -103,9 +103,9 @@ export function memHit(name: string, req: Request, limit: number, windowSec: num
   return { ok: e.n <= limit, retryAfterSec: Math.max(1, Math.ceil(((win + 1) * windowSec * 1000 - now.getTime()) / 1000)) };
 }
 
-/** Price routes (/api/quotes, /api/chart): requests per address per minute, counted in memory (no Redis commands). */
-export function priceLimited(req: Request): Response | null {
-  const r = memHit("px", req, limits.pricePerMin(), 60);
+/** Price routes (/api/quotes, /api/chart): requests per address per minute, counted in memory (no Redis commands). `name`: search counts on its own, so typing never uses up a reader's prices. */
+export function priceLimited(req: Request, name: "px" | "find" = "px"): Response | null {
+  const r = memHit(name, req, limits.pricePerMin(), 60);
   return r.ok ? null : Response.json({ error: "slow down" }, { status: 429, headers: { "Retry-After": String(r.retryAfterSec) } });
 }
 

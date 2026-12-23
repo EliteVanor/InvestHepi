@@ -61,6 +61,7 @@ let asked: string[] = [];
   assert.equal(status, 429, "300 made-up symbols in one go");
   for (let i = 0; i < 95; i++) status = (await search(get("/api/search?q=", "9.9.9.5"))).status;
   assert.equal(status, 429, "search has the limit of the price routes");
+  assert.equal((await quotes(get("/api/quotes?symbols=QQZZ", "9.9.9.5"))).status, 200, "and its own counter: typing does not use up the prices");
   globalThis.fetch = real;
   console.log("ASKING-SOURCES OK");
 })().catch((e) => {
