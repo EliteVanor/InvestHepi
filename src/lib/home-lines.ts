@@ -9,6 +9,8 @@ import { langInfo, type LangCode } from "./languages";
 import { closeUtc, isTradingDay, lastFinishedSession, localNow, nextTradingDay, openUtc, zonedToUtc } from "./markets";
 import { SESSION_BREAKS, sessionState } from "./quote-view";
 import { symLabel } from "./symbols";
+import type { LikeToday } from "./long/math";
+import { likeLine } from "./long/like-line";
 import type { TermId } from "./terms/ids";
 
 export type HomePart = "index" | "money" | "companies" | "news";
@@ -28,7 +30,7 @@ export interface HomeNews {
 export interface HomeDay {
   market: HomeId;
   at: string;
-  index?: { symbol: string; price: number; changePct: number; session: string; live: boolean; source: string; context?: MoveContext };
+  index?: { symbol: string; price: number; changePct: number; session: string; live: boolean; source: string; context?: MoveContext; like?: LikeToday };
   money?: { value: number; changePct: number; date: string; source: string };
   /** Whose prices the companies' are. */
   companiesFrom?: string;
@@ -84,13 +86,14 @@ export function homeLines(d: HomeDay, t: T, lang: LangCode, now: number): HomeLi
   const way = (n: number) => (Math.abs(n) < FLAT ? "flat" : n > 0 ? "up" : "down");
   const out: HomeLine[] = [];
   if (d.index) {
-    const { symbol, price, changePct, session, source, context: c } = d.index;
+    const { symbol, price, changePct, session, source, context: c, like } = d.index;
     // A copy kept for days without a network is not "today" any more.
     const live = d.index.live && session === localNow(now, HOME_MARKETS[d.market].tz).date;
     const name = localName(symbol, symLabel(symbol), lang);
     const level = new Intl.NumberFormat(locale, { maximumFractionDigits: price >= 1000 ? 0 : 2 }).format(price);
     const text = [say(`home.${way(changePct)}${live ? "Now" : ""}` as MsgKey, { name, move: pct(Math.abs(changePct), locale), level, day: homeDate(session, lang) })];
-    if (c) text.push(c.usual != null ? say("home.usual", { k: c.k, n: c.n, usual: pct(c.usual, locale) }) : say("home.big", { k: c.k, n: c.n }));
+    if (like) text.push(likeLine(like, changePct, t));
+    else if (c) text.push(c.usual != null ? say("home.usual", { k: c.k, n: c.n, usual: pct(c.usual, locale) }) : say("home.big", { k: c.k, n: c.n }));
     // Only the daily source has some indexes, a day late: an older session must not pass for the newest one.
     const due = lastFinishedSession(symbol, now);
     if (!live && session < due) text.push(say("home.late", { day: homeDate(due, lang) }));

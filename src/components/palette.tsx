@@ -84,6 +84,7 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
       { id: "a-hold", group: g.act, label: t("pf.title"), icon: <IconChart />, run: () => actions.settings("holdings") },
       { id: "a-saved", group: g.act, label: t("save.open"), icon: <IconBookmark />, run: actions.saved },
       { id: "a-learn", group: g.act, label: t("term.all"), icon: <IconBook />, run: () => window.location.assign(`/learn?lang=${lang}`) },
+      { id: "a-long", group: g.act, label: t("long.title"), icon: <IconChart />, run: () => window.location.assign(`/long?lang=${lang}`) },
       { id: "a-theme", group: g.act, label: t("cmd.theme"), sub: "D", icon: <IconMoon />, run: actions.theme },
       { id: "a-set", group: g.act, label: t("nav.settings"), icon: <IconGear />, run: () => actions.settings() },
     ];

@@ -13,6 +13,7 @@
  * Each part has its own read, time limit and last good value, so a source that fails takes away only its own line.
  * The sentences are in vn-day-lines.ts. No Redis command is used.
  */
+import { daysLike } from "./long/days-like";
 import { isTradingDay, localNow } from "./markets";
 import { dayIn } from "./dates";
 import { dayReader, getJson } from "./day-parts";
@@ -201,7 +202,10 @@ const reader = dayReader<VnDay>(freshMs, async (now, part) => {
         return { date: day, bought: parseTop(b, "bought"), sold: parseTop(s, "sold") };
       })
     : null;
-  return assemble({ flow, index, sectors, gold, spot, rate, top }, now);
+  const out = assemble({ flow, index, sectors, gold, spot, rate, top }, now);
+  const like = out.market && (await daysLike("^VNINDEX.VN", out.market.date, out.market.pct));
+  if (out.market && like) out.market.like = like;
+  return out;
 });
 export const vnDay = reader.get;
 /** Tests only. */

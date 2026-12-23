@@ -39,6 +39,18 @@ export async function savedDay<T extends { at: string; missing: unknown[] }>(mar
   return d && typeof d.at === "string" && Array.isArray(d.missing) ? d : null;
 }
 
+/** The series of "The long view" (V_40), the same for everyone. The 1 is the shape's version. */
+const longKey = (id: string) => `/offline/long1/${id}`;
+export async function saveLong(id: string, reply: { d: number[]; v: number[] }): Promise<void> {
+  const c = await open();
+  await c?.put(longKey(id), new Response(JSON.stringify(reply), { headers: { "Content-Type": "application/json" } })).catch(() => {});
+}
+export async function savedLong<T extends { at: string; d: number[]; v: number[] }>(id: string): Promise<T | null> {
+  const c = await open();
+  const r = (await (await c?.match(longKey(id)).catch(() => undefined))?.json().catch(() => null)) as T | null | undefined;
+  return r && typeof r.at === "string" && Array.isArray(r.d) && Array.isArray(r.v) && r.d.length === r.v.length ? r : null;
+}
+
 /** Starts the worker once the page is quiet, and tells it which files this visit already loaded. `page`: this page's own address, for one that must open again without a network after a single visit (the worker takes only addresses on its list). */
 export function startOffline({ after = 5000, page }: { after?: number; page?: string } = {}): () => void {
   if (!("serviceWorker" in navigator)) return () => {};

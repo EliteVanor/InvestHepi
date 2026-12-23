@@ -4,7 +4,7 @@
  *
  *   STORE_DIR=/tmp/walk npx next start -p 3111      (open it once, so the store has a digest per section)
  *   node scripts/walks/seed.mjs /tmp/walk           (made-up story cards)
- *   node scripts/walks/run.cjs http://localhost:3111 [name ...]
+ *   node scripts/walks/run.cjs http://localhost:3111 [name or round, "v40" ...]
  *
  * A walk is `{ who, does, lang, width, size?, dark?, tab?, zone?, steps(page, tools) }` in walks/<round>.cjs. A step that fails
  * throws; the runner then names the walk and saves a picture next to the others (WALK_SHOTS, default: no pictures).
@@ -22,8 +22,10 @@ const KEYS = new Set(["en", "en-more"].flatMap((f) => [...fs.readFileSync(path.j
 const walks = fs
   .readdirSync(__dirname)
   .filter((f) => /^v\d+.*\.cjs$/i.test(f))
-  .flatMap((f) => require(path.join(__dirname, f)))
-  .filter((w) => !only.length || only.includes(w.who.toLowerCase()));
+  .flatMap((f) => require(path.join(__dirname, f)).map((w) => ({ ...w, round: f.split("-")[0] })))
+  .filter((w) => !only.length || only.includes(w.who.toLowerCase()) || only.includes(w.round));
+
+for (const w of walks) if (w.size && !["large", "largest"].includes(w.size)) throw new Error(`${w.who}: the app has no text size "${w.size}"`);
 
 (async () => {
   const browser = await chromium.launch();

@@ -16,6 +16,7 @@ import { INDEX_ENDS } from "../config";
 import { dayIn } from "../dates";
 import { getJson, inTime, keeper } from "../day-parts";
 import { finnhubNews, finnhubNextEarnings } from "../finnhub";
+import { daysLike } from "../long/days-like";
 import { nextBreaks, nextEarlyClose } from "../market-breaks";
 import { sessionState } from "../quote-view";
 import { currentQuotes, type CurrentQuote } from "../quote";
@@ -181,6 +182,8 @@ export async function stockDay(who: Who, now = new Date()): Promise<StockDay> {
   // An ETF's price is not an index's level, but its move of the day is the index's move of the day.
   if (q) out.price = { value: q.price, pct: q.changePct, session: q.session, live: q.intraday && q.state === "open" && !q.stale, ...(q.currency ? { currency: q.currency } : {}), source: SOURCE[q.source] ?? q.source, stale: q.stale };
   else out.missing.push("price");
+  const like = q && !q.stale ? await daysLike(symbol, q.session, q.changePct) : null;
+  if (like) out.like = like;
   if (who.kind === "market") return withClosings(out, tz, today);
 
   if (q) {

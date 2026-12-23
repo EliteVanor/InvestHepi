@@ -198,6 +198,7 @@ export const en = {
   "foot.install": "Put it on your home screen",
   "new.here": "New to investing? Seven short lessons",
   "safe.link": "Is this a scam? Eight questions",
+  "long.title": "The long view",
   "foot.privacy": "Privacy",
   "foot.terms": "Terms",
   "strip.indexes": "Indexes",

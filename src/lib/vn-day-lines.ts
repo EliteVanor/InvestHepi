@@ -3,6 +3,8 @@
  * Pure, and the same for the card, /day/vn and the 07:00 email. Every sentence is chosen by code from the numbers, so
  * none can say more than they do; a number that is not there takes its sentence with it.
  */
+import { likeLine } from "./long/like-line";
+import type { LikeToday } from "./long/math";
 import { dayIn } from "./dates";
 import type { MsgKey, T } from "./i18n/core";
 import { langInfo, type LangCode } from "./languages";
@@ -43,7 +45,7 @@ export interface VnDay {
   at: string;
   missing: DayPart[];
   flow?: { date: string; net: number; streak: number; days: DayRow[]; soFar?: boolean };
-  market?: IndexDay & { avg20: number | null; days: IndexDay[]; soFar?: boolean };
+  market?: IndexDay & { avg20: number | null; days: IndexDay[]; soFar?: boolean; like?: LikeToday };
   sectors?: { date: string; rows: { id: SectorId; pct: number }[]; soFar?: boolean };
   top?: { date: string; bought: { code: string; net: number }[]; sold: { code: string; net: number }[] };
   gold?: { date: string; at: string; buy: number; sell: number; change?: number; since?: string; world?: number; gap?: number; days: GoldDay[] };
@@ -117,6 +119,7 @@ export function dayLines(d: VnDay, t: T, lang: LangCode): DayLine[] {
       if (m.pct > 0.005 && m.down > m.up) text.push(say("vd.m.oddUp"));
       if (m.pct < -0.005 && m.up > m.down) text.push(say("vd.m.oddDown"));
     }
+    if (m.like) text.push(likeLine(m.like, m.pct, t));
     const more: string[] = [];
     if (m.value) {
       const v = w.dong(m.value);

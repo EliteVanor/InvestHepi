@@ -1,4 +1,5 @@
 /** V_39: the numbers on a company's page: their shape (facts.ts fills it) and what may be said about them. Pure and browser-safe. */
+import type { LikeToday } from "../long/math";
 
 export interface Leg {
   symbol: string;
@@ -47,6 +48,8 @@ export interface StockDay {
   symbol: string;
   at: string;
   price?: { value: number; pct: number; session: string; live: boolean; currency?: string; source: string; stale: boolean };
+  /** How common a move like this one was in the year before (long/days-like.ts). */
+  like?: LikeToday;
   /** What the market and the companies of its kind did in the same session. */
   beside?: { market?: Leg; group?: Leg };
   /** Foreign investors, HOSE, HNX and UPCoM: dong bought less dong sold per session. */

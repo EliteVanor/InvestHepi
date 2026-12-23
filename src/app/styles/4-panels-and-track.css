@@ -133,3 +133,6 @@ input:-webkit-autofill, input:-webkit-autofill:focus { -webkit-text-fill-color: 
 .usage-bar i.hot { background: var(--red); }
 .pred-unavail { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 12px; margin-bottom: 10px; border-radius: 12px; background: var(--fill-2); font-size: 13px; color: var(--label-2); }
 .pred-unavail b { color: var(--label); font-weight: 600; }
+.long-offer { padding: 12px 16px; font-size: calc(15px * var(--read)); line-height: 1.45; }
+.long-offer a { color: var(--label); text-decoration: none; }
+.long-offer a:hover { text-decoration: underline; }

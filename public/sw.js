@@ -10,7 +10,7 @@ const FILES = "ih-files-1";
 const MAX_FILES = 120;
 const READ = "ih-read-1";
 const MAX_READ = 40;
-const KEPT = [/^\/(?:start|safe)$/, /^\/learn(?:\/[a-z0-9-]+)?$/, /^\/day\/(?:world|us|vn)$/];
+const KEPT = [/^\/(?:start|safe|long)$/, /^\/learn(?:\/[a-z0-9-]+)?$/, /^\/day\/(?:world|us|vn)$/];
 const isFile = (u) => u.origin === self.location.origin && u.pathname.startsWith("/_next/static/");
 
 self.addEventListener("install", () => self.skipWaiting());
