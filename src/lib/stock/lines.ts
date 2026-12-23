@@ -42,7 +42,7 @@ export interface Report {
   source: string;
   at: string;
 }
-export type StockPart = "news" | "price" | "beside" | "flow" | "room" | "dates" | "notices" | "filings" | "ratios";
+export type StockPart = "results" | "news" | "price" | "beside" | "flow" | "room" | "dates" | "notices" | "filings" | "ratios";
 export interface StockDay {
   symbol: string;
   at: string;
@@ -77,6 +77,8 @@ export function verdict(pct: number, b: StockDay["beside"]): Verdict | null {
   if (!b || (!b.market && !b.group)) return null;
   if (Math.abs(pct) < STILL) return "still";
   const [m, g] = [besideOne(pct, b.market), besideOne(pct, b.group)];
+  // "Its group moved, the market did not" needs both.
+  if (g === "with" && !b.market) return null;
   return m === "with" ? "market" : g === "with" ? "group" : m === "less" || g === "less" ? "less" : "alone";
 }
 

@@ -171,6 +171,7 @@ export const zh: Dict = {
   "tk.5d": "5 日",
   "tk.1m": "1 个月",
   "tk.call": "AI 判断",
+  "tk.page": "相关新闻、日期和更多信息",
   "tk.related": "相关新闻",
   "tk.noRelated": "今天没有提到该代码的新闻。",
   "foot.disclaimer": "基于公开新闻的 AI 预测，可能出错。请先查看战绩再相信置信度。不构成投资建议。",

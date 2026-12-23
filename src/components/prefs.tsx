@@ -8,7 +8,7 @@ import { isNewsItems, isString, isStringArray, isStringOrNull, oneOf } from "@/l
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { MsgKey, T } from "@/lib/i18n/core";
-import { dictT, englishT, loadDict } from "@/lib/i18n/load";
+import { dictT, englishT, loadDict, restOfEnglish } from "@/lib/i18n/load";
 import { isLang, langInfo, type LangCode } from "@/lib/languages";
 import { HOME_KEY, isHomeChoice, type HomeChoice } from "@/lib/home-id";
 import { READING_KEY, isReading, type Reading } from "@/lib/reading";
@@ -143,7 +143,8 @@ export function PrefsProvider({ children, lang: pageLang }: { children: ReactNod
     setSeen(new Set(lsGet<string[]>(K.seen, [], isStringArray)));
     setSaved(lsGet<NewsItem[]>(K.saved, [], isNewsItems));
     // The page stays on its skeleton until the words are here, so nobody sees a flash of English.
-    showLang(l).then(() => setReady(true));
+    // A page of its own loads no part on demand, which is what brings the rest of the English words to the app (on-demand.tsx).
+    Promise.all([pageLang ? restOfEnglish().catch(() => {}) : null, showLang(l)]).then(() => setReady(true));
   }, [showLang, pageLang]);
 
   useEffect(() => {

@@ -167,7 +167,8 @@ const count = (re: RegExp) => hits.filter((u) => re.test(u)).length;
   hits.length = 0;
   const lq = await (await import("../src/lib/quote")).currentQuotes(["AAPL", "MSFT", "^GSPC", "FPT.VN", "bad symbol!"]);
   assert.deepEqual(lq.map((q) => q.symbol).sort(), ["AAPL", "FPT.VN", "MSFT", "^GSPC"].sort());
-  assert.equal(count(/\/spark\?/), 1);
+  assert.equal(count(/\/spark\?.*range=1d/), 1, "one request for every symbol's price");
+  assert.deepEqual(hits.filter((h) => /\/spark\?/.test(h) && !/range=1d/.test(h)).map((h) => decodeURIComponent(h).match(/symbols=([^&]*)/)?.[1]), ["^GSPC"], "and the index's daily closes, kept 10 minutes: its previous close comes from there (V_39)");
   assert.equal(lq.find((q) => q.symbol === "AAPL")!.prevClose, 99, "previous session close from spark");
 
   // ---- Yahoo 429: cooldown (no hammering) + last good prices flagged stale; grading refuses stale

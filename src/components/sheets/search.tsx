@@ -13,6 +13,7 @@ import { useLiveQuotes } from "../live";
 import { usePrefs } from "../prefs";
 import { Sheet, fmtPct, fmtPrice } from "../primitives";
 import { FollowButton, type useFollow } from "../search";
+import { useOpenStock } from "../stock-link";
 
 const POPULAR: SearchHit[] = [
   { symbol: "AAPL", name: "Apple", region: "intl", type: "EQUITY" },
@@ -75,6 +76,7 @@ export function StockSearchSheet({
   const list = typing ? hits ?? [] : lang === "vi" ? [...POPULAR.filter((p) => p.region === "vn"), ...POPULAR.filter((p) => p.region !== "vn")] : POPULAR;
   const syms = useMemo(() => list.slice(0, 12).map((h) => h.symbol), [list]);
   const live = useLiveQuotes(syms);
+  const open = useOpenStock(onOpen);
 
   return (
     <Sheet title={t("search.title")} onClose={onClose} wide>
@@ -92,7 +94,7 @@ export function StockSearchSheet({
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") (e.preventDefault(), setSel((s) => Math.min(list.length - 1, s + 1)));
             else if (e.key === "ArrowUp") (e.preventDefault(), setSel((s) => Math.max(0, s - 1)));
-            else if (e.key === "Enter" && list[sel]) (e.preventDefault(), onOpen(list[sel].symbol));
+            else if (e.key === "Enter" && list[sel]) (e.preventDefault(), open(list[sel].symbol));
           }}
         />
         {loading && <span className="ss-spin" aria-hidden="true" />}
@@ -118,7 +120,7 @@ export function StockSearchSheet({
                 aria-selected={i === sel}
                 tabIndex={-1}
                 onMouseMove={() => setSel(i)}
-                onClick={() => onOpen(h.symbol)}
+                onClick={() => open(h.symbol)}
               >
                 <div className="ss-main">
                   <div className="ss-sym">

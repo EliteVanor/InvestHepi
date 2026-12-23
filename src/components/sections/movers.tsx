@@ -5,6 +5,7 @@ import { usePrefs } from "../prefs";
 import { fmtPct } from "../primitives";
 import { moverChange } from "@/lib/quote-view";
 import { symName } from "../labels";
+import { QuickChip, StockLink } from "../stock-link";
 
 
 /* ---------------------------------------------------------------- Movers */
@@ -21,10 +22,12 @@ export function Movers({ movers, quotes, onTicker }: { movers: Digest["analysis"
         const chg = moverChange(m, quotes);
         return (
           <div className="mover" key={m.ticker}>
-            <button className="mover-tk" onClick={() => onTicker(m.ticker)}>
+            <StockLink className="mover-tk" symbol={m.ticker} onQuick={onTicker}>
               {symName(t, m.ticker)}
-            </button>
-            <span className={`mover-chg num ${chg >= 0 ? "up" : "down"}`}>{fmtPct(chg)}</span>
+            </StockLink>
+            <QuickChip symbol={m.ticker} name={symName(t, m.ticker)} onQuick={onTicker} className={`mover-chg num ${chg >= 0 ? "up" : "down"}`}>
+              {fmtPct(chg)}
+            </QuickChip>
             <div className="mover-why">{m.why}</div>
           </div>
         );

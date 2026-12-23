@@ -305,7 +305,7 @@ function Dates({ day, today, lang, w, t }: { day: StockDay; today: string; lang:
           return (
             <li key={d.kind + d.date} className={ahead(d) ? undefined : "past"}>
               <time dateTime={d.date}>
-                {plainDay(d.date, lang)}
+                {plainDay(d.date, lang, !ahead(d))}
                 {d.kind === "closed" && d.to ? ` – ${plainDay(d.to, lang)}` : ""}
                 {!ahead(d) && <small> ({w.past})</small>}
               </time>

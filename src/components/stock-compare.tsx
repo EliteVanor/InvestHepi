@@ -4,6 +4,7 @@
 import { useEffect, useState, type PointerEvent } from "react";
 import type { ChartData } from "@/lib/chart";
 import { sideBySide, type Beside } from "@/lib/stock/compare";
+import { stockPath } from "@/lib/stock/path";
 import type { StockDay } from "@/lib/stock/lines";
 import type { StockWords } from "@/lib/stock/words";
 import type { CurrentQuote } from "@/lib/quote-view";
@@ -48,7 +49,7 @@ function Both({ a, b, lang, w }: Props) {
   const f = dayWords(t, lang);
   const stop = (
     <p className="sp-screen">
-      <a href={`/stock/${encodeURIComponent(a.symbol)}?lang=${lang}`}>{a.name}</a> · <a href={`/stock/${encodeURIComponent(b.symbol)}?lang=${lang}`}>{b.name}</a>
+      <a href={stockPath(a.symbol, lang)}>{a.name}</a> · <a href={stockPath(b.symbol, lang)}>{b.name}</a>
     </p>
   );
   if (!ready || !got)

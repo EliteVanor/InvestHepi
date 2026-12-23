@@ -8,6 +8,8 @@ import { mentionsIn } from "@/lib/mentions";
 import { exchangeTz } from "@/lib/symbols";
 import { type Digest, type Outlook, type Quote } from "@/lib/types";
 import { usePrefs } from "../prefs";
+import { useStockPages } from "../stock-link";
+import { stockPath } from "@/lib/stock/path";
 import { LiveChart, type ChartReply } from "../LiveChart";
 import { showsLevel, windowChange, type CurrentQuote } from "@/lib/quote-view";
 import { Ring, Sheet, arrow, fmtPct, fmtPrice, symLabel } from "../primitives";
@@ -17,6 +19,7 @@ import { safeHttpUrl } from "@/lib/safe-url";
 
 export function TickerSheet({ symbol, quote, digests, calls = [], onClose, onAlert, action }: { symbol: string; quote?: Quote; digests: Digest[]; calls?: Outlook[]; onClose: () => void; onAlert?: (symbol: string) => void; action?: React.ReactNode }) {
   const { t, lang, api, marketTime } = usePrefs();
+  const pages = useStockPages();
   const [cd, setCd] = useState<ChartReply | null>(null);
   // The current quote (quote.ts) comes with every chart reply: the same price and 5D/1M on every range.
   const [cq, setCq] = useState<CurrentQuote | null>(null);
@@ -119,6 +122,13 @@ export function TickerSheet({ symbol, quote, digests, calls = [], onClose, onAle
           <button className="pill-btn" onClick={() => quickAlert("below")}>↓ {t("tk.alertBelow", { p: fmtPrice(Number((price * 0.95).toFixed(price >= 100 ? 0 : 2))) })}</button>
           <button className="pill-btn" onClick={() => onAlert(symbol)}>{t("set.alerts")} →</button>
         </div>
+      )}
+      {pages && (
+        <p style={{ margin: "14px 0 0" }}>
+          <a className="pill-btn" href={stockPath(symbol, lang)}>
+            {t("tk.page")} →
+          </a>
+        </p>
       )}
       {alertMsg && <p className="hint ok">{alertMsg}</p>}
       {mover && (

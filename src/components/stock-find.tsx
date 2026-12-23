@@ -1,8 +1,9 @@
 "use client";
 
-/** A symbol typed by hand opens its page. `with`: next to the company already open. */
+/** A symbol typed by hand opens its page. `beside`: next to the company already open. */
 import { useState } from "react";
 import type { LangCode } from "@/lib/languages";
+import { stockPath } from "@/lib/stock/path";
 
 export function StockFind({ lang, label, go, beside }: { lang: LangCode; label: string; go: string; beside?: string }) {
   const [v, setV] = useState("");
@@ -11,8 +12,8 @@ export function StockFind({ lang, label, go, beside }: { lang: LangCode; label: 
       className="sp-pair sp-screen"
       onSubmit={(e) => {
         e.preventDefault();
-        const s = encodeURIComponent(v.trim().toUpperCase());
-        if (s) window.location.assign(beside ? `/stock/${encodeURIComponent(beside)}?lang=${lang}&with=${s}` : `/stock/${s}?lang=${lang}`);
+        const s = v.trim().toUpperCase();
+        if (s) window.location.assign(beside ? `${stockPath(beside, lang)}&with=${encodeURIComponent(s)}` : stockPath(s, lang));
       }}
     >
       <label>

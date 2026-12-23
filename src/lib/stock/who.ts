@@ -9,7 +9,7 @@ import { currentQuotes } from "../quote";
 import { exactListing } from "../search";
 import { isMarketWide, SYMBOL_LABELS } from "../symbols";
 import { ALIASES } from "../tickers";
-import { vnListings } from "../vnlist";
+import { bigVnName, vnListings } from "../vnlist";
 import { isVnSymbol } from "../vnmarket";
 import { ICB, type Industry } from "./industries";
 import { US_COMPANIES } from "./us-companies";
@@ -92,7 +92,9 @@ async function vnWho(symbol: string, now: number): Promise<WhoRead> {
   const l = list.find((x) => x.code === code);
   if (l) {
     const industry = l.type === "ETF" ? undefined : ind?.get(code);
-    return { kind: "ok", who: { symbol, kind: l.type === "ETF" ? "fund" : "company", name: l.short, ...(l.name && l.name !== l.short ? { full: l.name } : {}), floor: l.floor, ...(industry ? { industry } : {}), known: true } };
+    // The name people use, before the listing's own short form ("Vàng Phú Nhuận" is PNJ to everybody).
+    const name = bigVnName(code) ?? l.short;
+    return { kind: "ok", who: { symbol, kind: l.type === "ETF" ? "fund" : "company", name, ...(l.name && l.name !== name ? { full: l.name } : {}), floor: l.floor, ...(industry ? { industry } : {}), known: true } };
   }
   const gone = await inTime(goneList(now), LIST_MS);
   const g = gone?.get(code);
@@ -149,5 +151,4 @@ async function lookUp(symbol: string, allowed: () => boolean, now: number): Prom
   return value;
 }
 
-/** "/stock/PNJ.VN", with the reader's language when it is known. */
-export const stockPath = (symbol: string, lang?: string) => `/stock/${encodeURIComponent(symbol)}${lang ? `?lang=${lang}` : ""}`;
+export { stockPath } from "./path";

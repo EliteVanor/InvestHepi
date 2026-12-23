@@ -15,6 +15,7 @@ import type { SectionId } from "@/lib/types";
 import { useAccount } from "./account";
 import { IconArrow, IconFlag } from "./Icons";
 import { usePrefs } from "./prefs";
+import { StockLink } from "./stock-link";
 import { Closures } from "./sections/closures";
 import { TermLink, useTermSheet } from "./terms";
 
@@ -181,10 +182,10 @@ function HomeBody({ day, now, calm, full, short, onTab, onTicker }: { day: HomeD
             <ul className="home-firms">
               {day.companies.map((c) => (
                 <li key={c.symbol}>
-                  <button onClick={() => onTicker(c.symbol)}>
+                  <StockLink symbol={c.symbol} onQuick={onTicker}>
                     <span>{localName(c.symbol, c.name, lang)}</span>
                     <span className={`num ${tone(c.changePct)}`}>{signed(c.changePct, lang)}</span>
-                  </button>
+                  </StockLink>
                 </li>
               ))}
             </ul>

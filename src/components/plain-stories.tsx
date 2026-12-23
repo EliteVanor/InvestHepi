@@ -19,6 +19,7 @@ import { symName } from "./labels";
 import { usePrefs } from "./prefs";
 import { optionalPart } from "./on-demand";
 import { fmtPct } from "./primitives";
+import { QuickChip, StockLink } from "./stock-link";
 import { CalmEnd, DayLink } from "./stories";
 import { StoryTools } from "./story-tools";
 import { TermLink, useFinders, useTermSheet, type OpenTerm } from "./terms";
@@ -83,10 +84,12 @@ function Plain({ story, title, digest, quotes, onTicker, written, onTerm }: { st
         <ul className="story-mkts plain-mkts">
           {moves.map((q) => (
             <li className="story-mkt" key={q.symbol}>
-              <button className="story-mkt-name" onClick={() => onTicker(q.symbol)}>
+              <StockLink className="story-mkt-name" symbol={q.symbol} onQuick={onTicker}>
                 {symName(t, q.symbol)}
-              </button>
-              <span className={`chip num ${q.changePct >= 0 ? "up" : "down"}`}>{fmtPct(q.changePct)}</span>
+              </StockLink>
+              <QuickChip symbol={q.symbol} name={symName(t, q.symbol)} onQuick={onTicker} className={`chip num ${q.changePct >= 0 ? "up" : "down"}`}>
+                {fmtPct(q.changePct)}
+              </QuickChip>
               {q.proxy && <span className="via" title={t("strip.via", { etf: q.proxy })}>{t("strip.viaShort", { etf: q.proxy })}</span>}
             </li>
           ))}

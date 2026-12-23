@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { IconArrow, IconEye, IconGlobe, IconHistory } from "@/components/Icons";
 import { symName } from "@/components/labels";
+import { stockPath } from "@/lib/stock/who";
 import { arrow, fmtPct } from "@/lib/format";
 import { LinkedText } from "@/components/linked-text";
 import { LocalTime, StoryActions, StoryTerms } from "@/components/story-page";
@@ -185,7 +186,7 @@ export default async function StoryPage(props: Props) {
             <ul className="story-mkts sp-mkts">
               {card.markets.map((m) => (
                 <li className="story-mkt" key={m.symbol}>
-                  <b className="story-mkt-name">{symName(t, m.symbol)}</b>
+                  <a className="story-mkt-name stock-link" href={stockPath(m.symbol, lang)}>{symName(t, m.symbol)}</a>
                   {typeof m.changePct === "number" && Number.isFinite(m.changePct) ? <span className={`chip num ${m.changePct >= 0 ? "up" : "down"}`}>{fmtPct(m.changePct)}</span> : <span className={`chip ${m.direction}`}>{arrow(m.direction)}</span>}
                   <span className="story-mkt-text">
                     {linked(m.text)}

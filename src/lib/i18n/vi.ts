@@ -171,6 +171,7 @@ export const vi: Dict = {
   "tk.5d": "5 ngày",
   "tk.1m": "1 tháng",
   "tk.call": "Nhận định AI",
+  "tk.page": "Tin tức, ngày cần biết và thông tin khác",
   "tk.related": "Tin liên quan",
   "tk.noRelated": "Hôm nay không có tin nào nhắc đến mã này.",
   "foot.disclaimer": "Dự đoán do AI tạo từ tin tức công khai và có thể sai. Hãy xem thành tích trước khi tin vào độ tin cậy. Không phải lời khuyên đầu tư.",

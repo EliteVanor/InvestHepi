@@ -211,7 +211,7 @@ export async function stockDay(who: Who, now = new Date()): Promise<StockDay> {
     out.none.push("earnings");
   } else if (company) {
     if (results && results !== "none") out.dates.push({ kind: "earnings", date: results.date, ...(results.hour ? { at: results.hour } : {}) });
-    else if (results !== "none" && ny) out.missing.push("dates");
+    else if (results !== "none" && ny) out.missing.push("results");
     if (press) out.reports = press;
     else if (ny) out.missing.push("news");
     if (filings) out.filings = filings;

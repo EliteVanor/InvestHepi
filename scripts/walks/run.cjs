@@ -17,6 +17,8 @@ const { chromium } = require("playwright");
 const [base = "http://localhost:3111", ...only] = process.argv.slice(2);
 const shots = process.env.WALK_SHOTS;
 if (!/^http:\/\/(localhost|127\.0\.0\.1)[:/]?/.test(base)) throw new Error("Walks click and type: run them on your own machine, never on the live site.");
+/** Every key of the English words: one of them on screen means that a page forgot to load its words (V_39). */
+const KEYS = new Set(["en", "en-more"].flatMap((f) => [...fs.readFileSync(path.join(__dirname, `../../src/lib/i18n/${f}.ts`), "utf8").matchAll(/^\s*"([a-z]\w*\.[\w.]+)":/gm)].map((m) => m[1])));
 const walks = fs
   .readdirSync(__dirname)
   .filter((f) => /^v\d+.*\.cjs$/i.test(f))
@@ -46,6 +48,8 @@ const walks = fs
     try {
       await w.steps(page, { base, context, shot, fits, assert });
       assert.deepEqual(errors, [], "no script errors");
+      const raw = (await page.locator("body").innerText()).match(/[a-z]\w*\.[\w.]+/g) ?? [];
+      assert.deepEqual(raw.filter((k) => KEYS.has(k)), [], "no word keys on screen");
       console.log(`  ok   ${w.who}: ${w.does}`);
     } catch (e) {
       failed++;

@@ -8,7 +8,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { safeHttpUrl } from "@/lib/safe-url";
 import { isFraud } from "@/lib/guide/fraud";
-import { linkSection, storyPath, storyUrl } from "@/lib/stories/link";
+import { linkSection, storyPath, storyUrl, type LinkSection } from "@/lib/stories/link";
 import { storyQuestions } from "@/lib/stories/questions";
 import type { Mark } from "@/lib/stories/seen";
 import { calmStories } from "@/lib/reading";
@@ -25,6 +25,7 @@ import { usePrefs } from "./prefs";
 import { arrow, fmtPct } from "./primitives";
 import { shareText } from "./share";
 import { useSimpler } from "./simpler";
+import { QuickChip, StockLink } from "./stock-link";
 import { focusStory } from "./story-links";
 import { StoryTools } from "./story-tools";
 import { useStoryMarks } from "./story-marks";
@@ -151,7 +152,7 @@ function Story({ card, startOpen, mark, digest, quotes, onTicker, onAsk, canSimp
               <h4>{t("story.markets")}</h4>
               <ul className="story-mkts">
                 {card.markets.map((m, i) => (
-                  <MarketLine key={m.symbol} m={m} text={<Marked text={m.text} pieces={marks?.[2 + i]} onTerm={onTerm} />} quote={quotes.find((q) => q.symbol === m.symbol)} onTicker={onTicker} />
+                  <MarketLine key={m.symbol} m={m} text={<Marked text={m.text} pieces={marks?.[2 + i]} onTerm={onTerm} />} quote={quotes.find((q) => q.symbol === m.symbol)} onTicker={onTicker} from={section ? { section, id: card.id } : undefined} />
                 ))}
               </ul>
             </div>
@@ -217,16 +218,18 @@ function Story({ card, startOpen, mark, digest, quotes, onTicker, onAsk, canSimp
 }
 
 /** One market the story moves: today's change from the same current quote the strip shows (the card's snapshot only when there is none), never the model's. */
-function MarketLine({ m, text, quote, onTicker }: { m: StoryCard["markets"][number]; text: ReactNode; quote?: Quote; onTicker: (s: string) => void }) {
+function MarketLine({ m, text, quote, onTicker, from }: { m: StoryCard["markets"][number]; text: ReactNode; quote?: Quote; onTicker: (s: string) => void; from?: { section: LinkSection; id: string } }) {
   const { t } = usePrefs();
   const chg = marketChange(m, quote);
   return (
     <li className="story-mkt">
-      <button className="story-mkt-name" onClick={() => onTicker(m.symbol)}>
+      <StockLink className="story-mkt-name" symbol={m.symbol} onQuick={onTicker} from={from}>
         {symName(t, m.symbol)}
-      </button>
+      </StockLink>
       {typeof chg === "number" && Number.isFinite(chg) ? (
-        <span className={`chip num ${chg >= 0 ? "up" : "down"}`}>{fmtPct(chg)}</span>
+        <QuickChip symbol={m.symbol} name={symName(t, m.symbol)} onQuick={onTicker} className={`chip num ${chg >= 0 ? "up" : "down"}`}>
+          {fmtPct(chg)}
+        </QuickChip>
       ) : (
         <span className={`chip ${m.direction}`}>{arrow(m.direction)}</span>
       )}
