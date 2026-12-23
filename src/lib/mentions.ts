@@ -43,10 +43,15 @@ const LETTER = /[\p{L}\d]/u;
 /** What stands before a code that is also a word: "(", "(NYSE: ", "$", "cổ phiếu ", "mã ". */
 const AS_CODE = /(\((?:[A-Za-z][A-Za-z .]*:\s*)?|\$|(?:cổ phiếu|mã|mã chứng khoán|mã CK|ticker)\s+)$/iu;
 
+/** Letters that only Vietnamese uses. */
+const VIETNAMESE = /[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+
 /** A code counts in the capitals it is written with, as a whole word: "ON" can be a code, "on" never is. */
 function codeIn(title: string, symbol: string): boolean {
   const code = bareCode(symbol);
-  const word = code.length === 1 || ALSO_WORDS.has(code);
+  // Two capitals in a Vietnamese headline are a local short form: "Chứng khoán HD" is a broker in Hanoi, not Home Depot (V_39).
+  const local = code.length === 2 && !/\.VN$/i.test(symbol) && VIETNAMESE.test(title);
+  const word = code.length === 1 || local || ALSO_WORDS.has(code);
   for (let i = title.indexOf(code); i >= 0; i = title.indexOf(code, i + 1)) {
     const before = title.slice(Math.max(0, i - 40), i);
     if (LETTER.test(before.slice(-1)) || LETTER.test(title.charAt(i + code.length))) continue;

@@ -17,6 +17,7 @@ import { LINK_SECTIONS, type LinkSection } from "../stories/link";
 import { cardMembers } from "../stories/view";
 import { SHARED_CALLS, gradeDateOf, horizonOf, loadCalls, rateByDay } from "../track";
 import type { Call, Digest, Direction, NewsItem } from "../types";
+import { isTip } from "./headline";
 import { namesCompany, namesFor } from "./names";
 import type { Who } from "./who";
 
@@ -143,7 +144,7 @@ export async function stockNews(who: Who, lang: string, now = new Date()): Promi
   }
   const links = new Set<string>();
   const named = [...seen.values()]
-    .filter(({ n }) => about(n.titleOrig ?? n.title))
+    .filter(({ n }) => about(n.titleOrig ?? n.title) && !isTip(n.titleOrig ?? n.title))
     .sort((a, b) => b.n.publishedAt.localeCompare(a.n.publishedAt))
     .flatMap(({ n, lang: l }) => {
       const x = toNews(n, l);

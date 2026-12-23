@@ -24,6 +24,7 @@ import { parseFlow, parseSectors } from "../vn-day";
 import { SECTOR_INDEXES, type SectorId } from "../vn-day-lines";
 import { US_FUND, type Industry } from "./industries";
 import { FORMS, ITEMS, type Filing, type FormId, type ItemId, type Notice, type StockDate, type StockDay } from "./lines";
+import { isTip } from "./headline";
 import { namesCompany } from "./names";
 import type { Who } from "./who";
 
@@ -173,7 +174,7 @@ export async function stockDay(who: Who, now = new Date()): Promise<StockDay> {
     part(ny, `news:${symbol}`, open ? 10 * 60_000 : 20 * 60_000, async () => {
       const r = await finnhubNews(symbol, back(now, 5), back(now, 0));
       if (!r) throw new Error("no answer");
-      return r.filter((n) => namesCompany(n.title, who)).slice(0, 25);
+      return r.filter((n) => namesCompany(n.title, who) && !isTip(n.title)).slice(0, 25);
     }),
   ]);
 

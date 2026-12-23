@@ -24,9 +24,10 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Different from the plan:** the news list also uses Finnhub's company news for US companies. Our own feeds rarely name one US company.
 - **Left out, with the reason:** next results date for Vietnamese companies, dividend dates and ratios for US companies: no free source we could check. The page says so in one line each.
 - **Checked:** 20 suites with two new parts, types, both builds, 22 walks (3 new), 2,240 browser views in 8 languages at 320 to 1440 px with none broken, the database refusing, unknown and delisted symbols, dead sources, and a crawler over eight symbols.
-- **Not checked:** SEC's document links (the site is blocked in the build sandbox, its data host is not). Finnhub's news and results dates before the merge (no key there). The new texts by native speakers.
+- **Not checked:** SEC's document links (the site is blocked in the build sandbox, its data host is not). The new texts by native speakers.
 - **Cost:** no AI. A page view costs at most two database commands, and the next views in that language none for 5 minutes. First load 171 kB of 175.
 - **Production at the start (04:00 UTC):** the database still refuses.
+- **Production (05:05 UTC, read-only):** the pages, 404s, share picture, SEC list, Finnhub reports and results dates are live, with nothing past the screen. Real headlines showed two faults that made-up ones had not: "Chứng khoán HD", a broker in Hanoi, linked to Home Depot, and stock tips ("5 Best AI Stocks to Buy") stood above the day's reports for Nvidia. Follow-up `V_39-real-headlines`: tips are left out, reports about the price come first, and two capitals in a Vietnamese headline are no US code.
 
 ## V_38: your own market first (Dec 22 2026, PR #35)
 

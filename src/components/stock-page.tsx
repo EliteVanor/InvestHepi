@@ -8,6 +8,7 @@ import { Suspense, use, useEffect, useState, type ReactNode } from "react";
 import { dayIn } from "@/lib/dates";
 import { langInfo, type LangCode } from "@/lib/languages";
 import { exchangeTz, symLabel } from "@/lib/symbols";
+import { speaksOfMove } from "@/lib/stock/headline";
 import { roomUsed, verdict, type Leg, type StockDate, type StockDay } from "@/lib/stock/lines";
 import type { StockWords } from "@/lib/stock/words";
 import type { CallEnd, NamedCard, NamedNews, StockCalls, StockNews } from "@/lib/stock/page";
@@ -204,7 +205,9 @@ const reports = (day: StockDay | null): NamedNews[] => (day?.reports ?? []).map(
 
 function Why({ news, day, settled, still, lang, w }: { news: Promise<StockNews>; day: StockDay | null; settled: boolean; still: boolean; lang: LangCode; w: StockWords }) {
   const n = use(news);
-  const list = merge(n.why, reports(day).filter((r) => r.at >= n.since));
+  // Reports about the price first, then the others, each newest first.
+  const all = merge(n.why, reports(day).filter((r) => r.at >= n.since));
+  const list = [...all.filter((r) => speaksOfMove(r.title)), ...all.filter((r) => !speaksOfMove(r.title))];
   const read = n.read + (day?.reports?.length ?? 0);
   return (
     <section aria-labelledby="st-why">

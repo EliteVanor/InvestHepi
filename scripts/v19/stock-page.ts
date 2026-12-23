@@ -64,6 +64,16 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   assert.deepEqual(firms("Hòa Phát, Vingroup dẫn đầu").sort(), ["HPG.VN", "VIC.VN"]);
   assert.deepEqual(firmsIn("Meta fined by EU"), [["META", "Meta"]], "the short name on the link");
   for (const t of ["Amazon rainforest fires spread", "Harrison Ford returns", "JD Vance speaks in Ohio", "Universities in HP should get funds", "Fed target unchanged as visa rules shift", "Delta variant returns", "Giá heo hơi hôm nay"]) assert.deepEqual(firms(t), [], t);
+  // Found on the live site on Dec 23 2026: a broker in Hanoi linked to Home Depot, and stock tips stood above the day's reports.
+  assert.deepEqual(firms("HoSE chuẩn bị đón thêm 'bom tấn': Chứng khoán HD nộp hồ sơ"), []);
+  assert.deepEqual(firms("HD and Lowe's report results"), ["HD", "LOW"]);
+  assert.deepEqual(firms("Cổ phiếu HD của Home Depot giảm"), ["HD"]);
+  assert.deepEqual(firms("HDB báo lãi quý 4"), ["HDB.VN"]);
+  const { isTip, speaksOfMove } = await import("../../src/lib/stock/headline");
+  for (const t of ["5 Best AI Stocks to Buy for 2027 as Michael Burry Bets on an Nvidia Rebound", "Synopsys (SNPS) Could Be a Big AI Winner in 2027 as Michael Burry Bets on Nvidia’s Rebound", "Is Nvidia Stock A Buy Right Now?", "Nvidia vs. Broadcom: Which Artificial Intelligence (AI) Chip Stock Is the Better Buy Into 2027?", "Michael Burry Is Betting on Nvidia’s Rebound. Is Astera Labs (ALAB) the Next AI Stock to Watch?", "KLA Corp. (KLAC): Why This AI Chip Winner Could Keep Soaring in 2027 as Michael Burry Bets on Nvidia", "5 Non-Tech Stocks That Beat Nvidia Over the Last 5 Years", "Even If We Exclude Its Dividends, Valero Energy (VLO) Still Beats Nvidia’s 5-Year Total Return"]) assert.ok(isTip(t), t);
+  for (const t of ["Nvidia Falls 4% as Congress Passes Chip Export Curbs: Schumer Warns of “The First Step of Many”", "S&P cuts Nvidia credit rating, slaps negative outlook amid governance concerns", "Apple to buy a chip maker for $2 billion", "Stock Market Today, Dec. 22: Nvidia Slides After Congress Passes Tighter Chip-Export Rules", "Nvidia Export Rules Put These US AI Infrastructure Stocks On Watch", "Ford stock drops after recall", "Boeing could be fined over delays", "Vinamilk mua lại cổ phiếu quỹ"]) assert.ok(!isTip(t), t);
+  for (const t of ["Nvidia and AMD Slide as Congress Tightens AI Chip Export Rules", "Nasdaq tanks, Nvidia slides", "Cổ phiếu PNJ lao dốc", "Hòa Phát tăng trần"]) assert.ok(speaksOfMove(t), t);
+  for (const t of ["Jensen Huang promises changes at Nvidia", "PNJ bổ nhiệm Phó Tổng Giám đốc"]) assert.ok(!speaksOfMove(t), t);
   assert.deepEqual(withFirms([{ id: "1", title: "Apfel", titleOrig: "Apple cuts prices", link: "https://e.org", source: "x", publishedAt: "" }])[0].firms, [["AAPL", "Apple"]], "read as published, not as translated");
 
   /* ---- the facts */
