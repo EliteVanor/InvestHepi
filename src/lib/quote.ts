@@ -17,7 +17,7 @@
 import { cachedChart, getChart, type Bar, type ChartData, type ChartRange } from "./chart";
 import { dayIn } from "./dates";
 import { getQuotes } from "./market";
-import { closeUtc, lastFinishedSession } from "./markets";
+import { calendarKey, closeUtc, lastFinishedSession, prevWeekday } from "./markets";
 import { currencyOf, isStale, quoteTz, sessionState, windowChange, type CurrentQuote, type QuoteWindow } from "./quote-view";
 import { exchangeTz } from "./symbols";
 import type { Quote } from "./types";
@@ -95,7 +95,7 @@ async function read(uniq: string[]): Promise<Map<string, Reading>> {
         const v = sp.get(s);
         if (!v || !v.points.length) continue;
         const [asOf, price] = v.points.at(-1)!;
-        // An index's "previous close" can be two sessions old here (DAX, FTSE, CAC, IBEX and Hang Seng on Dec 22 2026: +1.9% instead of +0.6%); the day's change in the same reply is right.
+        // An index's "previous close" can be two sessions old here (DAX, FTSE, CAC, IBEX and Hang Seng on Dec 22 2026: +1.9% instead of +0.6%); the day's change in the same reply is right, or a day behind (yahoo.ts).
         const prevClose = (s.startsWith("^") ? v.changeFrom : undefined) ?? v.chartPreviousClose ?? v.points[0][1];
         put({ symbol: s, price, prevClose, asOf, spark: thin(v.points.map((p) => p[1])), session: sessionDate(s, asOf), intraday: true, source: "yahoo" });
       }
@@ -199,6 +199,8 @@ const CLOSE_SETTLE_MS = 5 * 60_000;
 /** The symbol whose daily series matches a reading: the ETF for a stand-in, the symbol itself otherwise. */
 const seriesOf = (r: Reading) => r.proxy ?? r.symbol;
 
+const indexFromYahoo = (r: Reading) => r.source === "yahoo" && r.symbol.startsWith("^");
+
 /* --------------------------------------------------------------- rules */
 
 /** Apply the rules to one reading (Q1-Q5). Exported for tests through currentQuotes only. */
@@ -225,6 +227,10 @@ function finish(r: Reading, h: Quote | undefined, now: Date, windows: boolean): 
       session = last[0];
     } else prevClose = NaN;
     intraday = false;
+  } else if (indexFromYahoo(r)) {
+    // Yahoo's own fields for an index are a day behind at times: the daily close of the trading day before decides, when it is there.
+    const before = h?.history.find(([d]) => d === prevWeekday(session, calendarKey(r.symbol)));
+    if (before) prevClose = before[1];
   } else if (r.source === "nasdaq" && closes.length) {
     // Nasdaq's previous-close field is unreliable: the daily history's close before the session is.
     // The session's own price stays the last regular-session bar: Nasdaq's daily row for the same
@@ -265,7 +271,7 @@ export async function currentQuotes(symbols: string[], opts: { windows?: boolean
   const now = opts.now ?? new Date();
   const got = await read(uniq);
   const rs = uniq.map((s) => got.get(s)).filter((r): r is Reading => r != null);
-  const wanted = rs.filter((r) => opts.windows || r.source === "nasdaq").map(seriesOf);
+  const wanted = rs.filter((r) => opts.windows || r.source === "nasdaq" || indexFromYahoo(r)).map(seriesOf);
   const hist = wanted.length ? await dailyHistory(wanted) : new Map<string, Quote>();
   return rs.map((r) => finish(r, hist.get(seriesOf(r)), now, !!opts.windows)).filter((q): q is CurrentQuote => q != null);
 }

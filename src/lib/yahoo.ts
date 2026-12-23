@@ -65,7 +65,11 @@ export interface SparkSeries {
   points: [number, number][];
   /** Close before the window (for range=1d: the previous session's close). */
   chartPreviousClose?: number;
-  /** The close the day's change is measured from (`fulldayPrice` less `fulldayChange`), when the reply has it. */
+  /**
+   * The close the day's change is measured from, when the reply has it. `fulldayPrice` less `fulldayChange` while those two are
+   * about the last point; for indexes they can still be the day before's (Dec 23 2026: the S&P 500 showed +0.20% instead of
+   * -0.45%), and then `fulldayPrice` itself is the close before.
+   */
   changeFrom?: number;
 }
 
@@ -87,7 +91,8 @@ export function parseSpark(j: unknown): Map<string, SparkSeries> {
       const c = cs[i];
       if (c != null && Number.isFinite(c)) points.push([t, c]);
     });
-    const from = v.fulldayPrice - v.fulldayChange;
+    const sameDay = points.length > 0 && Math.abs(v.fulldayPrice / points[points.length - 1][1] - 1) < 0.0015;
+    const from = sameDay ? v.fulldayPrice - v.fulldayChange : v.fulldayPrice;
     if (points.length) out.set(symbol.toUpperCase(), { symbol: symbol.toUpperCase(), points, chartPreviousClose: v.chartPreviousClose ?? v.previousClose ?? undefined, ...(from > 0 ? { changeFrom: Number(from.toFixed(4)) } : {}) });
   }
   return out;
