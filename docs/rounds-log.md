@@ -32,7 +32,7 @@ No new features. The question was whether V_34 to V_40 work together, for every 
 
 | Reader | Came to do | Result |
 |---|---|---|
-| Linh, 22, Hanoi, small phone | say why the VN-Index fell | Pass: 4 walks |
+| Linh, 22, Hanoi, small phone | say why the VN-Index fell | Pass: 5 walks |
 | Mr. Hùng, 61, Cần Thơ, largest text | gold and dong without help | Pass: 6 walks, nothing cut off |
 | Yuki, 34, Osaka, Japanese | Japan first, words explained | Pass: 2 walks |
 | Jonas, 41, Köln, once a week | done quickly, no push to trade | Pass: 2 walks. His weekly page comes in V_48 |
@@ -43,11 +43,12 @@ No new features. The question was whether V_34 to V_40 work together, for every 
 | David, 45, San Jose | Vietnam in his own time zone | Pass: 4 walks |
 | Wei, 52, Singapore, trusts no AI | who said it, in one tap | Partly: outlets of a story yes. Which outlet said which sentence is V_47 |
 
-Minh, a learner of English from V_34, passes too. That makes 27 walks.
+Minh, a learner of English from V_34, passes too. That makes 28 walks.
 
 **Found and fixed, each with a test or a script that fails without the fix**
 
 - **The front page jumped on a slow phone.** It arrived as "My Interests", became World, then added two lines: a layout shift of 0.605, where 0.1 is the usual limit. Now 0.006. The open section is asked for before the three behind it, so its text arrives about half a second earlier.
+- **Closing a box could lose the reader's place.** Linh tapped a word while the home market was still loading, and came back 266 px away from it. The page behind an open box now moves with what arrives, and the waiting home block is about as high as the real one.
 - **A page kept for offline could be lost.** The worker deleted the old copy before the new one was complete. A network that dropped in between left nothing. It also downloaded each kept page twice.
 - **A made-up symbol asked up to five sources on every request.** Now a failure rests for 30 seconds, one address can try 200 unknown symbols in 10 minutes, and search has a limit.
 - **Seven files sent a browser's name to data sources,** six of them with a page address that was not ours, against our own rule. Now every price and calendar source gets one honest name. The sources that answered before still answer it.
@@ -75,7 +76,7 @@ Minh, a learner of English from V_34, passes too. That makes 27 walks.
 
 **Not checked:** a real phone, a real screen reader, the new texts by native speakers.
 
-**Cost:** no AI. First load 172.1 kB of 175. The simulated weekday: 5,387 database commands.
+**Cost:** no AI. First load 172.3 kB of 175. The simulated weekday: 5,387 database commands.
 
 **Production at the start (14:00 UTC):** the database still refuses.
 

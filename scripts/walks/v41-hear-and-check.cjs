@@ -77,13 +77,14 @@ module.exports = [
       await word.waitFor({ timeout: 15000 });
       await word.scrollIntoViewIfNeeded();
       const top = () => word.evaluate((e) => e.getBoundingClientRect().top);
-      const tall = () => page.evaluate(() => document.querySelector("main").offsetHeight);
-      const [at, before] = [await top(), await tall()];
+      const at = await top();
       await word.click();
       const sheet = page.getByRole("dialog");
       await sheet.waitFor();
       letGo();
-      await page.waitForFunction((h) => document.querySelector("main").offsetHeight > h + 50, before, { timeout: 15000 });
+      await page.waitForFunction(() => document.querySelector(".home-block") && !document.querySelector(".home-wait"), null, { timeout: 15000 });
+      // The waiting block has its real height by now, so push the page down by hand: the next late block may not.
+      await page.evaluate(() => (document.querySelector(".home-block").style.paddingTop = "300px"));
       await page.waitForTimeout(200);
       assert.ok(Math.abs((await top()) - at) < 4, "the page behind the box stands still");
       await page.keyboard.press("Escape");
