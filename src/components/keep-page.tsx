@@ -1,6 +1,6 @@
 "use client";
 
-/** V_36: a page that has to open without a network even when it is the first one a reader ever opened (/start, /safe). */
+/** V_36: a page that has to open without a network even when it is the first one a reader ever opened (/start, /safe, /long). */
 import { useEffect } from "react";
 import { startOffline } from "@/lib/offline";
 

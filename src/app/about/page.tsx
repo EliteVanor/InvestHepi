@@ -63,7 +63,7 @@ export default async function About({ searchParams }: Props) {
       <p>
         Tin từ các nguồn RSS công khai (VnExpress, CafeF, Vietstock, Tuổi Trẻ, BBC, NPR, CNBC, Al Jazeera, tagesschau.de, Google News và các báo khác). Giá từ
         các nguồn công khai, miễn phí và không chính thức, nên có thể chậm hoặc sai. Ô &quot;Hôm nay ở Việt Nam&quot; lấy số liệu từ VNDirect và
-        CafeF, ô &quot;Hôm nay ở Mỹ&quot; từ Bộ Tài chính Mỹ, Cục Thống kê Lao động Mỹ và VNDirect. Ô &quot;Thị trường của bạn&quot; và trang của từng công ty ghi nguồn cạnh từng con số; hồ sơ của công ty Mỹ lấy từ SEC EDGAR. Các câu ở đó do mã lệnh ghép từ số liệu, không do AI viết. AI chạy trên gói miễn phí của Google Gemini và Groq.
+        CafeF, ô &quot;Hôm nay ở Mỹ&quot; từ Bộ Tài chính Mỹ, Cục Thống kê Lao động Mỹ và VNDirect. Ô &quot;Thị trường của bạn&quot; và trang của từng công ty ghi nguồn cạnh từng con số; hồ sơ của công ty Mỹ lấy từ SEC EDGAR. Trang &quot;Nhìn dài hạn&quot; dùng số liệu của Robert Shiller (S&amp;P 500, cổ tức, giá cả ở Mỹ), Ngân hàng Thế giới (vàng), Cục Dự trữ Liên bang Mỹ (tỷ giá), DNSE, VNDirect và CafeF. Các câu ở đó do mã lệnh ghép từ số liệu, không do AI viết. AI chạy trên gói miễn phí của Google Gemini và Groq.
       </p>
       <h2>Không phải lời khuyên đầu tư</h2>
       <p>
@@ -123,7 +123,7 @@ export default async function About({ searchParams }: Props) {
       <p>
         News comes from public RSS feeds (BBC, NPR, CNBC, Al Jazeera, VnExpress, CafeF, Vietstock, Tuổi Trẻ, tagesschau.de, Google News and other outlets).
         Prices come from free, public, unofficial sources, so they may be delayed or wrong. &quot;Today in Vietnam&quot; uses numbers from VNDirect
-        and CafeF, &quot;Today in the US&quot; from the US Treasury, the US Bureau of Labor Statistics and VNDirect. &quot;Your home market&quot; and the company pages name the source next to each number; what US companies filed comes from SEC EDGAR. Code puts those sentences
+        and CafeF, &quot;Today in the US&quot; from the US Treasury, the US Bureau of Labor Statistics and VNDirect. &quot;Your home market&quot; and the company pages name the source next to each number; what US companies filed comes from SEC EDGAR. &quot;The long view&quot; uses data from Robert Shiller (S&amp;P 500, dividends, US prices), the World Bank (gold), the US Federal Reserve (exchange rates), DNSE, VNDirect and CafeF. Code puts those sentences
         together from the numbers, not AI. The AI runs on the free tiers of Google Gemini and
         Groq.
       </p>
