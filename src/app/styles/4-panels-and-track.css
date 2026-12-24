@@ -159,12 +159,13 @@ input:-webkit-autofill, input:-webkit-autofill:focus { -webkit-text-fill-color: 
 @media (pointer: coarse) {
   .icon-btn::after { content: ""; position: absolute; inset: -4px -1px; }
   .icon-btn.cal-add::after { inset: -6px; }
-  .segmented button, .filter, .pill-btn, .btn-primary, .btn-plain, .sub-btn, .own-picks .pill-btn, :is(.read-line, .read-foot) .segmented button, .day-more > summary, .day-fold > summary { min-height: 44px; }
+  .segmented button, .filter, .pill-btn, .btn-primary, .btn-plain, .sub-btn, .own-picks .pill-btn, :is(.read-line, .read-foot) .segmented button, .day-more > summary, .day-fold > summary, .story-foot .story-toggle { min-height: 44px; }
 }
 /* Windows' high contrast and its like: backgrounds are gone, so what is on, how full and where one box ends is drawn with the system's colors. */
 @media (forced-colors: active) {
   .card, .qcard, .chip, .action, .pill-btn, .filter, .segmented button, .btn-primary, .btn-plain, .icon-btn, .input, .bubble, .switch span, .heat-tile, .toast, .sheet, .palette { border: 1px solid; }
   :is(button, a)[aria-pressed="true"], :is(button, a)[aria-current="page"], [aria-selected="true"], .pill-btn.active, .ss-row.on, .switch input:checked + span, .scam-opts input:checked + span { background: Highlight !important; color: HighlightText !important; forced-color-adjust: none; }
+  :is(:is(button, a)[aria-pressed="true"], :is(button, a)[aria-current="page"], [aria-selected="true"], .pill-btn.active) * { color: HighlightText !important; }
   .switch span::after { background: CanvasText; forced-color-adjust: none; }
   .scen-bar i, .usage-bar i, .calib-bar, .calib-line, .wl-range i, .pf-weight i, .checklist-bar i, .progress i, .cu-progress i:is(.done, .now), .dot, .toast-dot, .hero-summary li::before, .imp i.on, .cal-ev .bar { background: CanvasText; forced-color-adjust: none; }
   .day-line, .st-two path, .lg-plot path, .eq-chart path { stroke: CanvasText; }

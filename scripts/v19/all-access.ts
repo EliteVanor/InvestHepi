@@ -2,6 +2,7 @@
 import assert from "node:assert";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { newsLang } from "../../src/lib/news-lang";
 
 const root = join(__dirname, "../../src/components");
 const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? files(join(dir, f)) : /\.tsx?$/.test(f) ? [join(dir, f)] : []));
@@ -31,8 +32,19 @@ assert.match(of("sheets/settings.tsx"), /setOneKeys\(/);
 // The reader's contrast is there before the first paint, like the theme.
 assert.match(readFileSync(join(root, "../app/layout.tsx"), "utf8"), /ih-contrast/);
 
+// Next builds a "not found" page in the browser, where the head script does not run: LookAgain runs it, so the page is not bright and small for a reader who chose otherwise.
+const layout = readFileSync(join(root, "../app/layout.tsx"), "utf8");
+assert.match(layout, /<script id="look"/);
+assert.match(layout, /window\.ihLook=1/);
+assert.match(layout, /<LookAgain \/>/);
+
 // A row of choices is not a set of tabs: tabs promise arrow keys and a panel.
 for (const [f, s] of src) if (/role="tab"/.test(s)) assert.match(s, /ArrowRight/, `${f}: role="tab" without arrow keys`);
+// A name says what it acts on: a list of 60 buttons called "Save", or two called "Close", tells a listener nothing.
+for (const f of ["sections/headlines.tsx", "new-here.tsx", "reading-picker.tsx"]) assert.doesNotMatch(of(f), /aria-label=\{t\("(set\.close|news\.(save|explain))"\)\}/, `${f}: a name without its subject`);
+// Headlines are said with the voice of their own language.
+assert.deepEqual(["VN-Index giảm phiên thứ ba", "Oil jumps after OPEC+ cut", "Der Ölpreis springt"].map((title, i) => newsLang({ title, titleOrig: i === 2 ? "Oil jumps" : undefined })), ["vi", "en", undefined]);
+for (const f of ["sections/headlines.tsx", "shell/chrome.tsx", "sheets/ticker.tsx", "stories.tsx"]) assert.match(of(f), /lang=\{newsLang\(n\)\}/, `${f}: headlines without their language`);
 // Zoom stays possible.
 assert.doesNotMatch(readFileSync(join(root, "../app/layout.tsx"), "utf8"), /maximumScale|userScalable/);
 console.log("ALL ACCESS OK");

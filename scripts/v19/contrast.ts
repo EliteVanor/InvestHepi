@@ -64,6 +64,9 @@ for (const f of readdirSync(dir)) {
     if (fixed) assert.ok(ratio([255, 255, 255], parse(fixed[1])[0]) >= 4.5, `${f}: white on ${fixed[1]}`);
   }
 }
+// The high contrast look belongs to its own switch: these rules never stand alone.
+assert.match(css, /\n\[data-contrast="more"\] \.segmented button\[aria-pressed="true"\] \{ background: var\(--label\)/);
+assert.equal((css.match(/\.segmented button\[aria-pressed="true"\] \{ background: var\(--label\)/g) ?? []).length, 1);
 // The mails, on their white card and gray page and on the dark card of a mail app's dark theme.
 const mail = readFileSync(join(__dirname, "../../src/lib/alerts.ts"), "utf8");
 const tones = [...mail.match(/const TONE = \{([^}]+)\}/)![1].matchAll(/#[0-9a-f]{6}/g)].map((m) => m[0]);

@@ -85,7 +85,7 @@ module.exports = [
       const box = await player.boundingBox();
       const bar = await page.locator(".tabbar").boundingBox();
       assert.ok(box.y + box.height <= bar.y, "the player leaves the tabs free");
-      await page.getByRole("tab", { name: "Mỹ" }).click();
+      await page.locator(".tabbar").getByRole("button", { name: "Mỹ" }).click();
       await player.getByText("Đã đọc hết.").waitFor({ timeout: 60000 });
       const said = await page.evaluate(() => window.__said);
       const all = said.map((s) => s.text).join(" ");

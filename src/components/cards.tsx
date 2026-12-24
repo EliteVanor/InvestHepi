@@ -123,7 +123,7 @@ export function MoodGaugeCard({ gauge }: { gauge?: MoodGauge }) {
         </svg>
         <div className="gauge-read">
           <span className="sr-only">{t("mood.title")}: </span>
-          <span className="gauge-score num">{gauge.score}</span>
+          <span className="gauge-score num">{gauge.score}</span>{" "}
           <span className={`gauge-label ${tone}`}>{t(`mood.${gauge.label}` as MsgKey)}</span>
         </div>
       </button>

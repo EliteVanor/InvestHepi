@@ -47,6 +47,10 @@ export default async function About({ searchParams }: Props) {
           chuyện và dự đoán, chạm vào từ được gạch chân để đọc tại chỗ. Bạn cũng có thể nhờ AI nói một thẻ bằng lời dễ hiểu hơn.
         </li>
         <li>
+          <b>Không cần nhìn biểu đồ.</b> Mỗi biểu đồ có thể đọc bằng lời, và biểu đồ lớn còn mở được dạng bảng hoặc nghe bằng âm thanh trong năm
+          giây. Trang dùng được hoàn toàn bằng bàn phím. Trong Cài đặt có độ tương phản cao và ba cỡ chữ.
+        </li>
+        <li>
           <b>Khi không dùng được AI</b>, mỗi mục hiển thị tiêu đề của các báo gom theo từng câu chuyện, kèm đường dẫn và giá, và ghi rõ là AI
           chưa giải thích.
         </li>
@@ -105,6 +109,10 @@ export default async function About({ searchParams }: Props) {
         <li>
           <b>Money words.</b> 60 terms are explained in plain words, with an example in numbers, in <a href="/learn">the glossary</a>. In stories and
           calls, tap an underlined word to read it on the spot. You can also ask for a card in simpler words.
+        </li>
+        <li>
+          <b>Without seeing the chart.</b> Every chart can be read in words, and a large one also opens as a table or plays as five seconds of
+          sound. The whole app works from the keyboard. Settings has high contrast and three text sizes.
         </li>
         <li>
           <b>When no AI is available</b>, a section shows the headlines grouped by story, with links and prices, and says that AI has not

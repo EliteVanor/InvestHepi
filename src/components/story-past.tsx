@@ -11,10 +11,10 @@ export function Past({ past }: { past: StoryCard["past"] }) {
   const v = pastView(past);
   return (
     <div className="analog story-past">
-      <div className="analog-label">
+      <h4 className="analog-label">
         <IconHistory /> {t("story.past")}
         {v.kind === "event" && <> · {v.date}</>}
-      </div>
+      </h4>
       {v.kind === "none" ? (
         <span className="muted">{t("story.noPast")}</span>
       ) : (

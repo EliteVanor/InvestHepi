@@ -36,7 +36,7 @@ export function NewHere() {
       <a href={`/start?lang=${lang}`} onClick={() => lsSet(KEY, NEW_HERE_DONE)}>
         {t("new.here")} ›
       </a>
-      <button className="icon-btn" onClick={done} aria-label={t("set.close")}>
+      <button className="icon-btn" onClick={done} aria-label={`${t("set.close")}: ${t("new.here")}`}>
         <IconX />
       </button>
     </p>

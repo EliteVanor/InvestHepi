@@ -1,5 +1,6 @@
 "use client";
 
+import { newsLang } from "@/lib/news-lang";
 import { useEffect, useMemo, useState } from "react";
 import { relTime, type MsgKey } from "@/lib/i18n/core";
 import { langInfo } from "@/lib/languages";
@@ -188,7 +189,7 @@ export function TickerSheet({ symbol, quote, digests, calls = [], onClose, onAle
         ) : (
           related.map((n) => (
             <div className="news" key={n.id} style={{ gridTemplateColumns: "1fr" }}>
-              <a href={safeHttpUrl(n.link) || undefined} target="_blank" rel="noreferrer">{n.title}</a>
+              <a href={safeHttpUrl(n.link) || undefined} target="_blank" rel="noreferrer" lang={newsLang(n)}>{n.title}</a>
               <div className="news-meta">{n.source} · {relTime(n.publishedAt, lang)}</div>
             </div>
           ))

@@ -1,6 +1,7 @@
 "use client";
 
 /** The page's frame: background, top bar (phones/tablets), sidebar (wide screens), tab bar, footer. */
+import { newsLang } from "@/lib/news-lang";
 import type { SVGProps } from "react";
 import { AccountButton } from "@/components/account";
 import { IconFlag, IconGear, IconGlobe, IconNews, IconRefresh, IconSearch, IconSidebar, IconSparkles, IconStar, IconTarget } from "@/components/Icons";
@@ -148,7 +149,7 @@ export function Sidebar(p: { tab: SectionId; rail: boolean; toggleRail: () => vo
           <div className="side-caption">{t("side.top")}</div>
           {news.slice(0, 5).map((n) => (
             <a key={n.id} href={safeHttpUrl(n.link) || undefined} target="_blank" rel="noreferrer" title={n.titleOrig ?? n.title} className={newIds.has(n.id) ? "is-new" : undefined}>
-              <span className="side-hl-title">{n.title}</span>
+              <span className="side-hl-title" lang={newsLang(n)}>{n.title}</span>
               <small>
                 {n.source} · {relTime(n.publishedAt, lang)}
               </small>

@@ -1,5 +1,6 @@
 "use client";
 
+import { newsLang } from "@/lib/news-lang";
 import { useEffect, useMemo, useState } from "react";
 import { relTime } from "@/lib/i18n/core";
 import type { Digest, Interest, NewsItem } from "@/lib/types";
@@ -82,18 +83,19 @@ export function Headlines({
         </button>
       </div>
       {list.length === 0 && <p className="muted" style={{ padding: "12px 0" }}>{filter === "saved" && !needle ? t("news.savedEmpty") : t("news.none")}</p>}
+      <div role="list">
       {list.map((n) => (
-        <div className={`news ${newIds.has(n.id) ? "is-new" : ""}`} key={n.id}>
-          <a href={safeHttpUrl(n.link) || undefined} target="_blank" rel="noreferrer" title={n.titleOrig}>
+        <div role="listitem" className={`news ${newIds.has(n.id) ? "is-new" : ""}`} key={n.id}>
+          <a href={safeHttpUrl(n.link) || undefined} target="_blank" rel="noreferrer" title={n.titleOrig} lang={newsLang(n)}>
             {n.title}
           </a>
           <div className="news-actions">
             {onExplain && (
-              <button className="save-btn" onClick={() => onExplain(n.title)} aria-label={t("news.explain")} title={t("news.explain")}>
+              <button className="save-btn" onClick={() => onExplain(n.title)} aria-label={`${t("news.explain")}: ${n.title}`} title={t("news.explain")}>
                 <IconSparkles />
               </button>
             )}
-            <button className="save-btn" aria-pressed={isSaved(n.id)} onClick={() => toggleSaved(n)} aria-label={isSaved(n.id) ? t("news.unsave") : t("news.save")}>
+            <button className="save-btn" aria-pressed={isSaved(n.id)} onClick={() => toggleSaved(n)} aria-label={`${isSaved(n.id) ? t("news.unsave") : t("news.save")}: ${n.title}`}>
               <IconBookmark filled={isSaved(n.id)} />
             </button>
           </div>
@@ -116,6 +118,7 @@ export function Headlines({
           </div>
         </div>
       ))}
+      </div>
     </section>
   );
 }

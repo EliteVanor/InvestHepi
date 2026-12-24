@@ -78,13 +78,15 @@ export function PredictionsCard({ sets, section, onTicker, onTrack, translating,
 
   return (
     <section className="card preds" aria-labelledby="pred-h">
-      <h2 className="card-title" id="pred-h">
-        <IconTarget /> {t("pred.title")}
+      <div className="card-title">
+        <h2 id="pred-h">
+          <IconTarget /> {t("pred.title")}
+        </h2>
         <span className="spacer" />
         <button className="meta-link pred-track" onClick={onTrack}>
           {t("pred.track")} ›
         </button>
-      </h2>
+      </div>
       {/* No calls to hide yet, or all of them graded: nothing to ask. */}
       {markets.some(({ set }) => set?.daily?.items.some((o) => ownCallId(o) && Date.parse(o.gradesAt ?? "") > now)) && (
         <label className="own-toggle">
