@@ -43,6 +43,8 @@ async function look(p, name, errors) {
   const local = (c) => c.route((u) => /^https?:$/.test(u.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(u.hostname), (r) => r.abort());
   for (const kind of ["normal", "db", "ai"]) {
     if (!runs[kind]) continue;
+    // "The AI refuses" must be looked at with the briefing that a failed run leaves behind: an empty store only shows "on its way" (V_46).
+    if (kind === "ai") for (const sec of ["world", "vn"]) if (!(await (await fetch(`${runs.ai}/api/digest?section=${sec}&lang=en`)).json()).digest) bad.push(`ai: no ${sec} briefing. First: STORE_DIR=<its store> GROQ_API_KEY=not-a-key npm run refresh -- ${sec}`);
     const c = await b.newContext({ viewport: { width: 390, height: 800 }, locale: "en-US" });
     await local(c);
     for (const path of PAGES) {
