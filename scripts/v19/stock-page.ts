@@ -152,6 +152,22 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   P.clearStockPage();
   await P.stockNews(pnj, "vi", now);
 
+  /* ---- a story that went on for days (V_47): three at most, once, and no read for a company without one */
+  const step = (id: string, day: number, title: string, sym: string[]) => ({ id, at: `2026-12-${day}T03:00:00.000Z`, title, line: `${title}.`, watch: "x", sym, sign: { lang: "vi", n: [], w: ["x"] } });
+  const thread = (id: string, sym: string[]) => ({ id, steps: [step(id, 12, `PNJ ${id} một`, sym), step(`${id}2`, 21, `PNJ ${id} hai`, sym)] });
+  const file = (threads: unknown[]) => ({ at: "2026-12-23T07:00:00.000Z", lang: "vi", threads });
+  await store.setJSON("threads:vn", file([thread("t1", ["PNJ.VN"]), { id: "one", steps: [step("one", 20, "PNJ chỉ một bước", ["PNJ.VN"])] }, { id: "fpt", steps: [step("f1", 12, "FPT ký hợp đồng", ["FPT.VN"]), step("f2", 20, "FPT mở văn phòng", ["FPT.VN"])] }]));
+  await store.setJSON("threads:world", file([thread("t1", ["PNJ.VN"])]));
+  P.clearStockPage();
+  const longer = await used(() => P.stockNews(pnj, "vi", now));
+  assert.deepEqual(longer.v.long.map((t) => t.steps.map((s) => s.title)), [["PNJ t1 một", "PNJ t1 hai"]], "told once, and one step is no story over days");
+  assert.ok(longer.n <= 2, `one more read at most, was ${longer.n}`);
+  const again = await used(async () => [await P.stockNews(pnj, "vi", now), await P.stockNews(await who("NVDA"), "vi", now)]);
+  assert.ok(again.n === 0 && !again.v[1].long.length && !again.v[1].noDays, `kept, and nothing read for a company without one, was ${again.n}`);
+  await store.setJSON("threads:vn", file([1, 2, 3, 4, 5].map((i) => thread(`t${i}`, ["PNJ.VN"]))));
+  P.clearStockPage();
+  assert.equal((await P.stockNews(pnj, "vi", now)).long.length, 3);
+
   /* ---- a crawler over symbols */
   asked.length = 0;
   const walk = await used(async () => {
@@ -194,7 +210,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   const down = await P.stockCalls("PNJ.VN", "en", new Date(now.getTime() + 600_000));
   assert.equal(down.down, true, "not \"our model has made no call\" when nobody could look");
   const none = await P.stockNews(await who("NVDA"), "en", new Date(now.getTime() + 600_000));
-  assert.deepEqual([none.why, none.cards], [[], []]);
+  assert.deepEqual([none.why, none.cards, none.long, none.noDays], [[], [], [], true], "it says that days are not kept, not that nothing went on");
   refusing = false;
 
   /* ---- words */

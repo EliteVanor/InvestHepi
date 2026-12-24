@@ -60,8 +60,8 @@ async function open({ params, searchParams }: Props) {
 
 const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
 const threadWords = (lang: LangCode) => {
-  const { more, expected, asWritten, joined, overDays } = PAGE_WORDS[lang];
-  return { more, expected, asWritten, joined, overDays };
+  const { more, expected, asWritten, joined, overDays, dots, noDays } = PAGE_WORDS[lang];
+  return { more, expected, asWritten, joined, overDays, dots, noDays };
 };
 const industryOf = (w: Who, lang: LangCode) => (w.industry ? WHAT[lang][w.industry] : undefined);
 

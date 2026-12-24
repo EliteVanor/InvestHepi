@@ -3,8 +3,8 @@
  * headlines. Pure and browser-safe: the server uses it to build threads, the page to follow a story on the device while nothing is
  * stored. A wrong link is worse than none, so a doubtful pair is no pair.
  *
- * The rule, set on 27 recorded days between Nov 20 and Dec 24 2026 (scripts/v19/story-threads.ts holds pairs that were read by hand). Each time
- * it met days it had not seen, some links were wrong, so it is strict, and the pages say that code makes the link:
+ * The rule, set on 27 recorded days between Nov 20 and Dec 24 2026 (scripts/v19/story-threads.ts holds pairs that were read by hand). On days it had
+ * not seen, 8 of 71 links were wrong, and after a repair 4 of 21. So it is strict, and the pages say that code makes the link:
  *   - words that stand in the news every week (thread-words.ts) say nothing about which event it is, and weigh nothing;
  *   - a rare name (a company, a person, a ship: not a place) weighs NAME, a rare word 1, and a word for the kind of event ("merger",
  *     "recall") KIND. Two headlines with a name in common need ENOUGH, of which at least 1 beside the names. Without a name they need
@@ -123,7 +123,15 @@ export function signOf(titles: string[], lang: ThreadLang = detectLang(titles[0]
   const own = titles.filter((t) => detectLang(t) === lang).slice(0, MOST_TITLES);
   if (!own.length || own.some(isRoutine)) return null;
   const n = new Set<string>(), w = new Set<string>(), p = new Set<string>();
-  for (const t of own) (lang === "vi" ? vietnamese : english)(plainTitle(t), n, w, p);
+  own.forEach((t, i) => {
+    const n1 = new Set<string>(), w1 = new Set<string>(), p1 = new Set<string>();
+    (lang === "vi" ? vietnamese : english)(plainTitle(t), n1, w1, p1);
+    // Two events of one kind can stand in one story ("Khởi công Khu đô thị Măng Đen", "... Tiền Châu"). The step shows the first
+    // headline, so one that names only others says nothing about it.
+    const said = t.toLowerCase();
+    if (i && n.size && n1.size && ![...n1].some((x) => n.has(x)) && ![...n].some((x) => x.split(" ").some((y) => y.length > 2 && said.includes(y)))) return;
+    for (const [from, to] of [[n1, n], [w1, w], [p1, p]] as const) for (const x of from) to.add(x);
+  });
   // A word one outlet writes in capitals everywhere and another as a name is a name.
   for (const x of n) for (const y of [x, ...(lang === "en" ? x.split(" ") : [])]) w.delete(y);
   return n.size + w.size > 1 ? { lang, n: [...n].slice(0, MOST_NAMES), w: [...w].slice(0, MOST_WORDS), ...(p.size ? { p: [...p].slice(0, 4) } : {}) } : null;

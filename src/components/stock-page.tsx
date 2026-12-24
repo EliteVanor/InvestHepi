@@ -42,7 +42,7 @@ interface Props {
   w: StockWords;
   news: Promise<StockNews>;
   calls: StockCalls;
-  long: ThreadWords & { overDays: string };
+  long: ThreadWords & { overDays: string; dots: string; noDays: string };
   children?: ReactNode;
 }
 
@@ -92,9 +92,15 @@ function Numbers({ who, lang, w, news, calls, long, children }: Props) {
   const v = day?.price ? verdict(day.price.pct, day.beside) : null;
   const today = dayIn(exchangeTz(who.symbol));
   const waiting = !ready || got === null;
+  const [dots, setDots] = useState<string[]>();
+  useEffect(() => {
+    let live = true;
+    void Promise.resolve(news).then((n) => live && n.long.length && setDots(n.long.flatMap((x) => x.steps.map((s) => s.at))), () => {});
+    return () => void (live = false);
+  }, [news]);
   return (
     <>
-      <div className="card st-chart">{ready ? <LiveChart symbol={who.symbol} height={240} calls={markers(calls)} /> : <div className="skeleton st-wait" />}</div>
+      <div className="card st-chart">{ready ? <LiveChart symbol={who.symbol} height={240} calls={markers(calls)} stories={dots} /> : <div className="skeleton st-wait" />}</div>
       {got === "failed" && <p className="sp-note">{w.noPrice}</p>}
       {waiting && (
         <p className="muted st-late" role="status">
@@ -266,10 +272,11 @@ function Older({ news, day, lang, w }: { news: Promise<StockNews>; day: StockDay
 /** V_47: the news of a company as stories, not as a list of headlines. */
 function Long({ news, lang, w }: { news: Promise<StockNews>; lang: LangCode; w: Props["long"] }) {
   const n = use(news);
-  if (!n.long.length) return null;
+  if (!n.long.length && !n.noDays) return null;
   return (
     <section aria-labelledby="st-long">
       <h2 id="st-long">{w.overDays}</h2>
+      <p className="muted">{n.long.length ? w.dots : w.noDays}</p>
       {n.long.map((t) => (
         <ThreadSteps key={t.id} steps={t.steps} lang={lang} words={w} />
       ))}

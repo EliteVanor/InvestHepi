@@ -43,6 +43,8 @@ Mỗi mục có, từ trên xuống:
 
 **Không cần nhìn biểu đồ.** Mỗi biểu đồ kể đường giá bằng lời: bắt đầu, kết thúc, cao nhất, thấp nhất và lần thay đổi lớn nhất, do mã nguồn viết chứ không phải AI. Biểu đồ lớn còn mở được dạng bảng và nghe bằng âm thanh trong năm giây. Trang dùng được hoàn toàn bằng bàn phím. Trong Cài đặt có độ tương phản cao và ba cỡ chữ.
 
+**Theo dõi một câu chuyện nhiều ngày.** Trang của mỗi câu chuyện kể lại các bước trước trong 30 ngày, từ cũ đến mới. Tin bạn theo dõi đứng đầu trang khi có gì mới, và đứng đầu email 07:00. Các bước do máy ghép, không dùng AI, và trang nói rõ là có thể sai.
+
 **Từ về tiền.** `/learn` giải thích 60 thuật ngữ bằng cả 8 ngôn ngữ, mỗi từ có một câu dễ hiểu và một ví dụ có số. Các từ này được gạch chân trong câu chuyện và dự đoán: chạm vào để đọc ngay tại chỗ. Từ bạn đã mở hoặc trả lời sai sẽ quay lại trong phần kiểm tra nhanh sau 1, 3 và 7 ngày, và email 07:00 có một từ mỗi ngày.
 
 **Ngoài ra:** `/day/vn` (hoặc `world`, `us`) gói cả ngày trong một trang để in, `/install` chỉ cách thêm ứng dụng vào từng loại điện thoại, mục "Sắp diễn ra" ghi ngày sàn nghỉ giao dịch, và thành tích dự đoán có thể chia sẻ dạng ảnh, luôn kèm số lượng dự báo.

@@ -62,6 +62,8 @@ export interface StockNews {
   cards: NamedCard[];
   /** V_47: stories of several days that name it, the one with the newest step first. */
   long: { id: string; steps: ShownStep[] }[];
+  /** The store refuses, so nobody could look for them. */
+  noDays?: boolean;
   why: NamedNews[];
   older: NamedNews[];
   /** Headlines looked through. 0: nothing could be read. */
@@ -173,6 +175,7 @@ export async function stockNews(who: Who, lang: string, now = new Date()): Promi
       return [{ ...x, dated: !n.undated && !BOARD.test(n.title) }];
     });
   const from = since.at.toISOString();
+  const long = await longStories(who, about, h, lang, now);
   const strip = ({ dated: _, ...n }: (typeof named)[number]): NamedNews => n;
   // A headline without a date of its own cannot be placed before or after the move, and a price board explains nothing.
   const isWhy = (n: (typeof named)[number]) => n.dated && n.at >= from;
@@ -181,7 +184,8 @@ export async function stockNews(who: Who, lang: string, now = new Date()): Promi
     sinceDay: since.day,
     // One story can have its card on World and in its own section.
     cards: cards.sort((a, b) => b.outlets - a.outlets).filter((c, i, all) => all.findIndex((x) => x.id === c.id || x.title === c.title) === i).slice(0, 4),
-    long: await longStories(who, about, h, lang, now),
+    long,
+    ...(!long.length && storeDown() ? { noDays: true } : {}),
     why: named.filter(isWhy).slice(0, NEWS_MAX).map(strip),
     older: named.filter((n) => !isWhy(n)).slice(0, NEWS_MAX).map(strip),
     read: seen.size,

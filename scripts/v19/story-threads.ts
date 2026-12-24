@@ -1,11 +1,12 @@
 /**
- * V_47: stories over days. The matcher against pairs of real headlines (recorded Dec 1 to 24 2026, each pair read by a person), what
+ * V_47: stories over days. The matcher against pairs of real headlines (recorded Nov 20 to Dec 24 2026, each pair read by a person), what
  * the run keeps, what the story's page reads and costs, and the words in 8 languages.
  */
 import assert from "node:assert/strict";
 import { LANGUAGES } from "../../src/lib/languages";
 import { sameEvent, signOf, threadFor, type Sign } from "../../src/lib/stories/thread";
 import type { StoryCard } from "../../src/lib/stories/types";
+import { storyDots } from "../../src/lib/story-dots";
 import { fakeFetch, FAKE_URL, installClock, simEnv, since, snap } from "../redis-sim";
 
 installClock("2026-12-24T12:00:00Z");
@@ -83,6 +84,13 @@ assert.equal(threadFor(sg(SAME[0][1]), [[sg("Quantum lab in Zurich opens beamlin
 const card = (id: string, at: string, title: string, o: Partial<StoryCard> = {}): StoryCard => ({
   id, scope: "world", kind: "important", lang: "en", explainedAt: at, outletsAtExplain: 2, title, outlets: ["Reuters", "AP"], what: `${title} was the news of the day, with details. A second sentence.`, why: "Why.", markets: [{ symbol: "BYND", direction: "down", text: "Fewer sales." }], world: "", past: null, watch: `Watch after ${id}.`, concepts: [], memberIds: [], ...o,
 });
+
+{
+  const two = signOf(["Khởi công Dự án Khu đô thị mới Tiền Châu", "Khởi công Dự án Khu đô thị số 1 – Măng Đen"])!;
+  const before = signOf(["Phó Thủ tướng Nguyễn Văn Thắng dự Lễ khởi công dự án Khu đô thị số 1 Măng Đen"])!;
+  assert.ok(!two.n.includes("măng đen") && !sameEvent(two, before), "a story is recognized by the headline it shows, not by a second event grouped with it");
+}
+assert.deepEqual(storyDots(["2026-12-11", "2026-12-19", "2026-12-20", "2026-12-24", "2026-12-25"], ["2026-12-15", "2026-12-18", "2026-12-21", "2026-12-24"]), ["2026-12-21", "2026-12-24"], "a weekend's news stands on Monday, older and later days nowhere");
 
 (async () => {
   const T = await import("../../src/lib/stories/threads");
@@ -168,7 +176,7 @@ const card = (id: string, at: string, title: string, o: Partial<StoryCard> = {})
 
   for (const { code } of LANGUAGES) {
     const w = PAGE_WORDS[code];
-    for (const k of ["more", "expected", "asWritten", "wentOn", "short", "newest", "thatDay", "joined", "overDays"] as const) assert.ok(w[k]?.trim(), `${code}.${k}`);
+    for (const k of ["more", "expected", "asWritten", "wentOn", "short", "newest", "thatDay", "joined", "overDays", "dots", "noDays"] as const) assert.ok(w[k]?.trim(), `${code}.${k}`);
     assert.ok(w.more.includes("{n}"), code);
   }
   console.log("STORY THREADS OK");

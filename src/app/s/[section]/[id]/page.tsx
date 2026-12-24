@@ -101,6 +101,7 @@ export default async function StoryPage(props: Props) {
         {top}
         <h1>{t("sp.down")}</h1>
         <p>{t("sp.downBody")}</p>
+        <p>{PAGE_WORDS[lang].noDays}</p>
       </main>
     );
   const words = PAGE_WORDS[lang];

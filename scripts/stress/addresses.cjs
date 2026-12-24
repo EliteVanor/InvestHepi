@@ -8,7 +8,7 @@ const base = process.argv[2] ?? "http://localhost:3112";
 if (!/^http:\/\/(localhost|127\.0\.0\.1):/.test(base)) throw new Error("local builds only");
 const MARK = "<script>alert(1)</script>";
 const ODD = ["", " ", "0", "-1", "null", "undefined", "__proto__", "constructor", "toString", "../../etc/passwd", "%00", "a%0d%0aSet-Cookie:x=1", encodeURIComponent(MARK), encodeURIComponent('"><img src=x onerror=alert(1)>'), encodeURIComponent("'; DROP TABLE x;--"), encodeURIComponent("\u202Eabc\u0000"), encodeURIComponent("😀".repeat(50)), "%F0%9F", "x".repeat(5000), "http://127.0.0.1:9/", "NVDA,".repeat(400)];
-const GOOD = { lang: "vi", section: "vn", market: "vn", symbol: "PNJ.VN", with: "NVDA", symbols: "PNJ.VN", range: "1mo", q: "gold", series: "gold", i: "gold", y: "10", in: "EUR", from: "2010-05", wide: "1", type: "x", ticker: "NVDA", format: "csv", id: "abc", windows: "1", schedule: "1", slug: "etf", date: "2026-12-20" };
+const GOOD = { lang: "vi", section: "vn", market: "vn", symbol: "PNJ.VN", with: "NVDA", symbols: "PNJ.VN", range: "1mo", q: "gold", series: "gold", i: "gold", y: "10", in: "EUR", from: "2010-05", wide: "1", type: "x", ticker: "NVDA", format: "csv", id: "abc", ids: "vn:abc,world:oil", windows: "1", schedule: "1", slug: "etf", date: "2026-12-20" };
 /** Address, and the names it reads. */
 const PLACES = [
   ["/", ["story", "s", "lang", "q", "tab"]],
@@ -29,6 +29,7 @@ const PLACES = [
   ["/tell/vn/today/image", ["lang"]],
   ["/embed", ["section", "lang"]],
   ["/api/tell", ["section", "id", "lang"]],
+  ["/api/follows", ["ids", "lang"]],
   ["/s/vn/abc", ["lang"]],
   ["/s/vn/abc/image", ["lang"]],
   ["/rss/vn", ["lang"]],
