@@ -112,6 +112,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   const css = readFileSync("src/app/styles/1-core.css", "utf8");
   assert.match(css, /\[data-saver\] \.ambient \{ display: none; \}/);
   assert.match(css, /\[data-saver\] \*[^{]*\{[^}]*backdrop-filter: none !important/);
+  assert.match(css, /\.hero-meta > span:first-child \{ flex: 0 0 100%; \}/, "the age of a briefing grows by itself and must not push other words to a new line");
   const panels = readFileSync("src/app/styles/4-panels-and-track.css", "utf8");
   for (const rule of [`[data-side="rail"] .shell-wait { --side: 64px; }`, `[data-dock="closed"] .shell-wait { --dock: 56px; }`, `[data-dock="none"] .shell-wait { --dock: 0px; }`]) assert.ok(panels.includes(rule), "a wide screen's columns stand before the app is here");
   assert.ok(panels.includes(".shell { grid-template-columns: 248px minmax(0, 1fr) 380px;") && panels.includes(".shell-wait { --side: 248px; --dock: 380px;"), "the same columns as the app's");

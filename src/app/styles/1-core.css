@@ -702,6 +702,8 @@ footer.foot { text-align: center; font-size: 12px; color: var(--label-3); margin
   .hero-summary li { font-size: calc(15px * var(--read)); line-height: 1.42; grid-template-columns: 14px 1fr; }
   .hero-summary li::before { margin-top: 8px; }
   .hero-meta { margin-top: 10px; padding-top: 0; border-top: 0; gap: 6px 12px; font-size: 12px; }
+  /* The age has a line of its own: when "now" became "1 minute ago" the words after it changed lines and the page moved (V_46). */
+  .hero-meta > span:first-child { flex: 0 0 100%; }
   .hero-actions { margin-left: 0; width: 100%; }
   .hero-actions .pill-btn:not(.catch-btn) { width: 44px; padding: 0; justify-content: center; }
 }
