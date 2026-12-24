@@ -436,6 +436,13 @@
 .story-page .sp-lead { font-size: calc(20px * var(--read)); line-height: 1.5; margin-top: 16px; }
 .story-page .story-sofar, .story-page .story-mkts, .story-page .story-sources { padding-left: 0; font-size: calc(16px * var(--read)); }
 .story-page .story-sofar { padding-left: 14px; }
+/* V_47: the steps between the first and the latest, behind one line of the same timeline. */
+.thread-more details > summary { cursor: pointer; color: var(--accent); min-height: 32px; display: inline-flex; align-items: center; list-style: none; }
+.thread-more details > summary::-webkit-details-marker { display: none; }
+.thread-more details > .story-sofar { margin-top: 8px; border-left: 0; padding-left: 0; }
+.story-page .story-sofar li.thread-more::before { opacity: 0.5; }
+.thread-expected { color: var(--label-2); }
+@media print { .thread-more details:not([open]) > *:not(summary) { display: revert; } }
 .story-page .story-sources li, .story-page .story-mkts li { margin: 0; }
 .story-page .story-mkt-name { color: inherit; text-decoration: underline; text-decoration-color: var(--sep); text-underline-offset: 3px; }
 .story-page .story-mkt-name:hover { color: var(--accent); }
@@ -657,3 +664,6 @@ body:has(.player) :is(.page, .story-page) { padding-bottom: 260px; }
   .story-page .chip, .sp-note { background: none; border: 0.5pt solid #999; color: #000; }
   .story-page .story-sources a::after { content: " (" attr(href) ")"; font-size: 9pt; color: #444; overflow-wrap: anywhere; }
 }
+/* A step's headline on its own line, so it does not run into the sentence after it. */
+.story-sofar p > b { display: block; }
+.sp-follow [role="status"] { font-size: calc(14px * var(--read)); color: var(--label-2); }

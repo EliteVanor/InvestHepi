@@ -33,6 +33,30 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Order changed.** `lighter-faster` moves from V_49 to V_46. It needs no database, and the three rounds behind it all add to the front page. Threads, evidence and the week follow as V_47 to V_49, and review 4 stays at V_49. Each of them now lists first what works without the database. The scheduled tasks have the new order.
 - **Question looked up:** what helps when news goes from children to parents in a chat? No study was found on pictures against text, or on Zalo. A course over WhatsApp helped people over 50 to tell real news from false ([Reuters Institute](https://reutersinstitute.politics.ox.ac.uk/news/whatsapp-course-taught-older-spaniards-spot-misinformation-new-research-suggests-it-worked)). A study in three countries reports that trust in the people of a chat lowers the feeling that a message may be false ([NUS](https://fass.nus.edu.sg/srn/?p=31083)). Both seen in a search summary only. So what a reader sends must name the outlets and the date, and the version for parents ends with the sign of a scam.
 
+## V_47: follow a story over days (Dec 24 2026)
+
+- **Shipped, core:** a story that goes on keeps its steps for 30 days. Its page shows "The story so far", oldest first, with today's step marked. A link to a card that is gone opens the short version and leads to the newest step. "Follow this story" is on every card and story page: followed stories come first on the front page when something is new, and first in the 07:00 emails the reader already gets. On this device when signed out, in the account when signed in, at most 20. A company's page lists the stories about it that went on for days. In 8 languages.
+- **Shipped, stretch:** what we said to watch stands next to what happened. The days of a company's stories are dots on its chart, with the sentence that a dot does not say that the news moved the price.
+- **Left out:** "What changed since this morning". It would be a second new block on the front page, and "Since your last visit" and the followed stories say most of it.
+- **How good are the links?** Code joins the steps, from the words in the headlines. The rule was tried on 27 recorded days (Nov 20 to 24, Dec 1 to 9, Dec 12 to 24), 8,041 stories in English and Vietnamese, and every link was read by hand:
+
+| Days | Had the rule seen them? | Links | Wrong |
+|---|---|---|---|
+| Dec 12 to 24 | yes, it was made on them | 70 | 0 |
+| Dec 1 to 9 | no | 71 | 8 |
+| Nov 20 to 24, after the repair | no | 21 | 4 |
+| All 27 days, after the second repair | yes | 133 | 0 |
+
+  So "no false link in 50" holds on days that the rule knows, and not yet on new ones. Each cause is repaired and its pairs are tests, and the pages say that code joins the steps and that one can be missing or wrong. The first real week has to be read by hand.
+- **While the database refuses** there are no steps. The story and company pages and the list of followed stories say so. A followed story is still found among the headlines on the page.
+- **Bug found on the way, older than this round:** when the reader's language took more than five seconds to arrive, the search line of My Interests came, left again, and moved the page by 0.15. Now 0.009.
+- **Also older, found in the last pass:** a server that started while no news feed answered showed an empty list for 15 minutes, because "no headlines" was kept like a good answer, and longer while the database came and went. An empty list is now asked again after a minute.
+- **Found and fixed before the merge:** with the database away and no headlines, the followed stories were not shown at all. And a followed story of another section read "Nothing new since Sunday" when nobody could look. Now that line stands only where somebody could.
+- **Checked:** 45 of 45 reader walks (3 new). The front page with four followed stories, in 8 languages and at 8 widths, also with the database away: 88 views, nothing wider than the screen, page shift at most 0.021. Following on two devices of one account, and stopping. axe on 168 views, 0 serious, also with 7 to 1. Keyboard only on 21 pages at two widths, 0 findings. Every page in four states, in 8 languages and on a slow phone, 0 problems. 2,865 strange requests, 0 bad. The email by eye in both forms. 20 suites, types, both builds.
+- **Not checked:** links on real days, because nothing is kept until the database is back. A real 07:00 email with a followed story in it. The new words by native speakers. A real screen reader.
+- **Cost:** no AI. The simulated weekday stays at 4,516 database commands of 5,000, of which 14 write the steps. A follower's page asks for a section at most once in five minutes. First load 157.8 kB of 160 (156.3 before).
+- **Production at the start (20:00 UTC):** the database still refuses.
+
 ## V_46: lighter and faster (Dec 24 2026)
 
 Measured with `scripts/stress/measure.cjs`: a processor four times slower, slow 4G (150 ms, 1.6 Mbit/s), a 393 px phone, Vietnamese, the Vietnam tab. The middle of three runs. Both versions on the same machine in the same hour.

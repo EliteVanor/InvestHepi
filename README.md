@@ -48,13 +48,15 @@ Each section shows, top to bottom:
 
 **Find anything.** One box (the search button, Ctrl+K or `/search`) looks through companies, explained words, help pages, calendar dates, days, stories of the last two weeks and today's headlines, in all 8 languages and without accents. One wrong letter still finds the name, and the page says that it is only close. When nothing fits, it says what it searched. `/day/<date>` shows what the page said on a day, how the markets moved then and since, how the stories went on, how the model's calls ended, and what was planned. Days are kept for 45 days, from December 24, 2026. What people type is not stored, not logged and not put in an address that a server sees.
 
+**Follow a story over days.** A story that goes on keeps its steps for 30 days: its page shows them oldest first, with the earlier "what to watch" next to what happened. Followed stories come first when something is new, on the page and in the 07:00 email. The steps are joined by code, without AI, and the page says that it can be wrong.
+
 **Explain it to somebody.** The share button of a story offers three versions, in 8 languages: three lines for a friend, large words and what it can mean at home for parents (`/tell/<section>/<id>`), and a sheet for a class that prints on one leaf with the answers on the back (`?to=class`). A program makes them from the card, without new AI text. A sent link opens in the language of the one who gets it. `/day/<section>` also gives the day as one tall picture, and a small frame (`/embed`) for a blog or a school page.
 
 **New to investing?** `/start` has seven short lessons (what an index is, why prices move, what fees do, who to trust), each with a picture and one question. `/safe` asks eight questions about an offer, a group or a person, names the warning signs it finds, and links to the official registers and warning pages of 13 places. It never says "safe", and the answers never leave the device. Both open without a network after one visit, in all 8 languages, and neither tells anyone what to buy.
 
 **Three ways to read.** Calm shows the big picture and three stories, then says that is all for today: no price colors, no predictions, no counters. It also says when a market day was an ordinary one. Quick is the usual page. Full opens every card. The choice stays on the device and in the account, and the 07:00 emails follow it.
 
-**On an old phone and a weak network.** The front page needs about 156 kB before it works, and a test in ci keeps it under 160. "Save data" in Settings, or the phone's own setting, loads only the section you read, refreshes less often, and drops the blur and the moving background.
+**On an old phone and a weak network.** The front page needs about 158 kB before it works, and a test in ci keeps it under 160. "Save data" in Settings, or the phone's own setting, loads only the section you read, refreshes less often, and drops the blur and the moving background.
 
 **Without seeing the chart.** Every chart says its line in words: start, end, high, low and the biggest move, made by code. A large one also opens as a table and plays as five seconds of tones. The whole app works from the keyboard, with skip links and an off switch for single-key shortcuts. Settings has high contrast and three text sizes.
 

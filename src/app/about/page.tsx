@@ -43,6 +43,11 @@ export default async function About({ searchParams }: Props) {
           mời bạn bỏ tiền. Câu trả lời không rời khỏi máy của bạn. Không bài nào khuyên mua gì.
         </li>
         <li>
+          <b>Câu chuyện kéo dài nhiều ngày.</b> Khi một câu chuyện có diễn biến mới, trang của nó kể lại các bước trước, từ cũ đến mới, trong một
+          tháng. Các bước do máy ghép theo từ trong tiêu đề, nên có thể thiếu hoặc sai. Bấm &quot;Theo dõi tin này&quot; để thấy diễn biến mới ở đầu
+          trang, và ở đầu email 07:00 nếu bạn nhận email.
+        </li>
+        <li>
           <b>Từ về tiền.</b> 60 thuật ngữ được giải thích bằng lời thường, kèm ví dụ có số, trong <a href="/learn?lang=vi">mục Từ về tiền</a>. Trong câu
           chuyện và dự đoán, chạm vào từ được gạch chân để đọc tại chỗ. Bạn cũng có thể nhờ AI nói một thẻ bằng lời dễ hiểu hơn.
         </li>
@@ -105,6 +110,11 @@ export default async function About({ searchParams }: Props) {
         <li>
           <b>New to investing?</b> <a href="/start">Seven short lessons</a> for beginners, and <a href="/safe">eight questions</a> for when someone asks
           you to put money in. Your answers never leave your device. No lesson tells you what to buy.
+        </li>
+        <li>
+          <b>Stories over days.</b> When a story goes on, its page shows the steps before, oldest first, for a month, with what we said to watch.
+          Code joins the steps by the words in the headlines, so a step can be missing or wrong. &quot;Follow this story&quot; puts it first on
+          the page, and in the 07:00 email if you get one, when something is new.
         </li>
         <li>
           <b>Explain it to somebody.</b> Every shared story has a version for a friend (three lines), for parents (large words, what it can mean

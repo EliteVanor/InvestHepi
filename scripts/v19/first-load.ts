@@ -8,6 +8,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { wordsScript } from "../../src/lib/head-script";
 import { en } from "../../src/lib/i18n/en";
 import { enMore } from "../../src/lib/i18n/en-more";
 import { SRC, staticClosure } from "../imports";
@@ -17,7 +18,20 @@ const first = new Set([...staticClosure(path.join(SRC, "app/page.tsx"))].map(rel
 assert.ok(first.has("components/stories.tsx") && first.has("lib/i18n/en.ts") && first.has("lib/i18n/load.ts"), "the walk follows the page's imports");
 // The server's English words stay hidden until the reader's language is set, and never for good.
 const layout = readFileSync(path.join(SRC, "lib/head-script.ts"), "utf8");
-assert.match(layout, /setAttribute\('data-words','wait'\);setTimeout\(function\(\)\{r\.removeAttribute\('data-words'\)\},5000\)/);
+assert.match(layout, /setAttribute\('data-words','wait'\);setTimeout\(/);
+// V_47: after 5 s without the app the words show and the search line of My Interests stays away; once the app is here nothing comes back.
+for (const [here, want] of [[false, "late"], [true, null]] as const) {
+  const at = new Map<string, string>();
+  const root = { setAttribute: (k: string, v: string) => void at.set(k, v), removeAttribute: (k: string) => void at.delete(k), hasAttribute: (k: string) => at.has(k) };
+  let after = () => {};
+  new Function("location", "document", "setTimeout", wordsScript)({ pathname: "/" }, { documentElement: root }, (fn: () => void) => void (after = fn));
+  assert.equal(at.get("data-words"), "wait");
+  if (here) root.removeAttribute("data-words");
+  after();
+  assert.equal(at.get("data-words") ?? null, want);
+}
+const core = readFileSync(path.join(SRC, "app/styles/1-core.css"), "utf8");
+assert.ok(core.includes("[data-words] .ss-bar { display: none; }") && core.includes('[data-words="wait"] :is(.topbar nav'));
 assert.match(readFileSync(path.join(SRC, "components/prefs.tsx"), "utf8"), /if \(ready\) document\.documentElement\.removeAttribute\("data-words"\)/);
 const LATER = [
   ...["index", "vi", "zh", "ja", "ko", "es", "fr", "de"].map((f) => `lib/i18n/${f}.ts`),

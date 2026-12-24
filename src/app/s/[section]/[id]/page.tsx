@@ -14,6 +14,9 @@ import { stockPath } from "@/lib/stock/who";
 import { arrow, fmtPct } from "@/lib/format";
 import { LinkedText } from "@/components/linked-text";
 import { LocalTime, StoryActions, StoryTerms } from "@/components/story-page";
+import { FollowButton } from "@/components/follow-button";
+import { ThreadSteps } from "@/components/thread-steps";
+import { saidDate } from "@/lib/said";
 import { appUrl } from "@/lib/app-url";
 import { makeT, type MsgKey } from "@/lib/i18n";
 import { isLang, LANGUAGES, langInfo, type LangCode } from "@/lib/languages";
@@ -24,7 +27,7 @@ import { PagePlayer } from "@/components/page-player";
 import { cardParts, playWords } from "@/lib/play-queue";
 import { PAGE_WORDS } from "@/lib/stories/page-words";
 import { linkToSend, pageLang } from "@/lib/page-lang";
-import { publicReading, readStory } from "@/lib/stories/page";
+import { publicReading, readStoryPage } from "@/lib/stories/page";
 import { pastView } from "@/lib/stories/past-view";
 import { storyQuestions } from "@/lib/stories/questions";
 import { CARD_TTL_SEC } from "@/lib/stories/store";
@@ -37,7 +40,7 @@ export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ section: string; id: string }>; searchParams: Promise<{ lang?: string | string[]; hl?: string | string[]; with?: string | string[] }> };
 
 /** One read for the tags and the page. */
-const read = cache((section: LinkSection, id: string, lang: string) => readStory(section, id, lang));
+const read = cache((section: LinkSection, id: string, lang: string) => readStoryPage(section, id, lang));
 
 async function open({ params, searchParams }: Props) {
   const { section: s, id: raw } = await params;
@@ -63,6 +66,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const { section, id, lang, r } = await open(props);
   const t = makeT(lang);
   if (r.kind === "down") return { title: `${t("sp.down")} · InvestHepi`, robots: { index: false } };
+  // What is left of a story after three days is for the reader who has its link, not for a search engine.
+  if (r.kind === "short") return { title: `${r.step.title} · InvestHepi`, description: r.step.line, robots: { index: false } };
   const { card } = r.view;
   const description = clip(card.what, 200);
   const image = { url: `/s/${section}/${encodeURIComponent(id)}/image?lang=${lang}&v=${Date.parse(card.explainedAt) || 0}`, width: 1200, height: 630, alt: card.title };
@@ -96,14 +101,56 @@ export default async function StoryPage(props: Props) {
         {top}
         <h1>{t("sp.down")}</h1>
         <p>{t("sp.downBody")}</p>
+        <p>{PAGE_WORDS[lang].noDays}</p>
+      </main>
+    );
+  const words = PAGE_WORDS[lang];
+  const nowOn = (now: NonNullable<NonNullable<typeof past>["now"]>) => (
+    <li className="now">
+      <LocalTime at={now.at} lang={lang} />
+      <p lang={now.lang}>
+        <b>
+          <a href={now.href}>{now.title}</a>
+        </b>{" "}
+        {now.line}
+      </p>
+    </li>
+  );
+  const past = r.kind === "short" ? r.past : r.view.past;
+  const followWords = { add: t("follow.add"), stop: t("follow.stop"), done: t("follow.done") };
+  if (r.kind === "short")
+    return (
+      <main className="legal story-page" lang={lang}>
+        {top}
+        <article>
+          <h1 lang={r.step.lang}>{r.step.title}</h1>
+          <p className="legal-updated">
+            <LocalTime at={r.step.at} lang={lang} text={t("sp.written")} />
+          </p>
+          <p className="sp-lead" lang={r.step.lang}>{r.step.line}</p>
+          <p className="sp-note">{words.short}</p>
+          {past!.now && (
+            <p className="sp-note">
+              {words.wentOn}. {past!.now.alive && <a href={storyPath(section, past!.now.id, lang)}>{words.newest} ›</a>}
+            </p>
+          )}
+          <FollowButton story={{ id: past!.id, section, title: past!.now?.title ?? r.step.title, lang: past!.now?.lang ?? r.step.lang, seen: past!.now?.at ?? r.step.at }} words={followWords} />
+          <h2 id="so-far">
+            <IconHistory /> {t("story.soFar")}
+          </h2>
+          <ThreadSteps steps={[...past!.before, r.step]} lang={lang} words={words} here={id} now={past!.now ? nowOn(past!.now) : undefined} />
+          <p>
+            <a href={`/day/${saidDate(section, Date.parse(r.step.at))}?lang=${lang}`}>{words.thatDay} ›</a>
+          </p>
+        </article>
+        <PageLangs lang={lang} />
       </main>
     );
   const { card, current, prev, next, sources } = r.view;
   const n = card.outlets.length;
-  const past = pastView(card.past);
+  const like = pastView(card.past);
   const seen = new Set<TermId>();
   const linked = (text: string) => <LinkedText text={text} textLang={card.lang} lang={lang} seen={seen} />;
-  const words = PAGE_WORDS[lang];
   const other = second ? await read(section, id, second) : null;
   // A card that has no text in that language comes back as it was written: nothing to put next to it.
   const twin = other?.kind === "ok" && other.view.card.lang === second && card.lang !== second ? other.view.card : null;
@@ -159,29 +206,65 @@ export default async function StoryPage(props: Props) {
           </p>
         )}
         <PagePlayer items={cardParts(card, t, lang)} lang={lang} words={playWords(t)} />
+        <div lang={lang}>
+          <FollowButton
+            story={{ id: past?.id ?? card.thread?.id ?? id, section, title: past?.now?.title ?? card.title, lang: past?.now?.lang ?? card.lang, seen: past?.now?.at ?? card.explainedAt, ...(r.view.sign ? { sign: r.view.sign } : {}) }}
+            words={followWords}
+          />
+        </div>
         <p className="sp-lead" id={storyDomId("what")} tabIndex={-1}>{linked(card.what)}</p>
         {beside(twin?.what)}
         <h2 lang={lang}>{t("story.why")}</h2>
         <p id={storyDomId("why")} tabIndex={-1}>{linked(card.why)}</p>
         {beside(twin?.why)}
-        {!!card.earlier?.length && (
+        {past ? (
           <>
-            <h2 lang={lang}>
+            <h2 lang={lang} id="so-far">
               <IconHistory /> {t("story.soFar")}
             </h2>
-            <ol className="story-sofar">
-              {[...card.earlier].reverse().map((e) => (
-                <li key={e.at}>
-                  <LocalTime at={e.at} lang={lang} />
-                  <p>{e.what}</p>
-                </li>
-              ))}
-              <li className="now">
-                <time dateTime={card.explainedAt} lang={lang}>{t("story.soFarNow")}</time>
-                <p>{card.what}</p>
-              </li>
-            </ol>
+            {past.now && (
+              <p className="sp-note" lang={lang}>
+                {words.wentOn}. {past.now.alive && <a href={storyPath(section, past.now.id, lang)}>{words.newest} ›</a>}
+              </p>
+            )}
+            <ThreadSteps
+              steps={past.before.length ? past.before : [{ id: card.id, at: card.explainedAt, title: card.title, line: "", lang: card.lang, href: "" }]}
+              lang={lang}
+              words={words}
+              here={id}
+              now={
+                <>
+                  {past.before.length > 0 && (
+                    <li className={past.now ? undefined : "now"}>
+                      {past.now ? <LocalTime at={card.explainedAt} lang={lang} /> : <time dateTime={card.explainedAt} lang={lang}>{t("story.soFarNow")}</time>}
+                      <p>{card.what}</p>
+                    </li>
+                  )}
+                  {past.now && nowOn(past.now)}
+                </>
+              }
+            />
           </>
+        ) : (
+          !!card.earlier?.length && (
+            <>
+              <h2 lang={lang}>
+                <IconHistory /> {t("story.soFar")}
+              </h2>
+              <ol className="story-sofar">
+                {[...card.earlier].reverse().map((e) => (
+                  <li key={e.at}>
+                    <LocalTime at={e.at} lang={lang} />
+                    <p>{e.what}</p>
+                  </li>
+                ))}
+                <li className="now">
+                  <time dateTime={card.explainedAt} lang={lang}>{t("story.soFarNow")}</time>
+                  <p>{card.what}</p>
+                </li>
+              </ol>
+            </>
+          )
         )}
         {card.markets.length > 0 && (
           <>
@@ -210,28 +293,28 @@ export default async function StoryPage(props: Props) {
             {beside(twin?.world)}
           </>
         )}
-        {past.kind === "event" && (
+        {like.kind === "event" && (
           <>
             <h2 lang={lang}>
               <IconHistory /> {t("story.past")}
             </h2>
             <p>
               <b lang="en">
-                {past.date} · {past.event}.
+                {like.date} · {like.event}.
               </b>{" "}
-              <span lang="en">{past.move}</span>
-              {past.source && (
+              <span lang="en">{like.move}</span>
+              {like.source && (
                 <>
                   {" "}
-                  <a href={past.source} target="_blank" rel="noreferrer" lang={lang}>
+                  <a href={like.source} target="_blank" rel="noreferrer" lang={lang}>
                     {t("story.source")}
                   </a>
                 </>
               )}
             </p>
-            {past.different && (
+            {like.different && (
               <p>
-                <b lang={lang}>{t("story.different")}:</b> {past.different}
+                <b lang={lang}>{t("story.different")}:</b> {like.different}
               </p>
             )}
           </>

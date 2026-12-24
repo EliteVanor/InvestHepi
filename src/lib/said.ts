@@ -23,6 +23,8 @@ export interface SaidStory {
   /** Nothing for a story without AI: its title and who published it. */
   what?: string;
   why?: string;
+  /** V_47: what the card said to watch next, for "the story so far" in the reader's language. */
+  watch?: string;
   outlets: string[];
   links?: { source: string; link: string }[];
   symbols: string[];
@@ -53,7 +55,7 @@ export function saidFrom(d: Digest): SaidDay {
       const link = n && safeHttpUrl(n.link);
       return n && link ? [{ source: n.source, link }] : [];
     }).slice(0, MOST_LINKS);
-  const cards = (d.stories ?? []).map((c): SaidStory => ({ id: c.id, title: c.title, what: cut(c.what, 420), why: cut(c.why, 320), outlets: c.outlets.slice(0, 6), links: links(c.memberIds), symbols: c.markets.map((m) => m.symbol).slice(0, 6), at: c.explainedAt }));
+  const cards = (d.stories ?? []).map((c): SaidStory => ({ id: c.id, title: c.title, what: cut(c.what, 420), why: cut(c.why, 320), ...(c.watch ? { watch: cut(c.watch, 180) } : {}), outlets: c.outlets.slice(0, 6), links: links(c.memberIds), symbols: c.markets.map((m) => m.symbol).slice(0, 6), at: c.explainedAt }));
   const plain = cards.length ? [] : (d.plainStories ?? []).map((s): SaidStory => ({ id: s.id, title: news.get(s.headId)?.title ?? s.title, outlets: s.outlets.slice(0, 6), links: s.links.flatMap((l) => (safeHttpUrl(l.link) ? [{ source: l.source, link: l.link }] : [])).slice(0, MOST_LINKS), symbols: s.symbols.slice(0, 6), at: s.at }));
   const written = d.provider !== "rules";
   return { lang: d.language ?? "en", at: d.generatedAt, ...(written && d.analysis.headline ? { headline: d.analysis.headline } : {}), ...(written && d.bigPicture?.length ? { big: d.bigPicture } : {}), stories: [...cards, ...plain].slice(0, MOST_STORIES) };

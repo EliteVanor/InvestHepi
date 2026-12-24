@@ -1,3 +1,4 @@
+import type { Follow } from "./follows";
 import type { HomeChoice } from "./home-id";
 import type { Reading } from "./reading";
 
@@ -207,6 +208,8 @@ export interface Settings {
   reading?: Reading;
   /** The market the World page starts with (home-id.ts), when the reader chose one. */
   home?: HomeChoice;
+  /** V_47: the stories this reader follows (follows.ts), for their other devices and the 07:00 emails. */
+  follows?: Follow[];
 }
 
 /** A logged call, graded later against real prices (track.ts). */

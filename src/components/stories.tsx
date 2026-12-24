@@ -9,6 +9,7 @@ import { newsLang } from "@/lib/news-lang";
 import { useEffect, useState, type ReactNode } from "react";
 import { safeHttpUrl } from "@/lib/safe-url";
 import { isFraud } from "@/lib/guide/fraud";
+import { langInfo } from "@/lib/languages";
 import { linkSection, storyPath, type LinkSection } from "@/lib/stories/link";
 import { storyQuestions } from "@/lib/stories/questions";
 import type { Mark } from "@/lib/stories/seen";
@@ -136,7 +137,7 @@ function Story({ card, startOpen, mark, digest, quotes, onTicker, onAsk, canSimp
       </div>
       {open && (
         <div className="story-more" id={bodyId}>
-          <SoFar card={card} />
+          <SoFar card={card} page={pages && section && card.thread ? `${storyPath(section, card.id, lang)}#so-far` : undefined} />
           {card.markets.length > 0 && (
             <div className="story-part">
               <h4>{t("story.markets")}</h4>
@@ -262,16 +263,18 @@ function Sources({ card, digest }: { card: StoryCard; digest: Digest }) {
 }
 
 /** "Story so far": what earlier versions of this card said, oldest first, then "Now". Only on re-explained cards. */
-function SoFar({ card }: { card: StoryCard }) {
-  const { t, timeAt } = usePrefs();
+/** `page`: the story is older than this card, and its own page has every step. */
+function SoFar({ card, page }: { card: StoryCard; page?: string }) {
+  const { t, timeAt, lang, tz } = usePrefs();
+  const day = (at: string) => new Intl.DateTimeFormat(langInfo(lang).locale, { month: "short", day: "numeric", timeZone: tz }).format(new Date(at));
   const earlier = card.earlier ?? [];
-  if (!earlier.length) return null;
+  if (!earlier.length && !page) return null;
   return (
     <div className="story-part">
       <h4>
         <IconHistory /> {t("story.soFar")}
       </h4>
-      <ol className="story-sofar">
+      {earlier.length > 0 && <ol className="story-sofar">
         {[...earlier].reverse().map((e) => (
           <li key={e.at}>
             <time dateTime={e.at}>{timeAt(e.at, { day: true })}</time>
@@ -282,7 +285,12 @@ function SoFar({ card }: { card: StoryCard }) {
           <time dateTime={card.explainedAt}>{t("story.soFarNow")}</time>
           <p>{card.what}</p>
         </li>
-      </ol>
+      </ol>}
+      {page && (
+        <a className="meta-link" href={page}>
+          {t("follow.since", { day: day(card.thread!.since) })} ›
+        </a>
+      )}
     </div>
   );
 }

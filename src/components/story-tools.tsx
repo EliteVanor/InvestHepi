@@ -3,11 +3,13 @@
 /** V_37: the small buttons under a story: listen to it, keep it on this device, and (V_45) explain it to somebody else. */
 import { createContext, useContext, useState } from "react";
 import { toSaved } from "@/lib/saved-stories";
+import { followOf, keyOf } from "@/lib/follows";
 import type { Digest } from "@/lib/types";
 import { linkSection } from "@/lib/stories/link";
-import { IconBookmark, IconShare, IconSpeaker, IconStop } from "./Icons";
+import { IconBookmark, IconCheck, IconPlus, IconShare, IconSpeaker, IconStop } from "./Icons";
 import { onDemand } from "./on-demand";
 import { usePrefs } from "./prefs";
+import { useFollows } from "./follows";
 import { useSavedStories } from "./saved";
 import { shareText } from "./share";
 import { useToast } from "./toast";
@@ -37,6 +39,14 @@ export function StoryTools({ id, digest, title, text }: { id: string; digest: Di
     else toast(t("save.failed"), "error");
   };
   const section = linkSection(digest.section);
+  const { follows, add: addFollow, remove: stopFollow } = useFollows();
+  const following = followOf(follows, digest.section, digest.stories?.find((c) => c.id === id) ?? { id });
+  const follow = async () => {
+    if (following) return void stopFollow(keyOf(following));
+    const f = await import("@/lib/stories/follow-match").then((m) => m.followFrom(digest, id)).catch(() => null);
+    if (f && addFollow(f)) toast(t("follow.done"));
+    else toast(t("save.failed"), "error");
+  };
   const [telling, setTelling] = useState(false);
   // A card of My Interests exists for its reader alone: its words go out with the site's address.
   const share = async () => {
@@ -49,6 +59,11 @@ export function StoryTools({ id, digest, title, text }: { id: string; digest: Di
       {listening && (
         <button className="icon-btn" onClick={() => listening.toggle(id)} aria-label={say} title={say}>
           {reading ? <IconStop /> : <IconSpeaker />}
+        </button>
+      )}
+      {section && (
+        <button className="icon-btn" onClick={follow} aria-pressed={!!following} aria-label={t("follow.add")} title={t(following ? "follow.stop" : "follow.add")}>
+          {following ? <IconCheck /> : <IconPlus />}
         </button>
       )}
       <button className="icon-btn" onClick={save} aria-pressed={kept} aria-label={t("save.card")} title={t(kept ? "save.drop" : "save.card")}>

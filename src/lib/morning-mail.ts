@@ -9,7 +9,7 @@
  * the device's zone the page reports (`deviceZone`); before the page has reported it, Hanoi for
  * Vietnamese readers and New York for everyone else.
  */
-import { MAIL_SECTIONS, emailBlocked, loadAlertSettings, renderMorning, renderSectionMail, sendTracked, type MailSection } from "./alerts";
+import { type FollowedLine, MAIL_SECTIONS, emailBlocked, loadAlertSettings, renderMorning, renderSectionMail, sendTracked, type MailSection } from "./alerts";
 import { loadDigest } from "./briefings";
 import { getCalendar } from "./calendar";
 import { currentUid, withUser } from "./context";
@@ -22,12 +22,15 @@ import { loadInterests, loadSettings, withHoldings } from "./interests";
 import { calendarKey } from "./markets";
 import { loadHoldings } from "./portfolio";
 import { callsOf, loadPredictions } from "./predictions";
+import { isFollows, LAST_STEPS } from "./follows";
+import type { LinkSection } from "./stories/link";
+import { threadSteps } from "./stories/page";
 import { getJSON, setJSON } from "./store";
 import { MORNING_MAIL_AT, MORNING_MAIL_UNTIL } from "./timetable";
 import type { Settings } from "./types";
 import { activeUsers } from "./users";
 import { isZone } from "./zones";
-import { HANOI, minsOf, NY } from "./dates";
+import { DAY_MS, HANOI, minsOf, NY } from "./dates";
 
 export type MailKind = "interests" | MailSection;
 
@@ -128,6 +131,19 @@ async function buildSubs(now = new Date()): Promise<Record<string, MailSub>> {
   return subs;
 }
 
+/** What a story did in the last day (Monday: since Friday), newest first, unless the reader has seen it on the page. */
+async function followedNews(follows: unknown, sections: LinkSection[], lang: string, now: Date): Promise<FollowedLine[]> {
+  if (!isFollows(follows)) return [];
+  const since = new Date(now.getTime() - (now.getUTCDay() === 1 ? 3 : 1) * DAY_MS).toISOString();
+  const found = await Promise.all(
+    follows.filter((f) => sections.includes(f.section)).map(async (f) => {
+      const step = (await threadSteps(f.section, f.id, lang, LAST_STEPS, now.getTime()).catch(() => null))?.at(-1);
+      return step && step.at > f.seen && step.at > since ? [step] : [];
+    }),
+  );
+  return found.flat().sort((a, b) => b.at.localeCompare(a.at)).map(({ title, line, href }) => ({ title, line, path: href }));
+}
+
 /** Sends one kind for the current user (or settles it: holiday, nothing to send, address blocked). */
 async function sendOne(kind: MailKind, zone: string, date: string, now: Date): Promise<{ ok: boolean; note?: string }> {
   const settings = await loadAlertSettings();
@@ -135,7 +151,7 @@ async function sendOne(kind: MailKind, zone: string, date: string, now: Date): P
   if (!settings.email || !wanted) return { ok: true, note: "off" };
   if (await emailBlocked(settings.email)) return { ok: true, note: "address is not the account's" };
   // One read for the language and the way of reading (calm: the short form).
-  const { briefingLanguage, reading, home } = await loadSettings();
+  const { briefingLanguage, reading, home, follows } = await loadSettings();
   const lang = isLang(briefingLanguage) ? briefingLanguage : "en";
   const calm = reading === "calm";
   const t = makeT(lang);
@@ -152,7 +168,7 @@ async function sendOne(kind: MailKind, zone: string, date: string, now: Date): P
     ]);
     if (!mine) return { ok: true, note: "no briefing" };
     const cal = await getCalendar(withHoldings(interests, held.map((h) => h.symbol))).catch(() => ({ events: [] }));
-    const mail = renderMorning({ interests, calls: callsOf(preds), digests: { interests: mine, world, us }, calendar: cal.events }, t, lang, now, zone, calm);
+    const mail = renderMorning({ interests, calls: callsOf(preds), digests: { interests: mine, world, us }, calendar: cal.events }, t, lang, now, zone, calm, await followedNews(follows, MAIL_SECTIONS.filter((s) => !settings.sections[s]), lang, now));
     const res = await sendTracked(settings, `morning:${date}`, "morning", mail.subject, mail, now);
     return res === "sent" ? { ok: true } : { ok: false, note: res };
   }
@@ -162,7 +178,7 @@ async function sendOne(kind: MailKind, zone: string, date: string, now: Date): P
   if (!d) return { ok: true, note: "no briefing" };
   // World starts with the market the reader chose; a guess is not used here, since an email has no way to correct it.
   const numbers = calm ? null : kind === "world" ? (isHomeId(home) ? await homeView(home, t, lang, now) : null) : await dayView(kind, t, lang);
-  const mail = renderSectionMail(kind, d, callsOf(preds), t, lang, now, zone, numbers, calm);
+  const mail = renderSectionMail(kind, d, callsOf(preds), t, lang, now, zone, numbers, calm, await followedNews(follows, [kind], lang, now));
   const res = await sendTracked(settings, `section:${kind}:${date}`, "morning", mail.subject, mail, now);
   return res === "sent" ? { ok: true } : { ok: false, note: res };
 }

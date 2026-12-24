@@ -12,8 +12,9 @@ import { liveWhileStoreDown, loadHeadlines, newsKey, type LiveNews } from "../he
 import { calendarKey, closeUtc, isTradingDay, lastFinishedSession, localDate, openUtc, prevWeekday } from "../markets";
 import { isNear24h } from "../quote-view";
 import { safeHttpUrl } from "../safe-url";
-import { prefetch, storeDown, withMemo } from "../store";
+import { getJSON, prefetch, storeDown, withMemo } from "../store";
 import { LINK_SECTIONS, type LinkSection } from "../stories/link";
+import { type ShownStep, stepsIn, type ThreadFile, threadsKey } from "../stories/threads";
 import { cardMembers } from "../stories/view";
 import { SHARED_CALLS, gradeDateOf, horizonOf, loadCalls, rateByDay } from "../track";
 import type { Call, Digest, Direction, NewsItem } from "../types";
@@ -59,6 +60,10 @@ export interface StockNews {
   /** The session `since` closed. */
   sinceDay: string;
   cards: NamedCard[];
+  /** V_47: stories of several days that name it, the one with the newest step first. */
+  long: { id: string; steps: ShownStep[] }[];
+  /** The store refuses, so nobody could look for them. */
+  noDays?: boolean;
   why: NamedNews[];
   older: NamedNews[];
   /** Headlines looked through. 0: nothing could be read. */
@@ -84,23 +89,25 @@ export function moveSince(symbol: string, now: Date): { at: Date; day: string } 
 interface Held {
   digests: Partial<Record<LinkSection, Digest>>;
   lists: Partial<Record<LinkSection, LiveNews>>;
+  threads: Partial<Record<LinkSection, ThreadFile>>;
   calls: Call[];
   callsDown: boolean;
 }
 const held = keeper(16);
 /** Tests only. */
-export const clearStockPage = held.clear;
+export const clearStockPage = () => (held.clear(), longOf.clear());
 
 function holdings(lang: string, now: Date): Promise<Held | null> {
   return held.get(lang, now.getTime(), KEEP_MS, () =>
     withMemo(async () => {
-      await prefetch([...LINK_SECTIONS.flatMap((s) => [...digestKeys(s, lang), newsKey(s)]), ...Object.values(SHARED_CALLS)]);
-      const out: Held = { digests: {}, lists: {}, calls: [], callsDown: false };
+      await prefetch([...LINK_SECTIONS.flatMap((s) => [...digestKeys(s, lang), newsKey(s), threadsKey(s)]), ...Object.values(SHARED_CALLS)]);
+      const out: Held = { digests: {}, lists: {}, threads: {}, calls: [], callsDown: false };
       await Promise.all(
         LINK_SECTIONS.map(async (s) => {
-          const [d, list] = await Promise.all([loadDigest(s, undefined, lang).catch(() => null), loadHeadlines(s).catch(() => null)]);
+          const [d, list, threads] = await Promise.all([loadDigest(s, undefined, lang).catch(() => null), loadHeadlines(s).catch(() => null), getJSON<ThreadFile>(threadsKey(s)).catch(() => null)]);
           if (d) out.digests[s] = d;
           if (list) out.lists[s] = list;
+          if (threads) out.threads[s] = threads;
         }),
       );
       out.calls = (await Promise.all(Object.values(SHARED_CALLS).map((k) => loadCalls(k).catch(() => [] as Call[])))).flat();
@@ -108,6 +115,21 @@ function holdings(lang: string, now: Date): Promise<Held | null> {
       return out;
     }),
   );
+}
+
+const THREADS_MAX = 3;
+/** The steps in the reader's language: one read for a company that has such a story, none for the others. */
+const longOf = keeper(200);
+function longStories(who: Who, about: (title: string) => boolean, h: Held | null, lang: string, now: Date): Promise<StockNews["long"]> {
+  const found = LINK_SECTIONS.flatMap((s) => (h?.threads[s]?.threads ?? []).filter((t) => t.steps.length > 1 && t.steps.some((x) => x.sym?.includes(who.symbol) || about(x.title))).map((t) => ({ s, t })))
+    .sort((a, b) => b.t.steps[b.t.steps.length - 1].at.localeCompare(a.t.steps[a.t.steps.length - 1].at))
+    // World and the company's own section can tell the same story.
+    .filter((x, i, all) => all.findIndex((y) => y.t.steps[0].title === x.t.steps[0].title) === i)
+    .slice(0, THREADS_MAX);
+  if (!found.length) return Promise.resolve([]);
+  return longOf
+    .get(`${who.symbol}|${lang}`, now.getTime(), KEEP_MS, () => withMemo(() => Promise.all(found.map(async ({ s, t }) => ({ id: `${s}-${t.id}`, steps: await stepsIn(s, h!.threads[s]!, t.steps, lang, now.getTime()) })))))
+    .then((x) => x ?? []);
 }
 
 /** The sections whose feeds are read when nothing recent is stored: the company's own market and the world. */
@@ -153,6 +175,7 @@ export async function stockNews(who: Who, lang: string, now = new Date()): Promi
       return [{ ...x, dated: !n.undated && !BOARD.test(n.title) }];
     });
   const from = since.at.toISOString();
+  const long = await longStories(who, about, h, lang, now);
   const strip = ({ dated: _, ...n }: (typeof named)[number]): NamedNews => n;
   // A headline without a date of its own cannot be placed before or after the move, and a price board explains nothing.
   const isWhy = (n: (typeof named)[number]) => n.dated && n.at >= from;
@@ -161,6 +184,8 @@ export async function stockNews(who: Who, lang: string, now = new Date()): Promi
     sinceDay: since.day,
     // One story can have its card on World and in its own section.
     cards: cards.sort((a, b) => b.outlets - a.outlets).filter((c, i, all) => all.findIndex((x) => x.id === c.id || x.title === c.title) === i).slice(0, 4),
+    long,
+    ...(!long.length && storeDown() ? { noDays: true } : {}),
     why: named.filter(isWhy).slice(0, NEWS_MAX).map(strip),
     older: named.filter((n) => !isWhy(n)).slice(0, NEWS_MAX).map(strip),
     read: seen.size,

@@ -23,6 +23,7 @@ import { LiveChart } from "./LiveChart";
 import { PrefsProvider, usePrefs } from "./prefs";
 import { SmallChart } from "./small-chart";
 import { LocalTime } from "./story-page";
+import { ThreadSteps, type ThreadWords } from "./thread-steps";
 import { fillIn as fill } from "@/lib/one-stop";
 
 /** What the server tells the browser about the company. */
@@ -41,6 +42,7 @@ interface Props {
   w: StockWords;
   news: Promise<StockNews>;
   calls: StockCalls;
+  long: ThreadWords & { overDays: string; dots: string; noDays: string };
   children?: ReactNode;
 }
 
@@ -81,7 +83,7 @@ function useDay(symbol: string): StockDay | "failed" | null {
   return day;
 }
 
-function Numbers({ who, lang, w, news, calls, children }: Props) {
+function Numbers({ who, lang, w, news, calls, long, children }: Props) {
   const { t, ready } = usePrefs();
   const got = useDay(who.symbol);
   // The words of numbers and dates are in the reader's language file: nothing is shown in English before it is here.
@@ -90,9 +92,15 @@ function Numbers({ who, lang, w, news, calls, children }: Props) {
   const v = day?.price ? verdict(day.price.pct, day.beside) : null;
   const today = dayIn(exchangeTz(who.symbol));
   const waiting = !ready || got === null;
+  const [dots, setDots] = useState<string[]>();
+  useEffect(() => {
+    let live = true;
+    void Promise.resolve(news).then((n) => live && n.long.length && setDots(n.long.flatMap((x) => x.steps.map((s) => s.at))), () => {});
+    return () => void (live = false);
+  }, [news]);
   return (
     <>
-      <div className="card st-chart">{ready ? <LiveChart symbol={who.symbol} height={240} calls={markers(calls)} /> : <div className="skeleton st-wait" />}</div>
+      <div className="card st-chart">{ready ? <LiveChart symbol={who.symbol} height={240} calls={markers(calls)} stories={dots} /> : <div className="skeleton st-wait" />}</div>
       {got === "failed" && <p className="sp-note">{w.noPrice}</p>}
       {waiting && (
         <p className="muted st-late" role="status">
@@ -119,6 +127,9 @@ function Numbers({ who, lang, w, news, calls, children }: Props) {
       )}
       <Suspense fallback={<section><h2>{w.why}</h2><p className="muted">{w.loading}</p></section>}>
         <Why news={news} day={day} settled={got !== null} still={v === "still"} lang={lang} w={w} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Long news={news} lang={lang} w={long} />
       </Suspense>
       {day?.flow && (
         <section aria-labelledby="st-foreign">
@@ -254,6 +265,21 @@ function Older({ news, day, lang, w }: { news: Promise<StockNews>; day: StockDay
     <section aria-labelledby="st-news">
       <h2 id="st-news">{w.news}</h2>
       {list.length ? <NewsList list={list} lang={lang} first={5} /> : <p className="muted">{w.newsNone}</p>}
+    </section>
+  );
+}
+
+/** V_47: the news of a company as stories, not as a list of headlines. */
+function Long({ news, lang, w }: { news: Promise<StockNews>; lang: LangCode; w: Props["long"] }) {
+  const n = use(news);
+  if (!n.long.length && !n.noDays) return null;
+  return (
+    <section aria-labelledby="st-long">
+      <h2 id="st-long">{w.overDays}</h2>
+      <p className="muted">{n.long.length ? w.dots : w.noDays}</p>
+      {n.long.map((t) => (
+        <ThreadSteps key={t.id} steps={t.steps} lang={lang} words={w} />
+      ))}
     </section>
   );
 }

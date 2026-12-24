@@ -86,7 +86,7 @@ Each round's walk is done as one or more of them, in a real browser, from the fr
 4. Core first, in the order given. Then stretch. Then the reserve list. Size stays as set: about two V_31s, see "How big a round is".
 5. Every feature works in four states: normal, database refusing (`UPSTASH_REDIS_REST_URL=http://127.0.0.1:9`), AI refusing, and no network where the page can open offline. A missing number is left out with one line that says so. Never estimate one.
 6. All 8 languages in the same round. Plain words: short sentences, one idea each, no unexplained term.
-7. Free tiers only. A simulated weekday stays under 5,000 Redis commands (4,517 at V_46) and first load under 160 kB (156.3 at V_46). Tests check both. New pages are their own routes or load on demand.
+7. Free tiers only. A simulated weekday stays under 5,000 Redis commands (4,516 at V_47) and first load under 160 kB (157.8 at V_47). Tests check both. New pages are their own routes or load on demand.
 8. New outside data: test the endpoint first, one shared cached read per source, a time limit, and the source and date shown next to the number.
 
 **Settled by Khoi, not up for change.** The wording of the calls stays. Email only, no web push. No streaks, no bias ratings, no comments, no paid tier.

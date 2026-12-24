@@ -6,12 +6,14 @@
  */
 import { isStaleBriefing, loadDigest } from "../briefings";
 import { multiUser } from "../mode";
-import { storeDown, withMemo } from "../store";
+import { getJSON, storeDown, withMemo } from "../store";
 import { cachedCards } from "../translate";
 import type { Digest } from "../types";
 import type { LinkSection } from "./link";
 import { STORY_ID_RE } from "./link";
 import { loadCards } from "./store";
+import { isAlive, type ShownStep, stepsBefore, stepsIn, type ThreadFile, threadsKey } from "./threads";
+import { type Sign, signOf } from "./thread";
 import type { StoryCard } from "./types";
 import { cardMembers } from "./view";
 
@@ -23,8 +25,20 @@ export interface StoryView {
   prev: { id: string; title: string } | null;
   next: { id: string; title: string } | null;
   sources: { source: string; title: string; link: string }[];
+  past: ThreadView | null;
+  /** What the story is recognized by, for a reader who follows it. */
+  sign?: Sign;
 }
-export type StoryRead = { kind: "ok"; view: StoryView } | { kind: "gone" } | { kind: "down" };
+/** V_47: the steps of a story over days. */
+export interface ThreadView {
+  id: string;
+  /** Before the version on this page, oldest first. */
+  before: ShownStep[];
+  /** The newest step, when the story went on after this version. */
+  now: (ShownStep & { alive: boolean }) | null;
+}
+/** `short`: the card is deleted, but the story's steps are kept for a month. */
+export type StoryRead = { kind: "ok"; view: StoryView } | { kind: "short"; step: ShownStep; past: ThreadView } | { kind: "gone" } | { kind: "down" };
 
 /** Public pages exist only where reading needs no password: accounts mode, or no password set. */
 export const publicReading = () => multiUser() || !process.env.APP_PASSWORD?.trim();
@@ -52,7 +66,50 @@ export const resetStoryPages = () => kept.clear();
 /** The section's stored briefing in `lang` (or as written, when no translation is cached). */
 export const sectionBriefing = (section: LinkSection, lang: string, now = Date.now()): Promise<Digest | null> => keep(`d:${section}:${lang}`, now, () => loadDigest(section, undefined, lang));
 
-export async function readStory(section: LinkSection, id: string, lang: string, now = Date.now()): Promise<StoryRead> {
+/** The section's stories over days: one read in 5 minutes, whatever the number of stories, languages and pages. */
+export const sectionThreads = (section: LinkSection, now = Date.now()): Promise<ThreadFile | null> => keep(`t:${section}`, now, () => getJSON<ThreadFile>(threadsKey(section)).catch(() => null));
+
+/** What came before the version of story `id` written at `at` (its last kept one without `at`), and what came after. */
+async function threadOf(section: LinkSection, id: string, at: string | undefined, lang: string, now: number): Promise<{ step: ShownStep; past: ThreadView } | null> {
+  const file = await sectionThreads(section, now);
+  const t = file?.threads.find((x) => x.steps.some((s) => s.id === id));
+  if (!file || !t) return null;
+  const mine = [...t.steps].reverse().find((s) => s.id === id)!;
+  const newest = t.steps[t.steps.length - 1];
+  const before = stepsBefore(t, at ?? mine.at);
+  const later = newest.id !== id && newest.at > (at ?? mine.at) ? newest : null;
+  const want = [...before, mine, ...(later ? [later] : [])];
+  const shown = await keep(`ts:${section}:${id}:${at ?? ""}:${lang}`, now, () => stepsIn(section, file, want, lang, now));
+  return { step: shown[before.length], past: { id: t.id, before: shown.slice(0, before.length), now: later ? { ...shown[before.length + 1], alive: isAlive(later, now) } : null } };
+}
+
+/** The newest `most` steps of the story `id` belongs to, oldest first. */
+export async function threadSteps(section: LinkSection, id: string, lang: string, most: number, now = Date.now()): Promise<ShownStep[] | null> {
+  const file = await sectionThreads(section, now);
+  const t = file?.threads.find((x) => x.id === id || x.steps.some((s) => s.id === id));
+  if (!file || !t) return null;
+  return keep(`tl:${section}:${t.id}:${lang}`, now, () => stepsIn(section, file, t.steps.slice(-most), lang, now));
+}
+
+/** What the story's own page shows: the card with its past, or what is left of a story whose card is gone. */
+export async function readStoryPage(section: LinkSection, id: string, lang: string, now = Date.now()): Promise<StoryRead> {
+  const r = await readStory(section, id, lang, now);
+  if (r.kind === "down") return r;
+  if (r.kind === "ok") {
+    const { card, current } = r.view;
+    // A story in today's list without a mark has no past: nothing to read for it.
+    if (current && !card.thread) return r;
+    const t = await threadOf(section, id, card.explainedAt, lang, now).catch(() => null);
+    return { kind: "ok", view: { ...r.view, past: t && (t.past.before.length || t.past.now) ? t.past : null } };
+  }
+  if (!STORY_ID_RE.test(id)) return r;
+  const t = await threadOf(section, id, undefined, lang, now).catch(() => null);
+  return t ? { kind: "short", ...t } : r;
+}
+
+export type CardRead = Exclude<StoryRead, { kind: "short" }>;
+/** The card alone. */
+export async function readStory(section: LinkSection, id: string, lang: string, now = Date.now()): Promise<CardRead> {
   if (!STORY_ID_RE.test(id)) return { kind: "gone" };
   const d = await sectionBriefing(section, lang, now).catch(() => null);
   const cards = d?.stories ?? [];
@@ -61,9 +118,11 @@ export async function readStory(section: LinkSection, id: string, lang: string, 
   const i = cards.findIndex((c) => c.id === id);
   const near = (c?: StoryCard) => (c ? { id: c.id, title: c.title } : null);
   if (d && i >= 0) {
-    const sources = cardMembers(cards[i], d.news).map((n) => ({ source: n.source, title: n.title, link: n.link }));
+    const members = cardMembers(cards[i], d.news);
+    const sign = signOf(members.map((n) => n.titleOrig ?? n.title));
+    const sources = members.map((n) => ({ source: n.source, title: n.title, link: n.link }));
     // The translated briefing's cards keep the language they were written in as `lang`: the text is the briefing's.
-    return { kind: "ok", view: { card: { ...cards[i], lang: d.language ?? cards[i].lang }, current: fresh, prev: fresh ? near(cards[i - 1]) : null, next: fresh ? near(cards[i + 1]) : null, sources } };
+    return { kind: "ok", view: { card: { ...cards[i], lang: d.language ?? cards[i].lang }, current: fresh, prev: fresh ? near(cards[i - 1]) : null, next: fresh ? near(cards[i + 1]) : null, sources, past: null, ...(sign ? { sign } : {}) } };
   }
   const card = await keep(`c:${section}:${id}:${lang}`, now, async () => {
     const c = (await loadCards(section, [id], new Date(now)))[id];
@@ -72,5 +131,5 @@ export async function readStory(section: LinkSection, id: string, lang: string, 
     return t.what === c.what ? c : { ...t, lang };
   }).catch(() => null);
   if (!card) return { kind: storeDown() ? "down" : "gone" };
-  return { kind: "ok", view: { card, current: false, prev: null, next: fresh ? near(cards[0]) : null, sources: [] } };
+  return { kind: "ok", view: { card, current: false, prev: null, next: fresh ? near(cards[0]) : null, sources: [], past: null } };
 }

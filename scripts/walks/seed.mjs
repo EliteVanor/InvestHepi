@@ -48,4 +48,15 @@ if(ver==='1')for(const sec of ['world','us','vn'])for(let back=0;back<8;back++){
  for(const lang of new Set([own,'vi','ko'])){const list=cards(sec,lang==='ko'?'en':lang).filter((c,i)=>c.id==='oil'||c.id==='pnj'||(i+back)%2===0);
   const say=c=>{const k=lang==='ko'?KO[c.id]:[c.title,c.what];return {id:c.id==='oil'?`oil${Math.floor(back/2)}`:`${c.id}${back}`,title:k[0],what:c.id==='oil'&&back%2===0?(lang==='ko'?'하루 뒤 유가는 오른 값을 거의 지켰습니다.':lang==='vi'?'Một ngày sau, giá dầu giữ được gần hết mức tăng.':'A day later oil kept most of its gain.'):k[1],why:lang==='ko'?undefined:c.why,outlets:c.outlets,symbols:c.markets.map(m=>m.symbol),at:at.toISOString()}};
   wr(`said_${sec}_${date}${lang===own?'':`_${lang}`}`,re(raw,{lang,at:at.toISOString(),big:lang==='ko'?undefined:big[lang],headline:lang==='ko'?undefined:big[lang][0],stories:list.map(say)}));}}
+// V_47: stories over days. The oil story began nine days ago and has five steps; its older cards are deleted. PNJ has three in Vietnam.
+const sgn=t=>({lang:'en',n:[],w:t.toLowerCase().split(' ').slice(0,6)});
+const PAST_OIL=[[9,'oil-a','OPEC+ ministers call an early meeting on output','OPEC+ ministers called a meeting two weeks earlier than planned.','Whether all members accept a cut.'],[7,'oil-b','Two OPEC+ members say they want a cut','Two members said that they want to pump less from January.','The size of the cut.'],[6,'oil-c','Saudi Arabia backs an output cut','Saudi Arabia said that it backs a cut for three months.','What Russia says.'],[5,'oil-d','Russia joins the talks on a cut','Russia said that it takes part in the talks.','The meeting on Thursday.'],[1,'oil-e','OPEC+ meeting runs into a second day','Ministers did not agree on the first day and meet again.','A statement in the afternoon.']];
+const PAST_PNJ=[[12,'pnj-a','PNJ mở thêm 12 cửa hàng trước Tết','PNJ mở thêm 12 cửa hàng ở miền Trung.','Doanh số tháng 11.'],[4,'pnj-b','PNJ công bố doanh số tháng 11','PNJ cho biết doanh số tháng 11 giảm so với tháng trước.','Giá vàng tuần tới.']];
+const stepOf=([d,id,title,line,watch],sym)=>({id,at:new Date(now-d*864e5).toISOString(),title,line,watch,sym,sign:sgn(title)});
+for(const sec of ['world','us','vn']){const o=rd(`digest_${sec}_en`),d=un(o),own=sec==='vn'?'vi':'en';const threads=[];
+ for(const [id,past,sym] of [['oil',PAST_OIL,['CL=F']],...(sec==='vn'?[['pnj',PAST_PNJ,['PNJ.VN']]]:[])]){const c=d.stories.find(x=>x.id===id);const steps=past.map(p=>stepOf(p,sym));
+  const mark={id:steps[0].id,n:steps.length,since:steps[0].at};
+  for(const k of [`digest_${sec}_en`,`tr_digest_${sec}_en_${own==='vi'?'en':'vi'}`]){const oo=rd(k),dd=un(oo);dd.stories=dd.stories.map(x=>x.id===id?{...x,thread:mark}:x);wr(k,re(oo,dd));}
+  threads.push({id:steps[0].id,steps:[...steps,{id,at:c.explainedAt,title:c.title,line:c.what.split('. ')[0]+'.',watch:c.watch,sym,sign:sgn(c.title)}]});}
+ wr(`threads_${sec}`,re(raw,{at:iso(400),lang:own,threads}));}
 console.log('seeded v'+ver,'wrapped:',env);

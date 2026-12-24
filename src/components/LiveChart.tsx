@@ -23,6 +23,7 @@ import { usePrefs } from "./prefs";
 import { fmtPct, fmtPrice } from "./primitives";
 import { dayIn } from "@/lib/dates";
 import { chartLabel, ownNumber, stepOf, type ChartSeries } from "@/lib/chart-words";
+import { storyDots } from "@/lib/story-dots";
 import { ChartMore, ChartMoreWait } from "./chart-more";
 
 const RANGES: ChartRange[] = ["1d", "5d", "1mo", "6mo", "1y"];
@@ -93,7 +94,7 @@ function useLiveFlash(value: number | undefined, scope: string) {
 
 type MarkedCall = Pick<Call, "date" | "direction" | "correct">;
 
-export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeader = true, onData, calls: given }: { symbol: string; height?: number; initialRange?: ChartRange; showHeader?: boolean; /** The AI calls to mark, when the page has them; otherwise they are asked for. */ calls?: MarkedCall[]; onData?: (d: ChartReply) => void }) {
+export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeader = true, onData, calls: given, stories }: { symbol: string; height?: number; initialRange?: ChartRange; showHeader?: boolean; /** The AI calls to mark, when the page has them; otherwise they are asked for. */ calls?: MarkedCall[]; /** When its longer stories had news (V_47): a dot each, apart from any call. */ stories?: string[]; onData?: (d: ChartReply) => void }) {
   const { t, lang, api } = usePrefs();
   const box = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -232,8 +233,9 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
               color: c.correct === undefined ? cssVar("--label-3") : c.correct ? cssVar("--green") : cssVar("--red"),
               size: 1,
             }))
-            .sort((a, b) => (a.time as number) - (b.time as number))
         : [];
+      for (const day of storyDots((stories ?? []).map((at) => dayIn(tz, Date.parse(at))), [...firstBar.keys()])) marks.push({ time: firstBar.get(day)! as UTCTimestamp, position: "inBar", shape: "circle", color: cssVar("--accent"), size: 0.8 });
+      marks.sort((a, b) => (a.time as number) - (b.time as number));
       areaMarks.current?.setMarkers(opts.candles ? [] : marks);
       candleMarks.current?.setMarkers(opts.candles ? marks : []);
       const volColor = alpha(cssVar("--label-3"), 0.3);
@@ -255,7 +257,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
       });
       chart.timeScale().fitContent();
     },
-    [fmtTime, locale, opts, calls, tz],
+    [fmtTime, locale, opts, calls, stories, tz],
   );
 
   // The newest choice. A slow reply for the range or market chosen before must not be drawn under the new label.

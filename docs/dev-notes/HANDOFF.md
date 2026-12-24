@@ -976,3 +976,17 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
 
 **Next.** V_47 (`docs/rounds-plan.md`), story threads. The front page may grow again by about 3.5 kB in all before the limit.
+
+## Dec 24 2026: stories over days (branch `V_47-story-threads`)
+
+**Asked.** The scheduled round V_47 of [`docs/rounds-plan.md`](../rounds-plan.md). The approval covers the plan and the merge.
+
+**What changed.** `stories/thread.ts` with its word lists (is this the same event), `threads.ts` (the steps, one key per section), `follow-match.ts`, `lib/follows.ts`, `GET /api/follows`, `settings.follows`, the steps on the story and company pages, dots on the company's chart, "Stories you follow" on the front page and in the 07:00 emails. Rules are in `CLAUDE.md`: "Stories over days" and "Following a story".
+
+**Decisions.** The link is made by code, not by AI: it costs nothing and can be tested. A doubtful pair is left out. The pages say that code joins the steps and that one can be wrong. "What changed since this morning" was left out: it would be a second new block on the front page, and "Since your last visit" and the followed stories say most of it. My Interests stories cannot be followed, because their ids belong to one reader's set.
+
+**Traps found.** A rule tuned on two weeks of headlines looked perfect on them and was wrong 8 times in 71 on a week it had not seen. Always keep days apart that the rule has never met. A story of the day can hold two events of one kind: what it is recognized by must fit the headline it shows. A company's ticker in brackets is not a second thing in common.
+
+**Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
+
+**Next.** V_48 (`docs/rounds-plan.md`), evidence. When the database is back: read the first week of real links by hand (`threads:world`, `threads:us`, `threads:vn`).
