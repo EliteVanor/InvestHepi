@@ -825,7 +825,7 @@ details[open] > summary > .day-open::after { margin-top: 3px; transform: rotate(
 .home-head select { max-width: 100%; min-height: 44px; padding: 0 6px; border: 0; border-radius: 10px; background: var(--fill-2); color: var(--label); font-size: 16px; font-weight: 600; }
 .home-head select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .home-guess { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin: 4px 0 0; font-size: calc(14px * var(--read)); color: var(--label-2); }
-.home-guess .meta-link, .home-foot .meta-link { min-height: 44px; color: var(--accent); }
+.home-guess .meta-link, .home-foot .meta-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--accent); }
 .home-clock { margin: 6px 0 8px; font-size: calc(15px * var(--read)); }
 .home-block .day-short h3 { flex: none; max-width: 55%; }
 .home-block .day-short .day-open { flex: 0 1 auto; min-width: 0; }
