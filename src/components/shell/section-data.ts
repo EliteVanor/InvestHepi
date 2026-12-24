@@ -12,17 +12,24 @@
  * reader comes back after 5+ minutes away. My Interests headlines are also polled every 30 minutes
  * while another tab is showing (owner decision Q11), so its list and new-headline dot stay fresh.
  * A hidden page loads nothing.
+ *
+ * V_46, what a phone pays for: a hidden tab's headlines come as ids only (enough for its dot; the list itself when the tab opens),
+ * My Interests is asked for only by somebody who has them (`personal`), and while data is being saved (lib/saver.ts) only the open
+ * section loads, three times less often.
  */
 import { isStringArray, lsTry, parseShaped } from "@/lib/ls-shape";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Api } from "@/components/shell/hooks";
 import type { PredictionSet } from "@/lib/predictions-view";
+import { SAVER_SLOWER, saving } from "@/lib/saver";
 import { noAnswer, saveBriefing, savedBriefing } from "@/lib/offline";
 import { SECTION_IDS, type Digest, type NewsItem, type SectionId } from "@/lib/types";
 
 export type Digests = Partial<Record<SectionId, Digest | null>>;
 export type PredSets = Partial<Record<SectionId, PredictionSet[]>>;
 export type LiveNewsMap = Partial<Record<SectionId, { at: string; items: NewsItem[] }>>;
+/** The ids of a hidden tab's headlines, for its dot. */
+export type NewsIds = Partial<Record<SectionId, { at: string; ids: string[] }>>;
 
 /* ------------------------------------------------------- the schedule */
 
@@ -50,20 +57,23 @@ export const retryDelay = (failures: number) => Math.min(30_000 * 2 ** Math.max(
  * background tabs hammer it; on return the rules below pick everything up). Never-loaded items are
  * due for every section, except a failed one waits out its back-off. Loaded items are due only for
  * the visible tab, plus My Interests headlines every 30 min behind another tab; `hiddenSince` is when
- * the page was hidden, if it just came back.
+ * the page was hidden, if it just came back. `personal: false`: a visitor, who has no My Interests to load. `saver`: only the
+ * open section, less often.
  */
-export function dueLoads(o: { now: number; last: LastLoaded; tab: SectionId; visible: boolean; hiddenSince: number | null; failed?: Failures }): Load[] {
-  const { now, last, tab, visible, hiddenSince, failed } = o;
+export function dueLoads(o: { now: number; last: LastLoaded; tab: SectionId; visible: boolean; hiddenSince: number | null; failed?: Failures; personal?: boolean; saver?: boolean }): Load[] {
+  const { now, last, tab, visible, hiddenSince, failed, personal = true, saver = false } = o;
   if (!visible) return [];
-  const returned = visible && hiddenSince !== null && now - hiddenSince >= RETURN_AFTER_MS;
+  const slow = saver ? SAVER_SLOWER : 1;
+  const returned = visible && hiddenSince !== null && now - hiddenSince >= RETURN_AFTER_MS * slow;
   const out: Load[] = [];
   for (const kind of KINDS) {
     for (const section of SECTION_IDS) {
+      if ((section === "interests" && !personal) || (saver && section !== tab)) continue;
       const at = last[kind][section];
       if (at === undefined) {
         const f = failed?.[kind][section];
         if (!f || now - f.at >= retryDelay(f.n)) out.push({ kind, section });
-      } else if (section === tab && (returned || now - at >= (kind === "digest" ? BRIEFING_EVERY_MS : NEWS_EVERY_MS))) out.push({ kind, section });
+      } else if (section === tab && (returned || now - at >= (kind === "digest" ? BRIEFING_EVERY_MS : NEWS_EVERY_MS) * slow)) out.push({ kind, section });
       else if (kind === "news" && section === "interests" && now - at >= INTERESTS_BACKGROUND_MS) out.push({ kind, section });
     }
   }
@@ -112,6 +122,12 @@ export function newsFor(digest: Digest | null | undefined, live?: { at: string; 
   return { at: live.at > digest.generatedAt ? live.at : digest.generatedAt, items: live.items.map((n) => (!n.titleOrig && tr.has(n.id) ? { ...n, title: tr.get(n.id)!.title, titleOrig: n.title } : n)) };
 }
 
+/** What a tab's dot counts: the ids when they are newer than the list the page holds. */
+export function dotsFor(digest: Digest | null | undefined, live?: { at: string; items: NewsItem[] }, ids?: { at: string; ids: string[] }): { at: string; items: { id: string }[] } | null {
+  if (!ids?.ids.length || (live?.items.length && live.at >= ids.at)) return newsFor(digest, live);
+  return { at: digest && digest.generatedAt > ids.at ? digest.generatedAt : ids.at, items: ids.ids.map((id) => ({ id })) };
+}
+
 /** On a slow phone the open section shares the line with the ones behind it, so until its first answers are here (or this long) only it is asked for (V_41). */
 export const OPEN_FIRST_MS = 2500;
 /** Which of the due loads go out now, and whether the others wait for them. */
@@ -130,6 +146,8 @@ type Opts = {
   api: Api;
   lang: string;
   tab: SectionId;
+  /** This reader has My Interests: signed in, or a private copy. */
+  personal: boolean;
   /** The reader is looking at an old briefing from History: don't translate it. */
   viewingOld: boolean;
   /** A first load failed (anything but a sign-in/password prompt is the caller's to show). */
@@ -137,7 +155,7 @@ type Opts = {
 };
 
 export function useSectionData(o: Opts) {
-  const { enabled, api, lang, tab, viewingOld } = o;
+  const { enabled, api, lang, tab, personal, viewingOld } = o;
   const [digests, setDigests] = useState<Digests>({});
   // The last run couldn't use AI: per section, when (readers may switch to a rule-based copy).
   const [aiFail, setAiFail] = useState<Partial<Record<SectionId, string | null>>>({});
@@ -147,6 +165,9 @@ export function useSectionData(o: Opts) {
   const [offline, setOffline] = useState<Partial<Record<SectionId, boolean>>>({});
   const [news, setNews] = useState<LiveNewsMap>({});
   const newsSig = useRef<Record<string, string>>({});
+  const [newsIds, setNewsIds] = useState<NewsIds>({});
+  /** Sections whose list is not here as it should be (ids only, or titles still being translated): asked for again when their tab opens. */
+  const partly = useRef(new Set<SectionId>());
   const [preds, setPreds] = useState<PredSets>({});
 
   const last = useRef<LastLoaded>({ digest: {}, news: {}, predictions: {} });
@@ -163,12 +184,12 @@ export function useSectionData(o: Opts) {
   const timers = useRef(new Set<number>());
 
   /* ---- loaders: each marks itself loaded when asked, so a slow answer isn't asked for twice */
-  const loadDigest = useCallback(async (s: SectionId) => {
+  const loadDigest = useCallback(async (s: SectionId, fresh = false) => {
     const lang = cur.current.lang;
     // ?lang= lets signed-out visitors read shared sections in their language.
     let j: { digest: Digest | null; aiFailedAt?: string | null; paused?: boolean };
     try {
-      j = await tracked(last.current, "digest", s, Date.now(), () => cur.current.api<typeof j>(`/api/digest?section=${s}&lang=${lang}`), failures.current);
+      j = await tracked(last.current, "digest", s, Date.now(), () => cur.current.api<typeof j>(`/api/digest?section=${s}&lang=${lang}${fresh ? `&fresh=${Date.now()}` : ""}`), failures.current);
     } catch (e) {
       if (!noAnswer(e)) throw e;
       // One dropped request (a phone waking up) while the page holds a briefing: nothing to say, it is retried.
@@ -190,6 +211,12 @@ export function useSectionData(o: Opts) {
     if (j.digest && (!j.paused || !(await savedBriefing(s, lang)))) void saveBriefing(s, lang, j.digest);
   }, []);
   const loadNews = useCallback(function loadNews(s: SectionId, retry = 0): Promise<void> {
+    if (s !== cur.current.tab) {
+      partly.current.add(s);
+      return tracked(last.current, "news", s, Date.now(), () => cur.current.api<{ at: string | null; ids: string[] }>(`/api/news?section=${s}&ids=1`), failures.current)
+        .then((j) => void (j.at && j.ids && setNewsIds((n) => (n[s]?.at === j.at ? n : { ...n, [s]: { at: j.at!, ids: j.ids } }))))
+        .catch(() => {});
+    }
     return tracked(last.current, "news", s, Date.now(), () => cur.current.api<{ at: string | null; items: NewsItem[]; refreshing?: boolean; translating?: boolean }>(`/api/news?section=${s}&lang=${cur.current.lang}`), failures.current)
       .then((j) => {
         if (j.at && j.items.length) {
@@ -202,7 +229,9 @@ export function useSectionData(o: Opts) {
         if ((j.refreshing || j.translating) && retry < 3) {
           const id = window.setTimeout(() => {
             timers.current.delete(id);
-            void loadNews(s, retry + 1);
+            // Only for the tab that is being read: the others are asked again when they open.
+            if (cur.current.tab === s) void loadNews(s, retry + 1);
+            else partly.current.add(s);
           }, 12_000);
           timers.current.add(id);
         }
@@ -221,7 +250,8 @@ export function useSectionData(o: Opts) {
   const evaluate = useCallback(function evaluate() {
     if (!cur.current.enabled) return;
     const visible = document.visibilityState !== "hidden";
-    const loads = dueLoads({ now: Date.now(), last: last.current, tab: cur.current.tab, visible, hiddenSince: hiddenSince.current, failed: failures.current });
+    if (partly.current.delete(cur.current.tab)) delete last.current.news[cur.current.tab];
+    const loads = dueLoads({ now: Date.now(), last: last.current, tab: cur.current.tab, visible, hiddenSince: hiddenSince.current, failed: failures.current, personal: cur.current.personal, saver: saving() });
     if (visible) hiddenSince.current = null;
     const { now, hold } = openFirst(loads, cur.current.tab, { holding: holding.current, tabKnown: last.current.digest[cur.current.tab] !== undefined });
     const asked = now.map((l) => {
@@ -266,7 +296,7 @@ export function useSectionData(o: Opts) {
     evaluate();
   }, [lang, evaluate]);
   // A different tab may hold old data: load it now rather than at the next check.
-  useEffect(() => evaluate(), [tab, evaluate]);
+  useEffect(() => evaluate(), [tab, personal, evaluate]);
   useEffect(() => {
     // Checking twice a minute costs nothing; requests only go out when something is due.
     const id = window.setInterval(evaluate, 30_000);
@@ -400,7 +430,7 @@ export function useSectionData(o: Opts) {
   const reloadDigest = useCallback(
     (s: SectionId) => {
       setRulesDigests((all) => ({ ...all, [s]: undefined }));
-      return loadDigest(s);
+      return loadDigest(s, true);
     },
     [loadDigest],
   );
@@ -410,5 +440,5 @@ export function useSectionData(o: Opts) {
   const active = rulesView ? rulesDigests[tab] : digests[tab];
   const translateFailedNow = !viewingOld && !!active && translateFailed.has(translateKey(tab, lang, active.generatedAt, rulesView));
 
-  return { active, digests, aiFail, paused, offline: !!offline[tab], liveNews: news, preds, rulesView, toggleRules, translatingTab, translateFailed: translateFailedNow, translatingPreds, reloadDigest, waitForBriefing };
+  return { active, digests, aiFail, paused, offline: !!offline[tab], liveNews: news, newsIds, preds, rulesView, toggleRules, translatingTab, translateFailed: translateFailedNow, translatingPreds, reloadDigest, waitForBriefing };
 }

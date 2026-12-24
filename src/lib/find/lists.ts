@@ -1,5 +1,5 @@
 /** V_44: what the search looks through that is written in the app: the glossary, the help pages and the calendar, one folded copy per language. Server only. */
-import { calTitle } from "@/components/labels";
+import { calTitle } from "@/components/calendar-labels";
 import { dayIn } from "../dates";
 import { guideIn } from "../guide/all";
 import { LESSONS } from "../guide/types";

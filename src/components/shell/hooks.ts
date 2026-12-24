@@ -12,7 +12,7 @@ import { focusStory } from "@/components/story-links";
 import type { T } from "@/lib/i18n/core";
 import { readStoryLink, type StoryLink } from "@/lib/stories/link";
 import type { StoryCard } from "@/lib/stories/types";
-import { SECTION_IDS, type Digest, type NewsItem, type SectionId } from "@/lib/types";
+import { SECTION_IDS, type Digest, type SectionId } from "@/lib/types";
 
 export type Api = <R = unknown>(url: string, init?: RequestInit) => Promise<R>;
 
@@ -87,6 +87,12 @@ export function landingTab(lang: string): { tab: SectionId; guess: boolean } {
   return { tab: visitorTab(lang), guess: true };
 }
 const visitorTab = (lang: string): SectionId => (lang === "vi" ? "vn" : "world");
+/** Before the account is known: may this reader have My Interests? A private copy, or somebody signed in here before. */
+export function mayBePersonal(): boolean {
+  let signedIn = false;
+  lsTry(() => void (signedIn = localStorage.getItem(SIGNED_IN_KEY) !== null));
+  return signedIn || !document.documentElement.hasAttribute("data-accounts");
+}
 /** The section once the account is known. `guess`: the one we opened because we took the reader for a visitor. */
 export const settledTab = (now: SectionId, signedIn: boolean, guess: SectionId | null, lang: string): SectionId => (signedIn ? (now === guess ? "interests" : now) : now === "interests" ? visitorTab(lang) : now);
 export const noteSignedIn = (yes: boolean) => lsTry(() => (yes ? localStorage.setItem(SIGNED_IN_KEY, "1") : localStorage.removeItem(SIGNED_IN_KEY)));
@@ -165,7 +171,7 @@ export function useTitleHidden(ref: RefObject<HTMLElement | null>) {
 
 type NewSnap = Partial<Record<SectionId, { at: string; ids: Set<string> }>>;
 /** A headline list and its version (the live list's refresh time, or the briefing's). */
-export type NewsList = { at: string; items: NewsItem[] };
+export type NewsList = { at: string; items: { id: string }[] };
 
 /**
  * "New" dots. For each version of a section's headline list, which headlines the reader hadn't seen

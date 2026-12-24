@@ -16,7 +16,7 @@ const rel = (f: string) => path.relative(SRC, f);
 const first = new Set([...staticClosure(path.join(SRC, "app/page.tsx"))].map(rel));
 assert.ok(first.has("components/stories.tsx") && first.has("lib/i18n/en.ts") && first.has("lib/i18n/load.ts"), "the walk follows the page's imports");
 // The server's English words stay hidden until the reader's language is set, and never for good.
-const layout = readFileSync(path.join(SRC, "app/layout.tsx"), "utf8");
+const layout = readFileSync(path.join(SRC, "lib/head-script.ts"), "utf8");
 assert.match(layout, /setAttribute\('data-words','wait'\);setTimeout\(function\(\)\{r\.removeAttribute\('data-words'\)\},5000\)/);
 assert.match(readFileSync(path.join(SRC, "components/prefs.tsx"), "utf8"), /if \(ready\) document\.documentElement\.removeAttribute\("data-words"\)/);
 const LATER = [
@@ -52,6 +52,16 @@ const LATER = [
   "components/home-block.tsx",
   "lib/home-lines.ts",
   "lib/home-markets.ts",
+  // V_46: everything under the stories, the sidebar of wide screens, and what only some readers see.
+  "components/below.tsx",
+  "components/predictions.tsx",
+  "components/cards.tsx",
+  "components/since.tsx",
+  "components/setup.tsx",
+  "components/calendar-labels.ts",
+  "components/shell/sidebar.tsx",
+  "components/sheets/sign-in.tsx",
+  ...["strip", "headlines", "movers", "upnext", "events"].map((f) => `components/sections/${f}.tsx`),
 ];
 assert.deepEqual(LATER.filter((f) => first.has(f)), [], "these load on demand, never with the first screen");
 assert.deepEqual([...first].filter((f) => /^lib\/(store|llm|translate|pipeline)/.test(f)), [], "no server code in the browser");

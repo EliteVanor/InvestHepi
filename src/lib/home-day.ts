@@ -10,7 +10,7 @@
  *    Japan (forbids use on sites), GDELT (one answer in three, with recipes under "stock market"). For France and Spain no
  *    feed with clear terms was found: they show prices only and the page says so.
  */
-import { SECTION_FEEDS, type Feed } from "./config";
+import { SECTION_FEEDS, type Feed } from "./feeds";
 import { dayReader, inTime } from "./day-parts";
 import type { HomeId } from "./home-id";
 import type { HomeDay, HomeNews, HomePart, MoveContext } from "./home-lines";

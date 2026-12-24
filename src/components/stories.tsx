@@ -23,7 +23,7 @@ import { useAccount } from "./account";
 import { symName } from "./labels";
 import { optionalPart } from "./on-demand";
 import { usePrefs } from "./prefs";
-import { arrow, fmtPct } from "./primitives";
+import { arrow, fmtPct } from "@/lib/format";
 import { useSimpler } from "./simpler";
 import { QuickChip, StockLink } from "./stock-link";
 import { focusStory } from "./story-links";

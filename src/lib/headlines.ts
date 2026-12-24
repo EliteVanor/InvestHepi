@@ -10,12 +10,14 @@
  *   news:ib:<hash>     an interest set
  *   news:active        interest sets someone is reading: { <hash>: { at, interests } }
  */
-import { MAX_ITEMS_PER_SECTION, SECTION_FEEDS, type SharedSection } from "./config";
+import { MAX_ITEMS_PER_SECTION, type SharedSection } from "./config";
+import { SECTION_FEEDS } from "./feeds";
 import { fetchFeeds, fetchInterestNews } from "./news";
-import { getJSON, prefetch, releaseLock, setJSON, storeDown, takeLock } from "./store";
+import { getJSON, getMany, prefetch, releaseLock, setJSON, storeDown, takeLock } from "./store";
 import { markBigStory } from "./stories/big";
 import { toHeadlines, type Story } from "./stories/cluster";
-import { indexStories } from "./stories/store";
+import type { StoryIndex } from "./stories/cluster";
+import { indexKey, indexStories } from "./stories/store";
 import type { StoryScope } from "./stories/types";
 import { SHARED_SECTIONS, type Interest, type NewsItem, type SectionId } from "./types";
 
@@ -51,9 +53,9 @@ export const storyScope = (section: SectionId, hash?: string): StoryScope => (se
  * scope's story index, which this saves) and return one headline per story, newest first, capped, plus
  * every outlet's copy (`raw`) for a story run.
  */
-export async function fetchSectionNews(section: SectionId, interests: Interest[] = [], hash?: string, now = new Date()): Promise<{ items: NewsItem[]; errors: string[]; raw: NewsItem[]; stories: Story[] }> {
+export async function fetchSectionNews(section: SectionId, interests: Interest[] = [], hash?: string, now = new Date(), before?: StoryIndex | null): Promise<{ items: NewsItem[]; errors: string[]; raw: NewsItem[]; stories: Story[] }> {
   const r = await fetchSectionItems(section, interests);
-  const stories = await indexStories(storyScope(section, hash), r.items, now);
+  const stories = await indexStories(storyScope(section, hash), r.items, now, before);
   return { items: toHeadlines(stories).slice(0, MAX_ITEMS_PER_SECTION), errors: r.errors, raw: r.items, stories };
 }
 
@@ -145,10 +147,14 @@ export async function setStale(hash: string, now = new Date()): Promise<boolean>
 /** Refresh every list that's due: the shared ones, and the interest sets someone is reading. Returns how many. */
 export async function refreshHeadlines(now = new Date()): Promise<number> {
   const jobs: Promise<unknown>[] = [];
-  for (const s of SHARED) {
+  const old = await getMany<LiveNews>(SHARED.map((s) => newsKey(s)));
+  const dueNow = SHARED.filter((_, i) => due(old[i], SHARED_EVERY_MIN, now));
+  // One command for all their story indexes; nothing else writes one while the tick holds its lock.
+  const indexes = dueNow.length ? await getMany<StoryIndex>(dueNow.map((s) => indexKey(s))).catch(() => null) : null;
+  for (const [i, s] of dueNow.entries()) {
     const key = newsKey(s);
-    if (due(await getJSON<LiveNews>(key), SHARED_EVERY_MIN, now)) jobs.push(
-        fetchSectionNews(s, [], undefined, now).then(async (r) => {
+    jobs.push(
+        fetchSectionNews(s, [], undefined, now, indexes ? indexes[i] : undefined).then(async (r) => {
           await saveHeadlines(key, r, now);
           // A new story that 4+ outlets ran within 30 min and has no card: mark it for the scheduler (no AI here).
           await markBigStory(s, r.stories, now).catch(() => false);

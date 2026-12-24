@@ -1,5 +1,6 @@
 "use client";
 
+import { saving, setSaving } from "@/lib/saver";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { type MsgKey } from "@/lib/i18n/core";
 import { LANGUAGES, langInfo, type LangCode } from "@/lib/languages";
@@ -110,6 +111,7 @@ function GeneralTab() {
 
   const [size, setSize] = useState(textSize);
   const [contrast, setContrast] = useState(highContrast);
+  const [saver, setSaver] = useState(saving);
   const themes: [Theme, MsgKey][] = [
     ["system", "set.system"],
     ["light", "set.light"],
@@ -168,6 +170,25 @@ function GeneralTab() {
           ))}
         </div>
         <p className="hint">{t("set.contrastHint")}</p>
+      </div>
+      <div className="sheet-section">
+        <h3 id="saver-h">{t("set.saver")}</h3>
+        <div className="segmented" role="group" aria-labelledby="saver-h" style={{ display: "flex" }}>
+          {[false, true].map((on) => (
+            <button
+              key={String(on)}
+              aria-pressed={saver === on}
+              style={{ flex: 1 }}
+              onClick={() => {
+                setSaving(on);
+                setSaver(on);
+              }}
+            >
+              {t(on ? "set.saver2" : "set.saver1")}
+            </button>
+          ))}
+        </div>
+        <p className="hint">{t("set.saverHint")}</p>
       </div>
       <div className="sheet-section">
         <div className="group">

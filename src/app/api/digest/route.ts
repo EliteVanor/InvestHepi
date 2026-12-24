@@ -5,18 +5,21 @@ import { loadInterests } from "@/lib/interests";
 import { rulesVariant } from "@/lib/pipeline";
 import { hit, limits } from "@/lib/ratelimit";
 import { storeDown, storeKind } from "@/lib/store";
-import { publicReading } from "@/lib/stories/page";
+import { multiUser } from "@/lib/mode";
+import { sameOrJson, sharedReply } from "@/lib/same-reply";
 import { SECTION_IDS, type SectionId } from "@/lib/types";
 import { gate } from "@/lib/users";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  return gate(req, {}, async () => {
+  return gate(req, {}, async (user) => {
     const params = new URL(req.url).searchParams;
     const section = (params.get("section") ?? "interests") as SectionId;
     const at = params.get("at")?.replace(/[^0-9]/g, "") || undefined;
     if (!SECTION_IDS.includes(section)) return Response.json({ error: "bad section" }, { status: 400 });
+    // They have no My Interests: on Dec 24 the copy built for them, which no page showed, took 8 seconds.
+    if (section === "interests" && multiUser() && !user) return sameOrJson(req, { digest: null, store: storeKind, aiFailedAt: null });
     // Signed-out visitors pick their language with ?lang= (signed-in users use their setting).
     const lang = params.get("lang") ?? undefined;
     if (params.get("variant") === "rules") {
@@ -37,11 +40,7 @@ export async function GET(req: Request) {
       if (live?.news.length || !digest) {
         // The same for every reader of a shared section, so where reading is open the CDN answers most of them while
         // this lasts (V_35: the first reader on a new instance waited 6.7 s for it on Dec 22).
-        const shared = section !== "interests" && publicReading() && !!live?.news.length;
-        return Response.json(
-          { digest: live, store: storeKind, aiFailedAt: null, paused: true, ...(down ? { storeDown: true } : {}) },
-          shared ? { headers: { "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=600" } } : undefined,
-        );
+        return sharedReply(req, section, { digest: live, store: storeKind, aiFailedAt: null, paused: true, ...(down ? { storeDown: true } : {}) }, !!live?.news.length && !!lang);
       }
     }
     if (digest && role(req) === "viewer") {
@@ -53,6 +52,7 @@ export async function GET(req: Request) {
     }
     // The last run couldn't use AI: readers keep this briefing and may switch to the rule-based copy.
     const aiFailedAt = at ? null : await aiFailedSince(section, digest).catch(() => null);
-    return Response.json({ digest, store: storeKind, aiFailedAt });
+    // An old one (`at`) or one in the reader's own setting is theirs alone.
+    return sharedReply(req, section, { digest, store: storeKind, aiFailedAt }, !!digest && !!lang && !at);
   });
 }

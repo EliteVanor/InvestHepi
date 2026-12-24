@@ -7,7 +7,7 @@ import type { CalendarEvent, SectionId } from "@/lib/types";
 import { IconArrow, IconCalendar, IconEye, IconPlus } from "../Icons";
 import { useAccount } from "../account";
 import { usePrefs } from "../prefs";
-import { calNotes, calTitle, calWhen } from "../labels";
+import { calNotes, calTitle, calWhen } from "../calendar-labels";
 import { dayIn } from "@/lib/dates";
 import { loadOr } from "../on-demand";
 

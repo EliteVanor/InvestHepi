@@ -11,7 +11,8 @@ import { usePrefs } from "./prefs";
 import { openOverlay } from "./overlay";
 import { arrow, fmtPct, Ring } from "./primitives";
 import { langInfo } from "@/lib/languages";
-import { calTitle, calWhen, groupName } from "./labels";
+import { calTitle, calWhen } from "./calendar-labels";
+import { groupName } from "./labels";
 import { ScenarioCases } from "./cards";
 
 /** Full-screen, one-idea-per-card walk through the briefing. Tap, swipe or use the arrow keys. */

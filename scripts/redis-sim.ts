@@ -107,6 +107,8 @@ export const top = (m: Map<string, number>, n = 12) =>
 const analysisJson = JSON.stringify({
   headline: "AI headline", mood: "mixed", summary: ["s"], events: [], watch_next: [], movers: [], scenarios: [], outlook: [],
 });
+/** What each AI job was sent: calls, characters in all, and of them the rules that are the same every time. */
+export const aiSent: Record<string, { calls: number; chars: number; rules: number }> = {};
 /** What production sees: Yahoo refuses servers; and a bad day, when Eastmoney does not answer either. */
 export const refuse = { yahoo: false, eastmoney: false };
 let feedFetches = 0;
@@ -126,6 +128,11 @@ export async function fakeFetch(input: string | URL | Request, init?: RequestIni
     const system: string = body.messages?.[0]?.content ?? "";
     const user: string = body.messages?.[1]?.content ?? "";
     let content = analysisJson;
+    const job = system.startsWith("You translate") ? "translate" : isStoryCall(system) ? "stories" : system.includes("You are the forecaster") ? "predictions" : system.includes("concept") ? "concepts" : "other";
+    const sent = (aiSent[job] ??= { calls: 0, chars: 0, rules: 0 });
+    sent.calls++;
+    sent.chars += system.length + user.length;
+    sent.rules += system.length;
     if (system.startsWith("You translate")) {
       try {
         content = JSON.stringify((JSON.parse(user) as string[]).map((s) => `vi:${s}`));

@@ -18,7 +18,7 @@ globalThis.fetch = (async (u: string | URL) => {
 }) as typeof fetch;
 
 (async () => {
-  const { SECTION_FEEDS } = await import("../../src/lib/config");
+  const { SECTION_FEEDS } = await import("../../src/lib/feeds");
   const N = await import("../../src/lib/news");
   const { clusterStories } = await import("../../src/lib/stories/cluster");
   const { getJSON } = await import("../../src/lib/store");

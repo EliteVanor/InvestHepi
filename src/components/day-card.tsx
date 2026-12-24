@@ -2,6 +2,7 @@
 
 /** V_35: "Today in Vietnam" and "Today in the US": the numbers that move a reader's own money, each as a sentence with its date and source. */
 import { useEffect, useState } from "react";
+import { slower } from "@/lib/saver";
 import { usLines, usMissing, type UsDay } from "@/lib/us-day-lines";
 import { dayLines, dayMissing, type DayLine, type VnDay } from "@/lib/vn-day-lines";
 import type { T } from "@/lib/i18n/core";
@@ -48,7 +49,7 @@ export function DayCard({ market, short = false, onLines }: { market: keyof type
         },
       );
     void load();
-    const timer = setInterval(() => document.visibilityState === "visible" && void load(), AGAIN_MS);
+    const timer = setInterval(() => document.visibilityState === "visible" && void load(), slower(AGAIN_MS));
     return () => {
       live = false;
       clearInterval(timer);

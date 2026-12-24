@@ -37,4 +37,17 @@ export const onDemand = <P extends object>(load: () => Promise<ComponentType<P>>
 
 const Nothing = () => null;
 /** The same for a block inside the page: left out quietly when it can't load. `wait` holds its place until its code is here. */
-export const optionalPart = <P extends object>(load: () => Promise<ComponentType<P>>, wait: () => ReactNode = () => null) => dynamic<P>(() => loadOr(load, Nothing as ComponentType<P>), { ssr: false, loading: wait });
+export const optionalPart = <P extends object>(load: () => Promise<ComponentType<P>>, wait: () => ReactNode = () => null, whenFailed: ComponentType = Nothing) => dynamic<P>(() => loadOr(load, whenFailed as ComponentType<P>), { ssr: false, loading: wait });
+
+/** `whenFailed` of a part too large to leave out in silence: says so, with the one thing that helps. */
+export function PartMissing() {
+  const { t } = usePrefs();
+  return (
+    <div className="card part-missing" role="status">
+      <p>{t("ui.loadFailed")}</p>
+      <button className="btn-plain" onClick={() => location.reload()}>
+        {t("ui.reload")}
+      </button>
+    </div>
+  );
+}

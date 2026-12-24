@@ -178,7 +178,7 @@ const OWNER_EMAIL = "owner@example.com";
   assert.equal(carolWorld.analysis.headline, "vi:headline-en", "Carol reads World in Vietnamese (a translation of the one English briefing)");
   assert.equal(carolWorld.translatedFrom, "en");
   assert.equal((await d("world", B)).analysis.headline, "headline-en");
-  assert.equal((await d("interests")).generatedAt, bobI.generatedAt, "guests see the default briefing");
+  assert.equal(await d("interests"), null, "visitors have no My Interests: the page shows them the sign-in box, so nothing is read or built (V_46)");
   assert.equal((await d("world", undefined, "&lang=vi")).analysis.headline, "vi:headline-en", "guests read the cached Vietnamese translation with ?lang=vi");
   assert.equal((await d("world", B, "&lang=vi")).analysis.headline, "vi:headline-en", "signed-in readers follow their interface language too");
   assert.ok(await d("vn", B), "Vietnam section available");

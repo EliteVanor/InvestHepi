@@ -1,5 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
-import type { Feed } from "./config";
+import type { Feed } from "./feeds";
 import { safeHttpUrl } from "./safe-url";
 import { clusterStories, toHeadlines } from "./stories/cluster";
 import { getJSON, setJSON } from "./store";

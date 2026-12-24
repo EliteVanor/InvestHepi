@@ -116,6 +116,16 @@ interface Prefs {
   isSaved: (id: string) => boolean;
 }
 
+/** The one answer the head script asked for before this code was here (head-script.ts). Used once; when it failed, the usual request goes out. */
+export async function askedInHead(path: string, init?: RequestInit): Promise<Response | undefined> {
+  const w = window as unknown as { ihFirst?: { u: string; p: Promise<Response> } };
+  if (init || w.ihFirst?.u !== path) return undefined;
+  const { p } = w.ihFirst;
+  delete w.ihFirst;
+  const res = await p.catch(() => undefined);
+  return res?.ok ? res : undefined;
+}
+
 const Ctx = createContext<Prefs | null>(null);
 
 /** `lang`: a server page's own language (V_39); the app itself takes the reader's choice. */
@@ -232,7 +242,7 @@ export function PrefsProvider({ children, lang: pageLang }: { children: ReactNod
   );
 
   const api = useCallback(async <R,>(path: string, init?: RequestInit): Promise<R> => {
-    const res = await fetch(path, {
+    const res = (await askedInHead(path, init)) ?? await fetch(path, {
       ...init,
       // Read the saved password at call time too: a child component's first request can run
       // before this provider's mount effect has loaded it, and an empty password would 401.

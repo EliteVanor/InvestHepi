@@ -8,7 +8,7 @@ import { IconBolt, IconCalendar, IconEye } from "./Icons";
 import { usePrefs } from "./prefs";
 import { fmtPct } from "./primitives";
 import { type MoodGauge } from "@/lib/mood";
-import { moodDetail } from "./labels";
+import { moodDetail } from "./calendar-labels";
 import { useLiveQuotes } from "./live";
 import { heatSession, heatTiles, SECTOR_SYMBOLS } from "@/lib/heatmap-view";
 import { type CurrentQuote } from "@/lib/quote-view";

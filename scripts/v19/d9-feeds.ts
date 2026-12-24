@@ -8,7 +8,7 @@ const rss = (n: number) =>
 globalThis.fetch = (async () => new Response(rss(20), { status: 200 })) as typeof fetch;
 
 (async () => {
-  const { SECTION_FEEDS } = await import("../../src/lib/config");
+  const { SECTION_FEEDS } = await import("../../src/lib/feeds");
   const { fetchFeeds } = await import("../../src/lib/news");
   for (const s of ["world", "us", "vn"] as const) {
     const n = SECTION_FEEDS[s].filter((f) => f.kind === "interesting").length;

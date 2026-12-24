@@ -1,6 +1,6 @@
 /** V_42: the official release days, typed in: well-formed, on days their market trades, at the right instant, and never silent when a list ends. */
 import assert from "node:assert/strict";
-import { calNotes, calTitle, calWhen } from "../../src/components/labels";
+import { calNotes, calTitle, calWhen } from "../../src/components/calendar-labels";
 import { buildCalendar, officialEvents } from "../../src/lib/calendar";
 import { makeT } from "../../src/lib/i18n";
 import { eventStart } from "../../src/lib/ics";

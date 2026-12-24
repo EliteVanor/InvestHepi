@@ -1,15 +1,13 @@
 "use client";
 
-/** The page's frame: background, top bar (phones/tablets), sidebar (wide screens), tab bar, footer. */
-import { newsLang } from "@/lib/news-lang";
+/** The page's frame: background, top bar (phones/tablets), tab bar, footer (the sidebar of wide screens: sidebar.tsx). */
 import type { SVGProps } from "react";
 import { AccountButton } from "@/components/account";
-import { IconFlag, IconGear, IconGlobe, IconNews, IconRefresh, IconSearch, IconSidebar, IconSparkles, IconStar, IconTarget } from "@/components/Icons";
+import { IconFlag, IconGear, IconGlobe, IconNews, IconRefresh, IconSearch, IconSparkles, IconStar, IconTarget } from "@/components/Icons";
 import { usePrefs } from "@/components/prefs";
-import { relTime, type MsgKey } from "@/lib/i18n/core";
-import { SECTION_IDS, type NewsItem, type SectionId } from "@/lib/types";
+import type { MsgKey } from "@/lib/i18n/core";
+import { SECTION_IDS, type SectionId } from "@/lib/types";
 import type { RefreshUi } from "./hooks";
-import { safeHttpUrl } from "@/lib/safe-url";
 
 /** What the frame's buttons do (page.tsx wires these to sheets and tabs). */
 export interface FrameActions {
@@ -109,89 +107,6 @@ export function TopBar(p: { tab: SectionId; brand: string; badge: (s: SectionId)
         </button>
       </div>
     </header>
-  );
-}
-
-/** Wide screens: sections, the top headlines and actions; folds to an icon rail. */
-export function Sidebar(p: { tab: SectionId; rail: boolean; toggleRail: () => void; badge: (s: SectionId) => number; newIds: Set<string>; news: NewsItem[] | null; guestChip: boolean; refresh: RefreshUi | null; actions: FrameActions }) {
-  const { t, lang } = usePrefs();
-  const { tab, rail, badge, newIds, news, actions: a } = p;
-  const toggleLabel = rail ? t("ui.expand") : t("ui.collapse");
-  return (
-    <aside className={`sidebar${rail ? " rail" : ""}`} aria-label={t("ui.sections")}>
-      {/* The fold button sits top-left in both states, so it never moves under the pointer. */}
-      <div className="side-top">
-        <button className="icon-btn side-toggle" onClick={p.toggleRail} aria-label={toggleLabel} title={`${toggleLabel} ([)`} aria-expanded={!rail}>
-          <IconSidebar />
-        </button>
-        <div className="brand" aria-hidden={rail}>
-          <span className="brand-mark" aria-hidden="true" />
-          <span className="side-label">InvestHepi</span>
-        </div>
-      </div>
-      <nav className="side-nav" aria-label={t("ui.sections")}>
-        {SECTION_IDS.map((s, i) => (
-          <button key={s} aria-current={tab === s ? "page" : undefined} onClick={() => a.section(s)} title={`${t(sectionName(s))} (${i + 1})`}>
-            <SectionIcon s={s} />
-            <span className="side-label">{t(sectionName(s))}</span>
-            <Count n={badge(s)} />
-          </button>
-        ))}
-        {/* The headlines list is at the end of the page: jump straight to it. */}
-        <button className="side-news-btn" onClick={a.news} title={`${t("news.title")} (N)`} disabled={!news}>
-          <IconNews />
-          <span className="side-label">{t("news.title")}</span>
-          <Count n={newIds.size} />
-        </button>
-      </nav>
-      {!rail && news && news.length > 0 && (
-        <div className="side-headlines" role="group" aria-label={t("side.top")}>
-          <div className="side-caption">{t("side.top")}</div>
-          {news.slice(0, 5).map((n) => (
-            <a key={n.id} href={safeHttpUrl(n.link) || undefined} target="_blank" rel="noreferrer" title={n.titleOrig ?? n.title} className={newIds.has(n.id) ? "is-new" : undefined}>
-              <span className="side-hl-title" lang={newsLang(n)}>{n.title}</span>
-              <small>
-                {n.source} · {relTime(n.publishedAt, lang)}
-              </small>
-            </a>
-          ))}
-          <button className="side-more" onClick={a.news}>
-            {t("side.allNews", { n: news.length })}
-          </button>
-        </div>
-      )}
-      <div className="side-actions">
-        <button onClick={a.search} title={t("search.title")}>
-          <IconSearch />
-          <span className="side-label">{t("search.title")}</span>
-        </button>
-        <button onClick={a.palette} title={`${t("sc.palette")} (⌘K)`}>
-          <span className="side-kbd" aria-hidden="true">⌘</span>
-          <span className="side-label">{t("sc.palette")}</span>
-          <kbd className="side-label">⌘K</kbd>
-        </button>
-        <button onClick={a.track} title={`${t("nav.track")} (T)`}>
-          <IconTarget />
-          <span className="side-label">{t("nav.track")}</span>
-          <kbd className="side-label">T</kbd>
-        </button>
-        {p.refresh && (
-          <button className="refresh-btn" onClick={p.refresh.run} disabled={p.refresh.disabled} title={p.refresh.title}>
-            <IconRefresh className={p.refresh.busy ? "spin" : ""} />
-            <span className="side-label">{t("nav.refresh")}</span>
-            {p.refresh.left != null && <span className="badge">{p.refresh.left}</span>}
-          </button>
-        )}
-      </div>
-      <span className="spacer" />
-      <div className="side-foot">
-        {p.guestChip && !rail && <span className="chip" title={t("ro.hint")}>{t("ro.badge")}</span>}
-        <AccountButton />
-        <button className="icon-btn" aria-label={t("nav.settings")} title={t("nav.settings")} onClick={a.settings}>
-          <IconGear />
-        </button>
-      </div>
-    </aside>
   );
 }
 

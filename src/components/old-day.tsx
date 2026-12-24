@@ -2,7 +2,8 @@
 import { ReadIn } from "./page-langs";
 import { GuideFoot } from "./guide-foot";
 import { KeepPage } from "./keep-page";
-import { calTitle, calWhen, symName } from "./labels";
+import { calTitle, calWhen } from "./calendar-labels";
+import { symName } from "./labels";
 import { LinkedText } from "./linked-text";
 import { LocalTime, StoryActions } from "./story-page";
 import { signed, tone } from "@/lib/home-lines";

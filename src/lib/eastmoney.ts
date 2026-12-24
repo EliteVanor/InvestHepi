@@ -62,12 +62,12 @@ export function parseTrends(j: unknown, symbol: string): EmSession | null {
 }
 
 /**
- * The stand-in copy for a request that fails later, kept here and in the store. The store gets one write per symbol in
- * 10 minutes (the age at which a copy stops counting as live), and one in 6 hours once the price stands still. It was one
- * per answer, every minute somebody looked.
+ * The stand-in copy for a request that fails later, kept here and in the store. The store gets one write per symbol
+ * an hour, and one in 6 hours once the price stands still. What another instance needs from it is the previous close, which
+ * stays the same all session (V_46: every 10 minutes was the largest user of the database).
  */
 type Kept = EmSession & { fetchedAt: number };
-const KEEP_MS = 10 * 60_000;
+const KEEP_MS = 60 * 60_000;
 const KEEP_STILL_MS = 6 * 3600_000;
 const GOOD_FOR_MS = 12 * 3600_000;
 const kept = new Map<string, { latest: Kept; stored: Kept }>();

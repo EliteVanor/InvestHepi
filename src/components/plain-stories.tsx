@@ -18,7 +18,7 @@ import { IconNews } from "./Icons";
 import { symName } from "./labels";
 import { usePrefs } from "./prefs";
 import { optionalPart } from "./on-demand";
-import { fmtPct } from "./primitives";
+import { fmtPct } from "@/lib/format";
 import { QuickChip, StockLink } from "./stock-link";
 import { CalmEnd, DayLink } from "./stories";
 import { StoryTools } from "./story-tools";

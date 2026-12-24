@@ -1,4 +1,6 @@
 import { loadPredictionInputs, loadPredictions } from "@/lib/predictions";
+import { multiUser } from "@/lib/mode";
+import { sameOrJson, sharedReply } from "@/lib/same-reply";
 import { SECTION_IDS, type SectionId } from "@/lib/types";
 import { gate } from "@/lib/users";
 
@@ -10,12 +12,15 @@ export const dynamic = "force-dynamic";
  * that version is cached (otherwise English; the page then asks /api/translate?kind=predictions).
  */
 export async function GET(req: Request) {
-  return gate(req, {}, async () => {
+  return gate(req, {}, async (user) => {
     const p = new URL(req.url).searchParams;
     const section = (p.get("section") ?? "interests") as SectionId;
     if (!SECTION_IDS.includes(section)) return Response.json({ error: "bad section" }, { status: 400 });
+    if (section === "interests" && multiUser() && !user) return sameOrJson(req, p.get("inputs") ? { inputs: {} } : { sets: [] });
     // ?inputs=1: the market data each run was given (prices, macro, technicals, calendar), for audits.
     if (p.get("inputs")) return Response.json({ inputs: await loadPredictionInputs(section) });
-    return Response.json({ sets: await loadPredictions(section, p.get("lang") ?? undefined) });
+    const lang = p.get("lang") ?? undefined;
+    // Without `lang` the answer follows the reader's own setting, so it is theirs alone.
+    return sharedReply(req, section, { sets: await loadPredictions(section, lang) }, !!lang);
   });
 }

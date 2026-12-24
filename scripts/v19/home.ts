@@ -243,9 +243,12 @@ assert.deepEqual(playItems("day", src("us"), makeT("en")).map((i) => i.id), ["he
   const standIn = (await E.emSession("^FTSE"))!;
   assert.deepEqual([standIn.last, standIn.savedAt], [202, ms - 2 * 60_000], "the source stops: the newest copy stands in, not the older stored one");
   answers = true;
-  ms += 10 * 60_000;
+  ms += 30 * 60_000;
   await E.emSession("^FTSE");
-  assert.equal(await stored(), ms, "ten minutes and a new price: written");
+  assert.equal(await stored(), first, "half an hour: the previous close in it is still right, so not written (V_46)");
+  ms += 30 * 60_000;
+  await E.emSession("^FTSE");
+  assert.equal(await stored(), ms, "an hour and a new price: written");
   Date.now = realNow;
   E.clearEmCache();
 
