@@ -103,13 +103,12 @@ export default async function StoryPage(props: Props) {
       </main>
     );
   const words = PAGE_WORDS[lang];
-  const fresh = new Date(Date.now() - CARD_TTL_SEC * 1000).toISOString();
   const nowOn = (now: NonNullable<NonNullable<typeof past>["now"]>) => (
     <li className="now">
       <LocalTime at={now.at} lang={lang} />
       <p lang={now.lang}>
         <b>
-          <a href={now.alive ? storyPath(section, now.id, lang) : `/day/${saidDate(section, Date.parse(now.at))}?lang=${lang}`}>{now.title}</a>
+          <a href={now.href}>{now.title}</a>
         </b>{" "}
         {now.line}
       </p>
@@ -135,7 +134,7 @@ export default async function StoryPage(props: Props) {
           <h2 id="so-far">
             <IconHistory /> {t("story.soFar")}
           </h2>
-          <ThreadSteps steps={[...past!.before, r.step]} section={section} lang={lang} words={words} here={id} fresh={fresh} now={past!.now ? nowOn(past!.now) : undefined} />
+          <ThreadSteps steps={[...past!.before, r.step]} lang={lang} words={words} here={id} now={past!.now ? nowOn(past!.now) : undefined} />
           <p>
             <a href={`/day/${saidDate(section, Date.parse(r.step.at))}?lang=${lang}`}>{words.thatDay} ›</a>
           </p>
@@ -219,12 +218,10 @@ export default async function StoryPage(props: Props) {
               </p>
             )}
             <ThreadSteps
-              steps={past.before.length ? past.before : [{ id: card.id, at: card.explainedAt, title: card.title, line: "", lang: card.lang }]}
-              section={section}
+              steps={past.before.length ? past.before : [{ id: card.id, at: card.explainedAt, title: card.title, line: "", lang: card.lang, href: "" }]}
               lang={lang}
               words={words}
               here={id}
-              fresh={fresh}
               now={
                 <>
                   {past.before.length > 0 && (

@@ -11,8 +11,8 @@ import { cachedCards } from "../translate";
 import type { Digest } from "../types";
 import type { LinkSection } from "./link";
 import { STORY_ID_RE } from "./link";
-import { CARD_TTL_SEC, loadCards } from "./store";
-import { type ShownStep, stepsBefore, stepsIn, type ThreadFile, threadsKey } from "./threads";
+import { loadCards } from "./store";
+import { isAlive, type ShownStep, stepsBefore, stepsIn, type ThreadFile, threadsKey } from "./threads";
 import type { StoryCard } from "./types";
 import { cardMembers } from "./view";
 
@@ -76,8 +76,8 @@ async function threadOf(section: LinkSection, id: string, at: string | undefined
   const before = stepsBefore(t, at ?? mine.at);
   const later = newest.id !== id && newest.at > (at ?? mine.at) ? newest : null;
   const want = [...before, mine, ...(later ? [later] : [])];
-  const shown = await keep(`ts:${section}:${id}:${at ?? ""}:${lang}`, now, () => stepsIn(section, file, want, lang));
-  return { step: shown[before.length], past: { id: t.id, before: shown.slice(0, before.length), now: later ? { ...shown[before.length + 1], alive: now - Date.parse(later.at) < CARD_TTL_SEC * 1000 } : null } };
+  const shown = await keep(`ts:${section}:${id}:${at ?? ""}:${lang}`, now, () => stepsIn(section, file, want, lang, now));
+  return { step: shown[before.length], past: { id: t.id, before: shown.slice(0, before.length), now: later ? { ...shown[before.length + 1], alive: isAlive(later, now) } : null } };
 }
 
 /** What the story's own page shows: the card with its past, or what is left of a story whose card is gone. */

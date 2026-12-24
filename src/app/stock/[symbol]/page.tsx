@@ -21,6 +21,7 @@ import { WHAT } from "@/lib/stock/industries";
 import { stockCalls, stockNews } from "@/lib/stock/page";
 import { symbolFrom } from "@/lib/stock/path";
 import { stockPath, whoIs, type Who, type WhoRead } from "@/lib/stock/who";
+import { PAGE_WORDS } from "@/lib/stories/page-words";
 import { STOCK_WORDS } from "@/lib/stock/words";
 import { pageLang } from "@/lib/page-lang";
 import { publicReading } from "@/lib/stories/page";
@@ -58,6 +59,10 @@ async function open({ params, searchParams }: Props) {
 }
 
 const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
+const threadWords = (lang: LangCode) => {
+  const { more, expected, asWritten, overDays } = PAGE_WORDS[lang];
+  return { more, expected, asWritten, overDays };
+};
 const industryOf = (w: Who, lang: LangCode) => (w.industry ? WHAT[lang][w.industry] : undefined);
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -116,7 +121,7 @@ export default async function CompanyPage(props: Props) {
       ) : second ? (
         <StockCompare a={brief(it)} b={brief(second)} lang={lang} w={w} />
       ) : (
-        <StockPage who={brief(it)} lang={lang} w={w} news={stockNews(it, lang, now)} calls={await stockCalls(symbol, lang, now)}>
+        <StockPage who={brief(it)} lang={lang} w={w} news={stockNews(it, lang, now)} calls={await stockCalls(symbol, lang, now)} long={threadWords(lang)}>
           {it.kind !== "market" && (
             <section aria-labelledby="st-compare" className="sp-screen">
               <h2 id="st-compare">{w.compare}</h2>

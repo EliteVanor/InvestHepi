@@ -7,7 +7,8 @@
  */
 import { type SaidDay, saidDate, saidKey } from "../said";
 import { getJSON, getMany, setJSON } from "../store";
-import type { LinkSection } from "./link";
+import { type LinkSection, storyPath } from "./link";
+import { CARD_TTL_SEC } from "./store";
 import { threadFor, type Sign } from "./thread";
 import type { StoryCard, ThreadMark } from "./types";
 import { clip } from "./view";
@@ -122,6 +123,8 @@ export async function keepThreads(section: LinkSection, had: ThreadFile | null, 
   }
 }
 
+export const isAlive = (s: Pick<Step, "at">, now: number) => now - Date.parse(s.at) < CARD_TTL_SEC * 1000;
+
 /** One step as a reader sees it. */
 export interface ShownStep {
   id: string;
@@ -131,14 +134,17 @@ export interface ShownStep {
   watch?: string;
   /** The language of the title and the line. */
   lang: string;
+  /** Its own page while the card is kept, then the page of its day. */
+  href: string;
 }
 
 /**
  * Steps in the reader's language where that day was translated anyway (`said:<section>:<date>:<lang>`), else as written. One read
  * for all of them. Never an AI call.
  */
-export async function stepsIn(section: LinkSection, file: Pick<ThreadFile, "lang">, steps: Step[], lang: string): Promise<ShownStep[]> {
-  const plain = steps.map((s): ShownStep => ({ id: s.id, at: s.at, title: s.title, line: s.line, ...(s.watch ? { watch: s.watch } : {}), lang: file.lang }));
+export async function stepsIn(section: LinkSection, file: Pick<ThreadFile, "lang">, steps: Step[], lang: string, now = Date.now()): Promise<ShownStep[]> {
+  const href = (s: Step) => (isAlive(s, now) ? storyPath(section, s.id, lang) : `/day/${saidDate(section, Date.parse(s.at))}?lang=${lang}`);
+  const plain = steps.map((s): ShownStep => ({ href: href(s), id: s.id, at: s.at, title: s.title, line: s.line, ...(s.watch ? { watch: s.watch } : {}), lang: file.lang }));
   if (lang === file.lang || !steps.length) return plain;
   const dates = [...new Set(steps.map((s) => saidDate(section, Date.parse(s.at))))];
   const days = await getMany<SaidDay>(dates.map((d) => saidKey(section, d, lang))).catch(() => []);
@@ -146,6 +152,6 @@ export async function stepsIn(section: LinkSection, file: Pick<ThreadFile, "lang
   return plain.map((s) => {
     const t = by.get(`${saidDate(section, Date.parse(s.at))} ${s.id}`);
     // The day keeps the last words of a story: another version of it would be told under the wrong hour.
-    return t?.what && t.at === s.at ? { id: s.id, at: s.at, title: t.title, line: firstSentence(t.what), ...(t.watch ? { watch: t.watch } : {}), lang } : s;
+    return t?.what && t.at === s.at ? { href: s.href, id: s.id, at: s.at, title: t.title, line: firstSentence(t.what), ...(t.watch ? { watch: t.watch } : {}), lang } : s;
   });
 }
