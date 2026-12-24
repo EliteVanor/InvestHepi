@@ -1,9 +1,15 @@
 /** The dark card behind every share picture (stories, the track record): logo and a label on top, two facts below. Drawn by next/og, so inline styles and flex only. */
 import type { ReactNode } from "react";
 
-export function ShareFrame({ right, foot, children }: { right: string; foot: [string, string]; children: ReactNode }) {
+/**
+ * V_45: the picture library picks its letter shapes by itself, and takes the Japanese ones for any Chinese character unless
+ * it is told the language. It knows only these names and refuses others.
+ */
+const SHAPES: Record<string, string> = { zh: "zh-CN", ja: "ja-JP", ko: "ko-KR" };
+
+export function ShareFrame({ lang, right, foot, children }: { lang: string; right: string; foot: [string, string]; children: ReactNode }) {
   return (
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "64px 72px", background: "linear-gradient(135deg, #0b0b0f 0%, #16162a 60%, #24123a 100%)", color: "#fff" }}>
+    <div lang={SHAPES[lang]} style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "64px 72px", background: "linear-gradient(135deg, #0b0b0f 0%, #16162a 60%, #24123a 100%)", color: "#fff" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 30 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
           <svg width="52" height="52" viewBox="0 0 64 64">

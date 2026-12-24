@@ -9,7 +9,7 @@ import { newsLang } from "@/lib/news-lang";
 import { useEffect, useState, type ReactNode } from "react";
 import { safeHttpUrl } from "@/lib/safe-url";
 import { isFraud } from "@/lib/guide/fraud";
-import { linkSection, storyPath, storyUrl, type LinkSection } from "@/lib/stories/link";
+import { linkSection, storyPath, type LinkSection } from "@/lib/stories/link";
 import { storyQuestions } from "@/lib/stories/questions";
 import type { Mark } from "@/lib/stories/seen";
 import { calmStories } from "@/lib/reading";
@@ -18,20 +18,18 @@ import type { StoryCard } from "@/lib/stories/types";
 import type { Digest, Quote } from "@/lib/types";
 import { REPORT_KINDS, type ReportKind } from "@/lib/reports-view";
 import { nextBriefingRun } from "@/lib/timetable";
-import { IconArrow, IconEye, IconGlobe, IconHistory, IconNews, IconShare, IconSparkles } from "./Icons";
+import { IconArrow, IconEye, IconGlobe, IconHistory, IconNews, IconSparkles } from "./Icons";
 import { useAccount } from "./account";
 import { symName } from "./labels";
 import { optionalPart } from "./on-demand";
 import { usePrefs } from "./prefs";
 import { arrow, fmtPct } from "./primitives";
-import { shareText } from "./share";
 import { useSimpler } from "./simpler";
 import { QuickChip, StockLink } from "./stock-link";
 import { focusStory } from "./story-links";
 import { StoryTools } from "./story-tools";
 import { useStoryMarks } from "./story-marks";
 import { Marked, useMarks, useTermSheet, type OpenTerm } from "./terms";
-import { useToast } from "./toast";
 
 const loadPast = () => import("./story-past").then((m) => m.Past);
 const Past = optionalPart(loadPast);
@@ -88,16 +86,11 @@ function SinceLastRead({ cards, marks }: { cards: StoryCard[]; marks: Record<str
 
 function Story({ card, startOpen, mark, digest, quotes, onTicker, onAsk, canSimplify, textLang, onTerm }: { card: StoryCard; startOpen: boolean; mark?: Mark; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; onAsk?: (q: string, c: StoryCard) => void; canSimplify: boolean; textLang: string; onTerm: OpenTerm }) {
   const { t, lang } = usePrefs();
-  const toast = useToast();
   const [open, setOpen] = useState(startOpen);
   // Story pages are public only in accounts mode (lib/stories/page.ts publicReading).
   const pages = useAccount().mode === "multi";
   const section = linkSection(digest.section);
   const n = card.outlets.length;
-  const share = async () => {
-    const r = await shareText({ title: card.title, text: `${card.title}\n\n${card.what}`, url: storyUrl(window.location.origin, digest.section, card.id, { pages, lang }) });
-    if (r === "copied") toast(t("nav.copied"));
-  };
   const bodyId = `${storyDomId(card.id)}-more`;
   const easy = useSimpler(card, digest);
   // What a folded card shows comes first, so its words are the ones marked.
@@ -139,11 +132,7 @@ function Story({ card, startOpen, mark, digest, quotes, onTicker, onAsk, canSimp
             {t("story.simpler")}
           </button>
         )}
-        <StoryTools id={card.id} digest={digest}>
-          <button className="icon-btn" onClick={share} aria-label={t("story.share")} title={t("story.share")}>
-            <IconShare />
-          </button>
-        </StoryTools>
+        <StoryTools id={card.id} digest={digest} title={card.title} text={card.what} />
       </div>
       {open && (
         <div className="story-more" id={bodyId}>

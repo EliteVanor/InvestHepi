@@ -1,9 +1,12 @@
 "use client";
 
-/** Phones open the system share sheet (Zalo, Messenger, ...); elsewhere the text is copied. */
+/** A phone with a share sheet of its own (Zalo, Messenger, ...). */
+export const hasShareSheet = () => !!navigator.share && window.matchMedia("(max-width: 719px)").matches;
+
+/** Phones open the system share sheet; elsewhere the text is copied. */
 export async function shareText(o: { title: string; text: string; url?: string }): Promise<"shared" | "copied" | "failed"> {
   try {
-    if (navigator.share && window.matchMedia("(max-width: 719px)").matches) {
+    if (hasShareSheet()) {
       await navigator.share(o);
       return "shared";
     }

@@ -272,7 +272,15 @@ const OWNER = "owner@example.com";
   assert.equal(typeof refresh.POST, "function");
   const cfg = (await import(["..", "..", "next.config.mjs"].join("/") as string)).default as { headers: () => Promise<{ source: string; headers: { key: string; value: string }[] }[]> };
   const rules = await cfg.headers();
-  assert.equal(rules[0].source, "/:path*", "applies to every path");
+  // Every address but one (V_45): /embed may stand in a frame, and has nothing in it to press but a link.
+  assert.equal(rules[0].source, "/((?!embed$).*)", "applies to every path but /embed");
+  const rest = new RegExp(`^${rules[0].source}$`);
+  for (const p of ["/", "/day/world", "/embed/x", "/embedded", "/api/today", "/tell/world/today"]) assert.ok(rest.test(p), `${p} may not be framed`);
+  assert.deepEqual(rules.slice(1).map((r) => r.source), ["/embed"]);
+  const ev = Object.fromEntries(rules[1].headers.map((h) => [h.key.toLowerCase(), h.value]));
+  assert.equal(ev["x-frame-options"], undefined);
+  assert.match(ev["content-security-policy"], /default-src 'none'/, "the framed page runs no script and loads nothing");
+  assert.equal(ev["x-content-type-options"], "nosniff");
   const hv = Object.fromEntries(rules[0].headers.map((h) => [h.key.toLowerCase(), h.value]));
   assert.equal(hv["x-content-type-options"], "nosniff");
   assert.equal(hv["referrer-policy"], "strict-origin-when-cross-origin");

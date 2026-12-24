@@ -1,11 +1,11 @@
 import { headers } from "next/headers";
 import { isLang, type LangCode } from "@/lib/languages";
-import { pageLang } from "@/lib/stories/page";
+import { pageLang } from "@/lib/page-lang";
 import { LEARN } from "@/lib/terms/words";
 
 /** No such word: a mistyped link. Answered with a real 404. */
 export default async function WordGone() {
-  const lang = pageLang(undefined, (await headers()).get("accept-language"), isLang) as LangCode;
+  const lang = pageLang({}, (await headers()).get("accept-language"));
   const w = LEARN[lang];
   return (
     <main className="legal story-page learn" lang={lang}>

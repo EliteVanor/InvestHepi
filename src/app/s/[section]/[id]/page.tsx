@@ -3,6 +3,7 @@
  * shows the story, and search engines and "print" get plain text. Reads the store only (lib/stories/page.ts):
  * no AI, no news fetch. An id that has no card answers 404 (not-found.tsx).
  */
+import { PageLangs, ReadIn } from "@/components/page-langs";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -22,7 +23,8 @@ import { appStoryPath, linkSection, storyPath, type LinkSection } from "@/lib/st
 import { PagePlayer } from "@/components/page-player";
 import { cardParts, playWords } from "@/lib/play-queue";
 import { PAGE_WORDS } from "@/lib/stories/page-words";
-import { pageLang, publicReading, readStory } from "@/lib/stories/page";
+import { linkToSend, pageLang } from "@/lib/page-lang";
+import { publicReading, readStory } from "@/lib/stories/page";
 import { pastView } from "@/lib/stories/past-view";
 import { storyQuestions } from "@/lib/stories/questions";
 import { CARD_TTL_SEC } from "@/lib/stories/store";
@@ -32,7 +34,7 @@ import type { TermId } from "@/lib/terms/ids";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ section: string; id: string }>; searchParams: Promise<{ lang?: string | string[]; with?: string | string[] }> };
+type Props = { params: Promise<{ section: string; id: string }>; searchParams: Promise<{ lang?: string | string[]; hl?: string | string[]; with?: string | string[] }> };
 
 /** One read for the tags and the page. */
 const read = cache((section: LinkSection, id: string, lang: string) => readStory(section, id, lang));
@@ -45,8 +47,9 @@ async function open({ params, searchParams }: Props) {
   try {
     id = decodeURIComponent(raw);
   } catch {}
-  const { lang: q, with: w } = await searchParams;
-  const lang = pageLang(typeof q === "string" ? q : undefined, (await headers()).get("accept-language"), isLang) as LangCode;
+  const q = await searchParams;
+  const w = q.with;
+  const lang = pageLang(q, (await headers()).get("accept-language"));
   const r = await read(section, id, lang);
   if (r.kind === "gone") notFound();
   // The same story in a second language, next to the first (V_34): stored text only, like the page.
@@ -67,7 +70,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     title: `${card.title} · InvestHepi`,
     description,
     ...(appUrl() ? { alternates: { canonical: storyPath(section, id) } } : {}),
-    openGraph: { type: "article", siteName: "InvestHepi", title: card.title, description, url: storyPath(section, id, lang), locale: langInfo(lang).locale.replace("-", "_"), publishedTime: card.explainedAt, section: t(sectionKey(section)), images: [image] },
+    openGraph: { type: "article", siteName: "InvestHepi", title: card.title, description, url: linkToSend(storyPath(section, id), lang), locale: langInfo(lang).locale.replace("-", "_"), publishedTime: card.explainedAt, section: t(sectionKey(section)), images: [image] },
     twitter: { card: "summary_large_image", title: card.title, description, images: [image] },
     // The card is deleted after 3 days, so search engines are told when to drop the page.
     robots: { index: true, unavailable_after: new Date(Date.parse(card.explainedAt) + CARD_TTL_SEC * 1000).toISOString() },
@@ -84,6 +87,7 @@ export default async function StoryPage(props: Props) {
         ← {t("sp.back")}
       </a>
       <span>{t(sectionKey(section))}</span>
+      <ReadIn lang={lang} />
     </nav>
   );
   if (r.kind === "down")
@@ -314,6 +318,7 @@ export default async function StoryPage(props: Props) {
           )}
         </nav>
       )}
+      <PageLangs lang={lang} />
       <footer className="legal-foot">
         <a href={`/learn?lang=${lang}`}>{t("term.all")}</a> · <a href={lang === "vi" ? "/about?lang=vi" : "/about"}>{t("foot.about")}</a> · <a href="/privacy">{t("foot.privacy")}</a> · <a href="/terms">{t("foot.terms")}</a> · <a href="/">InvestHepi</a>
       </footer>

@@ -2,6 +2,7 @@
  * V_42: the next 24 hours on the stock markets. The page holds only words; the line is made on the device (today/line.ts), so it opens at once
  * and again without a network. A password app shows it too: its numbers ask for the password like every other. The market is in the address.
  */
+import { ReadIn } from "@/components/page-langs";
 import "../styles/long.css";
 import "../styles/today.css";
 import type { Metadata } from "next";
@@ -15,7 +16,8 @@ import { makeT } from "@/lib/i18n";
 import { isLang, type LangCode } from "@/lib/languages";
 import { pageMeta } from "@/lib/page-meta";
 import { STOCK_WORDS } from "@/lib/stock/words";
-import { pageLang, publicReading } from "@/lib/stories/page";
+import { pageLang } from "@/lib/page-lang";
+import { publicReading } from "@/lib/stories/page";
 import { termsIn } from "@/lib/terms/all";
 import { todayPath } from "@/lib/today/path";
 import { TERM_OF } from "@/lib/today/view";
@@ -27,7 +29,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 async function read({ searchParams }: Props): Promise<{ lang: LangCode; market: HomeId | null }> {
   const q = await searchParams;
-  return { lang: pageLang(typeof q.lang === "string" ? q.lang : undefined, (await headers()).get("accept-language"), isLang) as LangCode, market: isHomeId(q.market) ? q.market : null };
+  return { lang: pageLang(q, (await headers()).get("accept-language")), market: isHomeId(q.market) ? q.market : null };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -49,6 +51,7 @@ export default async function TodayServerPage(props: Props) {
         <a href="/" className="legal-back" data-back>
           ← {t("sp.back")}
         </a>
+        <ReadIn lang={lang} />
       </nav>
       <h1>{w.title}</h1>
       <p>{w.intro}</p>

@@ -3,43 +3,40 @@
  * For paper, an old phone, a slow network, or slow reading. The stored briefing, or while there is none (or it is
  * over a day old) the grouped headlines the front page shows too (built at most every 15 minutes, no AI).
  */
+import { PageLangs, ReadIn } from "@/components/page-langs";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { LinkedText } from "@/components/linked-text";
+import { EmbedCode } from "@/components/embed-code";
+import { SharePicture } from "@/components/share-picture";
 import { LocalTime, StoryActions } from "@/components/story-page";
-import { isStaleBriefing } from "@/lib/briefings";
 import { dayView } from "@/lib/day-view";
 import { makeT, type MsgKey } from "@/lib/i18n";
 import { isLang, langInfo, type LangCode } from "@/lib/languages";
 import { dayAsked, oldDay } from "@/lib/old-day/read";
 import { DAY_WORDS } from "@/lib/old-day/words";
-import { rulesVariant } from "@/lib/pipeline";
+import { tellWords } from "@/lib/tell/words";
+import { dayDigest } from "@/lib/tell/read";
 import { safeHttpUrl } from "@/lib/safe-url";
-import { LINK_SECTIONS, linkSection, storyPath, type LinkSection } from "@/lib/stories/link";
+import { LINK_SECTIONS, linkSection, storyPath } from "@/lib/stories/link";
 import { pageMeta } from "@/lib/page-meta";
-import { pageLang, publicReading, sectionBriefing } from "@/lib/stories/page";
+import { pageLang } from "@/lib/page-lang";
+import { publicReading } from "@/lib/stories/page";
 import { dayPath, OldDayPage } from "@/components/old-day";
 import { PagePlayer } from "@/components/page-player";
 import { dayItems, playWords } from "@/lib/play-queue";
 import { storyDomId } from "@/lib/stories/view";
 import { PAGE_WORDS } from "@/lib/stories/page-words";
-import { withMemo } from "@/lib/store";
 import type { TermId } from "@/lib/terms/ids";
-import type { Digest } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-type Props = { params: Promise<{ section: string }>; searchParams: Promise<{ lang?: string | string[] }> };
+type Props = { params: Promise<{ section: string }>; searchParams: Promise<{ lang?: string | string[]; hl?: string | string[] }> };
 
-const read = cache(async (section: LinkSection, lang: string): Promise<Digest | null> => {
-  const d = await sectionBriefing(section, lang).catch(() => null);
-  if (d?.stories?.length && !isStaleBriefing(d)) return d;
-  const live = await withMemo(() => rulesVariant(section, lang)).catch(() => null);
-  return live?.plainStories?.length ? live : d?.stories?.length ? d : null;
-});
+const read = cache(dayDigest);
 
 /** A section's day today, or (V_44) one calendar day of all three. */
 async function open({ params, searchParams }: Props) {
@@ -47,8 +44,7 @@ async function open({ params, searchParams }: Props) {
   const section = linkSection(asked);
   const date = section ? null : dayAsked(asked);
   if ((!section && !date) || !publicReading()) notFound();
-  const q = (await searchParams).lang;
-  const lang = pageLang(typeof q === "string" ? q : undefined, (await headers()).get("accept-language"), isLang) as LangCode;
+  const lang = pageLang(await searchParams, (await headers()).get("accept-language"));
   return { section, date, lang };
 }
 
@@ -60,7 +56,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     return { ...pageMeta({ lang, at: (l) => dayPath(date!, l), title, description: DAY_WORDS[lang].meta.replace("{d}", title) }), ...(d?.said.length ? {} : { robots: { index: false } }) };
   }
   const title = `${PAGE_WORDS[lang].day}: ${makeT(lang)(`sec.${section}` as MsgKey)}`;
-  return pageMeta({ lang, at: (l) => `/day/${section}?lang=${l}`, title, description: PAGE_WORDS[lang].dayNote });
+  return pageMeta({ lang, at: (l) => `/day/${section}?lang=${l}`, title, description: PAGE_WORDS[lang].dayNote, image: `/day/${section}/image?lang=${lang}&wide=1` });
 }
 
 export default async function DayPage(props: Props) {
@@ -91,6 +87,7 @@ export default async function DayPage(props: Props) {
             </a>
           ))}
         </span>
+        <ReadIn lang={lang} />
       </nav>
       <h1>
         {w.day}: {name}
@@ -175,8 +172,11 @@ export default async function DayPage(props: Props) {
             </p>
           )}
           <StoryActions title={`${w.day}: ${name}`} text={w.dayNote} full={full} url={`/day/${section}?lang=${lang}`} lang={lang} words={{ share: t("nav.share"), copy: t("sp.copy"), print: t("sp.print"), copied: t("nav.copied") }} />
+          <SharePicture url={`/day/${section}/image?lang=${lang}`} name={`investhepi-${section}-${d.generatedAt.slice(0, 10)}-${lang}.png`} words={{ share: tellWords(lang).day, failed: t("track.pictureFail") }} />
+          <EmbedCode src={`/embed?section=${section}&lang=${lang}`} words={{ title: tellWords(lang).embed, note: tellWords(lang).embedNote, copy: tellWords(lang).copy, copied: t("nav.copied") }} />
         </>
       )}
+      <PageLangs lang={lang} />
       <footer className="legal-foot">
         <a href={`/learn?lang=${lang}`}>{t("term.all")}</a> · <a href={lang === "vi" ? "/about?lang=vi" : "/about"}>{t("foot.about")}</a> · <a href="/privacy">{t("foot.privacy")}</a> · <a href="/terms">{t("foot.terms")}</a> · <a href="/">InvestHepi</a>
       </footer>

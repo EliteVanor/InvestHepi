@@ -2,6 +2,7 @@
  * V_44: the search on a page of its own (`/search?q=`), with filters for stories and headlines. The page is the same for everyone; what is
  * typed is asked by the browser in a POST, and the addresses written here keep it after the "#" (lib/find/path.ts).
  */
+import { ReadIn } from "@/components/page-langs";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -12,7 +13,8 @@ import { findWords } from "@/lib/find/words";
 import { makeT } from "@/lib/i18n";
 import { isLang, type LangCode } from "@/lib/languages";
 import { pageMeta } from "@/lib/page-meta";
-import { pageLang, publicReading } from "@/lib/stories/page";
+import { pageLang } from "@/lib/page-lang";
+import { publicReading } from "@/lib/stories/page";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +23,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 async function read({ searchParams }: Props) {
   if (!publicReading()) notFound();
   const q = await searchParams;
-  return { lang: pageLang(typeof q.lang === "string" ? q.lang : undefined, (await headers()).get("accept-language"), isLang) as LangCode, asked: "q" in q };
+  return { lang: pageLang(q, (await headers()).get("accept-language")), asked: "q" in q };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -40,6 +42,7 @@ export default async function SearchServerPage(props: Props) {
         <a href="/" className="legal-back" data-back>
           ← {t("sp.back")}
         </a>
+        <ReadIn lang={lang} />
       </nav>
       <h1>{t("search.title")}</h1>
       <p>{t("search.hint")}</p>

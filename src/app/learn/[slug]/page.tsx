@@ -3,6 +3,7 @@
  * store; an AI concept card is read from the kept list (lib/terms/page.ts). Another spelling of a built-in word
  * goes to its page; anything else answers 404 (not-found.tsx).
  */
+import { PageLangs, ReadIn } from "@/components/page-langs";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -13,7 +14,7 @@ import { StoryActions } from "@/components/story-page";
 import { makeT } from "@/lib/i18n";
 import { isLang, type LangCode } from "@/lib/languages";
 import { pageMeta } from "@/lib/page-meta";
-import { pageLang } from "@/lib/stories/page";
+import { pageLang } from "@/lib/page-lang";
 import { SLUG_MAX, SLUG_RE } from "@/lib/stories/view";
 import { TERMS, termsIn } from "@/lib/terms/all";
 import { isTermId, termForSlug, termMeta, type TermId } from "@/lib/terms/ids";
@@ -22,7 +23,7 @@ import { LEARN } from "@/lib/terms/words";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ lang?: string | string[] }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ lang?: string | string[]; hl?: string | string[] }> };
 interface Word {
   name: string;
   /** The English name, for a reader of another language (news and apps often use it). */
@@ -35,8 +36,7 @@ interface Word {
 
 async function open({ params, searchParams }: Props): Promise<{ slug: string; lang: LangCode; word: Word | null }> {
   const { slug } = await params;
-  const q = (await searchParams).lang;
-  const lang = pageLang(typeof q === "string" ? q : undefined, (await headers()).get("accept-language"), isLang) as LangCode;
+  const lang = pageLang(await searchParams, (await headers()).get("accept-language"));
   if (slug.length > SLUG_MAX || !SLUG_RE.test(slug)) notFound();
   const id = termForSlug(slug);
   if (id && id !== slug) permanentRedirect(`/learn/${id}?lang=${lang}`);
@@ -71,6 +71,7 @@ export default async function LearnWordPage(props: Props) {
         ← {w.back}
       </a>
       <a href="/">{t("sp.back")}</a>
+      <ReadIn lang={lang} />
     </nav>
   );
   if (!word)
@@ -127,6 +128,7 @@ export default async function LearnWordPage(props: Props) {
       <StoryActions title={word.name} text={text} full={text} url={`/learn/${slug}?lang=${lang}`} lang={lang} words={{ share: w.share, copy: t("sp.copy"), print: t("sp.print"), copied: t("nav.copied") }} />
       <Listen text={[word.name, word.plain, word.example].filter(Boolean).join(".\n")} lang={word.lang} words={{ listen: t("nav.listen"), stop: t("nav.stop") }} />
       <LearnRead slug={slug} />
+      <PageLangs lang={lang} />
       <footer className="legal-foot">
         <p>{w.madeUp}</p>
         <a href={lang === "vi" ? "/about?lang=vi" : "/about"}>{t("foot.about")}</a> · <a href="/privacy">{t("foot.privacy")}</a> · <a href="/terms">{t("foot.terms")}</a> · <a href="/">InvestHepi</a>

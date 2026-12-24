@@ -6,13 +6,14 @@ import { WHAT } from "@/lib/stock/industries";
 import { symbolFrom } from "@/lib/stock/path";
 import { whoIs } from "@/lib/stock/who";
 import { STOCK_WORDS } from "@/lib/stock/words";
-import { pageLang, publicReading } from "@/lib/stories/page";
+import { pageLang } from "@/lib/page-lang";
+import { publicReading } from "@/lib/stories/page";
 import { clip } from "@/lib/stories/view";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request, { params }: { params: Promise<{ symbol: string }> }) {
-  const lang = pageLang(new URL(req.url).searchParams.get("lang") ?? undefined, null, isLang) as LangCode;
+  const lang = pageLang({ lang: new URL(req.url).searchParams.get("lang") ?? undefined }, null);
   const r = publicReading() ? await whoIs(symbolFrom((await params).symbol), () => false) : null;
   // Nothing we know by ourselves: the site's own preview.
   if (r?.kind !== "ok") return Response.redirect(new URL("/opengraph-image", req.url), 302);
@@ -22,7 +23,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ symbol: 
   const what = it.kind === "market" ? w.market : it.kind === "fund" ? w.fund : it.industry ? WHAT[lang][it.industry][1] : "";
   return new ImageResponse(
     (
-      <ShareFrame right={it.symbol.replace(/\.VN$/, "")} foot={[`${w.why}`, it.floor ?? ""]}>
+      <ShareFrame lang={lang} right={it.symbol.replace(/\.VN$/, "")} foot={[`${w.why}`, it.floor ?? ""]}>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <div style={{ display: "flex", fontSize: name.length > 24 ? 72 : 96, lineHeight: 1.15, letterSpacing: -1 }}>{name}</div>
           <div style={{ display: "flex", fontSize: 40, lineHeight: 1.35, color: "#c7c7cc" }}>{what}</div>

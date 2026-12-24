@@ -8,7 +8,8 @@ import { ShareFrame } from "@/components/share-frame";
 import { makeT, type MsgKey } from "@/lib/i18n";
 import { isLang, langInfo, type LangCode } from "@/lib/languages";
 import { linkSection } from "@/lib/stories/link";
-import { pageLang, publicReading } from "@/lib/stories/page";
+import { pageLang } from "@/lib/page-lang";
+import { publicReading } from "@/lib/stories/page";
 import { withMemo } from "@/lib/store";
 import { computeStats, loadCalls, SHARED_CALLS } from "@/lib/track";
 import { CATEGORIES, EARLY_CALLS, type Category } from "@/lib/track-view";
@@ -22,7 +23,7 @@ export async function GET(req: Request) {
   const section = linkSection(p.get("section"));
   const view = CATEGORIES.find((c) => c === p.get("view"));
   if (!section || !view || !publicReading()) return Response.json({ error: "bad request" }, { status: 400 });
-  const lang = pageLang(p.get("lang") ?? undefined, null, isLang) as LangCode;
+  const lang = pageLang({ lang: p.get("lang") ?? undefined }, null);
   const d = computeStats(await withMemo(() => loadCalls(SHARED_CALLS[section])).catch(() => [])).categories[view].direction;
   if (d.rate == null || d.low == null || d.high == null) return Response.json({ error: "nothing graded" }, { status: 404 });
   const t = makeT(lang);
@@ -37,7 +38,7 @@ export async function GET(req: Request) {
   );
   return new ImageResponse(
     (
-      <ShareFrame right={`${t(`sec.${section}` as MsgKey)} · ${t(KIND[view])}`} foot={[d.n < EARLY_CALLS ? t("track.early") : t("track.title"), date]}>
+      <ShareFrame lang={lang} right={`${t(`sec.${section}` as MsgKey)} · ${t(KIND[view])}`} foot={[d.n < EARLY_CALLS ? t("track.early") : t("track.title"), date]}>
         <div style={{ display: "flex", justifyContent: "space-between" }}>
           {box(pct(d.rate), t("track.dirRateDays", { n: d.calls, days: d.n }), t("track.likely", { lo: Math.round(d.low * 100), hi: Math.round(d.high * 100) }))}
           {box(pct(d.base), t("track.alwaysUp"), "")}

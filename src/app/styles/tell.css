@@ -1,0 +1,63 @@
+/* V_45: "Explain it to..." : the sheet, the large-word page and the class sheet on paper. */
+.tell { display: grid; gap: 14px; }
+.tell p { margin: 0; }
+.tell-of { font-weight: 600; font-size: calc(16px * var(--read)); line-height: 1.35; overflow-wrap: anywhere; }
+.tell-to { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+.tell-to span { height: 100%; align-content: center; justify-items: start; text-align: left; gap: 2px; padding: 10px 14px; }
+.tell-to b { font-weight: 600; }
+.tell-to small { font-size: calc(13px * var(--read)); font-weight: 400; color: var(--label-2); }
+.tell-to input:checked + span small { color: inherit; }
+.tell-lang { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: calc(15px * var(--read)); }
+.tell-lang .input { flex: 1 1 160px; width: auto; min-height: 44px; height: auto; font-size: 16px; }
+.tell-text { white-space: pre-line; max-height: 260px; overflow: auto; padding: 14px 16px; border-radius: 14px; background: var(--fill-2); font-size: calc(15px * var(--read)); line-height: 1.5; overflow-wrap: anywhere; }
+.tell-text:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tell-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tell-go > .btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; min-width: 130px; min-height: 44px; height: auto; padding: 10px 20px; }
+.tell-go .btn-primary svg { width: 17px; height: 17px; }
+.tell-go .pill-btn { height: auto; min-height: 44px; padding: 8px 16px; font-size: calc(14px * var(--read)); }
+.tell-go .share-pic { margin: 0; }
+.tell .muted { font-size: calc(14px * var(--read)); }
+
+/* The page a parent opens: 22 px words at the standard size, one column, nothing small but the foot. */
+.tell-big { font-size: calc(22px * var(--read)); line-height: 1.55; }
+.tell-big h1 { font-size: calc(32px * var(--read)); }
+.tell-big h2 { font-size: calc(18px * var(--read)); margin-top: 32px; }
+.tell-big .sp-note { font-size: calc(17px * var(--read)); }
+.tell-warn { padding: 14px 16px; border-radius: 14px; background: var(--fill); }
+.tell-warn a { display: inline-block; padding: 6px 0; }
+.tell-heads { margin: 0; padding-left: 20px; }
+.tell-heads li { margin: 6px 0; overflow-wrap: anywhere; }
+.tell-more { list-style: none; margin: 28px 0 0; padding: 0 !important; font-size: calc(17px * var(--read)); }
+.tell-more li { margin: 0; border-top: 0.5px solid var(--sep); }
+.tell-more a { display: flex; align-items: center; min-height: 48px; padding: 8px 0; }
+
+/* The class sheet: on a screen one column, on paper one leaf (the back starts on its own page). */
+.ts-top { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: calc(14px * var(--read)); color: var(--label-2); }
+.ts-blank { flex: 1 1 160px; border-bottom: 1px solid var(--label-3); }
+.ts-blank.short { flex: 0 1 140px; }
+.ts-words, .ts-words dd { margin: 0; }
+.ts-words div { margin: 6px 0; }
+.ts-words dt { display: inline; font-weight: 600; }
+.ts-words dt::after { content: ": "; }
+.ts-words dd { display: inline; }
+.ts-ask li, .ts-answers li { margin: 10px 0; }
+.ts-answers b { display: block; font-weight: 600; }
+.ts-lines { display: none; }
+.ts-print { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  .story-page.tell-sheet { font-size: 11pt; line-height: 1.4; }
+  .tell-sheet h1 { font-size: 17pt; margin: 6pt 0 4pt; }
+  .tell-sheet h2 { font-size: 11.5pt; color: #000; margin: 11pt 0 3pt; }
+  .tell-sheet p { margin: 0 0 5pt; }
+  .tell-sheet .ts-top { font-size: 10pt; margin-bottom: 10pt; }
+  .tell-sheet .ts-print { display: block; font-size: 9.5pt; color: #444; }
+  .tell-sheet .tell-heads li { margin: 2pt 0; }
+  .tell-sheet .ts-words div { margin: 3pt 0; }
+  .tell-sheet .ts-lines { display: block; }
+  .ts-lines i { display: block; height: 21pt; border-bottom: 0.75pt solid #999; }
+  .ts-back { break-before: page; }
+  .tell-sheet .sp-top, .tell-big .sp-top { display: none; }
+  .story-page.tell-big { font-size: 16pt; }
+  .tell-warn { background: none; border: 1pt solid #000; }
+}

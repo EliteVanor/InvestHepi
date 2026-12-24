@@ -1,4 +1,5 @@
 /** V_34: how to put the app on a home screen. The reader's own kind of phone is open, the others fold. No store, no script needed. */
+import { PageLangs, ReadIn } from "@/components/page-langs";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { ChosenLang } from "@/components/chosen-lang";
@@ -6,15 +7,14 @@ import { appUrl } from "@/lib/app-url";
 import { makeT } from "@/lib/i18n";
 import { DEVICES, deviceOf, INSTALL } from "@/lib/install-words";
 import { isLang, LANGUAGES, type LangCode } from "@/lib/languages";
-import { pageLang } from "@/lib/stories/page";
+import { pageLang } from "@/lib/page-lang";
 
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ lang?: string | string[] }> };
+type Props = { searchParams: Promise<{ lang?: string | string[]; hl?: string | string[] }> };
 
 async function langOf({ searchParams }: Props): Promise<LangCode> {
-  const q = (await searchParams).lang;
-  return pageLang(typeof q === "string" ? q : undefined, (await headers()).get("accept-language"), isLang) as LangCode;
+  return pageLang(await searchParams, (await headers()).get("accept-language"));
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -39,6 +39,7 @@ export default async function InstallPage(props: Props) {
         <a href="/" className="legal-back">
           ← {t("sp.back")}
         </a>
+        <ReadIn lang={lang} />
       </nav>
       <h1>{w.title}</h1>
       <p>{w.intro}</p>
@@ -53,6 +54,7 @@ export default async function InstallPage(props: Props) {
         </details>
       ))}
       <p className="legal-updated">{w.note}</p>
+      <PageLangs lang={lang} />
       <footer className="legal-foot">
         <a href={lang === "vi" ? "/about?lang=vi" : "/about"}>{t("foot.about")}</a> · <a href="/privacy">{t("foot.privacy")}</a> · <a href="/terms">{t("foot.terms")}</a> · <a href="/">InvestHepi</a>
       </footer>

@@ -8,19 +8,19 @@ import { appUrl } from "@/lib/app-url";
 import { guideIn } from "@/lib/guide/all";
 import { SIGNS } from "@/lib/guide/types";
 import { isLang } from "@/lib/languages";
-import { pageLang } from "@/lib/stories/page";
+import { pageLang } from "@/lib/page-lang";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  const lang = pageLang(new URL(req.url).searchParams.get("lang") ?? undefined, null, isLang);
+  const lang = pageLang({ lang: new URL(req.url).searchParams.get("lang") ?? undefined }, null);
   const w = guideIn(lang).safe;
   const wide = new URL(req.url).searchParams.get("wide") === "1";
   const cache = { "Cache-Control": "public, max-age=3600, s-maxage=86400" };
   if (wide)
     return new ImageResponse(
       (
-        <ShareFrame right="" foot={[w.picFoot, ""]}>
+        <ShareFrame lang={lang} right="" foot={[w.picFoot, ""]}>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ fontSize: 58, lineHeight: 1.1, marginBottom: 20 }}>{w.picTitle}</div>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between" }}>
@@ -38,7 +38,7 @@ export async function GET(req: Request) {
     );
   return new ImageResponse(
     (
-      <ShareFrame right="" foot={[appUrl() ? `${appUrl()!.replace(/^https?:\/\//, "")}/safe` : "", ""]}>
+      <ShareFrame lang={lang} right="" foot={[appUrl() ? `${appUrl()!.replace(/^https?:\/\//, "")}/safe` : "", ""]}>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 66, lineHeight: 1.15, marginBottom: 34 }}>{w.picTitle}</div>
           {SIGNS.map((s, i) => (

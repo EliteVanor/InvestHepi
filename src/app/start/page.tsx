@@ -2,6 +2,7 @@
  * V_36: seven short lessons for someone who has never invested, on one page: it reads without scripts, and once
  * opened it opens again without a network. The words are in lib/guide/<lang>.ts. No product is named.
  */
+import { ReadIn } from "@/components/page-langs";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { FeeCalc } from "@/components/fee-calc";
@@ -18,16 +19,16 @@ import { makeT } from "@/lib/i18n";
 import { LONG_WORDS } from "@/lib/long/words";
 import { isLang, langInfo, type LangCode } from "@/lib/languages";
 import { pageMeta } from "@/lib/page-meta";
-import { pageLang, publicReading } from "@/lib/stories/page";
+import { pageLang } from "@/lib/page-lang";
+import { publicReading } from "@/lib/stories/page";
 import type { TermId } from "@/lib/terms/ids";
 
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ lang?: string | string[] }> };
+type Props = { searchParams: Promise<{ lang?: string | string[]; hl?: string | string[] }> };
 
 async function langOf({ searchParams }: Props): Promise<LangCode> {
-  const q = (await searchParams).lang;
-  return pageLang(typeof q === "string" ? q : undefined, (await headers()).get("accept-language"), isLang) as LangCode;
+  return pageLang(await searchParams, (await headers()).get("accept-language"));
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -89,6 +90,7 @@ export default async function StartPage(props: Props) {
         <a href="/" className="legal-back">
           ← {t("sp.back")}
         </a>
+        <ReadIn lang={lang} />
       </nav>
       <h1>{w.title}</h1>
       <p>{w.intro}</p>
