@@ -2,9 +2,9 @@
  * V_44: one calendar day on a page (`/day/<date>`): what each section said (said.ts), what the markets did that day and since, how our
  * model's calls for that day ended, how the stories went on, and what was or is planned. No AI and no news request.
  *
- * Cost: one MGET per day, language and instance every 5 minutes. The closes are the ones /today reads once an hour.
+ * Cost: one MGET per day, language and instance every 5 minutes. The closes are the ones /today reads, finished days only.
  */
-import { inTime, keeper } from "../day-parts";
+import { keeper } from "../day-parts";
 import { dayIn } from "../dates";
 import { DAYS_BACK, dayInReach } from "../find/days";
 import { HOME_IDS, type HomeId } from "../home-id";
@@ -16,12 +16,11 @@ import { saidKey, type SaidDay } from "../said";
 import { endOf, type CallEnd } from "../stock/page";
 import { getMany, storeDown } from "../store";
 import { LINK_SECTIONS, type LinkSection } from "../stories/link";
-import { indexCloses } from "../today/read";
+import { finishedCloses } from "../today/read";
 import { gradeDateOf, horizonOf, SHARED_CALLS } from "../track";
 import type { Call, CalendarEvent, Direction } from "../types";
 
 const KEEP_MS = 5 * 60_000;
-const CLOSES_MS = 6000;
 /** A story is followed this many days. */
 const AFTER = 3;
 
@@ -101,7 +100,7 @@ export function oldDay(date: string, lang: string, now = new Date()): Promise<Ol
     const days = Array.from({ length: AFTER + 1 }, (_, i) => addDays(date, i));
     const keys = LINK_SECTIONS.flatMap((s) => days.flatMap((d) => [saidKey(s, d), saidKey(s, d, lang)]));
     const calls = Object.values(SHARED_CALLS);
-    const [got, closes] = await Promise.all([getMany<unknown>([...keys, ...calls]), inTime(indexCloses(now), CLOSES_MS)]);
+    const [got, closes] = await Promise.all([getMany<unknown>([...keys, ...calls]), finishedCloses(now)]);
     const read = (s: LinkSection, d: string) => {
       const i = keys.indexOf(saidKey(s, d));
       return ((got[i + 1] ?? got[i]) as SaidDay | null) ?? null;
@@ -111,7 +110,7 @@ export function oldDay(date: string, lang: string, now = new Date()): Promise<Ol
       if (day) out.said.push({ section, day, later: laterOf(day, days.slice(1).flatMap((d) => (read(section, d) ? [{ date: d, day: read(section, d)! }] : []))) });
     }
     out.down = !!storeDown() && !out.said.length;
-    if (closes) out.moves = HOME_IDS.flatMap((id) => (closes.get(HOME_MARKETS[id].index)?.length ? [moveOf(id, closes.get(HOME_MARKETS[id].index)!, date)] : []));
+    out.moves = HOME_IDS.flatMap((id) => (closes?.get(id)?.length ? [moveOf(id, closes.get(id)!, date)] : []));
     const byId = new Map(got.slice(keys.length).flatMap((l) => (Array.isArray(l) ? (l as Call[]) : [])).filter((c) => gradeDateOf(c) === date).map((c) => [`${c.id}|${c.direction}`, c]));
     out.calls = [...byId.values()].map((c) => ({ ticker: c.ticker, week: horizonOf(c) === "w", direction: c.direction, end: endOf(c), ...(c.returnPct != null && c.gradedAt ? { pct: c.returnPct } : {}) }));
     return out;

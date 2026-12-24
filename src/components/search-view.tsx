@@ -48,7 +48,10 @@ function Search({ lang, w, label, placeholder, count, sections }: Props) {
     return () => window.removeEventListener("hashchange", take);
   }, []);
   useEffect(() => {
-    if (read) window.history.replaceState(window.history.state, "", searchPath(q, lang, { section: market, days }));
+    if (!read) return;
+    // Opened without a language: it stays that way, because the copy for days without a network is kept under that address.
+    const to = searchPath(q, lang, { section: market, days });
+    window.history.replaceState(window.history.state, "", new URLSearchParams(window.location.search).has("lang") ? to : to.replace(/\?lang=\w+/, ""));
   }, [read, q, market, days, lang]);
   // Without a network the word list still answers: its files are fetched while there is one.
   useEffect(() => {
@@ -95,7 +98,7 @@ function Search({ lang, w, label, placeholder, count, sections }: Props) {
       <p className="sr-only" role="status">
         {typed && found && !loading ? (rows.length ? count.replace("{n}", String(rows.length)).replace("{name}", () => rows[0].title) : w.none.replace("{q}", () => typed)) : ""}
       </p>
-      <div aria-busy={loading}>{typed && found && <FindResults found={found} q={typed} failed={failed} w={w} lang={lang} tz={tz} sections={sections} h="h2" />}</div>
+      <div aria-busy={loading || (!!typed && !found)}>{typed && found && <FindResults found={found} q={typed} failed={failed} w={w} lang={lang} tz={tz} sections={sections} h="h2" />}</div>
       <p className="story-trust">{w.private}</p>
     </>
   );

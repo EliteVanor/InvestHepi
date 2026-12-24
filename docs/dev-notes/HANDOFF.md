@@ -934,3 +934,17 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
 
 **Next.** V_44 (`docs/rounds-plan.md`).
+
+## Dec 24 2026: find anything (branch `V_44-find-anything`)
+
+**Asked.** The scheduled round V_44 of [`docs/rounds-plan.md`](../rounds-plan.md). The approval covers the plan and the merge.
+
+**What changed.** `lib/find/` and `/search` (one search for seven kinds of answers), `POST /api/search` instead of GET, `lib/said.ts` (each day kept in short for 45 days), `lib/old-day/` and `/day/<date>`, `lib/planned.ts`. Rules are in `CLAUDE.md`: "Find anything" and "One day".
+
+**Decisions.** What people type stays out of addresses, because hosts log addresses: a POST, and a "#" part on the page. "One letter off" is shown as close, never as a match. Two letters off is only offered when nothing else fits. A story is listed once, although two sections had it. The day pages are not in the site map: they are empty until the database is back.
+
+**Traps found.** An icon without a size grows as wide as its box. A list that does not come must be remembered as "not there" for some minutes, or every search asks again. The daily table holds today's price while a session runs: use `finishedCloses`, never the raw rows. VNDirect has no IBEX.
+
+**Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
+
+**Next.** V_45 (`docs/rounds-plan.md`), with plan review 3 first.

@@ -69,25 +69,39 @@ export function dividendsIn(j: unknown, today: string): DividendDay[] {
 }
 
 const slow = keeper(8);
+const ends = keeper(1);
 /** A year of daily closes of the 11 home indexes, read once an hour. */
-export const indexCloses = (now: Date): Promise<Map<string, Row[]> | null> =>
+const indexCloses = (now: Date): Promise<Map<string, Row[]> | null> =>
   slow.get("closes", now.getTime(), HOUR, async () => {
     const [world, vn] = await Promise.all([worldDaily(HOME_IDS.filter((id) => id !== "vn").map((id) => HOME_MARKETS[id].index), DAYS), vndirectDaily([HOME_MARKETS.vn.index], DAYS)]);
     const rows = new Map([...world, ...vn].map(([s, bars]) => [s, bars.map((b): Row => [dayIn("UTC", b.t * 1000), b.c])]));
     if (!rows.size) throw new Error("no closes");
     return rows;
   });
+const symbol = (id: HomeId) => HOME_MARKETS[id].index;
+type Quotes = Awaited<ReturnType<typeof currentQuotes>>;
+/** One index's finished days: a price from inside today's session is no close. Pure. */
+export function finished(id: HomeId, all: Row[], quotes: Quotes | null, now: Date): Row[] {
+  const done = lastFinishedSession(symbol(id), now);
+  const rows = all.filter(([d]) => d <= done);
+  const q = quotes?.find((x) => x.symbol === symbol(id) && x.basis === "level");
+  // The daily table comes a day late for some exchanges: the finished session of the quote is its next row, when it is the very next one.
+  return rows.length > 0 && !!q && q.session <= done && q.session === nextTradingDay(rows.at(-1)![0], HOME_MARKETS[id].tz) ? [...rows, [q.session, q.price]] : rows;
+}
+/** A year of finished daily closes of the home indexes, for all day pages, 5 minutes old at most; an index without any is left out. */
+export const finishedCloses = (now: Date): Promise<Map<HomeId, Row[]> | null> =>
+  ends.get("ends", now.getTime(), 5 * 60_000, async () => {
+    const [quotes, closes] = await Promise.all([inTime(currentQuotes(HOME_IDS.map(symbol), { now }), QUOTES_MS), inTime(indexCloses(now), LEVELS_MS)]);
+    if (!closes) throw new Error("no closes");
+    return new Map(HOME_IDS.flatMap((id) => (closes.get(symbol(id))?.length ? [[id, finished(id, closes.get(symbol(id))!, quotes, now)] as const] : [])));
+  });
 const reader = dayReader<TodayData>(
   () => 5 * 60_000,
   async (now) => {
     const out: TodayData = { at: now.toISOString(), indexes: {}, levels: {}, results: [], dividends: [], missing: [] };
-    const symbol = (id: HomeId) => HOME_MARKETS[id].index;
     const [quotes, closes, results, dividends] = await Promise.all([
       inTime(currentQuotes(HOME_IDS.map(symbol), { now }), QUOTES_MS),
-      inTime(
-        indexCloses(now),
-        LEVELS_MS,
-      ),
+      inTime(indexCloses(now), LEVELS_MS),
       slow.get("results", now.getTime(), 6 * HOUR, async () => {
         const from = addDays(dayIn(NY, now), -1);
         const all = await finnhubReporting(from, addDays(from, DAYS_AHEAD + 1));
@@ -100,13 +114,10 @@ const reader = dayReader<TodayData>(
       }),
     ]);
     for (const id of HOME_IDS) {
-      // Only finished days: a price from inside today's session is no close.
-      const done = lastFinishedSession(symbol(id), now);
-      const rows = (closes?.get(symbol(id)) ?? []).filter(([d]) => d <= done);
+      const all = closes?.get(symbol(id)) ?? [];
+      const rows = finished(id, all, null, now);
       const q = quotes?.find((x) => x.symbol === symbol(id) && x.basis === "level");
-      // The daily table comes a day late for some exchanges: the finished session of the quote is its next row, when it is the very next one.
-      const newer = rows.length > 0 && !!q && q.session <= done && q.session === nextTradingDay(rows.at(-1)![0], HOME_MARKETS[id].tz);
-      const levels = levelsOf(newer ? [...rows, [q.session, q.price]] : rows);
+      const levels = levelsOf(finished(id, all, quotes, now));
       if (levels) out.levels[id] = levels;
       const [prev, last] = rows.slice(-2);
       if (q) out.indexes[id] = { changePct: q.changePct, session: q.session, live: q.intraday && q.state !== "after" && q.state !== "closed" && now < closeUtc(q.session, HOME_MARKETS[id].tz), source: SOURCE_NAMES[q.source] ?? q.source };
@@ -123,4 +134,5 @@ export const todayData = (now = new Date()): Promise<TodayData> => reader.get(no
 export const clearToday = () => {
   reader.clear();
   slow.clear();
+  ends.clear();
 };

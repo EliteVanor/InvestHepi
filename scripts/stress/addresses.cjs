@@ -19,6 +19,7 @@ const PLACES = [
   ["/long", ["i", "with", "y", "in", "from", "lang"]],
   ["/long/image", ["i", "with", "y", "in", "from", "lang"]],
   ["/today", ["market", "lang"]],
+  ["/day/2026-12-21", ["lang"]],
   ["/stock/PNJ.VN", ["with", "lang"]],
   ["/stock/PNJ.VN/image", ["with", "lang"]],
   ["/day/vn", ["lang"]],

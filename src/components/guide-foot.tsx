@@ -10,6 +10,7 @@ export function GuideFoot({ lang, on }: { lang: LangCode; on: "start" | "safe" |
   const g = guideIn(lang);
   return (
     <footer className="legal-foot">
+      {on !== "search" && <><a href={`/search?lang=${lang}`}>{t("search.title")}</a> · </>}
       {on !== "today" && <><a href={`/today?lang=${lang}`}>{TODAY_WORDS[lang].title}</a> · </>}
       {on !== "long" && <><a href={`/long?lang=${lang}`}>{LONG_WORDS[lang].title}</a> · </>}
       {on !== "start" && <><a href={`/start?lang=${lang}`}>{g.start.title}</a> · </>}

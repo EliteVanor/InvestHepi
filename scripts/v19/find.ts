@@ -163,6 +163,11 @@ const FIXED: Record<string, [string, string, string][]> = {
   assert.deepEqual(moveOf("us", rows, "2026-12-23").since, undefined, "the newest close has nothing after it");
   assert.deepEqual(moveOf("us", rows, "2026-12-24"), { id: "us" }, "no close yet: no number");
   assert.deepEqual(moveOf("us", rows, "2026-01-01"), { id: "us" });
+  // Inside a session today's price is no close; the finished session of a quote is, when the table is a day late.
+  const { finished } = await import("../../src/lib/today/read");
+  const quote = [{ symbol: "^GSPC", basis: "level", session: "2026-12-23", price: 104.04 }] as never;
+  assert.deepEqual(finished("vn", [["2026-12-23", 1], ["2026-12-24", 2]], null, new Date("2026-12-24T05:00:00Z")).map(([d]) => d), ["2026-12-23"]);
+  assert.deepEqual(finished("us", rows.slice(0, 3), quote, new Date("2026-12-24T05:00:00Z")).at(-1), ["2026-12-23", 104.04]);
   const day = (what: string, lang = "en") => ({ lang, at: "x", stories: [{ id: "a", title: "A", what, outlets: [], symbols: [], at: "x" }] });
   assert.deepEqual(laterOf(day("one"), [{ date: "2026-12-22", day: day("two") }, { date: "2026-12-23", day: day("two") }]), { a: { date: "2026-12-22", text: "two", lang: "en" } }, "the day it was first said");
   assert.deepEqual(laterOf(day("one"), [{ date: "2026-12-22", day: day("one") }, { date: "2026-12-23", day: day("hai", "vi") }]), {}, "no repeat, and not in another language");
@@ -175,8 +180,12 @@ const FIXED: Record<string, [string, string, string][]> = {
   const d = (await oldDay(MON, "en"))!;
   assert.deepEqual(d.said.map((x) => [x.section, x.day.stories.length]), [["world", 1]]);
   assert.deepEqual(d.moves, [], "closes that did not come are left out");
+  assert.equal([...since(costs).counts].filter(([k]) => k.startsWith("MGET")).length, 1, `the day itself is one command: ${[...since(costs).counts].join(" ")}`);
+  const again = snap();
   await oldDay(MON, "en");
-  assert.equal(since(costs).total, 1, "one command, then five minutes nothing");
+  assert.equal(since(again).total, 0, "then five minutes nothing");
+  await oldDay("2026-12-18", "de");
+  assert.equal(since(again).total, 1, "another day shares the closes");
   const xmas = (await oldDay("2026-12-25", "en"))!;
   assert.ok(xmas.ahead && xmas.shut.some((x) => x.id === "us") && !xmas.shut.some((x) => x.id === "vn"));
 

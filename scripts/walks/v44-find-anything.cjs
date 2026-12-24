@@ -12,7 +12,7 @@ module.exports = [
     lang: "en",
     width: 390,
     zone: "America/Los_Angeles",
-    async steps(page, { base, shot, fits, assert }) {
+    async steps(page, { base, context, shot, fits, kept, assert }) {
       const seen = [];
       page.on("request", (r) => seen.push(r.url()));
       await page.goto(base);
@@ -28,6 +28,15 @@ module.exports = [
       await page.waitForURL(/\/stock\/VNM\.VN/, { timeout: 15000 });
       await page.getByRole("heading", { level: 1, name: /Vinamilk/i }).waitFor({ timeout: 15000 });
       assert.deepEqual(seen.filter((u) => /vinamik/i.test(u)), [], "what was typed is in no address");
+      // On a plane: the search page opens again, and the word list on the phone answers.
+      await page.goto(`${base}/search`);
+      await kept();
+      await page.waitForTimeout(6000); // the word list's files come three seconds after the page
+      await context.setOffline(true);
+      await page.reload();
+      await page.getByRole("searchbox", { name: "Search", exact: true }).fill("inflation");
+      await page.getByText("The search did not answer.").waitFor({ timeout: 15000 });
+      await page.getByRole("link", { name: /^Inflation/ }).first().waitFor();
     },
   },
   {
