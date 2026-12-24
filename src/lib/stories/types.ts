@@ -18,6 +18,13 @@ export interface PlainStory {
   symbols: string[];
 }
 
+/** V_47: the story goes on from an earlier day: its thread, how many steps came before this version, and when it began. */
+export interface ThreadMark {
+  id: string;
+  n: number;
+  since: string;
+}
+
 /** One explained story, as the page shows it. Numbers in `markets` come from the price snapshot, never the model. */
 export interface StoryCard {
   id: string;
@@ -41,6 +48,8 @@ export interface StoryCard {
    * EARLIER_MAX), each with when it was written. Set by the run, never by the model.
    */
   earlier?: { at: string; what: string }[];
+  /** Set by the run (threads.ts), never by the model. */
+  thread?: ThreadMark;
   /** The model's importance, 1-5 (5 = matters to most readers today); cards written before it count as 3. */
   importance?: number;
 }

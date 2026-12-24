@@ -12,7 +12,11 @@ import { termForSlug } from "../terms/ids";
 import { conceptSlug, loadConcepts, writeConcepts } from "./concepts";
 import { explainStories } from "./explain";
 import { INTERESTS_PICK, SHARED_PICK, pickForRun, selectCards, storyCompanies } from "./pick";
-import { indexStories, loadCards, loadRun, saveCards, saveRun, type RunRecord } from "./store";
+import { prefetch } from "../store";
+import { linkSection } from "./link";
+import { indexKey, indexStories, loadCards, loadRun, runKey, saveCards, saveRun, type RunRecord } from "./store";
+import { signOfNews } from "./thread";
+import { keepThreads, loadThreads, threadsKey } from "./threads";
 import type { StoryCard, StoryScope } from "./types";
 
 export interface StoryRun {
@@ -78,6 +82,10 @@ export function carryEarlier(next: StoryCard, old: StoryCard | undefined): Story
 }
 
 export async function runStories(scope: StoryScope, o: RunOpts): Promise<StoryRun> {
+  // The index, the last run and the section's threads in one command.
+  const shared = linkSection(scope);
+  await prefetch([indexKey(scope), runKey(scope), ...(shared ? [threadsKey(shared)] : [])]);
+  const threads = shared ? await loadThreads(shared) : null;
   const stories = await indexStories(scope, o.headlines, o.now);
   const prev = await loadRun(scope);
   const quotes = o.market.quotes;
@@ -100,7 +108,9 @@ export async function runStories(scope: StoryScope, o: RunOpts): Promise<StoryRu
   const slugs = await writeConcepts(terms.filter((t) => !termForSlug(conceptSlug(t))), storyLang(o.section), o.route, o.now, scope === o.section).catch(() => [] as string[]);
   // A chip only for a concept that has a card (the daily cap or a failed call leaves some unwritten).
   const written = new Set([...builtIn, ...slugs]);
-  const fresh = r.cards.map((c) => carryEarlier({ ...c, concepts: c.concepts.filter((t) => written.has(conceptSlug(t))) }, cards[c.id]));
+  const signs = new Map(explain.map((s) => [s.id, signOfNews(s.members)] as const));
+  const rewritten = r.cards.map((c) => carryEarlier({ ...c, concepts: c.concepts.filter((t) => written.has(conceptSlug(t))) }, cards[c.id]));
+  const fresh = shared ? await keepThreads(shared, threads, rewritten, signs, o.now) : rewritten;
   await saveCards(fresh);
   // Owner decision 13: World and US concepts are pre-translated into Vietnamese now (cached for good), so Vietnamese
   // readers never wait. Vietnam is written in Vietnamese and interest sets translate on read. Never throws.
