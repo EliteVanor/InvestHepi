@@ -12,10 +12,10 @@ const only = process.argv[3];
 const more = process.env.CONTRAST === "more";
 const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const TABS = ["interests", "world", "us", "vn", "predictions"];
-const PAGES = [...TABS.map((t) => `/#${t}`), "/start", "/safe", "/learn", "/learn/etf", "/long", "/long?with=gold", "/today", "/search", "/search#q=oil", `/day/${new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)}`, "/stock/PNJ.VN", "/stock/NVDA?with=AAPL", "/day/vn", "/s/vn/none", "/install", "/about", "/privacy", "/terms", "/no-such-page"].filter((p) => !only || p === only);
+const PAGES = [...TABS.map((t) => `/#${t}`), "/start", "/safe", "/learn", "/learn/etf", "/long", "/long?with=gold", "/today", "/search", "/search#q=oil", `/day/${new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)}`, "/stock/PNJ.VN", "/stock/NVDA?with=AAPL", "/day/vn", "/tell/vn/pnj", "/tell/world/today?to=class", "/s/vn/none", "/install", "/about", "/privacy", "/terms", "/no-such-page"].filter((p) => !only || p === only);
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 /** Boxes on the front page: a name, and the key or the button that opens it. */
-const BOXES = [["settings", "Settings"], ["search", "Search"], ["track", "t"], ["palette", "Control+k"], ["ask", "a"], ["catchup", "c"], ["shortcuts", "?"]];
+const BOXES = [["settings", "Settings"], ["tell", "Share this story"], ["search", "Search"], ["track", "t"], ["palette", "Control+k"], ["ask", "a"], ["catchup", "c"], ["shortcuts", "?"]];
 
 (async () => {
   const b = await chromium.launch();

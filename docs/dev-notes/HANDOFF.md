@@ -948,3 +948,17 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
 
 **Next.** V_45 (`docs/rounds-plan.md`), with plan review 3 first.
+
+## Dec 24 2026: share and teach (branch `V_45-share-and-teach`)
+
+**Asked.** The scheduled round V_45 of [`docs/rounds-plan.md`](../rounds-plan.md), with plan review 3 first. The approval covers the plan and the merge.
+
+**What changed.** `lib/tell/` (the versions, their words, their addresses), `/tell/<section>/<id>`, `GET /api/tell`, `sheets/tell.tsx`, two tall pictures (`tall-picture.tsx`), `/embed`, `lib/page-lang.ts` (which language a page opens in, which address is sent), `page-langs.tsx`. Rules are in `CLAUDE.md`: "Explain it to...", "Languages in addresses", "Pictures", "/embed".
+
+**Decisions.** The general sentences ("when oil gets more expensive, petrol usually costs more too") are ours, hedged, and picked by code: no AI writes a new claim. A story without AI has no lasting id, so its links go to the day's page. `lang` in an address is a choice, `hl` only a hint. The `/tell` pages are not indexed. A story that is gone answers 200 there, because the 404 page would know neither the language nor the section.
+
+**Traps found.** `next/og` picks Japanese shapes for Chinese letters unless the text has a `lang`. `\b` never stands before "Öl". A repeating gradient prints as one line in a PDF: use real borders. A sweep that ties the page to `n % 4` always sees it in the same theme and size.
+
+**Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
+
+**Next.** V_46 (`docs/rounds-plan.md`): first load is at its limit.

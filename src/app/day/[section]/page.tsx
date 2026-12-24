@@ -17,6 +17,7 @@ import { makeT, type MsgKey } from "@/lib/i18n";
 import { isLang, langInfo, type LangCode } from "@/lib/languages";
 import { dayAsked, oldDay } from "@/lib/old-day/read";
 import { DAY_WORDS } from "@/lib/old-day/words";
+import { TODAY_ID, tellPath } from "@/lib/tell/path";
 import { tellWords } from "@/lib/tell/words";
 import { dayDigest } from "@/lib/tell/read";
 import { safeHttpUrl } from "@/lib/safe-url";
@@ -173,6 +174,13 @@ export default async function DayPage(props: Props) {
           )}
           <StoryActions title={`${w.day}: ${name}`} text={w.dayNote} full={full} url={`/day/${section}?lang=${lang}`} lang={lang} words={{ share: t("nav.share"), copy: t("sp.copy"), print: t("sp.print"), copied: t("nav.copied") }} />
           <SharePicture url={`/day/${section}/image?lang=${lang}`} name={`investhepi-${section}-${d.generatedAt.slice(0, 10)}-${lang}.png`} words={{ share: tellWords(lang).day, failed: t("track.pictureFail") }} />
+          {(cards[0] ?? plain[0]) && (
+            <p className="sp-screen">
+              <a className="day-sheet" href={`${tellPath(section, TODAY_ID, "class")}&lang=${lang}`}>
+                {tellWords(lang).sheet}: {cards[0]?.title ?? titles.get(plain[0].headId) ?? plain[0].title} ›
+              </a>
+            </p>
+          )}
           <EmbedCode src={`/embed?section=${section}&lang=${lang}`} words={{ title: tellWords(lang).embed, note: tellWords(lang).embedNote, copy: tellWords(lang).copy, copied: t("nav.copied") }} />
         </>
       )}

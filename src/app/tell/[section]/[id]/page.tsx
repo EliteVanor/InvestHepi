@@ -63,6 +63,7 @@ export default async function TellPage(props: Props) {
       <ReadIn lang={lang} />
     </nav>
   );
+  // Not a 404: not-found.tsx would know neither the link's language nor its section, and nobody indexes this page.
   if (r.kind !== "ok")
     return (
       <main className="legal story-page tell-big" lang={lang}>
