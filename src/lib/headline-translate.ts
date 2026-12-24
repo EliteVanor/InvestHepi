@@ -7,7 +7,7 @@ import { isLang } from "./languages";
 import { createHash } from "node:crypto";
 import { getMany, releaseLock, setJSON, takeLock } from "./store";
 import { detectLang } from "./stories/cluster";
-import { translateSlots } from "./translate";
+import { translateClock, translateSlots } from "./translate";
 import type { NewsItem } from "./types";
 
 export const hlKey = (id: string, lang: string) => `tr:hl:${id}:${lang}`;
@@ -25,6 +25,9 @@ const BUDGET_MS = 40_000;
 export const alreadyIn = (title: string, lang: string) => (lang === "en" || lang === "vi") && detectLang(title) === lang;
 
 type Kept = { o: string; t: string };
+/** After a batch failed, no new one for this language for two minutes: the page asked again every 12 s, and each time was one more full reply and one more call that failed (V_46). */
+const REST_MS = 2 * 60_000;
+const restUntil = new Map<string, number>();
 
 /** Lay the kept translations over `out` (one MGET for every title that needs one); the titles still without one. */
 async function applyKept(out: NewsItem[], lang: string): Promise<NewsItem[]> {
@@ -61,7 +64,7 @@ export async function localizeHeadlines(
     const out = items.map((n) => ({ ...n }));
     const need = await applyKept(out, lang);
     const batch = need.slice(0, HEADLINE_TRANSLATE_CAP);
-    if (!batch.length) return { items: out, pending: false };
+    if (!batch.length || translateClock.now() < (restUntil.get(lang) ?? 0)) return { items: out, pending: false };
     const run = () => translateLocked(batch.map((n) => ({ ...n })), lang, mayStart);
     if (later) {
       await later(run);
@@ -107,6 +110,7 @@ async function translateBatch(batch: NewsItem[], lang: string, mayStart: () => P
   try {
     await translateSlots(slots, lang, "news headlines", BUDGET_MS);
   } catch (e) {
+    restUntil.set(lang, translateClock.now() + REST_MS);
     console.error("headline translation failed:", e);
     return; // nothing was written to the slots on failure
   }

@@ -10,12 +10,14 @@ import { counts, fakeFetch, FAKE_URL, installClock, simEnv, since, snap } from "
 installClock("2026-12-18T03:00:00Z");
 simEnv();
 let aiCalls = 0;
+let refuses = false;
 let release: () => void = () => {};
 let gate = new Promise<void>((r) => (release = r));
 globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const url = String(input instanceof Request ? input.url : input);
   if (url.includes("api.groq.com") || url.includes("generativelanguage")) {
     aiCalls++;
+    if (refuses) return new Response("{}", { status: 500 });
     await gate; // the AI is slow: the reply must not wait for it
   }
   return fakeFetch(input, init);
@@ -57,6 +59,16 @@ void FAKE_URL;
   assert.equal(done, 40, "the first batch of 40 is translated on the next ask");
   assert.equal(r2.translating, true, "the other 20 follow");
   void counts;
+
+  // V_46: the AI does not answer. Said once, then the page is not told to ask again (it did, every 12 s, and each time the AI was tried again).
+  refuses = true;
+  const ask = async () => ((await (await route.GET(new Request("http://localhost/api/news?section=vn&lang=de"))).json()) as { translating?: boolean }).translating;
+  assert.equal(await ask(), true);
+  for (let i = 0, was = -1; i < 40 && was !== aiCalls; i++) (was = aiCalls), await new Promise((r) => setTimeout(r, 100));
+  const tried = aiCalls;
+  assert.equal(await ask(), undefined, "no translation is on its way");
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(aiCalls, tried, "and none is tried");
   console.log("HEADLINE LATER OK");
 })().catch((e) => {
   console.error(e);

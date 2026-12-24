@@ -48,7 +48,7 @@ export default async function About({ searchParams }: Props) {
         </li>
         <li>
           <b>Không cần nhìn biểu đồ.</b> Mỗi biểu đồ có thể đọc bằng lời, và biểu đồ lớn còn mở được dạng bảng hoặc nghe bằng âm thanh trong năm
-          giây. Trang dùng được hoàn toàn bằng bàn phím. Trong Cài đặt có độ tương phản cao và ba cỡ chữ.
+          giây. Trang dùng được hoàn toàn bằng bàn phím. Trong Cài đặt có độ tương phản cao và ba cỡ chữ. Mạng yếu hoặc ít dung lượng: bật &quot;Tiết kiệm dữ liệu&quot; trong Cài đặt, trang chỉ tải mục bạn đang đọc và cập nhật thưa hơn.
         </li>
         <li>
           <b>Khi không dùng được AI</b>, mỗi mục hiển thị tiêu đề của các báo gom theo từng câu chuyện, kèm đường dẫn và giá, và ghi rõ là AI
@@ -117,6 +117,10 @@ export default async function About({ searchParams }: Props) {
         <li>
           <b>Without seeing the chart.</b> Every chart can be read in words, and a large one also opens as a table or plays as five seconds of
           sound. The whole app works from the keyboard. Settings has high contrast and three text sizes.
+        </li>
+        <li>
+          <b>On little data.</b> With &quot;Save data&quot; in Settings, or when your phone asks for it, only the section you read loads, prices and
+          news refresh less often, and the blur and the moving background are gone.
         </li>
         <li>
           <b>When no AI is available</b>, a section shows the headlines grouped by story, with links and prices, and says that AI has not

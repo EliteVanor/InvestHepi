@@ -6,6 +6,22 @@ import { chartWords, tableAt, tones, type ChartSeries } from "@/lib/chart-words"
 import { canPlay, playTones } from "./chart-sound";
 import { usePrefs } from "./prefs";
 
+/** The room of the row below while its chart loads: the same buttons in the reader's language, not seen and not told (V_46). */
+export function ChartMoreWait() {
+  const { t } = usePrefs();
+  return (
+    <div className="cw" aria-hidden="true" style={{ visibility: "hidden" }}>
+      <div className="cw-row">
+        {(["cw.words", "cw.table", "cw.play"] as const).map((k) => (
+          <span key={k} className="pill-btn">
+            {t(k)}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function ChartMore({ title, series }: { title: string; series: ChartSeries[] }) {
   const { t, lang, ready } = usePrefs();
   const id = useId();

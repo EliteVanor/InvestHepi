@@ -25,6 +25,16 @@ input:-webkit-autofill, input:-webkit-autofill:focus { -webkit-text-fill-color: 
 .shell.rail { grid-template-columns: 64px minmax(0, 1fr) 380px; }
 .shell.dockclosed { grid-template-columns: 248px minmax(0, 1fr) 56px; }
 .shell.rail.dockclosed { grid-template-columns: 64px minmax(0, 1fr) 56px; }
+/* A wide screen before the app is here (V_46): the server cannot know the width, so its page is a phone's. The columns are held
+   open already, as this reader left them (data-side and data-dock, set by lib/head-script.ts), or everything moves sideways. */
+@media (min-width: 1280px) {
+  .topbar { display: none; }
+  .shell-wait { --side: 248px; --dock: 380px; display: grid; grid-template-columns: var(--side) minmax(0, 1fr) var(--dock); min-height: 100vh; align-items: start; padding-left: var(--safe-left); padding-right: var(--safe-right); }
+  .shell-wait > .page { grid-column: 2; max-width: 1120px; width: 100%; margin: 0 auto; padding: 0 24px 80px; }
+  [data-side="rail"] .shell-wait { --side: 64px; }
+  [data-dock="closed"] .shell-wait { --dock: 56px; }
+  [data-dock="none"] .shell-wait { --dock: 0px; }
+}
 @media (min-width: 1440px) {
   .shell.dockclosed .grid { grid-template-columns: minmax(0, 1fr) 320px; }
 }

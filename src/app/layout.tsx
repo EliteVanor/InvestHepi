@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { appUrl } from "@/lib/app-url";
+import { firstScript, lookScript, wordsScript } from "@/lib/head-script";
 import { multiUser } from "@/lib/mode";
 import { LookAgain } from "@/components/look-again";
 import { Visits } from "@/components/visits";
@@ -35,18 +36,11 @@ export const viewport: Viewport = {
   themeColor: "#f5f5f7",
 };
 
-// Apply the saved theme, text size and reading mode before first paint, so nothing flashes or moves.
-const themeScript = `(function(){window.ihLook=1;try{var t=JSON.parse(localStorage.getItem('ih-theme')||'"system"');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t)}var d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',d?'#000000':'#f5f5f7');var z=JSON.parse(localStorage.getItem('ih-size')||'null');if(z==='large'||z==='largest')document.documentElement.setAttribute('data-size',z);var c=JSON.parse(localStorage.getItem('ih-contrast')||'null');if(c==='more'||(c!=='standard'&&matchMedia('(prefers-contrast: more)').matches))document.documentElement.setAttribute('data-contrast','more');var r=JSON.parse(localStorage.getItem('ih-mode')||'null');if(r==='calm'||r==='full')document.documentElement.setAttribute('data-mode',r)}catch(e){}})()`;
-
-// The page arrives with English words on the first tab; they stay hidden (`data-words`, 1-core.css) until the
-// reader's language and tab are set (prefs.tsx clears it), or 5 s, so a script that fails never hides them for good.
-const wordsScript = `(function(){if(location.pathname!=='/')return;var r=document.documentElement;r.setAttribute('data-words','wait');setTimeout(function(){r.removeAttribute('data-words')},5000)})()`;
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning {...(multiUser() ? { "data-accounts": "" } : {})}>
       <head>
-        <script id="look" dangerouslySetInnerHTML={{ __html: `${themeScript};${wordsScript}` }} />
+        <script id="look" dangerouslySetInnerHTML={{ __html: `${lookScript};${wordsScript}${multiUser() ? `;${firstScript}` : ""}` }} />
       </head>
       <body>
         <LookAgain />

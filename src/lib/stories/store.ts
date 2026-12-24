@@ -27,10 +27,10 @@ export interface RunRecord {
 /**
  * The one place that clusters a scope's headlines: ids carry over from the saved index (a story that
  * shares a headline with a previous one keeps its id), and the new index is saved. Used by the headline
- * tick and by every story run.
+ * tick and by every story run. `before`: the saved index, when the caller has read it with others in one command.
  */
-export async function indexStories(scope: StoryScope, items: NewsItem[], now: Date): Promise<Story[]> {
-  const prev = await getJSON<StoryIndex>(indexKey(scope)).catch(() => null);
+export async function indexStories(scope: StoryScope, items: NewsItem[], now: Date, before?: StoryIndex | null): Promise<Story[]> {
+  const prev = before !== undefined ? before : await getJSON<StoryIndex>(indexKey(scope)).catch(() => null);
   const stories = clusterStories(items, prev, now);
   // Saved only when it changed (the headline tick re-clusters every 15 min, and most ticks find the same stories).
   const next = toIndex(stories, now);

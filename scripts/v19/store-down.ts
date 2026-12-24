@@ -82,10 +82,10 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   assert.equal(dj.digest?.provider, "rules", "readers get the rule-based copy");
   assert.ok((dj.digest?.news.length ?? 0) > 0, "built from live headlines");
   // V_35: the same for every reader, so the CDN may share it where reading is open; never behind a password, never My Interests.
-  assert.equal(d.headers.get("cache-control"), null, "behind a password no shared cache keeps it");
+  assert.equal(d.headers.get("cache-control"), "private, no-cache", "behind a password no shared cache keeps it");
   delete process.env.APP_PASSWORD;
   assert.match((await digestRoute.GET(new Request("http://localhost/api/digest?section=world&lang=en"))).headers.get("cache-control") ?? "", /^public, max-age=0, s-maxage=60/);
-  assert.equal((await digestRoute.GET(new Request("http://localhost/api/digest?section=interests&lang=en"))).headers.get("cache-control"), null, "My Interests is one reader's own");
+  assert.equal((await digestRoute.GET(new Request("http://localhost/api/digest?section=interests&lang=en"))).headers.get("cache-control"), "private, no-cache", "My Interests is one reader's own");
   process.env.APP_PASSWORD = "pw";
 
   const n = await newsRoute.GET(req("news?section=vn"));

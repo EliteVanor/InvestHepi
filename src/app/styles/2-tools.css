@@ -10,6 +10,15 @@
 .chart-chg { font-size: 15px; font-weight: 600; margin-top: 4px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .chart-when { font-family: var(--font); font-weight: 500; font-size: 13px; color: var(--label-2); letter-spacing: -0.01em; }
 .chart-range-chg { font-size: 13px; font-weight: 600; }
+/* Narrow: the price and "live" share the first line, the change has the second to itself. Beside each other the change broke into two when "live" came (V_46). */
+@media (max-width: 480px) {
+  .chart-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; }
+  .chart-head > div:first-child { display: contents; }
+  .chart-head > .spacer { display: none; }
+  .chart-head .chart-price { grid-area: 1 / 1; }
+  .chart-head .chart-live { grid-area: 1 / 2; justify-self: end; white-space: normal; }
+  .chart-head :is(.chart-chg, .chart-ext) { grid-column: 1 / -1; }
+}
 .chart-ext { font-size: 12px; color: var(--label-2); margin-top: 2px; }
 .chart-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--label-2); white-space: nowrap; }
 .chart-canvas { position: relative; width: 100%; }

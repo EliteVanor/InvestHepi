@@ -17,7 +17,7 @@ const en = makeT("en");
 /* ---- the choice */
 assert.ok(isReading("calm") && !isReading("slow") && !isReading(null) && !isReading(["calm"]));
 // Set before the first paint, or Calm would flash the usual page.
-assert.ok(src("app/layout.tsx").includes(READING_KEY) || src("app/layout.tsx").includes("READING_KEY"), "the head script reads the choice");
+assert.ok(src("lib/head-script.ts").includes(`'${READING_KEY}'`), "the head script reads the choice");
 
 /* ---- a shared link to a story Calm would leave out shows it all the same */
 const ids = ["a", "b", "c", "d", "e"].map((id) => ({ id }));

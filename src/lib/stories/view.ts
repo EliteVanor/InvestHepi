@@ -3,7 +3,6 @@
  * DOM id a card is linked by, a card's member headlines, the stories behind a prediction call, the
  * concept chip's slug, and which call a folded market shows on phones.
  */
-import { mentionsIn } from "../mentions";
 import type { Digest, Interest, NewsItem, Outlook } from "../types";
 import type { StoryCard } from "./types";
 
@@ -85,31 +84,6 @@ export const storyDomId = (id: string) => `story-${id.replace(/[^A-Za-z0-9_-]/g,
 export function cardMembers(card: Pick<StoryCard, "memberIds">, news: NewsItem[]): NewsItem[] {
   const by = new Map(news.map((n) => [n.id, n]));
   return card.memberIds.flatMap((id) => (by.has(id) ? [by.get(id)!] : []));
-}
-
-/**
- * The stories behind a prediction call (owner decision 11): cards whose markets name the ticker or
- * whose member headlines mention it (original titles too, so a translated digest still matches).
- * Best-ranked cards first, at most `max`.
- */
-export function relatedStories(ticker: string, cards: StoryCard[] | undefined, news: NewsItem[], max = 3): StoryCard[] {
-  const sym = ticker.toUpperCase();
-  return (cards ?? [])
-    .filter((c) => c.markets.some((m) => m.symbol.toUpperCase() === sym) || cardMembers(c, news).some((n) => mentionsIn(n.title, sym) || (!!n.titleOrig && mentionsIn(n.titleOrig, sym))))
-    .slice(0, max);
-}
-
-/**
- * The call a market shows when the Predictions card is folded on phones (fix-plan item 8): the first
- * group's benchmark call (groups in section order), else that group's first call, else the first call.
- */
-export function mainCall(items: Outlook[], groups: Interest[] = []): Outlook | undefined {
-  for (const g of groups) {
-    const bench = g.tickers[0]?.toUpperCase();
-    const hit = items.find((o) => o.ticker.toUpperCase() === bench) ?? items.find((o) => o.interest === g.name);
-    if (hit) return hit;
-  }
-  return items[0];
 }
 
 /**

@@ -5,7 +5,8 @@
  * the typed-in dates, so it is there at once and without a network; the numbers around it (`/api/today`, `/api/home`) come after.
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { calTitle } from "@/components/labels";
+import { calTitle } from "@/components/calendar-labels";
+import { slower } from "@/lib/saver";
 import { HANOI } from "@/lib/dates";
 import { HOME_IDS, isHomeId, type HomeId } from "@/lib/home-id";
 import { homeClock, homeDate, homeLines, signed, tone, type HomeDay } from "@/lib/home-lines";
@@ -74,7 +75,7 @@ function useAsk<D extends { at: string; missing: unknown[] }>(path: string | nul
         },
       );
     void load();
-    const timer = setInterval(() => document.visibilityState === "visible" && void load(), AGAIN_MS);
+    const timer = setInterval(() => document.visibilityState === "visible" && void load(), slower(AGAIN_MS));
     return () => {
       live = false;
       clearInterval(timer);

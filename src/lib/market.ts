@@ -56,24 +56,28 @@ async function singleQuote(symbol: string): Promise<Quote | null> {
 
 /**
  * Last good quote per symbol, so a briefing built while Yahoo is rate-limiting still shows recent
- * prices (flagged `stale`) instead of empty cards. One small JSON blob; each symbol saved at most every 10 min.
+ * prices (flagged `stale`) instead of empty cards. One small JSON blob; each symbol saved at most every 30 min (V_46: it was 10).
  */
 const LAST_KEY = "px:last";
 const STALE_MAX_MS = 4 * 86400_000;
-/** When each symbol was last saved by this server instance (each symbol saved at most every 10 min). */
+/** When each symbol was last saved by this server instance */
+const SAVE_EVERY_MS = 30 * 60_000;
 const savedAt = new Map<string, number>();
 
 async function rememberAndFill(uniq: string[], got: Map<string, Quote>, allowStale: boolean): Promise<void> {
   if (!allowStale && !got.size) return;
-  const last = (await getJSON<Record<string, Quote & { at: number }>>(LAST_KEY).catch(() => null)) ?? {};
   const now = Date.now();
+  const toSave = (q: Quote) => !q.stale && now - (savedAt.get(q.symbol) ?? 0) > SAVE_EVERY_MS;
+  // Nothing missing and nothing to save: nothing to read either.
+  if (!(allowStale && uniq.some((s) => !got.has(s))) && ![...got.values()].some(toSave)) return;
+  const last = (await getJSON<Record<string, Quote & { at: number }>>(LAST_KEY).catch(() => null)) ?? {};
   if (allowStale) {
     for (const s of uniq) {
       const q = last[s];
       if (!got.has(s) && q && now - q.at < STALE_MAX_MS) got.set(s, { ...q, stale: true });
     }
   }
-  const fresh = [...got.values()].filter((q) => !q.stale && now - (savedAt.get(q.symbol) ?? 0) > 600_000);
+  const fresh = [...got.values()].filter(toSave);
   if (!fresh.length) return;
   for (const q of fresh) {
     last[q.symbol] = { ...q, at: now };
@@ -207,7 +211,7 @@ export function levelText(q: Quote): string {
   const px = (v: number) => v.toFixed(priceDigits(q.symbol, v) ?? 2);
   const date = q.history.at(-1)?.[0];
   const prevDate = q.history.at(-2)?.[0];
-  if (q.proxy) return `level unknown [tracked by the ${q.proxy} ETF: use % moves only, never quote a price level]`;
+  if (q.proxy) return `level unknown [${q.proxy} ETF, % moves only]`; // what that means is a rule in both prompts, said once
   if (q.estimatedVia) return `≈${px(q.price)} [estimate for the ${date} session: the ${prevDate} official close ${px(q.prevClose)} moved with the ${q.estimatedVia} ETF; say "about"]`;
   return `${px(q.price)}${date ? ` [${q.dailyOnly || q.closeVia ? "close of " : "as of "}${date}]` : ""}`;
 }
@@ -232,8 +236,8 @@ export function macroAsText(quotes: Quote[], wanted: string[] = []): string {
       }
       if (!q.proxy) return `${promptName(q.symbol)}: ${levelText(q)} (1d ${f(q.changePct)}, 5d ${f(wk)})`;
       // e.g. USO ~145 is not "oil at $145", UUP ~29.5 is not the dollar index (or USD/VND).
-      const note = q.symbol === "^VIX" ? "the VIXY futures ETF: direction only, it moves less than the VIX itself" : `the ${q.proxy} ETF: % moves only`;
-      return `${promptName(q.symbol)}: level unknown [tracked by ${note}; never quote a price level] (1d ${f(q.changePct)}, 5d ${f(wk)})`;
+      const note = q.symbol === "^VIX" ? "the VIXY futures ETF: direction only, it moves less than the VIX itself" : `${q.proxy} ETF, % moves only`;
+      return `${promptName(q.symbol)}: level unknown [${note}] (1d ${f(q.changePct)}, 5d ${f(wk)})`;
     }), ...missing]
     .join("\n");
 }

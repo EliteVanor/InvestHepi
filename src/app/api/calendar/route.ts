@@ -1,4 +1,5 @@
 import { gate } from "@/lib/users";
+import { sameOrJson } from "@/lib/same-reply";
 import { getCalendar } from "@/lib/calendar";
 import { SECTION_GROUPS, type SharedSection } from "@/lib/config";
 import { loadInterests } from "@/lib/interests";
@@ -14,6 +15,6 @@ export async function GET(req: Request) {
   return gate(req, {}, async () => {
     const s = new URL(req.url).searchParams.get("section");
     const shared = s === "world" || s === "us" || s === "vn" ? (s as SharedSection) : null;
-    return Response.json(await getCalendar(shared ? SECTION_GROUPS[shared] : await loadInterests()));
+    return sameOrJson(req, await getCalendar(shared ? SECTION_GROUPS[shared] : await loadInterests()));
   });
 }

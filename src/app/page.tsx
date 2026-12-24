@@ -8,42 +8,33 @@
  */
 import { glide } from "@/components/overlay";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import { AccountCtx, InterestsGate, SignInCard, SignInSheet, type Account } from "@/components/account";
-import { MoodGaugeCard, ScenariosCard, SectorHeatmap, useSectorQuotes } from "@/components/cards";
-import { liveMood } from "@/lib/heatmap-view";
-import { SinceLastVisit } from "@/components/since";
+import { AccountCtx, type Account } from "@/components/account";
 import { IconAlert, IconPanelRight, IconSearch, IconSparkles } from "@/components/Icons";
 import { useLiveQuotes, withLive } from "@/components/live";
 import type { AskAbout, AskRequest } from "@/components/ask";
 import type { PaletteActions } from "@/components/palette";
-import { onDemand, optionalPart } from "@/components/on-demand";
+import { PartMissing, SidebarMissing, onDemand, optionalPart } from "@/components/on-demand";
 import { lsGet } from "@/components/ls";
 import { PrefsProvider, usePrefs, startLang } from "@/components/prefs";
 import { isStringOrNull } from "@/lib/ls-shape";
 import { FollowButton, useFollow } from "@/components/search";
 import { Briefing, heroOf, steadyText } from "@/components/sections/briefing";
-import { Events } from "@/components/sections/events";
-import { Headlines } from "@/components/sections/headlines";
-import { Movers } from "@/components/sections/movers";
-import { MarketStrip, StatusPill } from "@/components/sections/strip";
-import { UpNext, WatchNext } from "@/components/sections/upnext";
+import { StatusPill } from "@/components/sections/status-pill";
 import { bigFall } from "@/lib/long/big-fall";
-import { PredictionsCard, type StoryLinks } from "@/components/predictions";
 import { PlainStories } from "@/components/plain-stories";
 import { NewHere } from "@/components/new-here";
 import { ReadingFoot, ReadingLine } from "@/components/reading-picker";
-import { CalmEnd, StoryList } from "@/components/stories";
+import { StoryList } from "@/components/stories";
 import { focusStory, showPart, stepStory } from "@/components/story-links";
 import { ListeningCtx, type Listening } from "@/components/story-tools";
 import { callsOf } from "@/lib/predictions-view";
-import { isPlain, layoutOf, relatedStories, providerNoteFor } from "@/lib/stories/view";
+import { isPlain, layoutOf, providerNoteFor } from "@/lib/stories/view";
 import { storyQuestions } from "@/lib/stories/questions";
 import type { StoryCard } from "@/lib/stories/types";
-import { SetupChecklist } from "@/components/setup";
 import type { Tab as SettingsTab } from "@/components/sheets/settings";
-import { Ambient, Footer, Sidebar, Skeleton, TabBar, TopBar, sectionName, type FrameActions } from "@/components/shell/chrome";
-import { landingTab, refreshState, useNewHeadlines, useSavedTab, useShortcuts, useStoryLink, useTitleHidden, useViewport, useWideLayout, type RefreshUi } from "@/components/shell/hooks";
-import { newsFor, useSectionData } from "@/components/shell/section-data";
+import { Ambient, Footer, Skeleton, TabBar, TopBar, sectionName, type FrameActions } from "@/components/shell/chrome";
+import { landingTab, mayBePersonal, refreshState, useNewHeadlines, useSavedTab, useShortcuts, useStoryLink, useTitleHidden, useViewport, useWideLayout, type RefreshUi } from "@/components/shell/hooks";
+import { dotsFor, newsFor, useSectionData } from "@/components/shell/section-data";
 import { chartSymbols as chartSymbolsFor, planSymbols, stripPlan, stripRows as buildStripRows } from "@/components/shell/strip";
 import { ToastProvider, useToast } from "@/components/toast";
 import { restOfEnglish } from "@/lib/i18n/load";
@@ -51,8 +42,9 @@ import { isLang, langInfo } from "@/lib/languages";
 import { linkSection } from "@/lib/stories/link";
 import { startOffline } from "@/lib/offline";
 import { isHomeChoice } from "@/lib/home-id";
-import { CALM_INDEX, CALM_STORIES, READING_KEY, isReading } from "@/lib/reading";
+import { CALM_INDEX, READING_KEY, isReading } from "@/lib/reading";
 import type { DayWords, PlaySource } from "@/lib/play-queue";
+import { saving } from "@/lib/saver";
 import { wakeVoice } from "@/lib/speak";
 import { deviceZone } from "@/lib/zones";
 import { SubscribeButton } from "@/components/subscribe";
@@ -82,11 +74,23 @@ const loadHome = () => import("@/components/home-block").then((m) => m.HomeBlock
 // Asked for before the page has read its settings: on a slow phone it came two seconds after everything else.
 if (typeof window !== "undefined" && landingTab(startLang()).tab === "world") loadHome().catch(() => {});
 const HomeBlock = optionalPart(loadHome, () => <div className="card day-card home-wait" aria-hidden="true" />);
-/** My Interests only, below the stories: the chart, the watchlist and the portfolio come when that tab shows them. */
-const ChartCard = optionalPart(() => import("@/components/chart-card").then((m) => m.ChartCard), () => <div className="card chart-wait" aria-hidden="true" />);
-const Watchlist = optionalPart(() => import("@/components/portfolio").then((m) => m.Watchlist), () => <div className="card chart-wait" aria-hidden="true" />);
-const LongOffer = optionalPart(() => import("@/components/long-offer").then((m) => m.LongOffer));
-const PortfolioCard = optionalPart(() => import("@/components/portfolio").then((m) => m.PortfolioCard));
+/** What a visitor sees instead of My Interests; its place is held so the footer does not jump. */
+const InterestsGate = optionalPart(() => import("@/components/account-gate").then((m) => m.InterestsGate), () => <div className="card chart-wait" aria-hidden="true" />, PartMissing);
+/** Wide screens only; asked for at once there, so the frame is not drawn in two steps. */
+const loadSidebar = () => import("@/components/shell/sidebar").then((m) => m.Sidebar);
+const Sidebar = optionalPart(loadSidebar, () => <aside className="sidebar" aria-hidden="true" />, SidebarMissing);
+if (typeof window !== "undefined" && window.matchMedia("(min-width: 1280px)").matches) loadSidebar().catch(() => {});
+/** Everything under the stories (V_46): one file, asked for at once but never waited for, so the first story does not share the line with it. */
+const loadBelow = () => import("@/components/below");
+const Below = optionalPart(() => loadBelow().then((m) => m.Below), () => <div className="below-wait" aria-hidden="true" />, PartMissing);
+/** Only briefings from before the story cards have the strip on top (History). */
+const TopStrip = optionalPart(() => import("@/components/sections/strip").then((m) => m.MarketStrip));
+const loadSince = () => import("@/components/since").then((m) => m.SinceLastVisit);
+const SinceLastVisit = optionalPart(loadSince);
+// It stands above the briefing, so its file must be here before the briefing is.
+if (typeof window !== "undefined" && landingTab(startLang()).tab === "interests") loadSince().catch(() => {});
+const SetupChecklist = optionalPart(() => import("@/components/setup").then((m) => m.SetupChecklist));
+const SignInSheet = onDemand(() => import("@/components/sheets/sign-in").then((m) => m.SignInSheet));
 
 export default function Page() {
   return (
@@ -121,8 +125,6 @@ type Sheet =
   | { kind: "catchup" }
   | { kind: "palette" };
 
-const marketTz = (tab: SectionId) => (tab === "vn" ? "Asia/Ho_Chi_Minh" : "America/New_York");
-
 function App() {
   const { ready, t, lang, setLang, reading, setReading, home, setHome, api, timeAt, needPassword, seen, markSeen, toggleTheme, tz, tzSetting, setTz } = usePrefs();
   const toast = useToast();
@@ -141,6 +143,8 @@ function App() {
   // Guests (VIEWER_PASSWORD, or signed-out in multi-user mode) are read-only. The server enforces
   // it; this just hides controls.
   const [readOnly, setReadOnly] = useState(false);
+  // Until the account is known: a browser where nobody ever signed in is a visitor's. The Ask AI panel came and went for them (V_46).
+  useEffect(() => setReadOnly(!mayBePersonal()), []);
   const [account, setAccount] = useState<Account>({ mode: "single", user: null, admin: false });
   const [accountKnown, setAccountKnown] = useState(false);
   const [refreshing, setRefreshing] = useState<SectionId | null>(null);
@@ -166,7 +170,7 @@ function App() {
     if (!ready || needPassword) return;
     loadCalendar();
     loadInterests();
-    Promise.all([api<Account>("/api/me").catch(() => null), api<{ role?: "owner" | "viewer" | null }>("/api/status").catch(() => null)]).then(([me, st]) => {
+    Promise.all([api<Account>("/api/me").catch(() => null), document.documentElement.hasAttribute("data-accounts") ? null : api<{ role?: "owner" | "viewer" | null }>("/api/status").catch(() => null)]).then(([me, st]) => {
       if (me) setAccount(me);
       setAccountKnown(true);
       if (me?.catchUp) waitForBriefing(me.catchUp);
@@ -214,11 +218,12 @@ function App() {
   const onDataError = useCallback((e: Error) => {
     if (!["401", "signin"].includes(e.message)) setError(e.message);
   }, []);
-  const { active, digests, aiFail, paused, offline, liveNews, preds, rulesView, toggleRules, translatingTab, translateFailed, translatingPreds, reloadDigest, waitForBriefing } = useSectionData({
+  const { active, digests, aiFail, paused, offline, liveNews, newsIds, preds, rulesView, toggleRules, translatingTab, translateFailed, translatingPreds, reloadDigest, waitForBriefing } = useSectionData({
     enabled: ready && !needPassword,
     api,
     lang,
     tab,
+    personal: ready && (accountKnown ? account.mode !== "multi" || !!account.user : mayBePersonal()),
     viewingOld: !!oldDigest,
     onError: onDataError,
   });
@@ -233,7 +238,7 @@ function App() {
     onGone: useCallback(() => toast(t("story.linkGone")), [toast, t]),
     onAsk: useCallback((section: SectionId, card: StoryCard, n: number) => setAskLink({ section, card, n }), []),
   });
-  const lists = useMemo(() => Object.fromEntries(SECTION_IDS.map((s) => [s, newsFor(digests[s], liveNews[s])])), [digests, liveNews]);
+  const lists = useMemo(() => Object.fromEntries(SECTION_IDS.map((s) => [s, dotsFor(digests[s], liveNews[s], newsIds[s])])), [digests, liveNews, newsIds]);
   const activeList = useMemo(() => (oldDigest?.section === tab ? { at: oldDigest.digest.generatedAt, items: oldDigest.digest.news } : newsFor(active, liveNews[tab])), [oldDigest, tab, active, liveNews]);
   const { newIds, interestsNew, badge, markAllRead } = useNewHeadlines({ ready, seen, markSeen, lists, active: activeList, tab });
   const allCalls = useMemo(() => SECTION_IDS.flatMap((s) => callsOf(preds[s] ?? [])), [preds]);
@@ -247,7 +252,6 @@ function App() {
   const newsFirst = v19 || plain;
   // Calm (V_37): the big picture and three stories, then the end. None of the market blocks render or poll.
   const calm = reading === "calm";
-  const storyLinks = useMemo<StoryLinks | undefined>(() => (v19 && shown ? { related: (tk) => relatedStories(tk, shown.stories, shown.news), open: focusStory } : undefined), [v19, shown]);
   // Multi-user mode: My Interests is personal, so signed-out visitors get a sign-in invitation there.
   const gated = isHome && account.mode === "multi" && !account.user && accountKnown;
 
@@ -263,7 +267,6 @@ function App() {
   const interestsDigest = digests.interests;
   const interestsLive = useMemo(() => (interestsDigest ? withLive(interestsDigest.quotes, live) : []), [interestsDigest, live]);
   const chartSymbols = useMemo(() => chartSymbolsFor(interests), [interests]);
-  const watchSymbols = useMemo(() => [...new Set([...interests.flatMap((i) => i.tickers), ...holdings.map((h) => h.symbol)])], [interests, holdings]);
   const allDigests = useMemo(() => SECTION_IDS.map((s) => digests[s]).filter((d): d is Digest => !!d), [digests]);
   const quoteFor = (sym: string) => allDigests.flatMap((d) => [...d.quotes, ...(d.macro ?? [])]).find((q) => q.symbol === sym);
   // Market tabs show their market's date (Vietnam: Hanoi, US: New York), so the date matches the
@@ -315,7 +318,7 @@ function App() {
     const can = "speechSynthesis" in window;
     setSpeaks(can);
     // Both must open without a network too, so their files come once the page is quiet.
-    const id = window.setTimeout(() => void Promise.all([loadSaved(), can && loadPlayer(), restOfEnglish()]).catch(() => {}), 5000);
+    const id = window.setTimeout(() => void Promise.all([loadSaved(), can && !saving() && loadPlayer(), restOfEnglish()]).catch(() => {}), 5000);
     return () => window.clearTimeout(id);
   }, []);
   const listening = useMemo<Listening | null>(() => {
@@ -451,27 +454,6 @@ function App() {
   const unread = calm ? () => 0 : badge;
   const guestChip = readOnly && account.mode !== "multi";
   const editHoldings = () => setSheet({ kind: "settings", tab: "holdings" });
-  // Side cards: in the right rail on larger screens, inline (between the briefing parts) on phones.
-  // US sectors: the heatmap and, on tabs whose gauge breadth is US sectors, the gauge's live breadth.
-  const usSectors = tab === "us" || tab === "interests";
-  const sectorLive = useSectorQuotes(usSectors && !!shown && !calm);
-  const gauge = useMemo(() => (usSectors ? liveMood(shown?.gauge, sectorLive) : shown?.gauge), [usSectors, shown, sectorLive]);
-  const marketCards = shown && !calm && (
-    <>
-      <MoodGaugeCard gauge={gauge} />
-      {isHome && !readOnly && <PortfolioCard holdings={holdings} onEdit={editHoldings} onOpen={openTicker} />}
-      {isHome && readOnly && account.mode === "multi" && <SignInCard />}
-      <Movers movers={shown.analysis.movers} quotes={liveQuotes} onTicker={openTicker} />
-      {usSectors && <SectorHeatmap sectors={shown.sectors} live={sectorLive} onOpen={openTicker} />}
-    </>
-  );
-  const aheadCards = shown && (
-    <>
-      <UpNext events={calendar.events} notes={calendar.notes} timeZone={marketTz(tab)} section={tab} />
-      <WatchNext items={shown.analysis.watchNext} />
-    </>
-  );
-
   return (
     <AccountCtx.Provider value={account}>
       <ListeningCtx.Provider value={listening}>
@@ -488,7 +470,7 @@ function App() {
         </div>
       )}
 
-      <div className={isWide ? `shell${sideRail ? " rail" : ""}${readOnly ? " nodock" : !dockOpen ? " dockclosed" : ""}` : undefined}>
+      <div className={isWide ? `shell${sideRail ? " rail" : ""}${readOnly ? " nodock" : !dockOpen ? " dockclosed" : ""}` : "shell-wait"}>
         {isWide && <Sidebar tab={tab} rail={sideRail} toggleRail={toggleRail} badge={unread} newIds={newIds} news={calm ? null : (activeList?.items ?? null)} guestChip={guestChip} refresh={refreshUi} actions={frame} />}
         <main className="page" id="main" tabIndex={-1}>
           <div className="page-head">
@@ -502,15 +484,16 @@ function App() {
             </div>
             <div className="page-head-side">
               {/* Signed-out readers see it too (tapping asks them to sign in); a read-only guest in password mode doesn't. */}
-              {tab !== "interests" && accountKnown && (account.mode === "multi" || !readOnly) && (
+              {/* Before the account is known an app with accounts shows it already: it came late and pushed the page down (V_46). */}
+              {tab !== "interests" && (accountKnown ? account.mode === "multi" || !readOnly : ready && document.documentElement.hasAttribute("data-accounts")) && (
                 <SubscribeButton section={tab} on={!!account.mail?.[tab]} onChange={(mail) => setAccount((a) => ({ ...a, mail }))} />
               )}
               {/* World spans many exchanges with different hours, so there's no single open/closed. */}
-              {tab !== "world" && !calm && <StatusPill market={tab === "vn" ? "vn" : "us"} />}
+              {ready && tab !== "world" && !calm && <StatusPill market={tab === "vn" ? "vn" : "us"} />}
             </div>
           </div>
 
-          {shown && !gated && !newsFirst && !calm && <MarketStrip groups={strip.groups} macro={strip.macro} onOpen={openTicker} />}
+          {shown && !gated && !newsFirst && !calm && <TopStrip groups={strip.groups} macro={strip.macro} onOpen={openTicker} />}
           {isHome && !gated && !readOnly && (
             <button className="ss-bar" onClick={frame.search}>
               <IconSearch />
@@ -544,11 +527,11 @@ function App() {
           {/* Apart from the briefing: it needs neither the database nor the AI, so it is here on a day both are not. */}
           {ready && !needPassword && tab === "world" && !oldDigest && home !== "none" && <HomeBlock short={isMobile} onLines={onDayLines} onTab={switchTab} onTicker={openTicker} />}
 
-          {loading ? (
+          {ready && gated ? (
+            <InterestsGate onBrowse={() => switchTab(lang === "vi" ? "vn" : "world")} />
+          ) : loading ? (
             // New boxes with the words: the first ones would jump down as the lines above them arrive.
             <Skeleton key={ready ? "words" : "wait"} />
-          ) : gated ? (
-            <InterestsGate onBrowse={() => switchTab(lang === "vi" ? "vn" : "world")} />
           ) : !shown ? (
             // Offline with nothing saved: the note above says it; "on its way" would not be true.
             offline ? null : !rs.can ? (
@@ -592,60 +575,31 @@ function App() {
               />
               {/* A past briefing keeps its own day; these are today's numbers. */}
               {(tab === "vn" || tab === "us") && !oldDigest && !calm && <DayCard key={tab} market={tab} short={isMobile} onLines={onDayLines} />}
-              {newsFirst && (
-                <>
-                  {plain ? <PlainStories digest={shown} quotes={storyQuotes} onTicker={openTicker} /> : <StoryList asked={asked} digest={shown} quotes={storyQuotes} onTicker={openTicker} past={!!oldDigest} onAsk={readOnly || oldDigest ? undefined : (q, c) => openAsk(q, { section: tab, id: c.id, title: c.title })} />}
-                  {!calm && (
-                    <section className="markets" aria-labelledby="markets-h">
-                      <h2 className="section-label" id="markets-h">
-                        {t("story.marketsTitle")}
-                      </h2>
-                      <MarketStrip groups={strip.groups} macro={strip.macro} onOpen={openTicker} />
-                      <div className="market-cards">{marketCards}</div>
-                    </section>
-                  )}
-                </>
-              )}
-              {fell && <LongOffer quote={fell} />}
-              {!oldDigest && !calm && <PredictionsCard sets={preds[tab]} section={tab} onTicker={openTicker} onTrack={frame.track} translating={translatingPreds === tab} foldable={newsFirst && isMobile && reading !== "full"} stories={storyLinks} />}
-              {calm ? (
-                // Older briefings have no story cards: their first events, then the same end.
-                !newsFirst && (
-                  <>
-                    <Events events={shown.analysis.events.slice(0, CALM_STORIES)} news={shown.news} />
-                    <CalmEnd more={0} />
-                  </>
-                )
-              ) : (
-                <>
-                  <ScenariosCard scenarios={shown.analysis.scenarios} />
-                  {isHome && <ChartCard symbols={chartSymbols} quotes={liveQuotes} onOpen={openTicker} />}
-                  {isHome && <Watchlist symbols={watchSymbols} quotes={liveQuotes} technicals={shown.technicals} outlook={callsOf(preds.interests ?? [])} onOpen={openTicker} />}
-                  <div className="grid">
-                    <div>
-                      {isMobile && !newsFirst && marketCards}
-                      {!newsFirst && <Events events={shown.analysis.events} news={shown.news} />}
-                      {isMobile && aheadCards}
-                      <Headlines
-                        onTicker={openTicker}
-                        digest={shown}
-                        items={activeList?.items ?? shown.news}
-                        interests={interests}
-                        newIds={newIds}
-                        searchRef={searchRef}
-                        onExplain={readOnly ? undefined : (title) => openAsk(t("ask.explain", { title }))}
-                        onMarkRead={() => activeList && markAllRead(activeList)}
-                      />
-                    </div>
-                    {!isMobile && (
-                      <aside className="rail">
-                        {!newsFirst && marketCards}
-                        {aheadCards}
-                      </aside>
-                    )}
-                  </div>
-                </>
-              )}
+              {newsFirst && (plain ? <PlainStories digest={shown} quotes={storyQuotes} onTicker={openTicker} /> : <StoryList asked={asked} digest={shown} quotes={storyQuotes} onTicker={openTicker} past={!!oldDigest} onAsk={readOnly || oldDigest ? undefined : (q, c) => openAsk(q, { section: tab, id: c.id, title: c.title })} />)}
+              <Below
+                digest={shown}
+                section={tab}
+                past={!!oldDigest}
+                newsFirst={newsFirst}
+                isMobile={isMobile}
+                readOnly={readOnly}
+                strip={strip}
+                quotes={liveQuotes}
+                sets={preds[tab]}
+                translatingCalls={translatingPreds === tab}
+                fell={fell}
+                calendar={calendar}
+                interests={interests}
+                holdings={holdings}
+                items={activeList?.items ?? shown.news}
+                newIds={newIds}
+                searchRef={searchRef}
+                onTicker={openTicker}
+                onTrack={frame.track}
+                onHoldings={editHoldings}
+                onExplain={readOnly ? undefined : (title) => openAsk(t("ask.explain", { title }))}
+                onMarkRead={() => activeList && markAllRead(activeList)}
+              />
               <ReadingFoot onSaved={() => setSheet({ kind: "saved" })} />
             </>
           )}

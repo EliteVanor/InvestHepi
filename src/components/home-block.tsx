@@ -2,6 +2,7 @@
 
 /** V_38: the reader's own market, first on World: its index, currency, large companies and headlines. The market is a guess until they pick one. */
 import { useEffect, useState, type ReactNode } from "react";
+import { slower } from "@/lib/saver";
 import { HOME_IDS, isHomeId, type HomeChoice, type HomeId } from "@/lib/home-id";
 import { homeClock, homeDate, homeLines, homeMissing, sayWith, signed, tone, type HomeDay } from "@/lib/home-lines";
 import { HOME_MARKETS, TAB_OF, guessHome, localName, marketName } from "@/lib/home-markets";
@@ -83,7 +84,7 @@ export function HomeBlock({ short, onLines, onTab, onTicker }: { short?: boolean
         },
       );
     void load();
-    const timer = setInterval(() => document.visibilityState === "visible" && void load(), AGAIN_MS);
+    const timer = setInterval(() => document.visibilityState === "visible" && void load(), slower(AGAIN_MS));
     return () => {
       live = false;
       clearInterval(timer);

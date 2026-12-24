@@ -1,4 +1,4 @@
-import { calTitle, calWhen } from "@/components/labels";
+import { calTitle, calWhen } from "@/components/calendar-labels";
 import { appUrl } from "@/lib/app-url";
 import { authorized, unauthorized } from "@/lib/auth";
 import { officialEvents } from "@/lib/calendar";

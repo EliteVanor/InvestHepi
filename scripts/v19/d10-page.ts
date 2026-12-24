@@ -47,7 +47,7 @@ const call = (ticker: string, interest: string): Outlook => ({ interest, ticker,
 
 (async () => {
   await fs.rm(process.env.STORE_DIR || "/tmp/invest-helper", { recursive: true, force: true });
-  const V = await import("../../src/lib/stories/view");
+  const V = { ...(await import("../../src/lib/stories/view")), ...(await import("../../src/lib/stories/related")) };
   const PV = await import("../../src/lib/stories/past-view");
   const C = await import("../../src/lib/stories/concepts");
   const { headlineMentions } = await import("../../src/lib/movers");

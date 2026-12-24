@@ -5,6 +5,7 @@
  * so that a crawler starts no price request) and what depends on them. The server passes the words and what it holds itself.
  */
 import { Suspense, use, useEffect, useState, type ReactNode } from "react";
+import { slower } from "@/lib/saver";
 import { dayIn } from "@/lib/dates";
 import { langInfo, type LangCode } from "@/lib/languages";
 import { exchangeTz, symLabel } from "@/lib/symbols";
@@ -71,7 +72,7 @@ function useDay(symbol: string): StockDay | "failed" | null {
         () => live && setDay((had) => (had && had !== "failed" ? had : "failed")),
       );
     void load();
-    const timer = setInterval(() => document.visibilityState === "visible" && void load(), AGAIN_MS);
+    const timer = setInterval(() => document.visibilityState === "visible" && void load(), slower(AGAIN_MS));
     return () => {
       live = false;
       clearInterval(timer);

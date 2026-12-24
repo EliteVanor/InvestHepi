@@ -54,6 +54,8 @@ Each section shows, top to bottom:
 
 **Three ways to read.** Calm shows the big picture and three stories, then says that is all for today: no price colors, no predictions, no counters. It also says when a market day was an ordinary one. Quick is the usual page. Full opens every card. The choice stays on the device and in the account, and the 07:00 emails follow it.
 
+**On an old phone and a weak network.** The front page needs about 156 kB before it works, and a test in ci keeps it under 160. "Save data" in Settings, or the phone's own setting, loads only the section you read, refreshes less often, and drops the blur and the moving background.
+
 **Without seeing the chart.** Every chart says its line in words: start, end, high, low and the biggest move, made by code. A large one also opens as a table and plays as five seconds of tones. The whole app works from the keyboard, with skip links and an off switch for single-key shortcuts. Settings has high contrast and three text sizes.
 
 **Listen, or keep it for later.** One tap reads the whole day aloud with the device's own voice: next, back, four speeds and a stop timer, and it goes on when you open another tab. A story's own page and the one-page day can be read aloud too. A bookmark under a story keeps its text and links on the device, and one file takes them to another phone.

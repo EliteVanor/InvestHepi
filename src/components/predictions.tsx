@@ -12,7 +12,7 @@ import { localNow, type SlotMarket } from "@/lib/markets";
 import type { PredictionSet, PredRun } from "@/lib/predictions-view";
 import { nextPredictionRuns } from "@/lib/timetable";
 import type { StoryCard } from "@/lib/stories/types";
-import { mainCall } from "@/lib/stories/view";
+import { mainCall } from "@/lib/stories/related";
 import { askFirst, ownCallId, type OwnCalls } from "@/lib/own-calls";
 import type { Direction, Outlook, SectionId } from "@/lib/types";
 import { IconTarget } from "./Icons";

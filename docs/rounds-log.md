@@ -33,6 +33,41 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Order changed.** `lighter-faster` moves from V_49 to V_46. It needs no database, and the three rounds behind it all add to the front page. Threads, evidence and the week follow as V_47 to V_49, and review 4 stays at V_49. Each of them now lists first what works without the database. The scheduled tasks have the new order.
 - **Question looked up:** what helps when news goes from children to parents in a chat? No study was found on pictures against text, or on Zalo. A course over WhatsApp helped people over 50 to tell real news from false ([Reuters Institute](https://reutersinstitute.politics.ox.ac.uk/news/whatsapp-course-taught-older-spaniards-spot-misinformation-new-research-suggests-it-worked)). A study in three countries reports that trust in the people of a chat lowers the feeling that a message may be false ([NUS](https://fass.nus.edu.sg/srn/?p=31083)). Both seen in a search summary only. So what a reader sends must name the outlets and the date, and the version for parents ends with the sign of a scam.
 
+## V_46: lighter and faster (Dec 24 2026)
+
+Measured with `scripts/stress/measure.cjs`: a processor four times slower, slow 4G (150 ms, 1.6 Mbit/s), a 393 px phone, Vietnamese, the Vietnam tab. The middle of three runs. Both versions on the same machine in the same hour.
+
+| | Before (V_45) | After | With "Save data" |
+|---|---|---|---|
+| First load of the page's own code (the ci limit) | 174.0 kB | 156.3 kB | the same |
+| First words | 632 ms | 608 ms | 572 ms |
+| First story | 2,540 ms | 2,177 ms | 2,230 ms |
+| Largest part of the screen | 2,596 ms | 2,228 ms | 2,248 ms |
+| Longest single block of the phone | 249 ms | 161 ms | 117 ms |
+| Movement of the page (0.1 is the limit for "good") | 0.052 | 0.004 | 0.004 |
+| Everything fetched in the first 9 seconds | 415 kB, 45 requests | 353 kB, 44 requests | 337 kB, 35 requests |
+| A tab change, middle and slowest of ten | 299 and 490 ms | 248 and 313 ms | 195 and 264 ms |
+| Memory, then after ten tab changes | 6.6 and 7.2 MB | 6.2 and 7.1 MB | 6.0 and 7.1 MB |
+| One quiet minute | 65.7 kB, 5 requests | 4.2 kB, 4 requests | 1.6 kB, 3 requests |
+
+The time in which the phone could not answer a tap, all blocks together, changes much from run to run. Three pairs gave 919 to 666, 940 to 394, and 526 to 632 ms, so the last pair was worse. The longest single block was noted for two of them and got shorter in both (331 to 189, 249 to 161 ms).
+
+- **Shipped, front page:** only what the first screen shows is loaded first. Everything under the stories, the sidebar, the sign-in boxes, the list of feeds and 185 English strings come after it or on demand. A hidden section sends the ids of its headlines for its dot, not the 60 headlines. A visitor's My Interests, which no page showed, is no longer built or sent. An answer that did not change comes back empty (304). The briefing is asked for while the page's own files are still on their way.
+- **Shipped, "Save data":** in Settings, and by itself when the device asks for it. Only the open section loads, everything refreshes three times less often, and the blur and the moving background are gone. The reader's own choice wins. In 8 languages.
+- **Shipped, back end:** the simulated weekday costs 4,517 database commands (5,440 before). The three largest cuts: copies of Eastmoney's answers are written once an hour and not every ten minutes (about 716), story lists and headlines are read in one command (about 194), and the safety copy of prices is written every half hour (about 13). Briefings, headlines and calls of the open sections may be kept by the CDN for a minute, so ten readers cost what one costs. A translation that failed is not tried again for two minutes. Before, the page asked again every 12 seconds, and each time the AI was called.
+- **AI by job, simulated weekday:** stories 20 calls and 180,000 characters, predictions 13 and 96,000, translations 11 and 21,000. A rule that stood beside every price is now said once: on the day's real data a prediction prompt lost 3 percent. Nothing the model needs was taken away. The real use of tokens could not be read, because the database is down.
+- **Bugs found on the way:**
+  - On wide screens the whole page moved sideways while it opened (layout shift 0.71, "poor" starts at 0.25), and a visitor's Ask AI panel came and went. Now 0.001. On tablets the footer passed through the screen (0.064, now 0.001).
+  - On a phone the Subscribe button came late and pushed the page down. On a company's page the chart moved down when the price arrived, and the text under it moved when the chart arrived.
+  - Found in this round's own work before the merge: when the sidebar's file did not arrive, the page slid into the sidebar's 200 px. A part that fails to load now says so and keeps its place.
+- **Function time**, one request to the live site from the test server, first and second try, before the merge: the front page 1.04 and 0.36 s, the World briefing 3.12 and 0.14, the Vietnam briefing 1.50 and 0.15, a visitor's My Interests 0.89 and 0.17 (8.2 s once at 15:03 UTC), World headlines 1.80 and 0.15, what comes next 2.37 and 0.12, the Vietnam day 1.87 and 0.12, the home market 1.83 and 0.14, prices 1.34 and 0.14, a company page 1.34 and 0.29. The headlines and the calls were never answered by the CDN.
+- **Checked:** all 42 walks (4 new). 256 views in 8 languages, 8 widths, light and dark, normal and largest text, with none broken and no movement over 0.03. axe on 160 views, 0 serious, also with 7 to 1. The pixels behind 1,202 texts. Keyboard only on every page at two widths, 0 findings. Four states and 352 more views. 2,819 strange requests, 0 bad, and 1,715 crawled addresses for 41 database commands. 480 combinations of the head script against the app's own rules. 20 suites, types, both builds.
+- **Not checked:** a real old phone and a real weak network: both were simulated. Whether an iPhone or a browser other than Chrome tells about its data saving: Safari and Firefox do not, so the choice is in Settings. The new words by native speakers. Real tokens per day and real database commands, until the database is back.
+- **The check of "the AI refuses" was weaker than its name** in the rounds before: that server had an empty store, so it only showed "Briefing on its way". It is now checked with the briefing that a failed run leaves behind (10 plain stories on the Vietnam tab, in two languages, nothing broken), and `states.cjs` reports a server without one.
+- **Seen once, cause not found:** with the database refusing, the first visitor of a fresh server still saw the placeholder after 12 seconds. About ten more cold starts answered in 2 to 5 seconds, before and after this round alike. A likely cause is a slow news or price source: some have a limit of 12 seconds each, and Google News was limiting the test server that hour. A limit on the whole wait is a candidate for a later round.
+- **Known gaps:** React and Next are about 104 kB of the 156, so the next large cut would mean another framework. After the first load the phone still fetches about 125 kB of code for the lower half of the page. The first request to a sleeping server still takes 1 to 3 seconds.
+- **Production at the start (15:01 UTC):** the database still refuses.
+
 ## V_45: share and teach (Dec 24 2026)
 
 - **Shipped, core:** the share button of a story now asks who it is for. A friend gets three lines. Parents get large words, what the story can mean at home, the numbers of the day (with the SJC gold price in Vietnamese gold stories) and the sign of a scam. A class gets a sheet that prints on one leaf, with the answers on the back. The text can be made in any of the 8 languages, whatever language the sender reads. The day and a story also come as one tall picture (1080 by 1350). Everything is put together by code from the card or the headlines. No AI is asked.

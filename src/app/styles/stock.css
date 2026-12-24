@@ -11,8 +11,10 @@
 .stock-page section p { margin: 6px 0; }
 .stock-page section p.day-src { margin-top: 8px; }
 .st-chart { margin: 18px 0 0; padding: 14px; line-height: 1.4; }
-/* As high as what comes in their place (measured V_41), so the reports below do not move. */
-.st-wait { height: 384px; border-radius: 12px; }
+/* As high as what comes in their place (measured V_46), so the reports below do not move. */
+.st-wait { height: 415px; border-radius: 12px; }
+@media (max-width: 480px) { .st-wait { height: 430px; } }
+@media (max-width: 400px) { .st-wait { height: 499px; } }
 .stock-page .st-late { min-height: calc(235px * var(--read)); }
 .stock-page ul { list-style: none; margin: 0; padding: 0; }
 .stock-page li { margin: 0; }

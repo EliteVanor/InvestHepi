@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { calTitle } from "../../src/components/labels";
+import { calTitle } from "../../src/components/calendar-labels";
 import { renderSectionMail } from "../../src/lib/alerts";
 import { clearDaysLike } from "../../src/lib/long/days-like";
 import { dayView } from "../../src/lib/day-view";

@@ -3,6 +3,7 @@
 /** Live prices on the page: polling /api/quotes on each symbol's own exchange hours (quote-view.ts pollPlan). */
 import { useEffect, useState } from "react";
 import { overlayQuote, pollPlan, type CurrentQuote } from "@/lib/quote-view";
+import { saving } from "@/lib/saver";
 import { type Quote } from "@/lib/types";
 import { usePrefs } from "./prefs";
 
@@ -20,7 +21,8 @@ export function useLiveQuotes(symbols: string[], opts: { windows?: boolean; ever
   const [map, setMap] = useState<Map<string, CurrentQuote>>(new Map());
   const key = symbols.join(",");
   const windows = !!opts.windows;
-  const everyMs = opts.everyMs ?? 60_000;
+  // Saving data: the whole set every five minutes, nothing in between (lib/saver.ts).
+  const everyMs = saving() ? 5 * 60_000 : (opts.everyMs ?? 60_000);
   useEffect(() => {
     if (!key) return;
     let stop = false;

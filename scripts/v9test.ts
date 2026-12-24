@@ -215,7 +215,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   /* ---------------- labels in the reader's language */
   {
     const { makeT } = await import("../src/lib/i18n");
-    const L = await import("../src/components/labels");
+    const L = { ...(await import("../src/components/labels")), ...(await import("../src/components/calendar-labels")) };
     const t = makeT("vi");
     assert.equal(L.groupName(t, "Banks"), "Ngân hàng");
     assert.equal(L.groupName(t, "China & Hong Kong"), "Trung Quốc & Hồng Kông");

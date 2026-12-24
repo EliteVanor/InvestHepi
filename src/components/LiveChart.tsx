@@ -23,7 +23,7 @@ import { usePrefs } from "./prefs";
 import { fmtPct, fmtPrice } from "./primitives";
 import { dayIn } from "@/lib/dates";
 import { chartLabel, ownNumber, stepOf, type ChartSeries } from "@/lib/chart-words";
-import { ChartMore } from "./chart-more";
+import { ChartMore, ChartMoreWait } from "./chart-more";
 
 const RANGES: ChartRange[] = ["1d", "5d", "1mo", "6mo", "1y"];
 const OPTS_KEY = "ih-chart";
@@ -375,7 +375,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
               <span className={flash}>{!q || shown == null ? "—" : levelLabel({ ...q, price: shown, ...(hover ? { basis: q.basis === "estimate" ? "level" : q.basis } : {}) }, { fmt: fmtPrice, via: viaText })}</span>
             </div>
             <div className={`chart-chg num ${chg >= 0 ? "up" : "down"}`}>
-              {data ? (proxyVia ? fmtPct(chgPct) : `${chg >= 0 ? "+" : ""}${fmtPrice(Math.abs(chg) < 1000 ? chg : Math.round(chg), Number.isInteger(chg) && shown != null && shown >= 1000 && Number.isInteger(shown) ? 0 : undefined)} (${fmtPct(chgPct)})`) : " "}
+              {data ? (proxyVia ? fmtPct(chgPct) : `${chg >= 0 ? "+" : ""}${fmtPrice(Math.abs(chg) < 1000 ? chg : Math.round(chg), Number.isInteger(chg) && shown != null && shown >= 1000 && Number.isInteger(shown) ? 0 : undefined)} (${fmtPct(chgPct)})`) : "\u00a0" /* holds the line: a plain space has no height, and the chart jumped (V_46) */}
               <span className="chart-when">{hover ? fmtTime(hover.time, range !== "1d" || !!data?.dailyOnly) : sessionLabel}</span>
               {rangeChg != null && (
                 <span className={`chart-range-chg ${rangeChg >= 0 ? "up" : "down"}`}>
@@ -427,7 +427,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
           )}
         </div>
       </div>
-      {told && <ChartMore title={title} series={[told]} />}
+      {told ? <ChartMore title={title} series={[told]} /> : !data && !err && <ChartMoreWait />}
     </div>
   );
 }

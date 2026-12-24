@@ -1,5 +1,5 @@
 import { appUrl } from "@/lib/app-url";
-import { calTitle, calWhen } from "@/components/labels";
+import { calTitle, calWhen } from "@/components/calendar-labels";
 import { getCalendar } from "@/lib/calendar";
 import { SECTION_GROUPS } from "@/lib/config";
 import { makeT } from "@/lib/i18n";

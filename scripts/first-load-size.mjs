@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
-const LIMIT_KB = 175;
+const LIMIT_KB = 160;
 const { pages } = JSON.parse(readFileSync(".next/app-build-manifest.json", "utf8"));
 const files = pages["/page"].filter((f) => f.endsWith(".js"));
 if (!files.length) throw new Error("no files for the front page in the build manifest");

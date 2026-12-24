@@ -2,7 +2,6 @@
 
 import { glide } from "../overlay";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { fmtDuration, marketClock, vnMarketClock } from "@/lib/marketTime";
 import type { Quote } from "@/lib/types";
 import type { MsgKey } from "@/lib/i18n/core";
 import { usePrefs } from "../prefs";
@@ -11,30 +10,6 @@ import { isPercentQuote } from "@/lib/symbols";
 import { levelLabel, staleDayTag } from "@/lib/quote-view";
 import { symName } from "../labels";
 
-
-/* ---------------------------------------------------------------- Market */
-
-export function StatusPill({ market = "us" }: { market?: "us" | "vn" }) {
-  const { t } = usePrefs();
-  const [now, setNow] = useState<Date | null>(null);
-  useEffect(() => {
-    setNow(new Date());
-    const id = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(id);
-  }, []);
-  if (!now) return <span className="status-pill">&nbsp;</span>;
-  const { phase, secs } = market === "vn" ? vnMarketClock(now) : marketClock(now);
-  const label = phase === "break" ? t("mkt.break") : phase === "open" ? t("mkt.open") : phase === "pre" ? t("mkt.pre") : phase === "after" ? t("mkt.after") : t("mkt.closed");
-  const sub = phase === "open" && market === "vn" && secs > 0 && new Date(now.getTime() + 7 * 3600_000).getUTCHours() < 12 ? t("mkt.breakIn", { t: fmtDuration(secs) }) : phase === "open" ? t("mkt.closesIn", { t: fmtDuration(secs) }) : t("mkt.opensIn", { t: fmtDuration(secs) });
-  return (
-    <span className="status-pill">
-      <span className={`dot ${phase === "open" ? "live" : phase === "pre" ? "pre" : ""}`} />
-      {/* Only a change of the phase is said out loud, never the minutes (V_43). */}
-      <b role="status">{market === "vn" ? `HOSE · ${label}` : label}</b>
-      <span>{sub}</span>
-    </span>
-  );
-}
 
 export interface StripRow {
   /** Group label key (strip.indexes, strip.banks, ...); none for My Interests. */
