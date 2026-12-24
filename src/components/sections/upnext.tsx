@@ -41,8 +41,9 @@ export function UpNext({ events, notes, timeZone = "America/New_York", section }
           <div className={`cal-date ${date === today ? "today" : ""}`}>
             {date === today ? t("cal.today") : date === tomorrow ? t("cal.tomorrow") : fmt.format(new Date(date + "T12:00:00Z"))}
           </div>
+          <div role="list">
           {evs.map((e, i) => (
-            <div className="cal-ev" key={i}>
+            <div className="cal-ev" role="listitem" key={i}>
               <span className={`bar i${e.importance}`} />
               <span>{calTitle(t, e)}</span>
               <span className="when">{calWhen(t, e.time)}</span>
@@ -53,6 +54,7 @@ export function UpNext({ events, notes, timeZone = "America/New_York", section }
               )}
             </div>
           ))}
+          </div>
         </div>
       ))}
       <a className="meta-link cal-all" href={`/today?lang=${lang}`}>

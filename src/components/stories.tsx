@@ -5,6 +5,7 @@
  * front; the effect on markets and on the world, a similar past event, what to watch, concepts and
  * sources behind one "More" button. Concept chips and marked words open a small sheet (terms.tsx). Pure logic lives in lib/stories/view.ts.
  */
+import { newsLang } from "@/lib/news-lang";
 import { useEffect, useState, type ReactNode } from "react";
 import { safeHttpUrl } from "@/lib/safe-url";
 import { isFraud } from "@/lib/guide/fraud";
@@ -129,7 +130,7 @@ function Story({ card, startOpen, mark, digest, quotes, onTicker, onAsk, canSimp
         </a>
       )}
       <div className="story-foot">
-        <button className="story-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((o) => !o)}>
+        <button className="story-toggle" aria-expanded={open} aria-controls={bodyId} aria-describedby={`${storyDomId(card.id)}-h`} onClick={() => setOpen((o) => !o)}>
           {open ? t("story.less") : t("story.more")}
           <IconArrow className={open ? "turned" : undefined} />
         </button>
@@ -254,7 +255,7 @@ function Sources({ card, digest }: { card: StoryCard; digest: Digest }) {
               <li key={n.id}>
                 <span className="story-outlet">{n.source}</span>
                 {href ? (
-                  <a href={href} target="_blank" rel="noreferrer" title={n.titleOrig}>
+                  <a href={href} target="_blank" rel="noreferrer" title={n.titleOrig} lang={newsLang(n)}>
                     {n.title}
                   </a>
                 ) : (

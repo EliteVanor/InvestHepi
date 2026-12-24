@@ -16,12 +16,14 @@ import type { ChartData, ChartRange } from "@/lib/chart";
 import type { MsgKey } from "@/lib/i18n/core";
 import { langInfo } from "@/lib/languages";
 import { headerQuote, levelLabel, liveHours, type CurrentQuote } from "@/lib/quote-view";
-import { exchangeTz, priceDigits } from "@/lib/symbols";
+import { exchangeTz, priceDigits, symLabel } from "@/lib/symbols";
 import type { Call } from "@/lib/types";
 import { lsGet, lsSet } from "./ls";
 import { usePrefs } from "./prefs";
 import { fmtPct, fmtPrice } from "./primitives";
 import { dayIn } from "@/lib/dates";
+import { chartLabel, ownNumber, stepOf, type ChartSeries } from "@/lib/chart-words";
+import { ChartMore } from "./chart-more";
 
 const RANGES: ChartRange[] = ["1d", "5d", "1mo", "6mo", "1y"];
 const OPTS_KEY = "ih-chart";
@@ -120,7 +122,10 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
   }, [api, symbol, given]);
   const prevLineRef = useRef<IPriceLine | null>(null);
   const [range, setRange] = useState<ChartRange>(initialRange);
-  const [data, setData] = useState<ChartReply | null>(null);
+  // A reply is kept with the question it answers: the reply for 1D is never drawn, not even for one frame, under "5D".
+  const asks = `${symbol} ${range}`;
+  const [got, setGot] = useState<{ to: string; d: ChartReply } | null>(null);
+  const data = got?.to === asks ? got.d : null;
   const [err, setErr] = useState("");
   const [hover, setHover] = useState<{ price: number; time: number } | null>(null);
   const [live, setLive] = useState(false);
@@ -253,19 +258,25 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
     [fmtTime, locale, opts, calls, tz],
   );
 
+  // The newest choice. A slow reply for the range or market chosen before must not be drawn under the new label.
+  const wanted = useRef("");
+  wanted.current = asks;
   const load = useCallback(async () => {
+    const mine = `${symbol} ${range}`;
     try {
       const d = await api<ChartReply>(`/api/chart?symbol=${encodeURIComponent(symbol)}&range=${range}`);
-      setData(d);
+      // Another range of the same market still tells the sheet its day range and volume.
+      if (wanted.current !== mine) return void (wanted.current.startsWith(`${symbol} `) && onDataRef.current?.(d));
+      setGot({ to: mine, d });
       setErr("");
       onDataRef.current?.(d);
     } catch (e) {
-      if ((e as Error).message !== "401") setErr((e as Error).message);
+      if (wanted.current === mine && (e as Error).message !== "401") setErr((e as Error).message);
     }
   }, [api, symbol, range]);
 
   useEffect(() => {
-    setData(null);
+    setGot(null);
     load();
   }, [load]);
 
@@ -303,7 +314,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
       if (data) paint(data);
     };
     const mo = new MutationObserver(re);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-contrast"] });
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     mq.addEventListener("change", re);
     return () => {
@@ -349,9 +360,10 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
             ? t("strip.closeOf", { date: new Intl.DateTimeFormat(locale, { timeZone: tz, day: "numeric", month: "short" }).format(new Date(asOf * 1000)) })
             : "";
 
-  // The line for somebody who cannot see it: the range, its first and its last value (V_41).
-  const ends = data?.bars.length ? [data.bars[0], data.bars.at(-1)!].map((b) => `${fmtTime(b.t, range !== "1d" || !!data.dailyOnly)} ${fmtPrice(b.c, priceDigits(symbol, b.c))}`) : [];
-  const inWords = `${symbol}, ${rangeLabel[range]}${proxyVia ? `: ${fmtPct(chgPct)}, ${viaText(proxyVia)}` : ends.length ? `: ${ends.join(" → ")}` : ""}`;
+  // The line for somebody who cannot see it (V_43). A stand-in's prices are never told as the symbol's own: only its change.
+  const told: ChartSeries | null = data && !proxyVia && data.bars.length > 1 ? { step: stepOf(data.bars.map((b) => b.t)), percent: true, points: data.bars.map((b) => ({ when: fmtTime(b.t, range !== "1d" || !!data.dailyOnly), value: b.c, text: ownNumber(lang, b.c, fmtPrice(b.c, priceDigits(symbol, b.c))) })) } : null;
+  const title = `${symLabel(symbol)}, ${rangeLabel[range]}`;
+  const inWords = told ? chartLabel(t, lang, title, [told]) : proxyVia ? `${title}: ${fmtPct(chgPct)}, ${viaText(proxyVia)}` : title;
 
   return (
     <div className="chart">
@@ -363,7 +375,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
               <span className={flash}>{!q || shown == null ? "—" : levelLabel({ ...q, price: shown, ...(hover ? { basis: q.basis === "estimate" ? "level" : q.basis } : {}) }, { fmt: fmtPrice, via: viaText })}</span>
             </div>
             <div className={`chart-chg num ${chg >= 0 ? "up" : "down"}`}>
-              {data ? (proxyVia ? fmtPct(chgPct) : `${chg >= 0 ? "+" : ""}${fmtPrice(Math.abs(chg) < 1000 ? chg : Math.round(chg))} (${fmtPct(chgPct)})`) : " "}
+              {data ? (proxyVia ? fmtPct(chgPct) : `${chg >= 0 ? "+" : ""}${fmtPrice(Math.abs(chg) < 1000 ? chg : Math.round(chg), Number.isInteger(chg) && shown != null && shown >= 1000 && Number.isInteger(shown) ? 0 : undefined)} (${fmtPct(chgPct)})`) : " "}
               <span className="chart-when">{hover ? fmtTime(hover.time, range !== "1d" || !!data?.dailyOnly) : sessionLabel}</span>
               {rangeChg != null && (
                 <span className={`chart-range-chg ${rangeChg >= 0 ? "up" : "down"}`}>
@@ -397,9 +409,9 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
         )}
       </div>
       <div className="chart-foot">
-        <div className="segmented chart-ranges" role="tablist">
+        <div className="segmented chart-ranges" role="group" aria-label={t("chart.title")}>
           {RANGES.map((r) => (
-            <button key={r} role="tab" aria-selected={range === r} onClick={() => setRange(r)}>
+            <button key={r} aria-pressed={range === r} onClick={() => setRange(r)}>
               {rangeLabel[r]}
             </button>
           ))}
@@ -415,6 +427,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
           )}
         </div>
       </div>
+      {told && <ChartMore title={title} series={[told]} />}
     </div>
   );
 }

@@ -19,6 +19,9 @@ import { linkSection } from "@/lib/stories/link";
 import { useAccount } from "./account";
 import { sharePicture } from "./share";
 import { useToast } from "./toast";
+import { langInfo } from "@/lib/languages";
+import { chartLabel, type ChartSeries } from "@/lib/chart-words";
+import { ChartMore } from "./chart-more";
 
 const pctOf = (x: number | null | undefined) => (x == null ? "–" : `${Math.round(x * 100)}%`);
 
@@ -55,7 +58,11 @@ export function TrackSheet({ onClose, section = "interests" }: { onClose: () => 
     setS(null);
     setErr("");
     const q = [sec === "interests" ? "" : `section=${sec}`, sec === "world" && market !== "all" ? `market=${market}` : ""].filter(Boolean).join("&");
-    api<TrackStats>(`/api/track${q ? `?${q}` : ""}`).then(setS).catch((e) => setErr((e as Error).message));
+    let live = true; // a slow answer for the section before must not stand under this one
+    api<TrackStats>(`/api/track${q ? `?${q}` : ""}`).then((d) => live && setS(d), (e) => live && setErr((e as Error).message));
+    return () => {
+      live = false;
+    };
   }, [api, sec, market]);
   const v: CategoryStats | null = s ? (view === "all" ? s : s.categories?.[view] ?? s) : null;
   const viewLabel = (x: View) => (x === "pre" ? t("pred.pre") : x === "mid" ? t("pred.mid") : x === "week" ? t("track.cat.week") : t("track.cat.all"));
@@ -70,26 +77,26 @@ export function TrackSheet({ onClose, section = "interests" }: { onClose: () => 
     <Sheet title={t("track.title")} onClose={onClose} wide>
       <p className="hint" style={{ marginTop: 0 }}>{t("track.intro")}</p>
       {/* Each section keeps its own record: your interests, plus the shared World, US and Vietnam calls. */}
-      <div className="segmented track-seg" role="tablist" aria-label={t("track.title")}>
+      <div className="segmented track-seg" role="group" aria-label={t("track.title")}>
         {SECTION_IDS.map((x) => (
-          <button key={x} role="tab" aria-selected={sec === x} className={sec === x ? "on" : ""} onClick={() => setSec(x)}>
+          <button key={x} aria-pressed={sec === x} className={sec === x ? "on" : ""} onClick={() => setSec(x)}>
             {t(`sec.${x}` as MsgKey)}
           </button>
         ))}
       </div>
       {sec === "world" && (
-        <div className="segmented track-seg" role="tablist" aria-label={t("track.cat.market")}>
+        <div className="segmented track-seg" role="group" aria-label={t("track.cat.market")}>
           {(["all", ...WORLD_MARKET_TABS.map(([m]) => m)] as MarketTab[]).map((m) => (
-            <button key={m} role="tab" aria-selected={market === m} className={market === m ? "on" : ""} onClick={() => setMarket(m)}>
+            <button key={m} aria-pressed={market === m} className={market === m ? "on" : ""} onClick={() => setMarket(m)}>
               {m === "all" ? t("track.cat.allMarkets") : t(WORLD_MARKET_TABS.find(([x]) => x === m)![1] as MsgKey)}
             </button>
           ))}
         </div>
       )}
       {/* The three kinds of call differ in where they start from and how long they run, so each gets its own record. */}
-      <div className="segmented track-seg track-cat" role="tablist" aria-label={t("track.byPhase")}>
+      <div className="segmented track-seg track-cat" role="group" aria-label={t("track.byPhase")}>
         {VIEWS.map((x) => (
-          <button key={x} role="tab" aria-selected={view === x} className={view === x ? "on" : ""} onClick={() => setView(x)}>
+          <button key={x} aria-pressed={view === x} className={view === x ? "on" : ""} onClick={() => setView(x)}>
             {viewLabel(x)}
             {s && x !== "all" && <span className="num muted"> {s.categories?.[x]?.total ?? 0}</span>}
           </button>
@@ -312,7 +319,7 @@ function ByAction({ s }: { s: CategoryStats }) {
 }
 
 function EquityChart({ equity }: { equity: CategoryStats["equity"] }) {
-  const { t } = usePrefs();
+  const { t, lang } = usePrefs();
   const W = 600;
   const H = 170;
   const pad = { l: 6, r: 6, t: 14, b: 8 };
@@ -324,6 +331,10 @@ function EquityChart({ equity }: { equity: CategoryStats["equity"] }) {
   const y = (v: number) => pad.t + (1 - (v - min) / span) * (H - pad.t - pad.b);
   const path = (key: "ai" | "hold") => equity.map((e, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(e[key]).toFixed(1)}`).join(" ");
   const lastP = equity.at(-1)!;
+  const locale = langInfo(lang).locale;
+  const day = (d: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${d.slice(0, 10)}T12:00:00Z`));
+  const title = t("track.followed");
+  const told: ChartSeries[] = (["ai", "hold"] as const).map((k) => ({ name: t(`track.${k}`), step: "point", points: equity.map((e) => ({ when: day(e.date), value: e[k], text: fmtPct(e[k], 1) })) }));
   return (
     <div>
       <div className="eq-legend">
@@ -334,7 +345,7 @@ function EquityChart({ equity }: { equity: CategoryStats["equity"] }) {
           <i className="eq-dot hold" /> {t("track.hold")} <b className={`num ${lastP.hold >= 0 ? "up" : "down"}`}>{fmtPct(lastP.hold, 1)}</b>
         </span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="eq-chart" preserveAspectRatio="none" role="img" aria-label={`${t("track.ai")} ${fmtPct(lastP.ai, 1)}, ${t("track.hold")} ${fmtPct(lastP.hold, 1)}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="eq-chart" preserveAspectRatio="none" role="img" aria-label={chartLabel(t, lang, title, told)}>
         <defs>
           <linearGradient id="eq-g" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stopColor="#5e5ce6" stopOpacity="0.25" />
@@ -346,6 +357,7 @@ function EquityChart({ equity }: { equity: CategoryStats["equity"] }) {
         <path d={path("hold")} fill="none" stroke="var(--label-3)" strokeWidth="1.6" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
         <path d={path("ai")} fill="none" stroke="#5e5ce6" strokeWidth="2.4" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       </svg>
+      <ChartMore title={title} series={told} />
     </div>
   );
 }

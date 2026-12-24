@@ -27,7 +27,7 @@
 .td-name { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .td-name .cal-add { flex: none; margin: -8px 0; }
 .td-minor { font-weight: 400; }
-.td-past { opacity: 0.72; }
+.td-past, .td-past .td-what p { color: var(--label-2); }
 .td-past strong { font-weight: 400; }
 .td-line > .td-day { display: block; padding: 14px 0 4px; font-size: calc(14px * var(--read)); font-weight: 600; color: var(--label-2); }
 .td-now .td-what { border-left-color: var(--accent); }

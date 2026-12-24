@@ -11,6 +11,7 @@ import { SYMBOL_LABELS, symLabel } from "@/lib/symbols";
 import { IconSearch } from "../Icons";
 import { useLiveQuotes } from "../live";
 import { usePrefs } from "../prefs";
+import { useSearch } from "../use-search";
 import { Sheet, fmtPct, fmtPrice } from "../primitives";
 import { FollowButton, type useFollow } from "../search";
 import { useOpenStock } from "../stock-link";
@@ -43,33 +44,14 @@ export function StockSearchSheet({
 }) {
   const { t, api, lang } = usePrefs();
   const [q, setQ] = useState("");
-  const [hits, setHits] = useState<SearchHit[] | null>(null);
-  const [loading, setLoading] = useState(false);
+  const { hits, loading } = useSearch(q, { withLang: true });
   const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const id = setTimeout(() => input.current?.focus(), 60);
     return () => clearTimeout(id);
   }, []);
-  useEffect(() => {
-    const query = q.trim();
-    if (!query) {
-      setHits(null);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    const id = setTimeout(() => {
-      api<{ hits: SearchHit[] }>(`/api/search?q=${encodeURIComponent(query)}&lang=${lang}`)
-        .then((j) => {
-          setHits(j.hits);
-          setSel(0);
-        })
-        .catch(() => setHits([]))
-        .finally(() => setLoading(false));
-    }, 220);
-    return () => clearTimeout(id);
-  }, [q, api, lang]);
+  useEffect(() => setSel(0), [q]);
 
   const typing = q.trim().length > 0;
   // Once something is typed, never show the popular list (a tap mid-search must hit a real result).
@@ -109,19 +91,14 @@ export function StockSearchSheet({
         </div>
       )}
       {typing && hits && hits.length === 0 && !loading && <p className="ss-empty">{t("search.empty")}</p>}
-      <ul className="ss-list" role="listbox" aria-label={t("search.title")}>
+      <p className="sr-only" role="status">{typing && hits ? (hits[sel] ? t("search.count", { n: hits.length, name: hits[sel].name }) : hits.length ? "" : t("search.empty")) : ""}</p>
+      <ul className="ss-list" aria-label={t("search.title")}>
         {list.map((h, i) => {
           const l = live.get(h.symbol);
           return (
             <li key={h.symbol}>
-              <div
-                className="ss-row"
-                role="option"
-                aria-selected={i === sel}
-                tabIndex={-1}
-                onMouseMove={() => setSel(i)}
-                onClick={() => open(h.symbol)}
-              >
+              <div className={`ss-row${i === sel ? " on" : ""}`} onMouseMove={() => setSel(i)}>
+                <button type="button" className="ss-open" onClick={() => open(h.symbol)}>
                 <div className="ss-main">
                   <div className="ss-sym">
                     <b>{symLabel(h.symbol)}</b>
@@ -136,6 +113,7 @@ export function StockSearchSheet({
                     <span className={`ss-chg num ${Math.abs(l.changePct) < 0.005 ? "flat-bg" : l.changePct > 0 ? "up-bg" : "down-bg"}`}>{fmtPct(l.changePct)}</span>
                   </div>
                 )}
+                </button>
                 <FollowButton symbol={h.symbol} name={h.name} region={h.region} type={h.type} follow={follow} />
               </div>
             </li>

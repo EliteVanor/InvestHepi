@@ -920,3 +920,17 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
 
 **Next.** V_43 (`docs/rounds-plan.md`).
+
+## Dec 24 2026: all access (branch `V_43-all-access`)
+
+**Asked.** The scheduled round V_43 of [`docs/rounds-plan.md`](../rounds-plan.md). The approval covers the plan and the merge.
+
+**What changed.** `chart-words.ts`, `chart-more.tsx`, `chart-sound.ts` (a chart in words, as a table, as tones), `use-search.ts` (one company search), `news-lang.ts`, `look-again.tsx`, high contrast (`ih-contrast`), the switch for single keys (`ih-keys`), new text colors. New stress scripts `scan.cjs`, `behind.cjs`, `tree.cjs`. Rules are in `CLAUDE.md`: "All access", "Colors", "Focus".
+
+**Decisions.** Words first, then the table, then sound (plan review 2). Small charts have words only. The colored light behind the front page is weaker in both themes, because words stand on it. The choice that is on, in dark, is a lighter gray, not a darker one.
+
+**Traps found.** axe marks text over a gradient as "incomplete" and passes it: use `behind.cjs`. The price limit per visitor stops a sweep after a few hundred views: let the sweep reuse answers. `onended` of a tone never comes without a speaker: a timer ends it. A script that React adds to a page does not run.
+
+**Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
+
+**Next.** V_44 (`docs/rounds-plan.md`).

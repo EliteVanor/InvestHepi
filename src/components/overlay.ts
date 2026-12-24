@@ -14,6 +14,9 @@ if (typeof document !== "undefined") document.addEventListener("focusin", (e) =>
 /** Where the focus goes back to when the box that opens now is closed. */
 export const cameFrom = () => (document.activeElement && document.activeElement !== document.body ? (document.activeElement as HTMLElement) : lastFocus);
 
+/** How the page moves when a button moves it: at once for readers who asked their device for less motion (V_43). */
+export const glide = (): ScrollBehavior => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
+
 let overlays = 0;
 let savedY = 0;
 let stopVV: (() => void) | null = null;

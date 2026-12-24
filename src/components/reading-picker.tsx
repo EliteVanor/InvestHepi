@@ -45,7 +45,7 @@ export function ReadingLine() {
       <ReadingPicker line />
       <button
         className="icon-btn"
-        aria-label={t("set.close")}
+        aria-label={`${t("set.close")}: ${t("read.ask")}`}
         onClick={() => {
           setReading(reading); // keeps what is on screen as the choice
           setShow(false);

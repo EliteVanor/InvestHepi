@@ -6,7 +6,8 @@
  * tab bar) in components/shell/chrome.tsx; this file loads data, wires actions, and lays out the
  * section's content.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { glide } from "@/components/overlay";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { AccountCtx, InterestsGate, SignInCard, SignInSheet, type Account } from "@/components/account";
 import { MoodGaugeCard, ScenariosCard, SectorHeatmap, useSectorQuotes } from "@/components/cards";
 import { liveMood } from "@/lib/heatmap-view";
@@ -95,6 +96,16 @@ export default function Page() {
       </ToastProvider>
     </PrefsProvider>
   );
+}
+
+/** V_43: moves the focus as well as the page. The address keeps its own mark (a story, a tab). */
+function skipTo(e: MouseEvent, id: string) {
+  e.preventDefault();
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (!el.hasAttribute("tabindex")) el.tabIndex = -1;
+  el.focus();
+  el.scrollIntoView({ block: "start", behavior: "instant" });
 }
 
 /** At most one sheet (overlay) is open at a time. */
@@ -268,7 +279,7 @@ function App() {
     (s: SectionId) => {
       setTab(s);
       setOldDigest(null);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: glide() });
     },
     [setTab],
   );
@@ -291,7 +302,7 @@ function App() {
     openAsk(storyQuestions(card, t)[n], { section, id: card.id, title: card.title }, true);
   }, [askLink, accountKnown, readOnly, account.mode, openAsk, t]);
   // The headlines list sits at the end of the page: jump there from the sidebar, the top bar or "N".
-  const jumpToNews = useCallback(() => document.getElementById("headlines")?.scrollIntoView({ behavior: "smooth", block: "start" }), []);
+  const jumpToNews = useCallback(() => document.getElementById("headlines")?.scrollIntoView({ behavior: glide(), block: "start" }), []);
   const openTicker = useCallback((symbol: string) => setSheet({ kind: "ticker", symbol }), []);
 
   /* ------------------------------------------------------ listening */
@@ -468,6 +479,10 @@ function App() {
   return (
     <AccountCtx.Provider value={account}>
       <ListeningCtx.Provider value={listening}>
+      <div className="skips">
+        <a href="#main" onClick={(e) => skipTo(e, "main")}>{t("nav.skip")}</a>
+        {newsFirst && !loading && <a href="#stories-h" onClick={(e) => skipTo(e, "stories-h")}>{t("nav.skipStories")}</a>}
+      </div>
       <Ambient section={tab} />
       {!isWide && <TopBar tab={tab} brand={isMobile && titleHidden ? t(sectionName(tab)) : "InvestHepi"} badge={unread} newCount={newIds.size} hasBriefing={!!shown} guestChip={guestChip} refresh={refreshUi} actions={frame} />}
 
@@ -479,7 +494,7 @@ function App() {
 
       <div className={isWide ? `shell${sideRail ? " rail" : ""}${readOnly ? " nodock" : !dockOpen ? " dockclosed" : ""}` : undefined}>
         {isWide && <Sidebar tab={tab} rail={sideRail} toggleRail={toggleRail} badge={unread} newIds={newIds} news={calm ? null : (activeList?.items ?? null)} guestChip={guestChip} refresh={refreshUi} actions={frame} />}
-        <main className="page">
+        <main className="page" id="main" tabIndex={-1}>
           <div className="page-head">
             <div className="page-title">
               <div className="eyebrow" suppressHydrationWarning>

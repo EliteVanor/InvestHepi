@@ -548,14 +548,15 @@ export async function sendTestEmail(to: string) {
 
 /* ------------------------------------------------------------- templates */
 
-const TONE = { up: "#248a3d", down: "#d70015", neutral: "#c93400" } as const;
+/** Dark enough on white (4.5 to 1); mail apps with a dark theme get the light versions from the classes in shell(). */
+const TONE = { up: "#1d7131", down: "#c90014", neutral: "#b83000" } as const;
 const ACTION_TONE: Record<string, keyof typeof TONE> = { BUY: "up", ADD: "up", HOLD: "neutral", WAIT: "neutral", TRIM: "down", SELL: "down", AVOID: "down" };
 
 function shell({ lang, preheader, title, body, t }: { lang: LangCode; preheader: string; title: string; body: string; t: T }): string {
   const url = appUrl();
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${escapeHtml(title)}</title>
-<style>@media (prefers-color-scheme: dark){.bg{background:#000!important}.card{background:#1c1c1e!important}.tx{color:#f5f5f7!important}.mu{color:#a1a1a6!important}.hr{border-color:#38383a!important}}</style></head>
+<style>@media (prefers-color-scheme: dark){.bg{background:#000!important}.card{background:#1c1c1e!important}.tx{color:#f5f5f7!important}.mu{color:#a1a1a6!important}.hr{border-color:#38383a!important}.up{color:#30d158!important}.down{color:#ff7870!important}.neutral{color:#ffb340!important}}</style></head>
 <body class="bg" style="margin:0;padding:0;background:#f5f5f7;-webkit-font-smoothing:antialiased">
 <span style="display:none!important;opacity:0;max-height:0;overflow:hidden">${escapeHtml(preheader)}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="bg" style="background:#f5f5f7"><tr><td align="center" style="padding:28px 12px">
@@ -567,12 +568,12 @@ function shell({ lang, preheader, title, body, t }: { lang: LangCode; preheader:
 ${body}
 ${url ? `<div style="margin-top:24px"><a href="${escapeHtml(url)}" style="display:inline-block;background:#0071e3;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:11px 20px;border-radius:999px">${escapeHtml(t("mail.open"))}</a></div>` : ""}
 </td></tr>
-<tr><td class="mu" style="padding:16px 8px;font:12px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#86868b;text-align:center">${escapeHtml(t("mail.footer"))}<br>${escapeHtml(t("foot.disclaimer"))}</td></tr>
+<tr><td class="mu" style="padding:16px 8px;font:12px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#6e6e73;text-align:center">${escapeHtml(t("mail.footer"))}<br>${escapeHtml(t("foot.disclaimer"))}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
 const row = (left: string, right = "", tone?: keyof typeof TONE) =>
-  `<tr><td class="tx hr" style="padding:11px 0;border-top:1px solid #e5e5ea;font-size:15px;line-height:1.4">${left}</td><td class="hr" style="padding:11px 0 11px 12px;border-top:1px solid #e5e5ea;text-align:right;white-space:nowrap;font-weight:600;font-size:14px;color:${tone ? TONE[tone] : "#6e6e73"}">${right}</td></tr>`;
+  `<tr><td class="tx hr" style="padding:11px 0;border-top:1px solid #e5e5ea;font-size:15px;line-height:1.4">${left}</td><td class="hr ${tone ?? "mu"}" style="padding:11px 0 11px 12px;border-top:1px solid #e5e5ea;text-align:right;white-space:nowrap;font-weight:600;font-size:14px;color:${tone ? TONE[tone] : "#6e6e73"}">${right}</td></tr>`;
 
 const section = (label: string, inner: string) =>
   `<div class="mu" style="margin:22px 0 6px;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#6e6e73">${escapeHtml(label)}</div>${inner}`;

@@ -48,8 +48,10 @@ export function QuickChip({ symbol, name, onQuick, className, children }: { symb
   const { t } = usePrefs();
   if (!useStockPages()) return <span className={className}>{children}</span>;
   return (
-    <button className={`${className} quick-chip`} onClick={() => onQuick(symbol)} aria-label={`${name}: ${t("chart.title")}`} title={t("chart.title")}>
+    <button className={`${className} quick-chip`} onClick={() => onQuick(symbol)} title={t("chart.title")}>
+      <span className="sr-only">{name} </span>
       {children}
+      <span className="sr-only">: {t("chart.title")}</span>
     </button>
   );
 }

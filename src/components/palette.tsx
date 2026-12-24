@@ -2,9 +2,13 @@
 
 /** The ⌘K command palette. */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import type { SearchHit } from "@/lib/search";
 import { type SectionId } from "@/lib/types";
 import { IconBolt, IconBook, IconBookmark, IconChart, IconFlag, IconGear, IconGlobe, IconMoon, IconRefresh, IconSearch, IconSparkles, IconStar, IconTarget } from "./Icons";
 import { usePrefs } from "./prefs";
+import { useSearch } from "./use-search";
+
+const NONE: SearchHit[] = [];
 
 export interface PaletteActions {
   section: (s: SectionId) => void;
@@ -36,19 +40,7 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
   const [sel, setSel] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   // Company-name search (e.g. "micro" → MSFT, AMD, MU), debounced.
-  const { api } = usePrefs();
-  const [hits, setHits] = useState<{ symbol: string; name: string }[]>([]);
-  useEffect(() => {
-    const query = q.trim();
-    if (query.length < 2) {
-      setHits([]);
-      return;
-    }
-    const id = setTimeout(() => {
-      api<{ hits: { symbol: string; name: string }[] }>(`/api/search?q=${encodeURIComponent(query)}`).then((j) => setHits(j.hits)).catch(() => setHits([]));
-    }, 220);
-    return () => clearTimeout(id);
-  }, [q, api]);
+  const hits = useSearch(q, { least: 2 }).hits ?? NONE;
 
   // The glossary's words (V_34): its file is fetched with the first letters.
   const [words, setWords] = useState<{ id: string; name: string }[]>([]);
@@ -102,7 +94,8 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
       shownSyms.add(h.symbol);
       extra.push({ id: `h-${h.symbol}`, group: t("cmd.search"), label: h.name, sub: h.symbol, icon: <IconChart />, run: () => actions.ticker(h.symbol) });
     }
-    if (/^[A-Za-z.^=\-]{1,10}$/.test(query) && !shownSyms.has(query.toUpperCase())) {
+    // The bare symbol only when the search found nothing: "VN-Index" typed out is not a symbol called VN-INDEX.
+    if (!hits.length && /^[A-Za-z.^=\-]{1,10}$/.test(query) && !shownSyms.has(query.toUpperCase())) {
       const s = query.toUpperCase();
       extra.push({ id: `t-any-${s}`, group: g.tk, label: t("cmd.chart", { s }), sub: s, icon: <IconChart />, run: () => actions.ticker(s) });
     }
@@ -134,6 +127,10 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
           <IconSearch />
           <input
             autoFocus
+            role="combobox"
+            aria-expanded={items.length > 0}
+            aria-controls="palette-list"
+            aria-activedescendant={items[sel] ? `palette-${sel}` : undefined}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("cmd.placeholder")}
@@ -152,15 +149,15 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
             }}
           />
         </div>
-        <div className="palette-list" ref={listRef} role="listbox">
-          {items.length === 0 && <div className="palette-group">{t("cmd.empty")}</div>}
+        <div className="palette-list" id="palette-list" ref={listRef} role="listbox" aria-label={t("sc.palette")}>
+          {items.length === 0 && <div className="palette-group" role="status">{t("cmd.empty")}</div>}
           {items.map((it, i) => {
-            const header = it.group !== lastGroup ? <div className="palette-group">{it.group}</div> : null;
+            const header = it.group !== lastGroup ? <div className="palette-group" role="presentation">{it.group}</div> : null;
             lastGroup = it.group;
             return (
-              <div key={it.id}>
+              <div key={it.id} role="presentation">
                 {header}
-                <button className="palette-item" role="option" aria-selected={i === sel} data-i={i} onMouseMove={() => setSel(i)} onClick={() => run(i)}>
+                <button className="palette-item" id={`palette-${i}`} tabIndex={-1} role="option" aria-selected={i === sel} data-i={i} onMouseMove={() => setSel(i)} onClick={() => run(i)}>
                   <span className="pi-icon">{it.icon}</span>
                   <span>{it.label}</span>
                   {it.sub && <span className="pi-sub">{it.sub}</span>}

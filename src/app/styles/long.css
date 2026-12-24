@@ -13,7 +13,7 @@
 .long-page select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .lg-periods { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 0; padding: 0; }
 .lg-periods legend { padding: 0; margin-bottom: 4px; font-size: calc(13px * var(--read)); color: var(--label-2); }
-.lg-periods .pill-btn { height: auto; min-height: 40px; padding: 4px 14px; font-size: calc(14px * var(--read)); }
+.lg-periods .pill-btn { height: auto; min-height: 44px; padding: 4px 14px; font-size: calc(14px * var(--read)); }
 .lg-wait { height: 320px; border-radius: 12px; }
 .lg-said { font-size: calc(17px * var(--read)); line-height: 1.5; }
 .lg-chart { margin: 14px 0 8px; }

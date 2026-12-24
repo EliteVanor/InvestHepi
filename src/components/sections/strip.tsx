@@ -1,5 +1,6 @@
 "use client";
 
+import { glide } from "../overlay";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { fmtDuration, marketClock, vnMarketClock } from "@/lib/marketTime";
 import type { Quote } from "@/lib/types";
@@ -26,9 +27,10 @@ export function StatusPill({ market = "us" }: { market?: "us" | "vn" }) {
   const label = phase === "break" ? t("mkt.break") : phase === "open" ? t("mkt.open") : phase === "pre" ? t("mkt.pre") : phase === "after" ? t("mkt.after") : t("mkt.closed");
   const sub = phase === "open" && market === "vn" && secs > 0 && new Date(now.getTime() + 7 * 3600_000).getUTCHours() < 12 ? t("mkt.breakIn", { t: fmtDuration(secs) }) : phase === "open" ? t("mkt.closesIn", { t: fmtDuration(secs) }) : t("mkt.opensIn", { t: fmtDuration(secs) });
   return (
-    <span className="status-pill" role="status">
+    <span className="status-pill">
       <span className={`dot ${phase === "open" ? "live" : phase === "pre" ? "pre" : ""}`} />
-      <b>{market === "vn" ? `HOSE · ${label}` : label}</b>
+      {/* Only a change of the phase is said out loud, never the minutes (V_43). */}
+      <b role="status">{market === "vn" ? `HOSE · ${label}` : label}</b>
       <span>{sub}</span>
     </span>
   );
@@ -71,7 +73,7 @@ export function MarketStrip({ groups, macro, onOpen }: { groups: StripRow[]; mac
   const page = (dir: 1 | -1) => {
     const el = ref.current;
     if (!el) return;
-    el.scrollBy({ left: dir * Math.max(el.clientWidth * 0.8, 240), behavior: "smooth" });
+    el.scrollBy({ left: dir * Math.max(el.clientWidth * 0.8, 240), behavior: glide() });
   };
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType !== "mouse" || e.button !== 0 || !ref.current) return;
@@ -116,7 +118,7 @@ export function MarketStrip({ groups, macro, onOpen }: { groups: StripRow[]; mac
       </button>
       <div
         className="strip"
-        role="list"
+        role="group"
         aria-label={t("mkt.markets")}
         ref={ref}
         tabIndex={0}
@@ -134,7 +136,7 @@ export function MarketStrip({ groups, macro, onOpen }: { groups: StripRow[]; mac
           <Fragment key={g.key ?? gi}>
             {g.key && g.quotes.length > 0 && <span className="strip-label">{t(`strip.${g.key}` as MsgKey)}</span>}
             {g.quotes.map((q) => (
-              <button key={q.symbol} className={`qcard${q.stale ? " stale" : ""}`} role="listitem" onClick={() => open(q.symbol)} title={q.stale ? t("strip.stale") : undefined}>
+              <button key={q.symbol} className={`qcard${q.stale ? " stale" : ""}`} onClick={() => open(q.symbol)} title={q.stale ? t("strip.stale") : undefined}>
                 <div className="sym">
                   <span>{symName(t, q.symbol)}</span>
                   <span className={`chg num ${q.changePct >= 0 ? "up" : "down"}`}>{fmtPct(q.changePct)}</span>
@@ -159,7 +161,7 @@ export function MarketStrip({ groups, macro, onOpen }: { groups: StripRow[]; mac
         ))}
         {macro.length > 0 && <span className="strip-label">{t("mkt.macro")}</span>}
         {macro.map((q) => (
-          <button key={q.symbol} className={`qcard macro${q.stale ? " stale" : ""}`} role="listitem" onClick={() => open(q.symbol)} title={q.stale ? t("strip.stale") : undefined}>
+          <button key={q.symbol} className={`qcard macro${q.stale ? " stale" : ""}`} onClick={() => open(q.symbol)} title={q.stale ? t("strip.stale") : undefined}>
             <div className="sym">
               <span>{symName(t, q.symbol)}</span>
             </div>

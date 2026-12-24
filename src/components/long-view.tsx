@@ -1,7 +1,7 @@
 "use client";
 
 /** V_40: "The long view": one index, gold or the dollar over years, its worst falls, the same amount every month, and a second one beside it. Every sum is made on the device from the values it shows. */
-import { useEffect, useMemo, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { langInfo, type LangCode } from "@/lib/languages";
 import { belowPeak, byYear, falls, growth, plan, savings, since, stay, thin, together, type Fall, type Row } from "@/lib/long/math";
 import { longAsk, type LongAsk, FIRST_AMOUNT, isMoney, LONG, LONG_IDS, longPath, MONEYS, type LongId, type LongReply, type Money, type Period, type RateId } from "@/lib/long/series";
@@ -10,17 +10,22 @@ import { fill, type LongWords } from "@/lib/long/words";
 import { noAnswer, saveLong, savedLong } from "@/lib/offline";
 import { readNumber } from "./fee-calc";
 import { oneStop } from "@/lib/one-stop";
+import { chartLabel, stepOf, type ChartSeries } from "@/lib/chart-words";
+import { ChartMore } from "./chart-more";
+import { PrefsProvider, usePrefs } from "./prefs";
 
 type Got = { reply: LongReply; saved?: true } | "failed";
 
 /** One read per series and visit. Without a network, the copy this device kept. */
 function useSeries(ids: (LongId | RateId | null)[]): Record<string, Got | undefined> {
   const [got, setGot] = useState<Record<string, Got>>({});
+  const asked = useRef(new Set<string>());
   const want = ids.filter((x): x is LongId | RateId => !!x && !got[x]).join(",");
   useEffect(() => {
-    let live = true;
     for (const id of want ? want.split(",") : []) {
-      const done = (g: Got) => live && setGot((had) => ({ ...had, [id]: g }));
+      if (asked.current.has(id)) continue; // the first of two answers must not ask for the second one again
+      asked.current.add(id);
+      const done = (g: Got) => setGot((had) => ({ ...had, [id]: g }));
       fetch(`/api/long?series=${id}`)
         .then(async (r) => {
           if (!r.ok) throw new Error(String(r.status));
@@ -33,15 +38,26 @@ function useSeries(ids: (LongId | RateId | null)[]): Record<string, Got | undefi
           done(reply ? { reply, saved: true } : "failed");
         });
     }
-    return () => {
-      live = false;
-    };
   }, [want]);
   return got;
 }
 const ok = (g: Got | undefined) => (g && g !== "failed" ? g : null);
 
-export function LongPage({ ask, lang, w, children }: { ask: LongAsk; lang: LangCode; w: LongWords; children?: ReactNode }) {
+interface PageProps {
+  ask: LongAsk;
+  lang: LangCode;
+  w: LongWords;
+  children?: ReactNode;
+}
+export function LongPage(p: PageProps) {
+  return (
+    <PrefsProvider lang={p.lang}>
+      <View {...p} />
+    </PrefsProvider>
+  );
+}
+
+function View({ ask, lang, w, children }: PageProps) {
   const [at, setAt] = useState(ask);
   // Without a network the page is the copy the device kept, made for other choices: the address knows which ones the reader wants.
   useEffect(() => {
@@ -108,7 +124,7 @@ export function LongPage({ ask, lang, w, children }: { ask: LongAsk; lang: LangC
           <section aria-labelledby="lg-main">
             <h2 id="lg-main">{w.name[at.i]}</h2>
             <Said rows={view.rows} all={all} f={f} w={w} />
-            <Chart rows={view.rows} falls={view.falls.slice(0, 3)} f={f} w={w} name={w.name[at.i]} />
+            <Chart lang={lang} rows={view.rows} falls={view.falls.slice(0, 3)} f={f} w={w} name={w.name[at.i]} />
             {meta.dollars && ok(got[at.i])?.reply.div && (
               <label className="lg-check sp-screen">
                 <input type="checkbox" checked={dividends} onChange={(e) => setDividends(e.target.checked)} /> <span>{w.dividends}</span>
@@ -202,7 +218,7 @@ function gridOf(lo: number, hi: number, log: boolean): number[] {
   return out;
 }
 
-function Chart({ rows: every, falls: marks, f, w, name, pair }: { rows: Row[]; falls: Fall[]; f: LongFormat; w: LongWords; name: string; pair?: { rows: Row[]; name: string } }) {
+function Chart({ rows: every, falls: marks, f, w, name, pair, lang }: { lang: LangCode; rows: Row[]; falls: Fall[]; f: LongFormat; w: LongWords; name: string; pair?: { rows: Row[]; name: string } }) {
   // A pair shares its days, so both keep all of them; one line alone is thinned without losing its lowest and highest days.
   const rows = useMemo(() => (pair ? every : thin(every)), [every, pair]);
   const [at, setAt] = useState<number | null>(null);
@@ -225,11 +241,22 @@ function Chart({ rows: every, falls: marks, f, w, name, pair }: { rows: Row[]; f
   };
   const [d, v] = rows[i];
   const right = x(d) > W / 2;
+  // In words: from every day we have, not from the thinned picture, or "the biggest move in one day" would be wrong. Texts are made when they are read.
+  const { t: tr, ready } = usePrefs();
+  const line = (r: Row[], name?: string): ChartSeries => ({
+    name,
+    log,
+    percent: true,
+    step: stepOf(r.map(([d]) => t(d) / 1000)),
+    points: r.map(([d, value]) => ({ value, get when() { return f.date(d); }, get text() { return f.value(value); } })),
+  });
+  const told = pair ? [line(every, name), line(pair.rows, pair.name)] : [line(every)];
+  const title = pair ? w.chart : `${name}. ${w.chart}`;
   return (
     <figure className="lg-chart">
       <figcaption>{w.chart}{log ? `. ${w.steps}` : ""}</figcaption>
       <div className="lg-plot" onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setAt(null)}>
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${name}: ${f.date(rows[0][0])} ${f.value(rows[0][1])}, ${f.date(rows.at(-1)![0])} ${f.value(rows.at(-1)![1])}`}>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={ready ? chartLabel(tr, lang, title, told) : title}>
           {marks.map((m) => (
             <rect key={m.peak} className="lg-fall" x={x(m.peak)} width={Math.max(1, x(m.low) - x(m.peak))} y={0} height={H} />
           ))}
@@ -266,6 +293,7 @@ function Chart({ rows: every, falls: marks, f, w, name, pair }: { rows: Row[]; f
           </span>
         </p>
       )}
+      <ChartMore title={title} series={told} />
     </figure>
   );
 }
@@ -316,7 +344,7 @@ function Pair({ a, b, rows, other, start, money, lang, w }: { a: LongId; b: Long
       </h2>
       {both ? (
         <>
-          <Chart rows={both[0]} falls={[]} f={f} w={w} name={names[0]} pair={{ rows: both[1], name: names[1] }} />
+          <Chart lang={lang} rows={both[0]} falls={[]} f={f} w={w} name={names[0]} pair={{ rows: both[1], name: names[1] }} />
           <table className="lg-table">
             <thead>
               <tr>
