@@ -2,7 +2,7 @@
 import assert from "node:assert";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { chartLabel, chartWords, HIGH_HZ, LOW_HZ, stepOf, tableAt, tones, type ChartSeries } from "../../src/lib/chart-words";
+import { ownNumber, chartLabel, chartWords, HIGH_HZ, LOW_HZ, stepOf, tableAt, tones, type ChartSeries } from "../../src/lib/chart-words";
 import { makeT } from "../../src/lib/i18n";
 import { LANGUAGES } from "../../src/lib/languages";
 
@@ -66,4 +66,7 @@ for (const f of files) {
 }
 assert.ok(charts >= 5, `only ${charts} charts found: the check above looks for the wrong thing`);
 
+// One way to write numbers in a sentence: "1.658,13 ... 3,1%", never "1,658.13 ... 3,1%".
+assert.deepEqual((["vi", "en", "de", "fr"] as const).map((l) => ownNumber(l, 1658.13, "1,658.13").replace(/\s/g, " ")), ["1.658,13", "1,658.13", "1.658,13", "1 658,13"]);
+assert.equal(ownNumber("vi", 13700, "13,700"), "13.700");
 console.log("CHART WORDS OK");

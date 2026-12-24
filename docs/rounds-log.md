@@ -24,6 +24,22 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Order changed.** `find-anything` is now V_44 and `share-and-teach` V_45, with review 3. Threads, evidence and the week follow as V_46 to V_48. They need stored cards, and each day later is a better chance that the database is back. The scheduled tasks have the new order.
 - **Question looked up:** does a chart as sound help blind readers? As a companion. In interviews with 12 screen reader users it gave the overview and the trend but little detail ([study](https://faculty.washington.edu/wobbrock/pubs/w4a-25.01.pdf)). Seen in a search summary, not in the full paper. So V_43 builds words and tables first and sound last.
 
+## V_43: all access (Dec 24 2026)
+
+- **Shipped, core:** every chart says its line in words: start, end, high, low and the biggest move, made by code. A large chart also opens as a table and plays as five seconds of tones, with stop. Two skip links. Search boxes that say how many results there are and which one Enter opens. High contrast in Settings, or by the device's own wish. An off switch for single-key shortcuts. Text colors at 4.5 to 1 in both themes, 7 to 1 in high contrast, also in emails. Main buttons 44 px high on touch screens. Forced colors and reduced motion. In 8 languages.
+- **Bugs found on the way, all older than this round:**
+  - An open box took the focus from the reader's button at every refresh of the page behind it.
+  - Tap "5D" before the 1-day chart arrived, and the 1-day line stood under "5D". The three company searches and the track record had the same fault. One shared search now.
+  - "Not found" pages ignored the chosen theme, text size and reading way.
+  - In Catch up, the space bar turned the card although the focus was on a button.
+  - `/long` with two lines asked for the second one twice.
+- **Found by reading the accessibility tree, not by the scanner:** two buttons called "Close", 60 called "Save", "68Greed" as one word, headlines and dates that were no lists, Vietnamese headlines without their language.
+- **Checked:** axe on 132 views, from 198 serious findings to 0, and the same with 7 to 1. The real pixels behind 1,135 texts over the moving light, 0 too pale (the scanner cannot judge those). 256 views in 8 languages and 8 widths with none broken. All 32 walks (2 new), keyboard only on 14 pages and every kind of button, four states on 272 views, 200% zoom of a laptop (640 px), 20 suites, types, both builds.
+- **Not checked:** a real screen reader (VoiceOver, TalkBack, NVDA) and how the tones sound: this machine has neither. The new words by native speakers. Zoom was checked by page width (640 and 320 px) and with the largest text, not with a browser's own zoom.
+- **Known gaps:** a stand-in chart (an ETF for an index) says only its change, no words for the line. The words of a minute chart name the hour, not the reason.
+- **Cost:** no AI, no new database command. First load 173.3 kB of 175 (172.0 before). The simulated weekday: 5,394 database commands, as before.
+- **Production at the start (00:00 UTC):** the database still refuses.
+
 ## V_42: the trading day (Dec 23 2026)
 
 - **Shipped, core:** `/today`, the next 24 hours on one line on the reader's clock, with the market's own clock beside it. It shows markets opening and closing, US statistics, five central banks, results of large US companies, and Vietnamese dividend and futures dates. "Now" is marked. Each kind of event is explained in two sentences with a glossary link. Below the line: what comes in the next three weeks, the last session of the chosen market, what moved and was reported while it was shut, and where its index stands against 52 weeks and the 50 and 200-day averages, in words. Filters by market and importance. Any official date can go into a calendar. In 8 languages, linked from "Up next" and the home market.

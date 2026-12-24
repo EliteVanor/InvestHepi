@@ -26,6 +26,12 @@ export interface ChartSeries {
   log?: boolean;
 }
 
+/** A price written as on the page (1,658.13), in the reader's own way (1.658,13): a sentence never mixes the two, and a voice reads it right. */
+export function ownNumber(lang: LangCode, value: number, shown: string): string {
+  const digits = (shown.split(".")[1] ?? "").length;
+  return new Intl.NumberFormat(langInfo(lang).locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+}
+
 /** Below this the start and the end are "about the same". */
 const SAME_PCT = 0.05;
 

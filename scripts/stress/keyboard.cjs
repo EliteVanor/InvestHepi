@@ -120,6 +120,32 @@ const here = () => {
           if (back !== String(i)) say(path, `${width} after ${kind} (${await el.evaluate((e) => (e.getAttribute("aria-label") || e.innerText).slice(0, 30)).catch(() => "gone")}) the focus is on ${back}`);
         }
         console.log(`  ${kinds.length} kinds of buttons pressed`);
+        // V_43: the two skip links, and single keys that can be switched off while the command box and Escape still work.
+        await p.goto(base);
+        await p.waitForTimeout(3000);
+        for (const [stop, id] of [[1, "main"], [2, "stories-h"]]) {
+          await p.evaluate(() => (document.activeElement?.blur(), window.scrollTo(0, 0)));
+          await p.reload();
+          await p.waitForTimeout(2500);
+          for (let k = 0; k < stop; k++) await p.keyboard.press("Tab");
+          await p.keyboard.press("Enter");
+          const at = await p.evaluate(() => document.activeElement?.id);
+          if (at !== id && (await p.locator(`#${id}`).count())) say(path, `${width} skip link ${stop} leads to "${at}", not ${id}`);
+        }
+        const opens = async (key) => {
+          await p.keyboard.press(key);
+          await p.waitForTimeout(500);
+          const n = await p.locator('[role="dialog"]').count();
+          await p.keyboard.press("Escape");
+          await p.waitForTimeout(300);
+          if (await p.locator('[role="dialog"]').count()) say(path, `${width} Escape leaves the box of ${key} open`);
+          return n > 0;
+        };
+        if (!(await opens("t"))) say(path, `${width} t opens nothing`);
+        await p.evaluate(() => localStorage.setItem("ih-keys", '"off"'));
+        if (await opens("t")) say(path, `${width} t works although single keys are off`);
+        if (!(await opens("Control+k"))) say(path, `${width} the command box needs single keys`);
+        await p.evaluate(() => localStorage.removeItem("ih-keys"));
       }
       await p.close();
     }
