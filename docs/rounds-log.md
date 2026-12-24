@@ -48,6 +48,7 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Known gaps:** stories in My Interests have only the plain share, because they have no public page. While the database refuses, a story has no page that lasts, so its links lead to the day's page. The story's own text stays in the language it was written in until its translation is stored, and the sheet says so.
 - **Cost:** no AI, no new database command. First load 174.0 kB of 175 (173.2 before). The simulated weekday: 5,440 database commands, as before.
 - **Production at the start (10:00 UTC):** the database still refuses.
+- **Production (10:56 UTC, read-only):** the large-word page in Vietnamese and, from a link with a Vietnamese hint, in German for a German browser. The class sheet in French, two pages as PDF. The sheet on the front page, the tall pictures in Chinese, Japanese and Vietnamese with the address and the date, and `/embed`, the only one of the addresses asked that may be framed. No script errors, nothing wider than the screen. Only the versions made from headlines were seen there, because the database still refuses.
 
 ## V_44: find anything (Dec 24 2026)
 
