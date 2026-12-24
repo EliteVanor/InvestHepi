@@ -247,11 +247,33 @@
 .ss-field svg { width: 18px; height: 18px; color: var(--label-3); flex: none; }
 .ss-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 17px; }
 .ss-field input::-webkit-search-cancel-button { filter: grayscale(1); }
+.ss-field input:placeholder-shown { text-overflow: ellipsis; }
+.ss-hint .meta-link { display: inline-flex; align-items: center; min-height: 44px; font-size: calc(15px * var(--read)); color: var(--accent); }
 .ss-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--fill); border-top-color: var(--accent); animation: spin 0.8s linear infinite; flex: none; }
 .ss-hint { font-size: 13px; color: var(--label-3); margin: 8px 2px 4px; }
 .ss-section { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--label-3); margin: 14px 2px 2px; }
 .ss-empty { color: var(--label-2); padding: 18px 2px; margin: 0; }
-.ss-list { list-style: none; margin: 4px 0 0; padding: 0; max-height: min(60vh, 560px); overflow-y: auto; }
+.ss-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.ss-name.ss-two { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
+.ss-open { min-height: 44px; color: inherit; text-decoration: none; }
+.ss-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }
+.fd-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 14px 0 0; padding: 0; border: 0; min-width: 0; }
+.fd-filters legend { padding: 0; margin-bottom: 6px; font-size: calc(13px * var(--read)); color: var(--label-2); }
+.fd-filters label { display: grid; gap: 4px; flex: 1 1 150px; min-width: 0; font-size: calc(13px * var(--read)); color: var(--label-2); }
+.fd-filters select { min-height: 44px; min-width: 0; padding: 0 14px; border-radius: 12px; border: 0.5px solid var(--sep); background: var(--surface); color: var(--label); font: inherit; font-size: 16px; }
+.search-page .ss-list { padding: 0; }
+.search-page .ss-list li { margin: 0; }
+.search-page .ss-section { font-size: calc(15px * var(--read)); letter-spacing: 0; text-transform: none; color: var(--label); margin-top: 24px; }
+.search-page .ss-hint, .search-page .ss-name { font-size: calc(14px * var(--read)); }
+.story-page.old-day h2 { margin: 34px 0 6px; font-size: calc(21px * var(--read)); line-height: 1.3; color: var(--label); }
+.old-day h3 { margin: 22px 0 4px; font-size: calc(17px * var(--read)); }
+.old-day h4.day-title { margin: 18px 0 4px; font-size: calc(16px * var(--read)); }
+.old-day .day-table { margin: 6px 0 8px; }
+.old-day .day-table th[scope="col"]:not(:first-child) { text-align: right; padding-right: 0; }
+.old-day .day-table td { padding-left: 12px; }
+.old-day .day-table small { display: block; font-size: 13px; color: var(--label-2); }
+.old-day .od-later { padding-left: 12px; border-left: 3px solid var(--sep); }
+.old-day section:target .day-title { text-decoration: underline; text-underline-offset: 4px; }
 .ss-row { display: flex; align-items: center; gap: 12px; padding: 0 8px 0 0; border-radius: 12px; border-bottom: 0.5px solid var(--sep); }
 .ss-list li:last-child .ss-row { border-bottom: 0; }
 .ss-row.on { background: var(--fill-2); }
@@ -261,7 +283,8 @@
 .ss-sym b { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
 .ss-flag { font-size: 10px; font-weight: 700; letter-spacing: 0.04em; padding: 1px 5px; border-radius: 5px; color: #fff; background: #c8201a; }
 .ss-ex { font-size: 11px; color: var(--label-3); padding: 1px 6px; border-radius: 6px; background: var(--fill-2); }
-.ss-name { font-size: 13px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ss-title { display: block; font-size: calc(15px * var(--read)); line-height: 1.35; font-weight: 550; overflow-wrap: anywhere; }
+.ss-name { display: block; font-size: 13px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ss-name span { color: var(--label-3); }
 .ss-px { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 14px; flex: none; }
 .ss-chg { font-size: 12px; font-weight: 600; padding: 2px 7px; border-radius: 7px; color: #fff; min-width: 64px; text-align: right; }

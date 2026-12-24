@@ -221,7 +221,7 @@ export function PortfolioCard({ holdings, onEdit, onOpen }: { holdings: Holding[
 export function TickerSearch({ onPick, placeholder }: { onPick: (symbol: string) => void; placeholder?: string }) {
   const { t, api } = usePrefs();
   const [q, setQ] = useState("");
-  const hits = useSearch(q).hits ?? [];
+  const hits = useSearch(q) ?? [];
   const [sel, setSel] = useState(0);
   useEffect(() => setSel(0), [q]);
   const pick = (s: string) => {

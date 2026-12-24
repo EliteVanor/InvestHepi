@@ -58,12 +58,13 @@ let asked: string[] = [];
 
   // The routes use both limits.
   const { GET: quotes } = await import("../../src/app/api/quotes/route");
-  const { GET: search } = await import("../../src/app/api/search/route");
+  const { POST: search } = await import("../../src/app/api/search/route");
   const get = (path: string, ip: string) => new Request(`http://x.test${path}`, { headers: { "x-real-ip": ip } });
+  const typed = (ip: string) => new Request("http://x.test/api/search", { method: "POST", headers: { "x-real-ip": ip }, body: JSON.stringify({ q: "", lang: "en" }) });
   let status = 0;
   for (let i = 0; i < 5; i++) status = (await quotes(get(`/api/quotes?symbols=${codes(60, i * 60).map((c) => `Q${c}`.slice(0, 12)).join(",")}`, "9.9.9.4"))).status;
   assert.equal(status, 429, "300 made-up symbols in one go");
-  for (let i = 0; i < 95; i++) status = (await search(get("/api/search?q=", "9.9.9.5"))).status;
+  for (let i = 0; i < 95; i++) status = (await search(typed("9.9.9.5"))).status;
   assert.equal(status, 429, "search has the limit of the price routes");
   assert.equal((await quotes(get("/api/quotes?symbols=QQZZ", "9.9.9.5"))).status, 200, "and its own counter: typing does not use up the prices");
   globalThis.fetch = real;

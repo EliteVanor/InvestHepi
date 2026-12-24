@@ -24,6 +24,22 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Order changed.** `find-anything` is now V_44 and `share-and-teach` V_45, with review 3. Threads, evidence and the week follow as V_46 to V_48. They need stored cards, and each day later is a better chance that the database is back. The scheduled tasks have the new order.
 - **Question looked up:** does a chart as sound help blind readers? As a companion. In interviews with 12 screen reader users it gave the overview and the trend but little detail ([study](https://faculty.washington.edu/wobbrock/pubs/w4a-25.01.pdf)). Seen in a search summary, not in the full paper. So V_43 builds words and tables first and sound last.
 
+## V_44: find anything (Dec 24 2026)
+
+- **Shipped, core:** one search for companies, explained words, help pages, calendar dates, days, stories and headlines, in the search sheet, the command box and on a page of its own, `/search`. No accents needed. "vinamik" finds Vinamilk, and the page says that this is only close. When nothing fits, it says how much it searched and offers the nearest names. `/day/<date>` shows what the page said on a day, how eleven markets moved then and since, how a story went on, how our model's calls ended, and what was planned. A day to come shows its dates and which exchanges are closed. In 8 languages.
+- **Shipped, stretch:** filters by market and time (24 hours, 7 and 14 days) for stories and headlines. Search in the reader's language over translated titles.
+- **Each day is kept from now on:** in short, 45 days, by section. Until now a briefing was gone after about two days.
+- **Private:** what people type is not stored, not logged and not in any address a server sees. The old search put it in the address. A company's name still goes to the stock searches of Yahoo and Nasdaq, without who asked. The page count now gets paths only.
+- **Bugs found on the way:**
+  - On wide screens the home market card had an arrow 148 px wide, since V_38. An icon without a size now follows its text, and every walk looks for icons that are too wide.
+  - While VNDirect's company list did not come, every search asked for it again and waited. Now once in five minutes.
+  - Found in this round's own work before the merge: a price from inside a session counted as a close on the day page, and `/search` did not open without a network.
+- **Checked:** ten fixed searches per language (80) with the right first result. At most one database command per search. Nothing typed in the store, the log or an address. 256 views in 8 languages and 8 widths with none broken. axe on 144 views, 0 serious, also with 7 to 1. The pixels behind 1,189 texts. All 35 walks (3 new). Keyboard only on 17 pages. Four states (normal, database refusing, AI refusing, no network) and 320 views in 8 languages. 2,397 strange addresses and 1,667 crawled ones. Odd search bodies. 20 suites, types, both builds.
+- **Not checked:** stories and past days with real data, because the database still refuses: they were built and tested on made-up history. The new words by native speakers. A real screen reader.
+- **Known gaps:** companies without a US or Vietnamese listing (Samsung, Siemens) are not found by name, because the only price source for them refuses servers. The page says that nothing was found. No moves for Spain's IBEX. The first search on a fresh server does not know the translated headlines yet, the second one does.
+- **Cost:** no AI. First load 173.2 kB of 175. The simulated weekday: 5,440 database commands (5,394 before), because each briefing is also kept in short.
+- **Production at the start (05:00 UTC):** the database still refuses.
+
 ## V_43: all access (Dec 24 2026)
 
 - **Shipped, core:** every chart says its line in words: start, end, high, low and the biggest move, made by code. A large chart also opens as a table and plays as five seconds of tones, with stop. Two skip links. Search boxes that say how many results there are and which one Enter opens. High contrast in Settings, or by the device's own wish. An off switch for single-key shortcuts. Text colors at 4.5 to 1 in both themes, 7 to 1 in high contrast, also in emails. Main buttons 44 px high on touch screens. Forced colors and reduced motion. In 8 languages.

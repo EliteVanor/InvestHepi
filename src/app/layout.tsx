@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Analytics } from "@vercel/analytics/next";
 import { appUrl } from "@/lib/app-url";
 import { multiUser } from "@/lib/mode";
 import { LookAgain } from "@/components/look-again";
+import { Visits } from "@/components/visits";
 // One stylesheet in four parts, in cascade order (later parts override earlier ones: keep this order).
 import "./styles/1-core.css";
 import "./styles/2-tools.css";
@@ -51,7 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <LookAgain />
         {children}
-        <Analytics />
+        <Visits />
       </body>
     </html>
   );

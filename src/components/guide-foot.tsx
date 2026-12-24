@@ -5,11 +5,12 @@ import { LONG_WORDS } from "@/lib/long/words";
 import { TODAY_WORDS } from "@/lib/today/words";
 
 /** The foot of the pages for beginners: each names the others. */
-export function GuideFoot({ lang, on }: { lang: LangCode; on: "start" | "safe" | "long" | "today" }) {
+export function GuideFoot({ lang, on }: { lang: LangCode; on: "start" | "safe" | "long" | "today" | "search" }) {
   const t = makeT(lang);
   const g = guideIn(lang);
   return (
     <footer className="legal-foot">
+      {on !== "search" && <><a href={`/search?lang=${lang}`}>{t("search.title")}</a> · </>}
       {on !== "today" && <><a href={`/today?lang=${lang}`}>{TODAY_WORDS[lang].title}</a> · </>}
       {on !== "long" && <><a href={`/long?lang=${lang}`}>{LONG_WORDS[lang].title}</a> · </>}
       {on !== "start" && <><a href={`/start?lang=${lang}`}>{g.start.title}</a> · </>}

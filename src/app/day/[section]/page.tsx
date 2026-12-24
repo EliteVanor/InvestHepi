@@ -12,12 +12,15 @@ import { LocalTime, StoryActions } from "@/components/story-page";
 import { isStaleBriefing } from "@/lib/briefings";
 import { dayView } from "@/lib/day-view";
 import { makeT, type MsgKey } from "@/lib/i18n";
-import { isLang, type LangCode } from "@/lib/languages";
+import { isLang, langInfo, type LangCode } from "@/lib/languages";
+import { dayAsked, oldDay } from "@/lib/old-day/read";
+import { DAY_WORDS } from "@/lib/old-day/words";
 import { rulesVariant } from "@/lib/pipeline";
 import { safeHttpUrl } from "@/lib/safe-url";
 import { LINK_SECTIONS, linkSection, storyPath, type LinkSection } from "@/lib/stories/link";
 import { pageMeta } from "@/lib/page-meta";
 import { pageLang, publicReading, sectionBriefing } from "@/lib/stories/page";
+import { dayPath, OldDayPage } from "@/components/old-day";
 import { PagePlayer } from "@/components/page-player";
 import { dayItems, playWords } from "@/lib/play-queue";
 import { storyDomId } from "@/lib/stories/view";
@@ -38,22 +41,31 @@ const read = cache(async (section: LinkSection, lang: string): Promise<Digest | 
   return live?.plainStories?.length ? live : d?.stories?.length ? d : null;
 });
 
+/** A section's day today, or (V_44) one calendar day of all three. */
 async function open({ params, searchParams }: Props) {
-  const section = linkSection((await params).section);
-  if (!section || !publicReading()) notFound();
+  const asked = (await params).section;
+  const section = linkSection(asked);
+  const date = section ? null : dayAsked(asked);
+  if ((!section && !date) || !publicReading()) notFound();
   const q = (await searchParams).lang;
   const lang = pageLang(typeof q === "string" ? q : undefined, (await headers()).get("accept-language"), isLang) as LangCode;
-  return { section, lang };
+  return { section, date, lang };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { section, lang } = await open(props);
+  const { section, date, lang } = await open(props);
+  if (!section) {
+    const title = new Intl.DateTimeFormat(langInfo(lang).locale, { dateStyle: "full", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+    const d = await oldDay(date!, lang);
+    return { ...pageMeta({ lang, at: (l) => dayPath(date!, l), title, description: DAY_WORDS[lang].meta.replace("{d}", title) }), ...(d?.said.length ? {} : { robots: { index: false } }) };
+  }
   const title = `${PAGE_WORDS[lang].day}: ${makeT(lang)(`sec.${section}` as MsgKey)}`;
   return pageMeta({ lang, at: (l) => `/day/${section}?lang=${l}`, title, description: PAGE_WORDS[lang].dayNote });
 }
 
 export default async function DayPage(props: Props) {
-  const { section, lang } = await open(props);
+  const { section, date, lang } = await open(props);
+  if (!section) return <OldDayPage d={(await oldDay(date!, lang)) ?? { date: date!, ahead: false, said: [], down: true, moves: [], calls: [], planned: [], shut: [], early: [] }} lang={lang} />;
   const t = makeT(lang);
   const w = PAGE_WORDS[lang];
   const [d, numbers] = await Promise.all([read(section, lang), dayView(section, t, lang)]);

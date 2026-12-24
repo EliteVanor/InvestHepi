@@ -8,6 +8,7 @@
  *   <prefix>:history, :<ts>   the last 10 versions
  *   <prefix>:rules, :aifail   rule-based copy and the failed AI run (an AI briefing is never replaced by rules)
  *   tr:<prefix>:<lang>        translation of the current version
+ *   said:<section>:<date>     what a shared section said that day, in short, for weeks (said.ts)
  */
 import { OWNER, currentUid } from "./context";
 import { isLang } from "./languages";
@@ -15,6 +16,7 @@ import { dayIn } from "./dates";
 import { chainFor, loadUsage } from "./llm/models";
 import { TRANSLATE_ROUTE_BUDGET_MS, TranslateError, chunkSlots, digestSlots, translateClock, translateDigest, translateWorstCaseMs } from "./translate";
 import { delJSON, getJSON, getMany, noMemo, prefetch, releaseLock, setJSON, takeLock } from "./store";
+import { keepSaid } from "./said";
 import type { Digest, DigestMeta, SectionId } from "./types";
 import { currentInterestSet, followerLanguages } from "./interests";
 
@@ -155,6 +157,7 @@ async function translateOnce(key: string, d: Digest, lang: string, opts: Transla
     if (opts.onSpend && !(await opts.onSpend().catch(() => false))) return d;
     const t = await translateDigest(d, lang, budgetMs, opts.onFull);
     await setJSON(key, t);
+    await keepSaid(key.slice(3, -lang.length - 1), t, true);
     return t;
   } catch (e) {
     const partial = e instanceof TranslateError && e.done > 0;
@@ -255,6 +258,7 @@ export async function storeBriefing(prefix: string, d: Digest): Promise<{ shown:
   }
   await setJSON(prefix, d);
   await archive(prefix, d).catch(() => {});
+  await keepSaid(prefix, d);
   return { shown: d, keptAi: false };
 }
 

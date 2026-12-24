@@ -21,7 +21,7 @@ export interface VnListing {
   type: "STOCK" | "ETF";
 }
 
-const KEY = "vnlist";
+export const VN_LIST_KEY = "vnlist";
 const TTL_MS = 24 * 3600_000;
 
 /** The biggest names, so search works even if the listing can't be fetched. */
@@ -39,9 +39,12 @@ const BUILTIN: [string, string, string][] = [
 ];
 
 let mem: { at: number; list: VnListing[] } | null = null;
+/** VNDirect did not answer: what we have instead, for five minutes. Without it every search asked VNDirect and the store again (V_44). */
+let instead: { until: number; list: VnListing[] } | null = null;
+const AGAIN_MS = 5 * 60_000;
 /** Tests only. */
 export function resetVnList() {
-  mem = null;
+  mem = instead = null;
 }
 
 /** Parse VNDirect's /v4/stocks response. Exported for tests. */
@@ -61,7 +64,8 @@ export function parseVnList(j: unknown): VnListing[] {
 
 export async function vnListings(): Promise<VnListing[]> {
   if (mem && Date.now() - mem.at < TTL_MS) return mem.list;
-  const stored = await getJSON<{ at: number; list: VnListing[] }>(KEY).catch(() => null);
+  if (instead && Date.now() < instead.until) return instead.list;
+  const stored = await getJSON<{ at: number; list: VnListing[] }>(VN_LIST_KEY).catch(() => null);
   if (stored?.list?.length && Date.now() - stored.at < TTL_MS) {
     mem = stored;
     return stored.list;
@@ -75,11 +79,13 @@ export async function vnListings(): Promise<VnListing[]> {
     const list = parseVnList(await res.json());
     if (list.length < 100) throw new Error("short list");
     mem = { at: Date.now(), list };
-    await setJSON(KEY, mem).catch(() => {});
+    await setJSON(VN_LIST_KEY, mem).catch(() => {});
     return list;
   } catch {
-    if (stored?.list?.length) return stored.list; // old copy beats nothing
-    return BUILTIN.map(([code, short, floor]) => ({ code, short, name: short, floor, type: code.startsWith("E1") || code.startsWith("FUE") ? "ETF" : "STOCK" }));
+    // An old copy beats nothing, and the built-in names beat an empty search.
+    const list = stored?.list?.length ? stored.list : BUILTIN.map(([code, short, floor]): VnListing => ({ code, short, name: short, floor, type: code.startsWith("E1") || code.startsWith("FUE") ? "ETF" : "STOCK" }));
+    instead = { until: Date.now() + AGAIN_MS, list };
+    return list;
   }
 }
 

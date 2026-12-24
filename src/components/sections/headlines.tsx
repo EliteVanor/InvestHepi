@@ -28,15 +28,6 @@ export function Headlines({
   const { t, lang, saved, toggleSaved, isSaved } = usePrefs();
   const [filter, setFilter] = useState<string>("all");
   const [q, setQ] = useState("");
-  useEffect(() => {
-    const on = (e: Event) => {
-      setFilter("all");
-      setQ(String((e as CustomEvent).detail ?? ""));
-      setTimeout(() => searchRef.current?.focus(), 300);
-    };
-    window.addEventListener("ih-search", on);
-    return () => window.removeEventListener("ih-search", on);
-  }, [searchRef]);
   const news = items ?? digest.news;
   // "Key": headlines the briefing's events cite (v18) or that belong to a story card (v19).
   const keyIds = useMemo(() => new Set([...digest.analysis.events.flatMap((e) => e.sourceIds.map((i) => digest.news[i]?.id)), ...(digest.stories ?? []).flatMap((c) => c.memberIds)].filter(Boolean)), [digest]);
