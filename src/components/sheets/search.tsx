@@ -49,7 +49,12 @@ export function StockSearchSheet({ onClose, onOpen, follow, readOnly }: { onClos
     const id = setTimeout(() => input.current?.focus(), 60);
     return () => clearTimeout(id);
   }, []);
-  useEffect(() => setSel(0), [q]);
+  /** Enter came before the answer: the first result opens as soon as it is there. Another letter takes it back. */
+  const early = useRef(false);
+  useEffect(() => {
+    setSel(0);
+    early.current = false;
+  }, [q]);
 
   const typing = q.trim().length > 0;
   // Once something is typed, never show the popular list (a tap mid-search must hit a real result).
@@ -63,6 +68,13 @@ export function StockSearchSheet({ onClose, onOpen, follow, readOnly }: { onClos
   const live = useLiveQuotes(syms);
   const open = useOpenStock(onOpen);
   const go = (i: number) => (rows[i]?.hit ? open(rows[i].hit!.symbol) : rows[i] && goTo(rows[i]));
+
+  useEffect(() => {
+    if (!early.current || loading || !found) return;
+    early.current = false;
+    if (!found.near && found.groups.length) go(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [found, loading]);
 
   return (
     <Sheet title={t("search.title")} onClose={onClose} wide>
@@ -83,7 +95,8 @@ export function StockSearchSheet({ onClose, onOpen, follow, readOnly }: { onClos
             if (e.nativeEvent.isComposing) return;
             if (e.key === "ArrowDown") (e.preventDefault(), setSel((s) => Math.min(rows.length - 1, s + 1)));
             else if (e.key === "ArrowUp") (e.preventDefault(), setSel((s) => Math.max(0, s - 1)));
-            else if (e.key === "Enter" && rows[sel] && !loading) (e.preventDefault(), go(sel));
+            else if (e.key === "Enter" && typing && (loading || !found)) (e.preventDefault(), (early.current = true));
+            else if (e.key === "Enter" && rows[sel]) (e.preventDefault(), go(sel));
           }}
         />
         {loading && <span className="ss-spin" aria-hidden="true" />}

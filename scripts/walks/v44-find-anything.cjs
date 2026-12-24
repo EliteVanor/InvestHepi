@@ -18,6 +18,12 @@ module.exports = [
       await page.goto(base);
       await page.getByRole("button", { name: "Search", exact: true }).first().click({ timeout: 30000 });
       const box = page.getByRole("searchbox", { name: "Search", exact: true });
+      // Enter at once, before the answer: the first result opens when it comes.
+      await box.fill("apple");
+      await box.press("Enter");
+      await page.waitForURL(/\/stock\/AAPL/, { timeout: 15000 });
+      await page.goto(base);
+      await page.getByRole("button", { name: "Search", exact: true }).first().click({ timeout: 30000 });
       await box.fill("vinamik");
       await page.getByText("Nothing has exactly this name. This is close:").waitFor({ timeout: 15000 });
       const row = page.getByRole("dialog").getByRole("button", { name: /^Vinamilk/ });
