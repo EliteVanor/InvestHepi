@@ -13,6 +13,7 @@ import type { LinkSection } from "./link";
 import { STORY_ID_RE } from "./link";
 import { loadCards } from "./store";
 import { isAlive, type ShownStep, stepsBefore, stepsIn, type ThreadFile, threadsKey } from "./threads";
+import { type Sign, signOf } from "./thread";
 import type { StoryCard } from "./types";
 import { cardMembers } from "./view";
 
@@ -25,6 +26,8 @@ export interface StoryView {
   next: { id: string; title: string } | null;
   sources: { source: string; title: string; link: string }[];
   past: ThreadView | null;
+  /** What the story is recognized by, for a reader who follows it. */
+  sign?: Sign;
 }
 /** V_47: the steps of a story over days. */
 export interface ThreadView {
@@ -80,6 +83,14 @@ async function threadOf(section: LinkSection, id: string, at: string | undefined
   return { step: shown[before.length], past: { id: t.id, before: shown.slice(0, before.length), now: later ? { ...shown[before.length + 1], alive: isAlive(later, now) } : null } };
 }
 
+/** The newest `most` steps of the story `id` belongs to, oldest first. */
+export async function threadSteps(section: LinkSection, id: string, lang: string, most: number, now = Date.now()): Promise<ShownStep[] | null> {
+  const file = await sectionThreads(section, now);
+  const t = file?.threads.find((x) => x.id === id || x.steps.some((s) => s.id === id));
+  if (!file || !t) return null;
+  return keep(`tl:${section}:${t.id}:${lang}`, now, () => stepsIn(section, file, t.steps.slice(-most), lang, now));
+}
+
 /** What the story's own page shows: the card with its past, or what is left of a story whose card is gone. */
 export async function readStoryPage(section: LinkSection, id: string, lang: string, now = Date.now()): Promise<StoryRead> {
   const r = await readStory(section, id, lang, now);
@@ -107,9 +118,11 @@ export async function readStory(section: LinkSection, id: string, lang: string, 
   const i = cards.findIndex((c) => c.id === id);
   const near = (c?: StoryCard) => (c ? { id: c.id, title: c.title } : null);
   if (d && i >= 0) {
-    const sources = cardMembers(cards[i], d.news).map((n) => ({ source: n.source, title: n.title, link: n.link }));
+    const members = cardMembers(cards[i], d.news);
+    const sign = signOf(members.map((n) => n.titleOrig ?? n.title));
+    const sources = members.map((n) => ({ source: n.source, title: n.title, link: n.link }));
     // The translated briefing's cards keep the language they were written in as `lang`: the text is the briefing's.
-    return { kind: "ok", view: { card: { ...cards[i], lang: d.language ?? cards[i].lang }, current: fresh, prev: fresh ? near(cards[i - 1]) : null, next: fresh ? near(cards[i + 1]) : null, sources, past: null } };
+    return { kind: "ok", view: { card: { ...cards[i], lang: d.language ?? cards[i].lang }, current: fresh, prev: fresh ? near(cards[i - 1]) : null, next: fresh ? near(cards[i + 1]) : null, sources, past: null, ...(sign ? { sign } : {}) } };
   }
   const card = await keep(`c:${section}:${id}:${lang}`, now, async () => {
     const c = (await loadCards(section, [id], new Date(now)))[id];

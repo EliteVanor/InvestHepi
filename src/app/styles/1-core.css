@@ -872,3 +872,13 @@ details[open] > summary > .day-open::after { margin-top: 3px; transform: rotate(
 .day-table th { padding: 5px 12px 5px 0; font-weight: 400; text-align: left; color: var(--label-2); }
 .day-table td { padding: 5px 0; text-align: right; }
 .day-table tr + tr > * { border-top: 0.5px solid var(--sep); }
+/* V_47: the stories a reader follows, above the day's list. */
+.follows { padding: 14px 16px; margin-bottom: 14px; }
+.follows .section-label { margin: 0 0 8px; padding: 0; }
+.follow-list { list-style: none; margin: 0; padding: 0; }
+.follow-list li { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-top: 0.5px solid var(--sep); }
+.follow-list li:first-child { border-top: 0; padding-top: 0; }
+.follow-list li > div { flex: 1; min-width: 0; }
+.follow-list a, .follow-list b { font-size: calc(16px * var(--read)); font-weight: 600; line-height: 1.35; color: inherit; overflow-wrap: anywhere; }
+.follow-list p { margin: 3px 0 0; font-size: calc(14px * var(--read)); line-height: 1.45; color: var(--label-2); overflow-wrap: anywhere; }
+.follow-list .icon-btn { flex: none; margin: -6px -8px 0 0; }

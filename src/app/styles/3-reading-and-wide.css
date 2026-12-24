@@ -664,3 +664,6 @@ body:has(.player) :is(.page, .story-page) { padding-bottom: 260px; }
   .story-page .chip, .sp-note { background: none; border: 0.5pt solid #999; color: #000; }
   .story-page .story-sources a::after { content: " (" attr(href) ")"; font-size: 9pt; color: #444; overflow-wrap: anywhere; }
 }
+/* A step's headline on its own line, so it does not run into the sentence after it. */
+.story-sofar p > b { display: block; }
+.sp-follow [role="status"] { font-size: calc(14px * var(--read)); color: var(--label-2); }

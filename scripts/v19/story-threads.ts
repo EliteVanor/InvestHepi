@@ -1,5 +1,5 @@
 /**
- * V_47: stories over days. The matcher against pairs of real headlines (recorded Dec 12 to 24 2026, each pair read by a person), what
+ * V_47: stories over days. The matcher against pairs of real headlines (recorded Dec 1 to 24 2026, each pair read by a person), what
  * the run keeps, what the story's page reads and costs, and the words in 8 languages.
  */
 import assert from "node:assert/strict";
@@ -51,6 +51,17 @@ const OTHER: [string, string][] = [
   ["Tỷ giá hôm nay 14/12: Đồng USD đi ngang, tỷ giá trung tâm tăng 5 đồng", "Tỷ giá hôm nay 15/12: Đồng USD đi ngang, tỷ giá trung tâm giảm 3 đồng"],
   ["Thêm một dự án nhà ở xã hội cho gia đình lực lượng vũ trang trong Quân đội tại Khánh Hòa", "Khởi công dự án nhà ở xã hội dành cho lực lượng vũ trang Công an nhân dân tại phường Vĩnh Phúc"],
   ["PETROVIETNAM tăng tốc triển khai các dự án năng lượng trọng điểm", "PETROVIETNAM trước yêu cầu nâng tầm quản trị các dự án năng lượng trọng điểm"],
+  // Found in a week the rule had not seen (Dec 1 to 8).
+  ["Rocket Lab (NASDAQ: RKLB) Stock Could Reach $80 By 2030 As Iridium Deal Reshapes Its Earnings Picture", "Why Is Rocket Lab Corporation (RKLB) Down 8.9% Since Last Earnings Report?"],
+  ["Tesla-SpaceX merger: What happens to shareholders' stock and voting power when Musk's companies unite", "New York Times sues Musk's SpaceXSI for copyright infringement over AI training"],
+  ["Chấp thuận chủ trương đầu tư dự án điện gió hơn 2.000 tỷ đồng", "Phê duyệt chủ trương đầu tư hai dự án điện gió, điện mặt trời gần 4.000 tỉ đồng"],
+  ["Đắk Lắk chấp thuận chủ trương đầu tư thêm một dự án điện mặt trời", "Chấp thuận chủ trương đầu tư dự án điện gió hơn 2.000 tỷ đồng"],
+  ["TP.HCM sẽ hỗ trợ tối đa 8 tỉ đồng cho doanh nghiệp thiết kế chip bán dẫn", "Đề xuất hỗ trợ tối đa 32 tỷ đồng mỗi dự án thiết kế chip bán dẫn"],
+  ["10 dự án, ý tưởng đạt giải cuộc thi Khởi nghiệp đổi mới sáng tạo Bắc Ninh 2026", "112 ý tưởng, dự án vào vòng bán kết Cuộc thi Khởi nghiệp đổi mới sáng tạo"],
+  // And in five more (Nov 20 to 24).
+  ["Investors Can Find Comfort In Mos Food Services' (TSE:8153) Earnings Quality", "Investors Can Find Comfort In Forval's (TSE:8275) Earnings Quality"],
+  ["Taiwan tracks 2 Chinese military aircraft, 7 ships and 4 balloons", "Taiwan tracks 24 Chinese military aircraft, 12 ships and 2 balloons"],
+  ["DPP authorities criticized for blocking cross-Straits cultural exchange - Global Times", "China’s cross-strait integration strategy: Taiwanese youth, economic opportunities, and a greater mix of cultural groups"],
 ];
 const linked = (a: string, b: string) => {
   const x = signOf([a]), y = signOf([b]);
@@ -157,7 +168,7 @@ const card = (id: string, at: string, title: string, o: Partial<StoryCard> = {})
 
   for (const { code } of LANGUAGES) {
     const w = PAGE_WORDS[code];
-    for (const k of ["more", "expected", "asWritten", "wentOn", "short", "newest", "thatDay"] as const) assert.ok(w[k]?.trim(), `${code}.${k}`);
+    for (const k of ["more", "expected", "asWritten", "wentOn", "short", "newest", "thatDay", "joined", "overDays"] as const) assert.ok(w[k]?.trim(), `${code}.${k}`);
     assert.ok(w.more.includes("{n}"), code);
   }
   console.log("STORY THREADS OK");

@@ -759,4 +759,9 @@ export const enMore = {
   "find.filters": "Stories and headlines from",
   "find.private": "We do not save what you type. A company name also goes to the stock searches of Yahoo and Nasdaq, without who asked.",
   "find.outside": "Opens the publisher's site",
+  "follow.new": "New, {time}",
+  "follow.none": "Nothing new since {time}",
+  "follow.all": "Show all {n}",
+  "follow.down": "Past days are not kept right now. We look for your stories only among the headlines on this page.",
+  "follow.max": "You follow {n} stories, the most we keep. A new one takes the place of the oldest.",
 };

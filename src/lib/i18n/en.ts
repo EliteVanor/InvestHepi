@@ -229,6 +229,11 @@ export const en = {
   "save.failed": "This browser did not let us save it.",
   "nav.skip": "Skip to the content",
   "nav.skipStories": "Skip to the stories",
+  "follow.heading": "Stories you follow",
+  "follow.add": "Follow this story",
+  "follow.stop": "Stop following",
+  "follow.done": "You follow this story. What is new stands at the top of the page, and first in your 07:00 email if you get one.",
+  "follow.since": "This story began on {day}. See every step",
 };
 
 export type MsgKey = keyof typeof en | keyof typeof enMore;

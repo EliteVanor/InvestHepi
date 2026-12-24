@@ -21,6 +21,8 @@ import { FollowButton, useFollow } from "@/components/search";
 import { Briefing, heroOf, steadyText } from "@/components/sections/briefing";
 import { StatusPill } from "@/components/sections/status-pill";
 import { bigFall } from "@/lib/long/big-fall";
+import { FollowBlock } from "@/components/follow-block";
+import { syncFollows } from "@/components/follows";
 import { PlainStories } from "@/components/plain-stories";
 import { NewHere } from "@/components/new-here";
 import { ReadingFoot, ReadingLine } from "@/components/reading-picker";
@@ -193,6 +195,7 @@ function App() {
             // The home market: same rule.
             if (home === "auto" && isHomeChoice(s.home)) setHome(s.home);
             else if (home !== "auto" && home !== s.home) api("/api/settings", { method: "PUT", body: JSON.stringify({ home }) }).catch(() => {});
+            syncFollows(s.follows, (follows) => api("/api/settings", { method: "PUT", body: JSON.stringify({ follows }) }));
             // The device's own zone, for "auto": the 07:00 emails go out at 07:00 there (saved only when it changes).
             const dz = deviceZone();
             if (dz !== s.deviceZone) api("/api/settings", { method: "PUT", body: JSON.stringify({ deviceZone: dz }) }).catch(() => {});
@@ -575,6 +578,7 @@ function App() {
               />
               {/* A past briefing keeps its own day; these are today's numbers. */}
               {(tab === "vn" || tab === "us") && !oldDigest && !calm && <DayCard key={tab} market={tab} short={isMobile} onLines={onDayLines} />}
+              {newsFirst && !oldDigest && <FollowBlock digest={shown} />}
               {newsFirst && (plain ? <PlainStories digest={shown} quotes={storyQuotes} onTicker={openTicker} /> : <StoryList asked={asked} digest={shown} quotes={storyQuotes} onTicker={openTicker} past={!!oldDigest} onAsk={readOnly || oldDigest ? undefined : (q, c) => openAsk(q, { section: tab, id: c.id, title: c.title })} />)}
               <Below
                 digest={shown}

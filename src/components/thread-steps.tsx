@@ -1,6 +1,6 @@
 /**
  * V_47: "The story so far", on a story's own page and on a company's: the steps before this version, oldest first, then this one.
- * Four are open; what lies between the first and the latest waits behind one button, because the beginning and the news matter most.
+ * Up to four are all open; of a longer story, what lies between the first and the latest waits behind one button, because the beginning and the news matter most.
  */
 import type { ReactNode } from "react";
 import type { LangCode } from "@/lib/languages";
@@ -12,6 +12,7 @@ export interface ThreadWords {
   more: string;
   expected: string;
   asWritten: string;
+  joined: string;
 }
 const LATEST = 2;
 
@@ -24,7 +25,7 @@ export function ThreadSteps({ steps, lang, words, here, now }: {
   /** The last entry. */
   now?: ReactNode;
 }) {
-  const hidden = steps.length > LATEST + 1 ? steps.slice(1, -LATEST) : [];
+  const hidden = steps.length > LATEST + 2 ? steps.slice(1, -LATEST) : [];
   // What we said to watch stands next to what happened then: on the step before the last entry.
   const said = steps[steps.length - (now ? 1 : 2)];
   const one = (s: ShownStep) => {
@@ -59,7 +60,9 @@ export function ThreadSteps({ steps, lang, words, here, now }: {
         {open.slice(1).map(one)}
         {now}
       </ol>
-      {steps.some((s) => s.lang !== lang) && <p className="legal-updated" lang={lang}>{words.asWritten}</p>}
+      <p className="legal-updated" lang={lang}>
+        {words.joined} {steps.some((s) => s.lang !== lang) && words.asWritten}
+      </p>
     </>
   );
 }

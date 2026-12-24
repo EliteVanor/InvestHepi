@@ -624,6 +624,21 @@ export function renderDigest(queued: PendingAlert[], t: T, lang: LangCode, now: 
 }
 
 /** What a 07:00 briefing email shows besides its briefing. */
+/** One followed story that went on since the reader last saw it. */
+export interface FollowedLine {
+  title: string;
+  line: string;
+  path: string;
+}
+const followedBox = (list: FollowedLine[] | undefined, t: T) =>
+  list?.length
+    ? section(
+        t("follow.heading"),
+        table(list.map((f) => row(`<b style="font-weight:600">${appUrl() ? `<a href="${escapeHtml(appUrl() + f.path)}" style="color:#0071e3;text-decoration:none">${escapeHtml(f.title)}</a>` : escapeHtml(f.title)}</b><br><span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(f.line)}</span>`)).join("")),
+      ) + `<div style="height:18px"></div>`
+    : "";
+const followedText = (list: FollowedLine[] | undefined, t: T) => (list?.length ? [t("follow.heading"), ...list.map((f) => `• ${f.title}. ${f.line}`), ""] : []);
+
 interface BriefingMailOpts {
   /** The short form (lib/reading.ts). */
   calm?: boolean;
@@ -635,6 +650,8 @@ interface BriefingMailOpts {
   calendar?: CalendarEvent[];
   /** The section's numbers of the day (V_35). */
   day?: DayView | null;
+  /** V_47: what is new in the stories this reader follows; it comes first. */
+  followed?: FollowedLine[];
   /** A last line saying why this email came (section subscriptions). */
   why?: string;
 }
@@ -687,9 +704,9 @@ function briefingMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now:
     : "";
   const why = o.why ? `<div class="mu" style="margin-top:22px;font-size:13px;line-height:1.5;color:#6e6e73">${escapeHtml(o.why)}</div>` : "";
   const body = `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 14px">${escapeHtml(dateStr)} · ${escapeHtml(t(`mood.${a.mood}` as MsgKey))}${mood}</div>
-<div class="tx" style="font-size:18px;line-height:1.4;font-weight:600;margin:0 0 14px">${escapeHtml(a.headline)}</div>
+${followedBox(o.followed, t)}<div class="tx" style="font-size:18px;line-height:1.4;font-weight:600;margin:0 0 14px">${escapeHtml(a.headline)}</div>
 ${summary}${day}${o.calls?.length ? section(t("pred.title"), calls) : ""}${scenarios}${movers}${events}${others ? section(t("mail.worldUs"), table(others)) : ""}${cal ? section(t("cal.title"), table(cal)) : ""}${wordBox}${why}`;
-  const text = [a.headline, "", ...a.summary.map((s) => `• ${s}`), "", ...(o.day ? [o.day.title, ...o.day.lines.map((l) => `• ${l.label}${l.value ? ` ${l.value}` : ""}: ${l.text.join(" ")} (${[l.day, l.source].filter(Boolean).join(", ")})`), ""] : []), ...(o.calls ?? []).map((c) => `${c.interest} (${c.ticker}): ${t(`act.${c.action}` as MsgKey)} ${c.confidence}%: ${c.actionTrigger}`), "", `${t("mail.word")}: ${word.name}. ${word.plain}`, ...(o.why ? ["", o.why] : [])].join("\n");
+  const text = [...followedText(o.followed, t), a.headline, "", ...a.summary.map((s) => `• ${s}`), "", ...(o.day ? [o.day.title, ...o.day.lines.map((l) => `• ${l.label}${l.value ? ` ${l.value}` : ""}: ${l.text.join(" ")} (${[l.day, l.source].filter(Boolean).join(", ")})`), ""] : []), ...(o.calls ?? []).map((c) => `${c.interest} (${c.ticker}): ${t(`act.${c.action}` as MsgKey)} ${c.confidence}%: ${c.actionTrigger}`), "", `${t("mail.word")}: ${word.name}. ${word.plain}`, ...(o.why ? ["", o.why] : [])].join("\n");
   return { subject: o.subject, html: shell({ lang, preheader: a.summary[0] ?? a.headline, title: o.title, body, t }), text };
 }
 
@@ -702,27 +719,27 @@ function calmMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now: Dat
   const items = newsItemsOf(d).slice(0, CALM_STORIES);
   const small = (s: string) => `<div class="mu" style="margin-top:14px;font-size:13px;line-height:1.5;color:#6e6e73">${escapeHtml(s)}</div>`;
   const body = `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 14px">${escapeHtml(date)}</div>
-<div class="tx" style="font-size:18px;line-height:1.4;font-weight:600;margin:0 0 14px">${escapeHtml(a.headline)}</div>
+${followedBox(o.followed, t)}<div class="tx" style="font-size:18px;line-height:1.4;font-weight:600;margin:0 0 14px">${escapeHtml(a.headline)}</div>
 ${a.summary.map((s) => `<p class="tx" style="margin:0 0 8px;font-size:15px;line-height:1.5">${escapeHtml(s)}</p>`).join("")}
 ${items.map((e) => `<div class="hr" style="padding:12px 0;border-top:1px solid #e5e5ea"><div class="tx" style="font-size:16px;font-weight:600;line-height:1.4">${escapeHtml(e.title)}</div><div class="tx" style="margin-top:4px;font-size:15px;line-height:1.5">${escapeHtml(e.why)}</div></div>`).join("")}
 <div class="tx" style="margin-top:18px;font-size:15px;font-weight:600">${escapeHtml(t("calm.end"))}</div>${small(t("mail.calmWhy"))}${o.why ? small(o.why) : ""}`;
-  const text = [a.headline, "", ...a.summary, "", ...items.flatMap((e) => [e.title, e.why, ""]), t("calm.end"), "", t("mail.calmWhy"), ...(o.why ? [o.why] : [])].join("\n");
+  const text = [...followedText(o.followed, t), a.headline, "", ...a.summary, "", ...items.flatMap((e) => [e.title, e.why, ""]), t("calm.end"), "", t("mail.calmWhy"), ...(o.why ? [o.why] : [])].join("\n");
   return { subject: o.subject, html: shell({ lang, preheader: a.summary[0] ?? a.headline, title: o.title, body, t }), text };
 }
 
 /** The My Interests email at 07:00 (with World and US headlines and the calendar). */
-export function renderMorning(ctx: RefreshContext, t: T, lang: LangCode, now: Date, zone: string = NY, calm = false) {
+export function renderMorning(ctx: RefreshContext, t: T, lang: LangCode, now: Date, zone: string = NY, calm = false, followed: FollowedLine[] = []) {
   const d = ctx.digests.interests!;
   const others = (["world", "us"] as const).map((s) => ctx.digests[s]).filter((x): x is Digest => !!x);
-  return briefingMail(d, { title: t("mail.morningTitle"), subject: t("mail.morningSubject", { headline: cut(d.analysis.headline, 90) }), calls: ctx.calls, others, calendar: ctx.calendar, calm }, t, lang, now, zone);
+  return briefingMail(d, { title: t("mail.morningTitle"), subject: t("mail.morningSubject", { headline: cut(d.analysis.headline, 90) }), calls: ctx.calls, others, calendar: ctx.calendar, calm, followed }, t, lang, now, zone);
 }
 
 /** A subscribed section's email at 07:00: that section's briefing and its predictions. */
-export function renderSectionMail(sectionId: MailSection, d: Digest, calls: Outlook[], t: T, lang: LangCode, now: Date, zone: string = NY, day: DayView | null = null, calm = false) {
+export function renderSectionMail(sectionId: MailSection, d: Digest, calls: Outlook[], t: T, lang: LangCode, now: Date, zone: string = NY, day: DayView | null = null, calm = false, followed: FollowedLine[] = []) {
   const name = t(`sec.${sectionId}` as MsgKey);
   return briefingMail(
     d,
-    { title: t("mail.sectionTitle", { section: name }), subject: t("mail.sectionSubject", { section: name, headline: cut(d.analysis.headline, 80) }), calls, day, calm, why: t("mail.sectionWhy", { section: name }) },
+    { title: t("mail.sectionTitle", { section: name }), subject: t("mail.sectionSubject", { section: name, headline: cut(d.analysis.headline, 80) }), calls, day, calm, followed, why: t("mail.sectionWhy", { section: name }) },
     t, lang, now, zone,
   );
 }

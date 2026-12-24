@@ -14,6 +14,7 @@ import { stockPath } from "@/lib/stock/who";
 import { arrow, fmtPct } from "@/lib/format";
 import { LinkedText } from "@/components/linked-text";
 import { LocalTime, StoryActions, StoryTerms } from "@/components/story-page";
+import { FollowButton } from "@/components/follow-button";
 import { ThreadSteps } from "@/components/thread-steps";
 import { saidDate } from "@/lib/said";
 import { appUrl } from "@/lib/app-url";
@@ -115,6 +116,7 @@ export default async function StoryPage(props: Props) {
     </li>
   );
   const past = r.kind === "short" ? r.past : r.view.past;
+  const followWords = { add: t("follow.add"), stop: t("follow.stop"), done: t("follow.done") };
   if (r.kind === "short")
     return (
       <main className="legal story-page" lang={lang}>
@@ -131,6 +133,7 @@ export default async function StoryPage(props: Props) {
               {words.wentOn}. {past!.now.alive && <a href={storyPath(section, past!.now.id, lang)}>{words.newest} ›</a>}
             </p>
           )}
+          <FollowButton story={{ id: past!.id, section, title: past!.now?.title ?? r.step.title, lang: past!.now?.lang ?? r.step.lang, seen: past!.now?.at ?? r.step.at }} words={followWords} />
           <h2 id="so-far">
             <IconHistory /> {t("story.soFar")}
           </h2>
@@ -202,6 +205,12 @@ export default async function StoryPage(props: Props) {
           </p>
         )}
         <PagePlayer items={cardParts(card, t, lang)} lang={lang} words={playWords(t)} />
+        <div lang={lang}>
+          <FollowButton
+            story={{ id: past?.id ?? card.thread?.id ?? id, section, title: past?.now?.title ?? card.title, lang: past?.now?.lang ?? card.lang, seen: past?.now?.at ?? card.explainedAt, ...(r.view.sign ? { sign: r.view.sign } : {}) }}
+            words={followWords}
+          />
+        </div>
         <p className="sp-lead" id={storyDomId("what")} tabIndex={-1}>{linked(card.what)}</p>
         {beside(twin?.what)}
         <h2 lang={lang}>{t("story.why")}</h2>

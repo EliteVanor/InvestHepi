@@ -1,12 +1,12 @@
 /**
  * V_47, for thread.ts: words that stand in market news every week, so they never show that two stories are the same event. Taken
- * from 13 days of recorded headlines (a word on four or more of them) and read by hand: the names of single companies went out, the
+ * from recorded headlines (a word on four or more of them) and read by hand: the names of single companies went out, the
  * names everybody writes about each day (the Fed, Trump, Xi) stayed in. Loaded on demand in the browser, never with the first screen.
  */
 
 /** English, as written; compared in one form (`stem`). */
 export const EVERYDAY_EN =
-  "a an the and for with from over after against before amid into onto about above below under between among across around behind beyond despite toward towards since until while during without within " +
+  "unit unite strait straits cross a an the and for with from over after against before amid into onto about above below under between among across around behind beyond despite toward towards since until while during without within " +
   "this that these those they them their there here his her him she you your our who whom whose what when where why how which not but than then just even still also only very more most less least much many few some any all both each every other another same such own " +
   "will would can could should may might must shall has have had having are was were been being does did done " +
   "one two three four five six seven eight nine ten first second third fourth last next new old top big bigger biggest huge major key main high higher highest low lower lowest strong stronger weak weaker long longer short good better best bad worse worst great full half real fresh latest late early former current possible likely unlikely own best " +
@@ -63,6 +63,9 @@ export const PLACES_VI =
 
 /** Reports that come back whatever happened: their next edition is not the next step of an event. */
 export const ROUTINE: RegExp[] = [
+  // Articles about a share as such ("(TSE:8153)' Earnings Quality"), and the daily count of planes and ships.
+  /\((nasdaq|nyse|nysearca|amex|otc\w*|tse|tsx|tsxv|lon|lse|asx|hkg|hkex|sehk|sgx|nse|bse|krx|kosdaq|epa|etr|fra|ams|bit|bme|sto|six|vtx):\s?[\w.]+\)/i,
+  /\b(tracks?|detects?|spots?|records?|reports?)\b.*\b\d+\b.*\b(aircraft|warplanes|ships|vessels|balloons|sorties|drones)\b/i,
   /\b(stock market today|stocks? (to|making|on the move)|week ahead|day ahead|what to (watch|expect|know)|things to (know|watch)|morning (bid|brief|note)|market (wrap|recap|update|talk|report|snapshot)|live updates|earnings (call|preview|calendar|transcript|on deck|date|beat|miss|top|results)|quick take|premarket|pre-market|after-hours|futures (rise|fall|slip|edge|gain|drop|climb|slide|steady)|price prediction|(fund|investor) (letter|commentary)|commentary|should you (buy|sell)|(is|are) .* (a )?(buy|sell)\b|stock (a|is) buy|analyst ratings?|price target)/i,
   /\b(stocks|shares|futures|wall street|dow|nasdaq|s&p 500|treasury yields?|yields?|dollar|gold|silver|oil|crude|bitcoin|rupee|yen|euro|sensex|nifty)( prices?| futures| index)? (\w+ )?(rise|rises|rose|fall|falls|fell|slip|slips|edge|edges|gain|gains|drop|drops|climb|climbs|slide|slides|jump|jumps|tumble|tumbles|steady|steadies|rebound|rebounds|rally|rallies|end|ends|close|closes|open|opens|hold|holds|head|heads|extend|extends|retreat|ease|eases|hover|hovers|near|little|mixed|higher|lower|flat)\b/i,
   /\b(q[1-4]|(first|second|third|fourth|fiscal)[- ]quarter|quarterly)\b.*\b(earnings|results|revenues?|profits?|eps|sales|loss)\b|\b(earnings|results|revenues?|profits?|eps)\b.*\b(q[1-4]|quarter|estimates?)\b/i,

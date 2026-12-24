@@ -3,7 +3,8 @@
  * headlines. Pure and browser-safe: the server uses it to build threads, the page to follow a story on the device while nothing is
  * stored. A wrong link is worse than none, so a doubtful pair is no pair.
  *
- * The rule, set on 13 days of recorded headlines (scripts/v19/story-threads.ts holds pairs that were read by hand):
+ * The rule, set on 27 recorded days between Nov 20 and Dec 24 2026 (scripts/v19/story-threads.ts holds pairs that were read by hand). Each time
+ * it met days it had not seen, some links were wrong, so it is strict, and the pages say that code makes the link:
  *   - words that stand in the news every week (thread-words.ts) say nothing about which event it is, and weigh nothing;
  *   - a rare name (a company, a person, a ship: not a place) weighs NAME, a rare word 1, and a word for the kind of event ("merger",
  *     "recall") KIND. Two headlines with a name in common need ENOUGH, of which at least 1 beside the names. Without a name they need
@@ -29,13 +30,17 @@ export const NAME = 1.5;
 export const KIND = 0.5;
 export const ENOUGH = 3.5;
 export const ENOUGH_NO_NAME = 4;
-export const MIN_SHARE = 0.34;
-export const MIN_SHARE_NO_NAME = 0.6;
+export const MIN_SHARE = 0.6;
+/** Without a name in common: Vietnamese official headlines are made of set phrases ("chấp thuận chủ trương đầu tư dự án"), so only nearly the same headline counts, measured on the longer one. */
+export const MIN_SHARE_NO_NAME_VI = 0.8;
+/** "Rocket Lab (NASDAQ: RKLB)": the code is the company once more, not a second thing in common. */
+const TICKER = /\((?:[\p{L} ]{2,12}:\s?)?[A-Z0-9][A-Z0-9.]{0,5}\)/gu;
 const MOST_KINDS = 3;
 const MOST_TITLES = 4;
 const MOST_NAMES = 8;
 const MOST_WORDS = 14;
 
+const plainTitle = (t: string) => t.normalize("NFC").replace(TICKER, " ");
 const tokens = (title: string) => title.normalize("NFC").replace(/[’']s(?!\p{L})/gu, "").split(/[^\p{L}\p{N}&]+/u).filter(Boolean);
 const capital = (w: string) => /^\p{Lu}/u.test(w);
 /** One form for "sue", "sues", "sued" and "suing": good enough to compare two headlines, never shown. */
@@ -118,7 +123,7 @@ export function signOf(titles: string[], lang: ThreadLang = detectLang(titles[0]
   const own = titles.filter((t) => detectLang(t) === lang).slice(0, MOST_TITLES);
   if (!own.length || own.some(isRoutine)) return null;
   const n = new Set<string>(), w = new Set<string>(), p = new Set<string>();
-  for (const t of own) (lang === "vi" ? vietnamese : english)(t, n, w, p);
+  for (const t of own) (lang === "vi" ? vietnamese : english)(plainTitle(t), n, w, p);
   // A word one outlet writes in capitals everywhere and another as a name is a name.
   for (const x of n) for (const y of [x, ...(lang === "en" ? x.split(" ") : [])]) w.delete(y);
   return n.size + w.size > 1 ? { lang, n: [...n].slice(0, MOST_NAMES), w: [...w].slice(0, MOST_WORDS), ...(p.size ? { p: [...p].slice(0, 4) } : {}) } : null;
@@ -136,8 +141,9 @@ export interface Shared {
   names: string[];
   words: string[];
   weight: number;
-  /** Part of the shorter headline's weight. */
+  /** Part of the shorter headline's weight, and of the longer one's. */
   share: number;
+  shareOfLonger: number;
 }
 export function sharedOf(a: Sign, b: Sign): Shared & { rare: number; beside: number } {
   const parts = (s: Sign) => new Set([...s.n, ...s.w, ...(s.lang === "en" ? s.n.flatMap((x) => x.split(" ")) : [])]);
@@ -150,19 +156,24 @@ export function sharedOf(a: Sign, b: Sign): Shared & { rare: number; beside: num
   const got = weigh(a.lang, names.length, words);
   const weight = names.length * NAME + got.beside;
   const full = (s: Sign) => s.n.length * NAME + weigh(s.lang, 0, s.w).beside;
-  return { names, words, weight, rare: got.rare, beside: got.beside, share: weight / Math.max(1, Math.min(full(a), full(b))) };
+  // "Musk" and "SpaceX" go together in the news whatever happened: a word that is part of a name in either headline is no second thing.
+  const someName = new Set([...a.n, ...b.n].flatMap((x) => x.split(" ")));
+  const own = weigh(a.lang, names.length, words.filter((x) => !someName.has(x)));
+  return { names, words, weight, rare: own.rare, beside: own.beside, share: weight / Math.max(1, Math.min(full(a), full(b))), shareOfLonger: weight / Math.max(1, full(a), full(b)) };
 }
 
 /** Do these two stories tell of the same event? */
 export function sameEvent(a: Sign, b: Sign): boolean {
   if (a.lang !== b.lang) return false;
-  const { names, weight, rare, beside, share } = sharedOf(a, b);
+  const { names, weight, rare, beside, share, shareOfLonger } = sharedOf(a, b);
   const differ = (x: string[] = [], y: string[] = []) => x.length > 0 && y.length > 0 && !x.some((v) => y.includes(v));
   // "Missouri sues TikTok", "Michigan sues TikTok": two events, unless nearly every word is the same.
   if (differ(a.p, b.p) && share < 0.8) return false;
   if (names.length) return weight >= ENOUGH && beside >= 1 && share >= MIN_SHARE;
   if (differ(a.n, b.n) && share < 0.8) return false;
-  return rare >= 3 ? weight >= ENOUGH_NO_NAME && share >= MIN_SHARE_NO_NAME : rare >= 2 && !a.n.length && !b.n.length && weight >= 3 && share >= 0.8;
+  // One headline names the province and the other does not: the same phrase is said of another one every week.
+  if (a.lang === "vi" && (shareOfLonger < MIN_SHARE_NO_NAME_VI || !!a.p?.length !== !!b.p?.length)) return false;
+  return rare >= 3 ? weight >= ENOUGH_NO_NAME && share >= MIN_SHARE : rare >= 2 && !a.n.length && !b.n.length && weight >= 3 && share >= 0.8;
 }
 
 /**
