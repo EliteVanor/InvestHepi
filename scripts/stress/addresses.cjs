@@ -41,7 +41,7 @@ const PLACES = [
   ["/api/news", ["section", "lang"]],
   ["/api/predictions", ["section", "lang", "date"]],
   ["/api/quotes", ["symbols", "windows"]],
-  ["/api/search", ["q", "lang"]],
+  ["/search", ["q", "lang", "market", "days"]],
   ["/api/status", ["schedule"]],
   ["/api/today", ["market"]],
   ["/api/today/ics", ["date", "title", "lang"]],

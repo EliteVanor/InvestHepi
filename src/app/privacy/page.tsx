@@ -39,9 +39,15 @@ export default function Privacy() {
         <li>
           <b>In your browser only:</b> theme, language, which headlines you&apos;ve read and saved, which stories you&apos;ve seen (for the New
           and Updated marks), your text size, high contrast and whether single keys work as shortcuts, your own up, flat or down picks, which money words you opened or missed (so the quick check can
-          bring them back), and the last World, US and Vietnam briefings, glossary pages and day pages so they open offline, which
+          bring them back), and the last World, US and Vietnam briefings, glossary pages, day pages and the search page (without your words) so they open offline, which
           lessons you finished, whether you closed the &quot;New to investing?&quot; line, whether you read in Calm, Quick or Full, your home market, that somebody is signed in here (so the next visit opens on the right section), the stories you saved (their text and
           links, at most 50), and your listening speed. These stay on your device.
+        </li>
+        <li>
+          <b>Search:</b> what you type is sent to our server to be compared, and is not stored or logged with anything about you. A company&apos;s
+          name also goes to the stock searches of Yahoo and Nasdaq, without who asked; their answer to a name may stay in our server&apos;s memory for a
+          few hours. The address of a search keeps your words after a &quot;#&quot;, a part that browsers do not send. A link that somebody
+          wrote as &quot;/search?q=&quot; does carry the words to our server when you open it.
         </li>
         <li>
           <b>&quot;Is this a scam?&quot;:</b> your answers are not sent or stored. They are gone when you close the page.

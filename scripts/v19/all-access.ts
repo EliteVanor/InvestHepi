@@ -16,7 +16,7 @@ for (const [f, s] of src)
 assert.match(of("primitives.tsx"), /ref\.current\?\.focus\(\);[\s\S]*?close\.current\(\);[\s\S]*?\n  \}, \[\]\);/, "the sheet: focus once, close with the newest onClose");
 
 // A slow answer to an older question never stands under a newer one: one search for all boxes, and the chart asks what is wanted now.
-assert.deepEqual([...src].filter(([, s]) => s.includes("/api/search?")).map(([f]) => f), ["use-search.ts"], "one company search");
+assert.deepEqual([...src].filter(([, s]) => s.includes("/api/search")).map(([f]) => f), ["use-search.ts"], "one search");
 assert.match(of("LiveChart.tsx"), /if \(wanted\.current !== mine\) return/);
 assert.match(of("LiveChart.tsx"), /const data = got\?\.to === asks \? got\.d : null;/, "a reply is drawn only under the choice it answers");
 assert.match(of("track.tsx"), /live && setS\(d\)/);

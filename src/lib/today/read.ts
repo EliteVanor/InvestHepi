@@ -69,6 +69,14 @@ export function dividendsIn(j: unknown, today: string): DividendDay[] {
 }
 
 const slow = keeper(8);
+/** A year of daily closes of the 11 home indexes, read once an hour. */
+export const indexCloses = (now: Date): Promise<Map<string, Row[]> | null> =>
+  slow.get("closes", now.getTime(), HOUR, async () => {
+    const [world, vn] = await Promise.all([worldDaily(HOME_IDS.filter((id) => id !== "vn").map((id) => HOME_MARKETS[id].index), DAYS), vndirectDaily([HOME_MARKETS.vn.index], DAYS)]);
+    const rows = new Map([...world, ...vn].map(([s, bars]) => [s, bars.map((b): Row => [dayIn("UTC", b.t * 1000), b.c])]));
+    if (!rows.size) throw new Error("no closes");
+    return rows;
+  });
 const reader = dayReader<TodayData>(
   () => 5 * 60_000,
   async (now) => {
@@ -77,12 +85,7 @@ const reader = dayReader<TodayData>(
     const [quotes, closes, results, dividends] = await Promise.all([
       inTime(currentQuotes(HOME_IDS.map(symbol), { now }), QUOTES_MS),
       inTime(
-        slow.get("closes", now.getTime(), HOUR, async () => {
-          const [world, vn] = await Promise.all([worldDaily(HOME_IDS.filter((id) => id !== "vn").map(symbol), DAYS), vndirectDaily([symbol("vn")], DAYS)]);
-          const rows = new Map([...world, ...vn].map(([s, bars]) => [s, bars.map((b): Row => [dayIn("UTC", b.t * 1000), b.c])]));
-          if (!rows.size) throw new Error("no closes");
-          return rows;
-        }),
+        indexCloses(now),
         LEVELS_MS,
       ),
       slow.get("results", now.getTime(), 6 * HOUR, async () => {

@@ -167,7 +167,7 @@ export async function stockNews(who: Who, lang: string, now = new Date()): Promi
   };
 }
 
-const endOf = (c: Call): CallEnd =>
+export const endOf = (c: Call): CallEnd =>
   c.closed ? "closed" : c.noLiveBase && c.gradedAt ? "uncounted" : c.expired ? "uncounted" : c.noResult ? "small" : c.correct === undefined ? "open" : c.correct ? "right" : "wrong";
 
 /** What our model said about it in the shared sections. A reader's own set of interests is theirs: its calls are not here. */

@@ -57,6 +57,9 @@ for (const w of walks) if (w.size && !["large", "largest"].includes(w.size)) thr
     try {
       await w.steps(page, { base, context, shot, fits, kept, assert });
       assert.deepEqual(errors, [], "no script errors");
+      // An icon without a size grows as wide as its box (V_44: an arrow of 148 px on the front page since V_38).
+      const huge = await page.evaluate(() => [...document.querySelectorAll('svg[viewBox="0 0 24 24"]')].filter((s) => s.getBoundingClientRect().width > 64).map((s) => s.parentElement.outerHTML.slice(0, 120)));
+      assert.deepEqual(huge, [], "no icon without a size");
       const raw = (await page.locator("body").innerText()).match(/[a-z]\w*\.[\w.]+/g) ?? [];
       assert.deepEqual(raw.filter((k) => KEYS.has(k)), [], "no word keys on screen");
       console.log(`  ok   ${w.who}: ${w.does}`);

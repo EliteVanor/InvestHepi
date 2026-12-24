@@ -438,17 +438,13 @@ function App() {
       ticker: openTicker,
       ask: (q?: string) => openAsk(q),
       catchup: () => setSheet({ kind: "catchup" }),
-      searchNews: (q: string) => {
-        jumpToNews();
-        window.dispatchEvent(new CustomEvent("ih-search", { detail: q }));
-      },
       refresh: rs.can ? () => refresh(tab) : undefined,
       theme: toggleTheme,
       track: () => setSheet({ kind: "track" }),
       saved: () => setSheet({ kind: "saved" }),
       settings: (tabName?: SettingsTab) => setSheet({ kind: "settings", tab: tabName }),
     }),
-    [switchTab, openTicker, refresh, tab, toggleTheme, rs.can, openAsk, jumpToNews],
+    [switchTab, openTicker, refresh, tab, toggleTheme, rs.can, openAsk],
   );
 
   /* -------------------------------------------------------- layout */

@@ -2,20 +2,25 @@
 
 /** The ⌘K command palette. */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import type { SearchHit } from "@/lib/search";
+import { MOST_TYPED, type Kind, type Row } from "@/lib/find/types";
+import { searchPath } from "@/lib/find/path";
+import { findWords, kindName } from "@/lib/find/words";
 import { type SectionId } from "@/lib/types";
-import { IconBolt, IconBook, IconBookmark, IconChart, IconFlag, IconGear, IconGlobe, IconMoon, IconRefresh, IconSearch, IconSparkles, IconStar, IconTarget } from "./Icons";
+import { goTo } from "./find-results";
+import { IconBolt, IconBook, IconBookmark, IconCalendar, IconChart, IconEye, IconFlag, IconGear, IconGlobe, IconMoon, IconNews, IconRefresh, IconSearch, IconSparkles, IconStar, IconTarget } from "./Icons";
 import { usePrefs } from "./prefs";
-import { useSearch } from "./use-search";
+import { useStockPages } from "./stock-link";
+import { useFind } from "./use-search";
 
-const NONE: SearchHit[] = [];
+const ICON: Record<Kind, ReactNode> = { day: <IconCalendar />, word: <IconBook />, company: <IconChart />, page: <IconEye />, calendar: <IconCalendar />, story: <IconNews />, headline: <IconNews /> };
+/** The palette is for a quick jump: a few of each kind, the rest on /search. */
+const OF_EACH = 4;
 
 export interface PaletteActions {
   section: (s: SectionId) => void;
   ticker: (s: string) => void;
   ask: (q?: string) => void;
   catchup: () => void;
-  searchNews: (q: string) => void;
   /** Only for the admin: briefings refresh on a schedule. */
   refresh?: () => void;
   theme: () => void;
@@ -32,6 +37,7 @@ interface Item {
   icon: ReactNode;
   run: () => void;
   keywords?: string;
+  lang?: string;
 }
 
 export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClose: () => void; tickers: string[]; actions: PaletteActions; readOnly?: boolean }) {
@@ -39,25 +45,9 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
-  // Company-name search (e.g. "micro" → MSFT, AMD, MU), debounced.
-  const hits = useSearch(q, { least: 2 }).hits ?? NONE;
-
-  // The glossary's words (V_34): its file is fetched with the first letters.
-  const [words, setWords] = useState<{ id: string; name: string }[]>([]);
-  const typing = q.trim().length >= 2;
-  useEffect(() => {
-    if (!typing) return;
-    let live = true;
-    Promise.all([import("@/lib/terms/load").then((l) => l.loadTerms(lang)), import("@/lib/terms/match")]).then(
-      ([f, m]) => {
-        const query = m.foldSearch(q);
-        const names = (Object.entries(f.terms) as [string, { name: string; forms: readonly string[] }][]).filter(([id, x]) => query && [x.name, ...x.forms, id.replace(/-/g, " ")].some((n) => ` ${m.foldSearch(n)}`.includes(/^[a-z0-9 ]+$/.test(query) ? ` ${query}` : query)));
-        if (live) setWords(names.slice(0, 4).map(([id, x]) => ({ id, name: x.name })));
-      },
-      () => {},
-    );
-    return () => void (live = false);
-  }, [q, typing, lang]);
+  // Everything the search finds, the best kind first (V_44).
+  const { found, loading } = useFind(q, { least: 2 });
+  const pages = useStockPages();
 
   const items = useMemo<Item[]>(() => {
     const query = q.trim();
@@ -89,23 +79,25 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
     const matches = base.filter((i) => `${i.label} ${i.keywords ?? ""}`.toLowerCase().includes(needle));
     const extra: Item[] = [];
     const shownSyms = new Set(matches.map((m) => m.keywords));
-    for (const h of hits) {
-      if (shownSyms.has(h.symbol)) continue;
-      shownSyms.add(h.symbol);
-      extra.push({ id: `h-${h.symbol}`, group: t("cmd.search"), label: h.name, sub: h.symbol, icon: <IconChart />, run: () => actions.ticker(h.symbol) });
-    }
+    const w = findWords(t);
+    const row = (r: Row, kind: Kind, group: string) => {
+      if (r.hit && shownSyms.has(r.hit.symbol)) return;
+      const day = r.date && r.id !== r.date ? new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${r.date}T12:00:00Z`)) : undefined;
+      extra.push({ id: `${kind}-${r.id}`, group, label: r.title, sub: r.hit?.symbol ?? day, lang: r.lang, icon: ICON[kind], run: () => (r.hit ? actions.ticker(r.hit.symbol) : goTo(r)) });
+    };
+    for (const g of found?.groups ?? []) for (const r of g.rows.slice(0, OF_EACH)) row(r, g.kind, found!.near ? w.near : kindName(g.kind, w));
+    for (const r of found?.closest ?? []) row(r, r.hit ? "company" : "word", w.closest);
     // The bare symbol only when the search found nothing: "VN-Index" typed out is not a symbol called VN-INDEX.
-    if (!hits.length && /^[A-Za-z.^=\-]{1,10}$/.test(query) && !shownSyms.has(query.toUpperCase())) {
+    if (found && !loading && !found.groups.length && /^[A-Za-z.^=\-]{1,10}$/.test(query) && !shownSyms.has(query.toUpperCase())) {
       const s = query.toUpperCase();
       extra.push({ id: `t-any-${s}`, group: g.tk, label: t("cmd.chart", { s }), sub: s, icon: <IconChart />, run: () => actions.ticker(s) });
     }
-    if (typing) for (const w of words) extra.push({ id: `w-${w.id}`, group: t("term.all"), label: w.name, icon: <IconBook />, run: () => window.location.assign(`/learn/${w.id}?lang=${lang}`) });
     if (!readOnly) extra.push({ id: "q-ask", group: g.act, label: t("cmd.ask", { q: query }), icon: <IconSparkles />, run: () => actions.ask(query) });
-    extra.push({ id: "q-news", group: g.act, label: t("cmd.searchNews", { q: query }), icon: <IconSearch />, run: () => actions.searchNews(query) });
-    // Keep one header per group: sections, tickers, search results, actions.
-    const order = [g.sec, g.tk, t("cmd.search"), t("term.all"), g.act];
+    if (pages) extra.push({ id: "q-all", group: g.act, label: w.all, icon: <IconSearch />, run: () => window.location.assign(searchPath(query, lang)) });
+    // One header per group: what the palette itself has first, then what was found in its own order, then the actions.
+    const order = [g.sec, g.tk, ...extra.map((x) => x.group).filter((x) => x !== g.act && x !== g.tk), g.act];
     return [...matches, ...extra].map((it, i) => ({ it, i })).sort((a, b) => order.indexOf(a.it.group) - order.indexOf(b.it.group) || a.i - b.i).map((x) => x.it);
-  }, [q, t, tickers, actions, hits, readOnly, words, typing, lang]);
+  }, [q, t, tickers, actions, found, loading, readOnly, pages, lang]);
 
   useEffect(() => setSel(0), [q]);
   useEffect(() => {
@@ -127,6 +119,7 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
           <IconSearch />
           <input
             autoFocus
+            maxLength={MOST_TYPED}
             role="combobox"
             aria-expanded={items.length > 0}
             aria-controls="palette-list"
@@ -136,6 +129,7 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
             placeholder={t("cmd.placeholder")}
             aria-label={t("cmd.placeholder")}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
               if (e.key === "ArrowDown") {
                 e.preventDefault();
                 setSel((s) => Math.min(items.length - 1, s + 1));
@@ -159,7 +153,7 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
                 {header}
                 <button className="palette-item" id={`palette-${i}`} tabIndex={-1} role="option" aria-selected={i === sel} data-i={i} onMouseMove={() => setSel(i)} onClick={() => run(i)}>
                   <span className="pi-icon">{it.icon}</span>
-                  <span>{it.label}</span>
+                  <span className="pi-label" lang={it.lang}>{it.label}</span>
                   {it.sub && <span className="pi-sub">{it.sub}</span>}
                 </button>
               </div>

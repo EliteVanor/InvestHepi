@@ -19,7 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!base) return [];
   const pages = ["/", "/start", "/safe", "/learn", ...TERM_IDS.map((id) => `/learn/${id}`), "/install", "/about", "/privacy", "/terms"].map((p) => ({ url: `${base}${p}` }));
   if (!publicReading()) return pages;
-  pages.push(...["/today", "/long", ...LONG_IDS.map((i) => longPath({ i }))].map((p) => ({ url: `${base}${p}` })), ...LINK_SECTIONS.map((s) => ({ url: `${base}/day/${s}` })), ...[...BIG_VN, ...US_PAGES].map((s) => ({ url: `${base}${stockPath(s)}` })));
+  pages.push(...["/today", "/search", "/long", ...LONG_IDS.map((i) => longPath({ i }))].map((p) => ({ url: `${base}${p}` })), ...LINK_SECTIONS.map((s) => ({ url: `${base}/day/${s}` })), ...[...BIG_VN, ...US_PAGES].map((s) => ({ url: `${base}${stockPath(s)}` })));
   const digests = await Promise.all(LINK_SECTIONS.map((s) => sectionBriefing(s, s === "vn" ? "vi" : "en").catch(() => null)));
   return [...pages, ...digests.flatMap((d, i) => (d && !isStaleBriefing(d) ? (d.stories ?? []) : []).map((c) => ({ url: `${base}${storyPath(LINK_SECTIONS[i], c.id)}`, lastModified: c.explainedAt })))];
 }

@@ -43,6 +43,8 @@ const LOCAL: Record<string, Record<string, string>> = {
   zh: { "000001.SS": "上证指数", "^HSI": "恒生指数", BABA: "阿里巴巴", PDD: "拼多多", JD: "京东", NTES: "网易", BIDU: "百度", HSBC: "汇丰控股", PUK: "保诚" },
 };
 export const localName = (symbol: string, english: string, lang: string): string => LOCAL[lang]?.[symbol] ?? english;
+/** All of them, for the search. */
+export const localNames = (symbol: string): string[] => Object.values(LOCAL).flatMap((l) => l[symbol] ?? []);
 
 const ZONES: Record<string, HomeId> = {
   "Asia/Ho_Chi_Minh": "vn", "Asia/Saigon": "vn", "Asia/Tokyo": "jp", "Asia/Seoul": "kr", "Asia/Hong_Kong": "hk", "Asia/Macau": "hk",

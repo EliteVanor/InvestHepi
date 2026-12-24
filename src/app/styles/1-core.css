@@ -217,6 +217,8 @@
 
 /* ---------- Base ---------- */
 * { box-sizing: border-box; }
+/* An icon that nobody gave a size is as high as its text, not as wide as its box. No specificity: every size elsewhere wins. */
+:where(svg[viewBox="0 0 24 24"]:not([width])) { width: 1em; height: 1em; vertical-align: -0.12em; }
 html, body { margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
 /* V_41: what the keyboard reaches never lands under the bars that stay on the screen (top bar; tab bar and player below). */

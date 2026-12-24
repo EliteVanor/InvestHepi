@@ -1,8 +1,8 @@
 /** Shared shell for the privacy policy and terms pages (server components, no client JS). */
 import type { ReactNode } from "react";
 
-export const UPDATED = "December 22, 2026";
-const UPDATED_VI = "22 tháng 12, 2026";
+export const UPDATED = "December 24, 2026";
+const UPDATED_VI = "24 tháng 12, 2026";
 
 /** Shown as the contact on legal pages. Set CONTACT_EMAIL in Vercel; nothing personal is hard-coded. */
 export function contact(): ReactNode {

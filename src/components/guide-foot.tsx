@@ -5,7 +5,7 @@ import { LONG_WORDS } from "@/lib/long/words";
 import { TODAY_WORDS } from "@/lib/today/words";
 
 /** The foot of the pages for beginners: each names the others. */
-export function GuideFoot({ lang, on }: { lang: LangCode; on: "start" | "safe" | "long" | "today" }) {
+export function GuideFoot({ lang, on }: { lang: LangCode; on: "start" | "safe" | "long" | "today" | "search" }) {
   const t = makeT(lang);
   const g = guideIn(lang);
   return (
