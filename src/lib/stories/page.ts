@@ -74,13 +74,3 @@ export async function readStory(section: LinkSection, id: string, lang: string, 
   if (!card) return { kind: storeDown() ? "down" : "gone" };
   return { kind: "ok", view: { card, current: false, prev: null, next: fresh ? near(cards[0]) : null, sources: [] } };
 }
-
-/** The reader's language for a server-rendered page: the link's, else the browser's first one we speak. */
-export function pageLang(param: string | undefined, acceptLanguage: string | null, isLang: (c: unknown) => boolean): string {
-  if (isLang(param)) return param!;
-  for (const part of (acceptLanguage ?? "").split(",")) {
-    const code = part.trim().slice(0, 2).toLowerCase();
-    if (isLang(code)) return code;
-  }
-  return "en";
-}

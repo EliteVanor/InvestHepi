@@ -3,6 +3,7 @@
  * calls. The server renders what we hold (stock/page.ts) and never asks a price source; the browser asks for the numbers
  * (`/api/stock`). A symbol no source knows is a real 404 (not-found.tsx); one that cannot be checked right now says so.
  */
+import { PageLangs, ReadIn } from "@/components/page-langs";
 import "../../styles/stock.css";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -21,13 +22,14 @@ import { stockCalls, stockNews } from "@/lib/stock/page";
 import { symbolFrom } from "@/lib/stock/path";
 import { stockPath, whoIs, type Who, type WhoRead } from "@/lib/stock/who";
 import { STOCK_WORDS } from "@/lib/stock/words";
-import { pageLang, publicReading } from "@/lib/stories/page";
+import { pageLang } from "@/lib/page-lang";
+import { publicReading } from "@/lib/stories/page";
 import { exchangeTz } from "@/lib/symbols";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-type Props = { params: Promise<{ symbol: string }>; searchParams: Promise<{ lang?: string | string[]; with?: string | string[] }> };
+type Props = { params: Promise<{ symbol: string }>; searchParams: Promise<{ lang?: string | string[]; hl?: string | string[]; with?: string | string[] }> };
 
 /** Symbols we do not know are looked up at a source, so many addresses an hour are not. */
 const LOOKUPS_PER_MIN = 20;
@@ -38,9 +40,10 @@ const who = cache(async (raw: string): Promise<WhoRead> => {
 
 async function open({ params, searchParams }: Props) {
   if (!publicReading()) notFound();
-  const { lang: q, with: beside } = await searchParams;
-  const asked = typeof q === "string" && isLang(q) ? (q as LangCode) : undefined;
-  const lang = pageLang(asked, (await headers()).get("accept-language"), isLang) as LangCode;
+  const q = await searchParams;
+  const beside = q.with;
+  const asked = isLang(q.lang) ? q.lang : undefined;
+  const lang = pageLang(q, (await headers()).get("accept-language"));
   const symbol = symbolFrom((await params).symbol);
   const r = await who(symbol);
   if (r.kind === "gone") notFound();
@@ -82,6 +85,7 @@ export default async function CompanyPage(props: Props) {
           {r.who.floor ? ` · ${r.who.floor}` : ""}
         </span>
       )}
+      <ReadIn lang={lang} />
     </nav>
   );
   if (r.kind !== "ok")
@@ -124,6 +128,7 @@ export default async function CompanyPage(props: Props) {
       )}
       <p className="story-trust">{w.advice}</p>
       <StockActions title={it.name} text={fill(w.meta, { n: it.name })} url={stockPath(symbol, lang)} lang={lang} words={{ share: w.share, copied: t("nav.copied"), print: t("sp.print") }} />
+      <PageLangs lang={lang} />
       <footer className="legal-foot">
         <a href={`/learn?lang=${lang}`}>{t("term.all")}</a> · <a href={lang === "vi" ? "/about?lang=vi" : "/about"}>{t("foot.about")}</a> · <a href="/privacy">{t("foot.privacy")}</a> · <a href="/terms">{t("foot.terms")}</a> · <a href="/">InvestHepi</a>
       </footer>

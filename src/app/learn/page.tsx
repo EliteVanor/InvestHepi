@@ -2,13 +2,14 @@
  * V_34: the glossary: every explained word, by theme, with a search. Built-in words need no store; the AI's concept
  * cards join when it answers (lib/terms/page.ts).
  */
+import { PageLangs, ReadIn } from "@/components/page-langs";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { LearnList, type LearnGroup } from "@/components/learn";
 import { makeT } from "@/lib/i18n";
 import { isLang, type LangCode } from "@/lib/languages";
 import { pageMeta } from "@/lib/page-meta";
-import { pageLang } from "@/lib/stories/page";
+import { pageLang } from "@/lib/page-lang";
 import { TERMS, termsIn } from "@/lib/terms/all";
 import { TERM_IDS, termMeta, THEMES } from "@/lib/terms/ids";
 import { foldSearch } from "@/lib/terms/match";
@@ -17,11 +18,10 @@ import { LEARN } from "@/lib/terms/words";
 
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ lang?: string | string[] }> };
+type Props = { searchParams: Promise<{ lang?: string | string[]; hl?: string | string[] }> };
 
 async function langOf({ searchParams }: Props): Promise<LangCode> {
-  const q = (await searchParams).lang;
-  return pageLang(typeof q === "string" ? q : undefined, (await headers()).get("accept-language"), isLang) as LangCode;
+  return pageLang(await searchParams, (await headers()).get("accept-language"));
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -52,6 +52,7 @@ export default async function LearnPage(props: Props) {
         <a href="/" className="legal-back">
           ← {t("sp.back")}
         </a>
+        <ReadIn lang={lang} />
       </nav>
       <h1>{w.title}</h1>
       <p>{w.intro}</p>
@@ -59,6 +60,7 @@ export default async function LearnPage(props: Props) {
         <a href={`/start?lang=${lang}`}>{t("new.here")} ›</a>
       </p>
       <LearnList groups={groups} lang={lang} words={{ search: w.search, none: w.none, found: w.found }} />
+      <PageLangs lang={lang} />
       <footer className="legal-foot">
         <p>{w.madeUp}</p>
         <a href={lang === "vi" ? "/about?lang=vi" : "/about"}>{t("foot.about")}</a> · <a href="/privacy">{t("foot.privacy")}</a> · <a href="/terms">{t("foot.terms")}</a> · <a href="/">InvestHepi</a>

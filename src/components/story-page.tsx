@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { langInfo, type LangCode } from "@/lib/languages";
 import { conceptSlug } from "@/lib/stories/view";
+import { linkToSend } from "@/lib/page-lang";
 import { IconCheck, IconCopy, IconShare } from "./Icons";
 import { useChosenLang } from "./chosen-lang";
 import { shareText } from "./share";
@@ -30,13 +31,13 @@ export function StoryActions({ title, text, full, url, lang, words }: { title: s
   };
   return (
     <div className="sp-actions sp-screen">
-      <button className="pill-btn" onClick={async () => (await shareText({ title, text, url: window.location.origin + url })) === "copied" && flash("share")}>
+      <button className="pill-btn" onClick={async () => (await shareText({ title, text, url: window.location.origin + linkToSend(url, lang) })) === "copied" && flash("share")}>
         {done === "share" ? <IconCheck /> : <IconShare />} {done === "share" ? words.copied : words.share}
       </button>
       <button
         className="pill-btn"
         onClick={() =>
-          navigator.clipboard.writeText(`${full}\n${window.location.origin}${url}`).then(
+          navigator.clipboard.writeText(`${full}\n${window.location.origin}${linkToSend(url, lang)}`).then(
             () => flash("copy"),
             () => {},
           )

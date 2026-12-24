@@ -1,7 +1,8 @@
 /** V_33: a story's own page. What it reads and what that costs, its links, its words, and the files made from the same cards. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { LANGUAGES, isLang } from "../../src/lib/languages";
+import { LANGUAGES } from "../../src/lib/languages";
+import { pageLang } from "../../src/lib/page-lang";
 import { appStoryPath, readStoryLink, storyPath, storyUrl } from "../../src/lib/stories/link";
 import { storyQuestions } from "../../src/lib/stories/questions";
 import { storyText } from "../../src/lib/stories/text";
@@ -26,7 +27,7 @@ const card = (id: string, o: Partial<StoryCard> = {}): StoryCard => ({
 });
 
 /* ---- links */
-assert.equal(storyUrl("https://x.test", "us", "a~2", { pages: true, lang: "vi" }), "https://x.test/s/us/a~2?lang=vi");
+assert.equal(storyUrl("https://x.test", "us", "a~2", { pages: true, lang: "vi" }), "https://x.test/s/us/a~2?hl=vi", "a sent link never sets the reader's language (V_45)");
 assert.deepEqual(readStoryLink(appStoryPath("us", "a", 1).slice(1)), { section: "us", id: "a", ask: 1 });
 for (const ask of ["3", "-1", "x", "1e0", "How do I"]) assert.deepEqual(readStoryLink(`?s=us&story=a&ask=${encodeURIComponent(ask)}`), { section: "us", id: "a" }, "only a question's number, never its words");
 
@@ -122,10 +123,10 @@ for (const ask of ["3", "-1", "x", "1e0", "How do I"]) assert.deepEqual(readStor
   assert.equal(outside, 0, "no AI and no news fetch for any page view");
 
   /* ---- language */
-  assert.equal(P.pageLang("vi", "en-US", isLang), "vi");
-  assert.equal(P.pageLang(undefined, "vi-VN,vi;q=0.9,en;q=0.8", isLang), "vi");
-  assert.equal(P.pageLang("xx", "nl,fr;q=0.5", isLang), "fr");
-  assert.equal(P.pageLang(undefined, null, isLang), "en");
+  assert.equal(pageLang({ lang: "vi" }, "en-US"), "vi");
+  assert.equal(pageLang({}, "vi-VN,vi;q=0.9,en;q=0.8"), "vi");
+  assert.equal(pageLang({ lang: "xx" }, "nl,fr;q=0.5"), "fr");
+  assert.equal(pageLang({}, null), "en");
 
   // Every "gone" answer is a real 404 (a page that says 200 stays in search results).
   assert.match(readFileSync("src/app/s/[section]/[id]/page.tsx", "utf8"), /notFound\(\)/);

@@ -22,7 +22,13 @@ const PLACES = [
   ["/day/2026-12-21", ["lang"]],
   ["/stock/PNJ.VN", ["with", "lang"]],
   ["/stock/PNJ.VN/image", ["with", "lang"]],
-  ["/day/vn", ["lang"]],
+  ["/day/vn", ["lang", "hl"]],
+  ["/day/vn/image", ["lang", "wide"]],
+  ["/tell/vn/abc", ["lang", "hl", "to"]],
+  ["/tell/vn/today", ["lang", "hl", "to"]],
+  ["/tell/vn/today/image", ["lang"]],
+  ["/embed", ["section", "lang"]],
+  ["/api/tell", ["section", "id", "lang"]],
   ["/s/vn/abc", ["lang"]],
   ["/s/vn/abc/image", ["lang"]],
   ["/rss/vn", ["lang"]],
@@ -52,7 +58,7 @@ const PLACES = [
   ["/api/safe/image", ["lang", "wide", "n"]],
 ];
 /** A part of the path itself. */
-const PATHS = ["/stock/{}", "/stock/{}/image", "/learn/{}", "/day/{}", "/s/{}/abc", "/s/vn/{}", "/s/vn/{}/image", "/rss/{}", "/api/{}"];
+const PATHS = ["/stock/{}", "/stock/{}/image", "/learn/{}", "/day/{}", "/s/{}/abc", "/s/vn/{}", "/s/vn/{}/image", "/day/{}/image", "/tell/{}/today", "/tell/vn/{}", "/tell/vn/{}/image", "/rss/{}", "/api/{}"];
 
 let n = 0;
 let ip = 0;

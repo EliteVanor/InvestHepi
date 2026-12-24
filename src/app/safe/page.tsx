@@ -2,27 +2,29 @@
  * V_36: "Is this a scam?": eight questions answered on the device, what to do next, and where each country keeps its
  * official list of firms (lib/guide/official.ts). Without scripts the eight signs and the lists are still here.
  */
+import { ReadIn } from "@/components/page-langs";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { GuideFoot } from "@/components/guide-foot";
 import { KeepPage } from "@/components/keep-page";
 import { Listen } from "@/components/listen";
-import { ScamCheck, ScamPicture } from "@/components/scam-check";
+import { ScamCheck } from "@/components/scam-check";
+import { SharePicture } from "@/components/share-picture";
 import { guideIn } from "@/lib/guide/all";
 import { LISTED_ON, officesFor, shownAddress, WORLD, type Office } from "@/lib/guide/official";
 import { SIGNS, type Guide } from "@/lib/guide/types";
 import { makeT } from "@/lib/i18n";
 import { isLang, langInfo, type LangCode } from "@/lib/languages";
 import { pageMeta } from "@/lib/page-meta";
-import { pageLang, publicReading } from "@/lib/stories/page";
+import { pageLang } from "@/lib/page-lang";
+import { publicReading } from "@/lib/stories/page";
 
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ lang?: string | string[] }> };
+type Props = { searchParams: Promise<{ lang?: string | string[]; hl?: string | string[] }> };
 
 async function langOf({ searchParams }: Props): Promise<LangCode> {
-  const q = (await searchParams).lang;
-  return pageLang(typeof q === "string" ? q : undefined, (await headers()).get("accept-language"), isLang) as LangCode;
+  return pageLang(await searchParams, (await headers()).get("accept-language"));
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -79,6 +81,7 @@ export default async function SafePage(props: Props) {
         <a href="/" className="legal-back">
           ← {t("sp.back")}
         </a>
+        <ReadIn lang={lang} />
       </nav>
       <h1>{w.title}</h1>
       <p>{w.intro}</p>
@@ -104,7 +107,7 @@ export default async function SafePage(props: Props) {
           ))}
         </ol>
       </details>
-      <ScamPicture words={{ share: w.share, failed: w.shareFailed }} lang={lang} />
+      <SharePicture className="btn-plain" url={`/api/safe/image?lang=${lang}`} name={`investhepi-safe-${lang}.png`} words={{ share: w.share, failed: w.shareFailed }} />
       <section className="offices" id="official" aria-labelledby="official-h">
         <h2 id="official-h">{w.official}</h2>
         <p className="legal-updated">

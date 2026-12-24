@@ -3,6 +3,7 @@
 /** V_39: share and print a company's page, and a way back to exactly where the reader was. */
 import { useEffect, useState } from "react";
 import type { LangCode } from "@/lib/languages";
+import { linkToSend } from "@/lib/page-lang";
 import { IconCheck, IconShare } from "./Icons";
 import { useChosenLang } from "./chosen-lang";
 import { shareText } from "./share";
@@ -28,7 +29,7 @@ export function StockActions({ title, text, url, picture, lang, words }: { title
       <button
         className="pill-btn"
         onClick={async () => {
-          if ((await shareText({ title, text, url: url == null ? window.location.href : window.location.origin + url })) !== "copied") return;
+          if ((await shareText({ title, text, url: linkToSend(url == null ? window.location.href : window.location.origin + url, lang) })) !== "copied") return;
           setDone(true);
           window.setTimeout(() => setDone(false), 1800);
         }}

@@ -1,11 +1,11 @@
 import { headers } from "next/headers";
 import { DEAD_END } from "@/lib/dead-end-words";
 import { isLang, type LangCode } from "@/lib/languages";
-import { pageLang } from "@/lib/stories/page";
+import { pageLang } from "@/lib/page-lang";
 
 /** Any address without a page (the story, word and company pages have their own). Answered with a real 404. */
 export default async function NoPage() {
-  const lang = pageLang(undefined, (await headers()).get("accept-language"), isLang) as LangCode;
+  const lang = pageLang({}, (await headers()).get("accept-language"));
   const w = DEAD_END[lang];
   return (
     <main className="legal story-page" lang={lang}>

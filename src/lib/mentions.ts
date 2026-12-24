@@ -19,10 +19,13 @@ export function fold(s: string): string {
 
 const bareCode = (symbol: string) => symbol.replace(/\.VN$/i, "").replace(/^\^/, "");
 
+/** The label is a place first: a flight to Shanghai is not about its stock index, which counts by its aliases only (V_45). */
+const PLACES = new Set(["000001.SS"]);
+
 /** Names a headline would use for a ticker besides its code: our label, the aliases and any `extra` names. */
 export function mentionNames(symbol: string, extra: string[] = []): string[] {
   const label = symLabel(symbol);
-  const names = [...(label === bareCode(symbol) ? [] : [label]), ...extra, ...(ALIASES[symbol] ?? [])];
+  const names = [...(label === bareCode(symbol) || PLACES.has(symbol) ? [] : [label]), ...extra, ...(ALIASES[symbol] ?? [])];
   return [...new Set(names.map((n) => fold(n)).filter((n) => n.length >= 2))];
 }
 

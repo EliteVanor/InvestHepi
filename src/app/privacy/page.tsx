@@ -44,6 +44,10 @@ export default function Privacy() {
           links, at most 50), and your listening speed. These stay on your device.
         </li>
         <li>
+          <b>What you send to others:</b> a link carries the story and the language of its text, nothing about you. The small frame that a blog
+          or a school page can show has no script and sets no cookie.
+        </li>
+        <li>
           <b>Search:</b> what you type is sent to our server to be compared, and is not stored or logged with anything about you. A company&apos;s
           name also goes to the stock searches of Yahoo and Nasdaq, without who asked; their answer to a name may stay in our server&apos;s memory for a
           few hours. The address of a search keeps your words after a &quot;#&quot;, a part that browsers do not send. A link that somebody

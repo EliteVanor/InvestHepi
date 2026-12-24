@@ -8,7 +8,8 @@ import { isLongId, isMoney, isPeriod, isStart, LONG } from "@/lib/long/series";
 import { longFormat, longView, moneyName, rowsOf } from "@/lib/long/view";
 import { fill, LONG_WORDS } from "@/lib/long/words";
 import { priceLimited } from "@/lib/ratelimit";
-import { pageLang, publicReading } from "@/lib/stories/page";
+import { pageLang } from "@/lib/page-lang";
+import { publicReading } from "@/lib/stories/page";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -20,7 +21,7 @@ export async function GET(req: Request) {
   const limited = priceLimited(req);
   if (limited) return limited;
   const q = new URL(req.url).searchParams;
-  const lang = pageLang(q.get("lang") ?? undefined, null, isLang) as LangCode;
+  const lang = pageLang({ lang: q.get("lang") ?? undefined }, null);
   const [i, y, money, from] = [q.get("i"), q.get("y"), q.get("in"), q.get("from")];
   const id = isLongId(i) ? i : lang === "vi" ? "vnindex" : "sp500";
   const cash = LONG[id].dollars && isMoney(money) ? money : LONG[id].cash;
@@ -44,7 +45,7 @@ export async function GET(req: Request) {
   const under = p ? fill(w.hundred, { d: f.month(`${from}-01`), n: f.value(Math.round((p.value / p.paid) * 100)) }) : worst ? `${w.worstFall}: ${f.signed(worst.pct)} (${f.month(worst.peak)} – ${f.month(worst.low)})` : w.noFalls;
   return new ImageResponse(
     (
-      <ShareFrame right={`${f.month(a)} – ${f.month(b)}`} foot={[w.advice, LONG[id].source]}>
+      <ShareFrame lang={lang} right={`${f.month(a)} – ${f.month(b)}`} foot={[w.advice, LONG[id].source]}>
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 60, letterSpacing: -1 }}>
             <div style={{ display: "flex" }}>{w.name[id]}{other ? ` (${moneyName(other, lang)})` : ""}</div>

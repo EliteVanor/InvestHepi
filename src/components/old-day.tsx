@@ -1,4 +1,5 @@
 /** V_44: `/day/<date>`, a server page: what was said, what happened next, what was planned. It reads without scripts. */
+import { ReadIn } from "./page-langs";
 import { GuideFoot } from "./guide-foot";
 import { KeepPage } from "./keep-page";
 import { calTitle, calWhen, symName } from "./labels";
@@ -98,6 +99,7 @@ export function OldDayPage({ d, lang, now = new Date() }: { d: OldDay; lang: Lan
             </a>
           ))}
         </span>
+        <ReadIn lang={lang} />
       </nav>
       <h1>{title}</h1>
       {d.ahead ? (

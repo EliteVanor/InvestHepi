@@ -15,21 +15,23 @@ A person with little time and no finance background understands what moved the m
 3. **Reviews.** Rounds 37, 41, 45 and 49 start with a review of this plan. Rounds 41 and 51 are stress tests.
 
 ```
- WORKS WITHOUT AI OR DATABASE                         NEEDS STORED CARDS
- V_34 terms ─► V_35 Vietnam ─► V_36 start here         V_46 threads ─► V_47 evidence
-                                    │                       ▲                │
- V_37 read your way [R] ◄───────────┘                       │                ▼
-      │                                                     │          V_48 week
- V_38 home market ─► V_39 stock pages ─► V_40 long view     │                │
-      │                                                     │                ▼
- V_41 stress test [R] ─► V_42 trading day ─► V_43 all access│   V_49 lighter [R] ─► V_50 open slot
-                                                  │         │                              │
-                                                  ▼         │                              ▼
-                                    V_44 find ─► V_45 share [R]                      V_51 final test
+ WORKS WITHOUT AI OR DATABASE
+ V_34 terms ─► V_35 Vietnam ─► V_36 start here ─► V_37 read your way [R]
+                                                        │
+ V_40 long view ◄─ V_39 stock pages ◄─ V_38 home market ◄┘
+      │
+      └─► V_41 stress test [R] ─► V_42 trading day ─► V_43 all access
+                                                        │
+          V_46 lighter ◄─ V_45 share [R] ◄─ V_44 find ◄─┘
+               │
+ NEEDS STORED CARDS (each has a part that works without)
+               └─► V_47 threads ─► V_48 evidence ─► V_49 week [R]
+                                                        │
+                       V_51 final test ◄─ V_50 open slot ◄┘
  [R] = starts with a plan review
 ```
 
-An arrow means the later round uses, or follows on from, the earlier one. The two halves run one after the other: V_45 is followed by V_46. Review 2 (Dec 23) moved find and share before threads, because the database still refuses.
+An arrow means the later round uses, or follows on from, the earlier one. Review 2 (Dec 23) moved find and share before threads, because the database still refuses. Review 3 (Dec 24) moved lighter before threads, for the same reason and to make room.
 
 ## Schedule
 
@@ -47,10 +49,10 @@ An arrow means the later round uses, or follows on from, the earlier one. The tw
 | Dec 24 00:00 | Wed 16:00 | `V_43-all-access` | Charts in words, tables and sound | R8 R2 |
 | Dec 24 05:00 | Wed 21:00 | `V_44-find-anything` | Search everything, and past days | R5 R9 |
 | Dec 24 10:00 | Thu 02:00 | `V_45-share-and-teach` | **Review 3.** Explain it to family or a class | R1 R2 R9 |
-| Dec 24 15:00 | Thu 07:00 | `V_46-story-threads` | Follow a story over days | R4 R5 |
-| Dec 24 20:00 | Thu 12:00 | `V_47-evidence` | Who said it, what was corrected | R10 |
-| Dec 25 01:00 | Thu 17:00 | `V_48-week-in-review` | The week in five minutes | R4 R7 |
-| Dec 25 06:00 | Thu 22:00 | `V_49-lighter-faster` | **Review 4.** Old phones and slow networks | R1 R8 |
+| Dec 24 15:00 | Thu 07:00 | `V_46-lighter-faster` | Old phones and slow networks | R1 R8 |
+| Dec 24 20:00 | Thu 12:00 | `V_47-story-threads` | Follow a story over days | R4 R5 |
+| Dec 25 01:00 | Thu 17:00 | `V_48-evidence` | Who said it, what was corrected | R10 |
+| Dec 25 06:00 | Thu 22:00 | `V_49-week-in-review` | **Review 4.** The week in five minutes | R4 R7 |
 | Dec 25 11:00 | Fri 03:00 | `V_50-open-slot` | What review 4 found most valuable | review decides |
 | Dec 25 16:00 | Fri 08:00 | `V_51-final-test` | Last stress test and final report. Merged by 18:30, report by 18:45 | all |
 
@@ -259,7 +261,16 @@ On Dec 21 the three sessions together used up a whole window by 23:19 UTC. Khoi 
 **Walk.** Linh sends her father today's gold story in large words. David sends a Vietnamese version to his mother.
 **Done when** pictures are right in Vietnamese, Chinese, Japanese and Korean, the print sheet fits one sheet of two sides, and nothing about the sender is in the link.
 
-### V_46: follow a story over days
+### V_46: lighter and faster
+**Goal.** It is quick on an old phone and a weak network.
+**Do.** Measure first on the 4-times-slower processor and slow 4G: time to the first story, time to a tap, total bytes, and memory after ten tab changes. Then the largest cost first: code that loads too early, chart code, images, repeated requests, and layout shifts. A data-saver mode that follows the device's own setting: fewer refreshes, no blur, no moving background.
+**Then the back end.** Redis commands and AI tokens per day, by feature, with the three largest cut. Function time per route.
+**Walk.** Linh on the slow phone reads the first story. Ten tab changes stay smooth.
+**Done when** the log has before and after for each number, first load is under 160 kB or the log says why not, and a test guards the new limits.
+**Why now** (review 3): it needs no database, and only 1.8 kB of first load are left. The three rounds after it all add to the front page.
+
+### V_47: follow a story over days
+**Without the database** (review 3): nothing to follow, so the pages say that days are not kept right now. "Follow" works on this device. Test on recorded headlines.
 **Goal.** A story does not vanish after three days. **Why.** R4 reads weekly, and Kagi shows that a linked past helps.
 **Build**
 1. A thread links a new story to an older one about the same event: title, date and one line per step, 30 days, one stored key per section, read in the run's MGET.
@@ -272,7 +283,9 @@ On Dec 21 the three sessions together used up a whole window by 23:19 UTC. Khoi 
 **Walk.** Jonas comes back after five days and understands a story from its page alone.
 **Done when** a week of recorded headlines gives no false link in a sample of 50 checked by hand, and the simulated day stays under 6,000.
 
-### V_47: evidence
+### V_48: evidence
+**Without the database** (review 3): `/how` first, then "Where reports differ" on the plain cards, because their headlines already carry numbers and need no AI. Sentence sources and corrections are tested on made-up cards.
+**From V_44:** a card's market chip should say since when it counts.
 **Goal.** Wei can check any sentence in one tap. **Why.** Only 20% trust AI chatbots with news.
 **Build**
 1. Each sentence of what and why carries the headline ids it came from (the model already receives them). Code checks them and drops made-up ones. Small numbers open the source.
@@ -284,7 +297,8 @@ On Dec 21 the three sessions together used up a whole window by 23:19 UTC. Khoi 
 **Walk.** Wei opens the source of a sentence in one tap, and finds the last correction in two.
 **Done when** a made-up id is dropped by a test, an old card without ids still renders, and the extra tokens (100 to 200 a briefing, to be measured) fit the free AI day.
 
-### V_48: the week in five minutes
+### V_49: the week in five minutes (review 4 first)
+**Without the database** (review 3): build the week's numbers per market, next week's dates and the terms first. They come from daily closes and the calendar, not from the store. Stories, calls and the email wait for stored days.
 **Goal.** R4 reads once a week and misses nothing that mattered.
 **Build**
 1. `/week`: the threads that moved most, the week's numbers per market, five terms worth keeping, the week's calls against "always up", and next week's dates. Built once on Saturday from stored data.
@@ -295,13 +309,6 @@ On Dec 21 the three sessions together used up a whole window by 23:19 UTC. Khoi 
 **Stretch.** Past weeks by date. A week quiz like the quick check. A share image.
 **Walk.** Jonas finishes in five minutes at reading speed. Ana reads it in Calm.
 **Done when** every number comes from a stored record (a test traces them), and the cost is three AI calls a week plus translation.
-
-### V_49: lighter and faster (review 4 first)
-**Goal.** It is quick on an old phone and a weak network.
-**Do.** Measure first on the 4-times-slower processor and slow 4G: time to the first story, time to a tap, total bytes, and memory after ten tab changes. Then the largest cost first: code that loads too early, chart code, images, repeated requests, and layout shifts. A data-saver mode that follows the device's own setting: fewer refreshes, no blur, no moving background.
-**Then the back end.** Redis commands and AI tokens per day, by feature, with the three largest cut. Function time per route.
-**Walk.** Linh on the slow phone reads the first story. Ten tab changes stay smooth.
-**Done when** the log has before and after for each number, first load is under 160 kB or the log says why not, and a test guards the new limits.
 **Review 4 also decides V_50.**
 
 ### V_50: open slot
@@ -317,7 +324,7 @@ Each stands alone, needs no AI and stays on free tiers. V_33 built six (own call
 
 V_34 built all of these but one: the record as a picture, the printable day, two languages side by side, Tết and other closing days, the install guide.
 
-- "What changed since this morning" moved to V_46 (story threads): it is the same machinery as following a story, it overlaps "Since your last visit", and it needs stored cards.
+- "What changed since this morning" moved to V_47 (story threads): it is the same machinery as following a story, it overlaps "Since your last visit", and it needs stored cards.
 - Lunar dates (rằm, mùng một) for Vietnamese readers. V_35 had room and left them out: they do not belong among market dates, and the page already gained a card.
 - From Dec 28 the card's "stocks rose" and traded value include about 300 former HNX shares, so for 20 sessions the average is a little low. Check the sentence after the move.
 - V_37 built both of its leftovers: listening on the one-page day and on a story page, and saved stories and headlines as one file.

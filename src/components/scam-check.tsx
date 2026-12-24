@@ -8,8 +8,7 @@ import { useRef, useState } from "react";
 import { SIGNS, type Guide, type SignId } from "@/lib/guide/types";
 import type { LangCode } from "@/lib/languages";
 import { useChosenLang } from "./chosen-lang";
-import { IconAlert, IconShare } from "./Icons";
-import { sharePicture } from "./share";
+import { IconAlert } from "./Icons";
 
 export type Answer = "yes" | "no" | "unsure";
 export type Answers = Partial<Record<SignId, Answer>>;
@@ -92,25 +91,5 @@ export function ScamCheck({ words: w, lang }: { words: Guide["safe"]; lang: Lang
         )}
       </section>
     </>
-  );
-}
-
-export function ScamPicture({ words, lang }: { words: { share: string; failed: string }; lang: LangCode }) {
-  const [state, setState] = useState<"" | "busy" | "failed">("");
-  return (
-    <div className="scam-share sp-screen">
-      <button
-        className="btn-plain"
-        aria-disabled={state === "busy"}
-        onClick={async () => {
-          if (state === "busy") return;
-          setState("busy");
-          setState((await sharePicture(`/api/safe/image?lang=${lang}`, `investhepi-safe-${lang}.png`)) === "failed" ? "failed" : "");
-        }}
-      >
-        <IconShare /> {words.share}
-      </button>
-      <span role="status">{state === "failed" ? words.failed : ""}</span>
-    </div>
   );
 }

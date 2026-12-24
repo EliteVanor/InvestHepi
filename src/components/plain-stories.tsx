@@ -136,7 +136,7 @@ function Plain({ story, title, digest, quotes, onTicker, written, onTerm }: { st
         </div>
       )}
       <div className="story-foot">
-        <StoryTools id={story.id} digest={digest} />
+        <StoryTools id={story.id} digest={digest} title={title} />
       </div>
     </article>
   );

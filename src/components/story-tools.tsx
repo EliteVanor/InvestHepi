@@ -1,12 +1,15 @@
 "use client";
 
-/** V_37: the small buttons under a story: listen to it, keep it on this device. */
-import { createContext, useContext, type ReactNode } from "react";
+/** V_37: the small buttons under a story: listen to it, keep it on this device, and (V_45) explain it to somebody else. */
+import { createContext, useContext, useState } from "react";
 import { toSaved } from "@/lib/saved-stories";
 import type { Digest } from "@/lib/types";
-import { IconBookmark, IconSpeaker, IconStop } from "./Icons";
+import { linkSection } from "@/lib/stories/link";
+import { IconBookmark, IconShare, IconSpeaker, IconStop } from "./Icons";
+import { onDemand } from "./on-demand";
 import { usePrefs } from "./prefs";
 import { useSavedStories } from "./saved";
+import { shareText } from "./share";
 import { useToast } from "./toast";
 
 /** What the player on the page is reading, and how to start or stop it (page.tsx). Null: this browser cannot speak. */
@@ -17,7 +20,9 @@ export interface Listening {
 }
 export const ListeningCtx = createContext<Listening | null>(null);
 
-export function StoryTools({ id, digest, children }: { id: string; digest: Digest; children?: ReactNode }) {
+const TellSheet = onDemand(() => import("./sheets/tell").then((m) => m.TellSheet));
+
+export function StoryTools({ id, digest, title, text }: { id: string; digest: Digest; title: string; text?: string }) {
   const { t } = usePrefs();
   const listening = useContext(ListeningCtx);
   const { saved, add, remove } = useSavedStories();
@@ -31,6 +36,13 @@ export function StoryTools({ id, digest, children }: { id: string; digest: Diges
     if (add(s)) toast(t("save.done"));
     else toast(t("save.failed"), "error");
   };
+  const section = linkSection(digest.section);
+  const [telling, setTelling] = useState(false);
+  // A card of My Interests exists for its reader alone: its words go out with the site's address.
+  const share = async () => {
+    if (section) return setTelling(true);
+    if ((await shareText({ title, text: [title, text].filter(Boolean).join("\n\n"), url: window.location.origin })) === "copied") toast(t("nav.copied"));
+  };
   const say = t(reading ? "nav.stop" : "play.story");
   return (
     <div className="story-tools">
@@ -42,7 +54,10 @@ export function StoryTools({ id, digest, children }: { id: string; digest: Diges
       <button className="icon-btn" onClick={save} aria-pressed={kept} aria-label={t("save.card")} title={t(kept ? "save.drop" : "save.card")}>
         <IconBookmark filled={kept} />
       </button>
-      {children}
+      <button className="icon-btn" onClick={share} aria-label={t("story.share")} title={t("story.share")} aria-haspopup={section ? "dialog" : undefined}>
+        <IconShare />
+      </button>
+      {telling && section && <TellSheet section={section} id={id} title={title} onClose={() => setTelling(false)} />}
     </div>
   );
 }

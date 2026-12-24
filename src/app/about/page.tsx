@@ -107,6 +107,10 @@ export default async function About({ searchParams }: Props) {
           you to put money in. Your answers never leave your device. No lesson tells you what to buy.
         </li>
         <li>
+          <b>Explain it to somebody.</b> Every shared story has a version for a friend (three lines), for parents (large words, what it can mean
+          at home) and for a class (a sheet to print, answers on the back). A program puts them together from the card, not a new AI text.
+        </li>
+        <li>
           <b>Money words.</b> 60 terms are explained in plain words, with an example in numbers, in <a href="/learn">the glossary</a>. In stories and
           calls, tap an underlined word to read it on the spot. You can also ask for a card in simpler words.
         </li>
