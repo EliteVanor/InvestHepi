@@ -98,6 +98,33 @@ module.exports = [
     },
   },
   {
+    who: "Wei",
+    does: "opens the page on a wide screen three times, with the panels as he left them: nothing jumps",
+    lang: "zh",
+    width: 1440,
+    tab: "us",
+    async steps(page, { base, shot, assert }) {
+      await page.addInitScript(() => {
+        window.__shift = 0;
+        new PerformanceObserver((l) => l.getEntries().forEach((e) => !e.hadRecentInput && (window.__shift += e.value))).observe({ type: "layout-shift", buffered: true });
+      });
+      // A visitor, then somebody who was signed in here, then the same with both panels folded (it was 0.7 before V_46).
+      for (const kept of [{}, { "ih-in": "1", "ih-side": "rail" }, { "ih-in": "1", "ih-side": "rail", "ih-dock": "closed" }]) {
+        await page.goto(base);
+        await page.evaluate((o) => Object.entries(o).forEach(([k, v]) => localStorage.setItem(k, v)), kept);
+        await page.goto(`${base}/?again`);
+        const left = await page.evaluate(() => document.querySelector("main").getBoundingClientRect().left);
+        await page.locator("article.story h3").first().waitFor({ timeout: 30_000 });
+        await page.waitForTimeout(2500);
+        const [shift, now] = await page.evaluate(() => [window.__shift, document.querySelector("main").getBoundingClientRect().left]);
+        // Whoever turns out to be signed out loses the Ask AI panel once: only that may move the page.
+        const limit = kept["ih-in"] ? 0.3 : 0.05;
+        assert.ok(shift < limit, `${JSON.stringify(kept)}: the page moved by ${shift.toFixed(3)} (${left} to ${now})`);
+      }
+      await shot("wide");
+    },
+  },
+  {
     who: "Jonas",
     does: "loses the connection while the lower half loads: the page says so and helps",
     lang: "de",

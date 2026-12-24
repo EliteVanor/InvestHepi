@@ -77,6 +77,11 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   assert.match(cc(await get("news?section=world")), /^private/, "without a language it follows the reader's own setting");
   assert.match(cc(await get("predictions?section=world&lang=de")), /^public/);
   assert.match(cc(await get("news?section=vn&lang=en")), /^private/, "an empty list is not kept");
+  await store.setJSON("digest:us:en", { section: "us", generatedAt: "2026-12-24T14:00:00Z", language: "en", quotes: [], news: [], stories: [], analysis: { headline: "h", events: [] } });
+  assert.match(cc(await get("digest?section=us&lang=en")), /^public/);
+  assert.match(cc(await get("digest?section=us&lang=de")), /^private/, "it waits for its translation");
+  assert.match(cc(await get("digest?section=us")), /^private/);
+  assert.match(cc(await get("digest?section=us&lang=en&at=2026-12-23T14:00:00Z")), /^private/, "an old one");
 
   /* a signed-in reader's own answer: 304 while it is the same */
   users.setSessionResolver(async () => ({ user: { email: "a@example.com", name: "A" } }) as never);
@@ -107,6 +112,9 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   const css = readFileSync("src/app/styles/1-core.css", "utf8");
   assert.match(css, /\[data-saver\] \.ambient \{ display: none; \}/);
   assert.match(css, /\[data-saver\] \*[^{]*\{[^}]*backdrop-filter: none !important/);
+  const panels = readFileSync("src/app/styles/4-panels-and-track.css", "utf8");
+  for (const rule of [`[data-side="rail"] .shell-wait { --side: 64px; }`, `[data-dock="closed"] .shell-wait { --dock: 56px; }`, `[data-dock="none"] .shell-wait { --dock: 0px; }`]) assert.ok(panels.includes(rule), "a wide screen's columns stand before the app is here");
+  assert.ok(panels.includes(".shell { grid-template-columns: 248px minmax(0, 1fr) 380px;") && panels.includes(".shell-wait { --side: 248px; --dock: 380px;"), "the same columns as the app's");
   assert.match(css, /\.below-wait \{ min-height/, "the footer does not jump when the lower half arrives");
   // Whatever asks again and again asks less often while data is saved.
   for (const f of ["day-card", "home-block", "today-view", "stock-page"]) assert.match(readFileSync(`src/components/${f}.tsx`, "utf8"), /slower\(AGAIN_MS\)/, f);

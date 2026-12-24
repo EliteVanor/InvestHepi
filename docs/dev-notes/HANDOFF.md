@@ -962,3 +962,17 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
 
 **Next.** V_46 (`docs/rounds-plan.md`): first load is at its limit.
+
+## Dec 24 2026: lighter and faster (branch `V_46-lighter-faster`)
+
+**Asked.** The scheduled round V_46 of [`docs/rounds-plan.md`](../rounds-plan.md). The approval covers the plan and the merge.
+
+**What changed.** `below.tsx`, `shell/sidebar.tsx`, `account-gate.tsx` and others split off the first load. `head-script.ts` (look, columns and first request before the app is here), `saver.ts` (Save data), `same-reply.ts` (304 and CDN), `feeds.ts` (out of `config.ts`), ids-only headlines for hidden tabs, `scripts/stress/measure.cjs`. Limits in tests: first load 160 kB, a weekday 5,000 commands. Rules are in `CLAUDE.md`: "Lighter", "The head script", "Save data", "Replies".
+
+**Decisions.** The device's wish for less data is followed without asking, and the reader's choice wins. A shared answer is kept by the CDN only when it is final: not while its translation is on the way, not after Refresh, never for My Interests. Prompts lost repeated words only, no data.
+
+**Traps found.** Playwright's `route` switches off the browser cache, so no 304 is ever seen: shut other hosts off with `--host-resolver-rules`. A plain space in an empty line has no height. A file that fails to load must keep its column in the grid. The server does not know the width of the screen: what the app will lay out in columns has to stand in columns from the first paint (`.shell-wait`).
+
+**Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
+
+**Next.** V_47 (`docs/rounds-plan.md`), story threads. The front page may grow again by about 3.5 kB in all before the limit.

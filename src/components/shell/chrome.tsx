@@ -194,7 +194,8 @@ export function Footer({ feed }: { feed?: string | null }) {
 /** Placeholder while preferences and the first briefing load. */
 export function Skeleton() {
   return (
-    <div aria-busy="true">
+    // As high as the screen, or the footer stands under it for a moment and then leaves.
+    <div aria-busy="true" style={{ minHeight: "100vh" }}>
       <div className="card hero">
         <div className="skeleton" style={{ height: 22, width: 120 }} />
         <div className="skeleton" style={{ height: 34, width: "80%", margin: "16px 0" }} />

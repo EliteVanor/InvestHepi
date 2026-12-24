@@ -33,6 +33,28 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Order changed.** `lighter-faster` moves from V_49 to V_46. It needs no database, and the three rounds behind it all add to the front page. Threads, evidence and the week follow as V_47 to V_49, and review 4 stays at V_49. Each of them now lists first what works without the database. The scheduled tasks have the new order.
 - **Question looked up:** what helps when news goes from children to parents in a chat? No study was found on pictures against text, or on Zalo. A course over WhatsApp helped people over 50 to tell real news from false ([Reuters Institute](https://reutersinstitute.politics.ox.ac.uk/news/whatsapp-course-taught-older-spaniards-spot-misinformation-new-research-suggests-it-worked)). A study in three countries reports that trust in the people of a chat lowers the feeling that a message may be false ([NUS](https://fass.nus.edu.sg/srn/?p=31083)). Both seen in a search summary only. So what a reader sends must name the outlets and the date, and the version for parents ends with the sign of a scam.
 
+## V_46: lighter and faster (Dec 24 2026)
+
+Measured with `scripts/stress/measure.cjs`: a processor four times slower, slow 4G (150 ms, 1.6 Mbit/s), a 393 px phone, Vietnamese, the Vietnam tab. The middle of three runs. Both versions on the same machine in the same hour.
+
+| | Before (V_45) | After | With "Save data" |
+|---|---|---|---|
+@TABLE@
+
+- **Shipped, front page:** only what the first screen shows is loaded first. Everything under the stories, the sidebar, the sign-in boxes, the list of feeds and 185 English strings come after it or on demand. A hidden section sends the ids of its headlines for its dot, not the 60 headlines. A visitor's My Interests, which no page showed, is no longer built or sent. An answer that did not change comes back empty (304). The briefing is asked for while the page's own files are still on their way.
+- **Shipped, "Save data":** in Settings, and by itself when the device asks for it. Only the open section loads, everything refreshes three times less often, and the blur and the moving background are gone. The reader's own choice wins. In 8 languages.
+- **Shipped, back end:** the simulated weekday costs 4,517 database commands (5,440 before). The three largest cuts: copies of Eastmoney's answers are written once an hour and not every ten minutes (about 716), story lists and headlines are read in one command (about 194), and the safety copy of prices is written every half hour (about 13). Briefings, headlines and calls of the open sections may be kept by the CDN for a minute, so ten readers cost what one costs. A translation that failed is not tried again for two minutes. Before, the page asked again every 12 seconds, and each time the AI was called.
+- **AI by job, simulated weekday:** stories 20 calls and 180,000 characters, predictions 13 and 96,000, translations 11 and 21,000. A rule that stood beside every price is now said once: on the day's real data a prediction prompt lost 3 percent. Nothing the model needs was taken away. The real use of tokens could not be read, because the database is down.
+- **Bugs found on the way:**
+  - On wide screens the whole page moved sideways while it opened (layout shift 0.71, "poor" starts at 0.25), and a visitor's Ask AI panel came and went. Now 0.001. On tablets the footer passed through the screen (0.064, now 0.001).
+  - On a phone the Subscribe button came late and pushed the page down. On a company's page the chart moved down when the price arrived, and the text under it moved when the chart arrived.
+  - Found in this round's own work before the merge: when the sidebar's file did not arrive, the page slid into the sidebar's 200 px. A part that fails to load now says so and keeps its place.
+- **Function time**, one request to the live site from the test server, first and second try, before the merge: @TIMES@
+- **Checked:** @CHECKED@
+- **Not checked:** a real old phone and a real weak network: both were simulated. Whether an iPhone or a browser other than Chrome tells about its data saving: Safari and Firefox do not, so the choice is in Settings. The new words by native speakers. Real tokens per day and real database commands, until the database is back.
+- **Known gaps:** React and Next are about 104 kB of the 156, so the next large cut would mean another framework. After the first load the phone still fetches about 125 kB of code for the lower half of the page. The first request to a sleeping server still takes 1 to 3 seconds.
+- **Production at the start (15:01 UTC):** the database still refuses.
+
 ## V_45: share and teach (Dec 24 2026)
 
 - **Shipped, core:** the share button of a story now asks who it is for. A friend gets three lines. Parents get large words, what the story can mean at home, the numbers of the day (with the SJC gold price in Vietnamese gold stories) and the sign of a scam. A class gets a sheet that prints on one leaf, with the answers on the back. The text can be made in any of the 8 languages, whatever language the sender reads. The day and a story also come as one tall picture (1080 by 1350). Everything is put together by code from the card or the headlines. No AI is asked.

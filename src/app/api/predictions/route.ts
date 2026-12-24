@@ -21,6 +21,7 @@ export async function GET(req: Request) {
     if (p.get("inputs")) return Response.json({ inputs: await loadPredictionInputs(section) });
     const lang = p.get("lang") ?? undefined;
     // Without `lang` the answer follows the reader's own setting, so it is theirs alone.
-    return sharedReply(req, section, { sets: await loadPredictions(section, lang) }, !!lang);
+    const sets = await loadPredictions(section, lang);
+    return sharedReply(req, section, { sets }, !!lang && sets.every((s) => (s.language ?? "en") === lang));
   });
 }

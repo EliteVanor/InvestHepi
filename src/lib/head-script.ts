@@ -6,8 +6,11 @@ import { LANGUAGES } from "./languages";
 import { SAVER_KEY } from "./saver";
 import { SECTION_IDS } from "./types";
 
-/** The saved theme, text size, contrast, reading mode and data saving, so nothing flashes or moves. */
-export const lookScript = `(function(){window.ihLook=1;try{var e=document.documentElement,g=function(k){return JSON.parse(localStorage.getItem(k)||'null')};var t=g('ih-theme')||'system';if(t==='light'||t==='dark'){e.setAttribute('data-theme',t)}var d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',d?'#000000':'#f5f5f7');var z=g('ih-size');if(z==='large'||z==='largest')e.setAttribute('data-size',z);var c=g('ih-contrast');if(c==='more'||(c!=='standard'&&matchMedia('(prefers-contrast: more)').matches))e.setAttribute('data-contrast','more');var r=g('ih-mode');if(r==='calm'||r==='full')e.setAttribute('data-mode',r);var s=g('${SAVER_KEY}'),n=navigator.connection;if(s==='on'||(s!=='off'&&n&&n.saveData))e.setAttribute('data-saver','')}catch(x){}})()`;
+/**
+ * The saved theme, text size, contrast, reading mode and data saving, so nothing flashes or moves; and the columns of a wide screen as
+ * this reader left them (`.shell-wait`, only until the app is here).
+ */
+export const lookScript = `(function(){window.ihLook=1;try{var e=document.documentElement,g=function(k){return JSON.parse(localStorage.getItem(k)||'null')};var t=g('ih-theme')||'system';if(t==='light'||t==='dark'){e.setAttribute('data-theme',t)}var d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',d?'#000000':'#f5f5f7');var z=g('ih-size');if(z==='large'||z==='largest')e.setAttribute('data-size',z);var c=g('ih-contrast');if(c==='more'||(c!=='standard'&&matchMedia('(prefers-contrast: more)').matches))e.setAttribute('data-contrast','more');var r=g('ih-mode');if(r==='calm'||r==='full')e.setAttribute('data-mode',r);var s=g('${SAVER_KEY}'),n=navigator.connection;if(s==='on'||(s!=='off'&&n&&n.saveData))e.setAttribute('data-saver','');if(localStorage.getItem('ih-side')==='rail')e.setAttribute('data-side','rail');if(e.hasAttribute('data-accounts')&&localStorage.getItem('ih-in')===null)e.setAttribute('data-dock','none');else if(localStorage.getItem('ih-dock')==='closed')e.setAttribute('data-dock','closed')}catch(x){}})()`;
 
 // The page arrives with English words on the first tab; they stay hidden (`data-words`, 1-core.css) until the
 // reader's language and tab are set (prefs.tsx clears it), or 5 s, so a script that fails never hides them for good.

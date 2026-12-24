@@ -23,7 +23,7 @@ import { usePrefs } from "./prefs";
 import { fmtPct, fmtPrice } from "./primitives";
 import { dayIn } from "@/lib/dates";
 import { chartLabel, ownNumber, stepOf, type ChartSeries } from "@/lib/chart-words";
-import { ChartMore } from "./chart-more";
+import { ChartMore, ChartMoreWait } from "./chart-more";
 
 const RANGES: ChartRange[] = ["1d", "5d", "1mo", "6mo", "1y"];
 const OPTS_KEY = "ih-chart";
@@ -427,7 +427,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
           )}
         </div>
       </div>
-      {told && <ChartMore title={title} series={[told]} />}
+      {told ? <ChartMore title={title} series={[told]} /> : !data && !err && <ChartMoreWait />}
     </div>
   );
 }

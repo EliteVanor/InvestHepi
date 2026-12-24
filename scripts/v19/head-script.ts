@@ -37,12 +37,26 @@ const look = (o: Record<string, unknown>, nav: Parameters<typeof device>[0] = {}
 
 (async () => {
   /* ---- the look */
+  accounts = false;
   assert.deepEqual(look({}), {}, "a first visit on an ordinary device");
   assert.deepEqual(look({ "ih-theme": "dark", "ih-size": "largest", "ih-contrast": "more", "ih-mode": "calm", [SAVER_KEY]: "on" }), { "data-theme": "dark", "data-size": "largest", "data-contrast": "more", "data-mode": "calm", "data-saver": "" });
   assert.deepEqual(look({ "ih-theme": "pink", "ih-size": 7, "ih-mode": null }), {}, "nonsense in the storage");
   assert.deepEqual(look({}, { connection: { saveData: true } }), { "data-saver": "" }, "the device saves data, so does the page");
   assert.deepEqual(look({ [SAVER_KEY]: "off" }, { connection: { saveData: true } }), {}, "the reader's own choice wins");
   assert.deepEqual(look({}, { connection: {} }), {});
+  // The columns of a wide screen before the app is here: a visitor of an app with accounts has no Ask AI panel.
+  const columns = (o: Record<string, string>, withAccounts: boolean) => {
+    accounts = withAccounts;
+    stored.clear();
+    attrs.clear();
+    for (const [k, v] of Object.entries(o)) stored.set(k, v);
+    run(lookScript);
+    return [attrs.get("data-side"), attrs.get("data-dock")];
+  };
+  assert.deepEqual(columns({ "ih-side": "rail", "ih-dock": "closed" }, false), ["rail", "closed"]);
+  assert.deepEqual(columns({ "ih-side": "open", "ih-dock": "open" }, false), [undefined, undefined]);
+  assert.deepEqual(columns({ "ih-in": "1", "ih-dock": "closed" }, true), [undefined, "closed"]);
+  assert.deepEqual(columns({ "ih-dock": "closed" }, true), [undefined, "none"]);
 
   /* ---- the choice in Settings, read by everything that asks again and again */
   attrs.clear();
@@ -52,6 +66,7 @@ const look = (o: Record<string, unknown>, nav: Parameters<typeof device>[0] = {}
   setSaving(false);
   assert.ok(!saving() && stored.get(SAVER_KEY) === '"off"', "off is kept, or the device would switch it on again");
 
+  accounts = true;
   /* ---- the first request: the section and language the app itself would open on, or none */
   const { landingTab } = await import("../../src/components/shell/hooks");
   const { askedInHead, startLang } = await import("../../src/components/prefs");

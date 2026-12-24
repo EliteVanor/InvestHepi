@@ -143,6 +143,8 @@ function App() {
   // Guests (VIEWER_PASSWORD, or signed-out in multi-user mode) are read-only. The server enforces
   // it; this just hides controls.
   const [readOnly, setReadOnly] = useState(false);
+  // Until the account is known: a browser where nobody ever signed in is a visitor's. The Ask AI panel came and went for them (V_46).
+  useEffect(() => setReadOnly(!mayBePersonal()), []);
   const [account, setAccount] = useState<Account>({ mode: "single", user: null, admin: false });
   const [accountKnown, setAccountKnown] = useState(false);
   const [refreshing, setRefreshing] = useState<SectionId | null>(null);
@@ -468,7 +470,7 @@ function App() {
         </div>
       )}
 
-      <div className={isWide ? `shell${sideRail ? " rail" : ""}${readOnly ? " nodock" : !dockOpen ? " dockclosed" : ""}` : undefined}>
+      <div className={isWide ? `shell${sideRail ? " rail" : ""}${readOnly ? " nodock" : !dockOpen ? " dockclosed" : ""}` : "shell-wait"}>
         {isWide && <Sidebar tab={tab} rail={sideRail} toggleRail={toggleRail} badge={unread} newIds={newIds} news={calm ? null : (activeList?.items ?? null)} guestChip={guestChip} refresh={refreshUi} actions={frame} />}
         <main className="page" id="main" tabIndex={-1}>
           <div className="page-head">

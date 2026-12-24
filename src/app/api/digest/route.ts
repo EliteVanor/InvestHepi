@@ -52,7 +52,8 @@ export async function GET(req: Request) {
     }
     // The last run couldn't use AI: readers keep this briefing and may switch to the rule-based copy.
     const aiFailedAt = at ? null : await aiFailedSince(section, digest).catch(() => null);
-    // An old one (`at`) or one in the reader's own setting is theirs alone.
-    return sharedReply(req, section, { digest, store: storeKind, aiFailedAt }, !!digest && !!lang && !at);
+    // An old one (`at`) or one in the reader's own setting is theirs alone. One that waits for its translation is about to
+    // change: kept at the CDN, it would come back in English for minutes after the translation is there.
+    return sharedReply(req, section, { digest, store: storeKind, aiFailedAt }, !!digest && !at && digest.language === lang);
   });
 }
