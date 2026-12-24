@@ -27,11 +27,14 @@ export function playTones(hz: number[], done: () => void): () => void {
   const stop = () => {
     if (over) return;
     over = true;
+    clearTimeout(late);
     if (stopNow === stop) stopNow = null;
     void ctx.close().catch(() => {});
     done();
   };
   tone.onended = stop;
+  // Without a speaker, or when a phone holds the sound back, "ended" never comes: the button must not stay on Stop.
+  const late = setTimeout(stop, (PLAY_SECONDS + 0.6) * 1000);
   tone.start();
   tone.stop(end + 0.05);
   // A phone keeps sound off until the page asks inside the tap.

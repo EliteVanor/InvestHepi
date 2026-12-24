@@ -102,7 +102,8 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
       shownSyms.add(h.symbol);
       extra.push({ id: `h-${h.symbol}`, group: t("cmd.search"), label: h.name, sub: h.symbol, icon: <IconChart />, run: () => actions.ticker(h.symbol) });
     }
-    if (/^[A-Za-z.^=\-]{1,10}$/.test(query) && !shownSyms.has(query.toUpperCase())) {
+    // The bare symbol only when the search found nothing: "VN-Index" typed out is not a symbol called VN-INDEX.
+    if (!hits.length && /^[A-Za-z.^=\-]{1,10}$/.test(query) && !shownSyms.has(query.toUpperCase())) {
       const s = query.toUpperCase();
       extra.push({ id: `t-any-${s}`, group: g.tk, label: t("cmd.chart", { s }), sub: s, icon: <IconChart />, run: () => actions.ticker(s) });
     }

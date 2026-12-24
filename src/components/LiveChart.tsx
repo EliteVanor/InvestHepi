@@ -366,7 +366,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
               <span className={flash}>{!q || shown == null ? "—" : levelLabel({ ...q, price: shown, ...(hover ? { basis: q.basis === "estimate" ? "level" : q.basis } : {}) }, { fmt: fmtPrice, via: viaText })}</span>
             </div>
             <div className={`chart-chg num ${chg >= 0 ? "up" : "down"}`}>
-              {data ? (proxyVia ? fmtPct(chgPct) : `${chg >= 0 ? "+" : ""}${fmtPrice(Math.abs(chg) < 1000 ? chg : Math.round(chg))} (${fmtPct(chgPct)})`) : " "}
+              {data ? (proxyVia ? fmtPct(chgPct) : `${chg >= 0 ? "+" : ""}${fmtPrice(Math.abs(chg) < 1000 ? chg : Math.round(chg), Number.isInteger(chg) && shown != null && shown >= 1000 && Number.isInteger(shown) ? 0 : undefined)} (${fmtPct(chgPct)})`) : " "}
               <span className="chart-when">{hover ? fmtTime(hover.time, range !== "1d" || !!data?.dailyOnly) : sessionLabel}</span>
               {rangeChg != null && (
                 <span className={`chart-range-chg ${rangeChg >= 0 ? "up" : "down"}`}>

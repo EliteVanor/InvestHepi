@@ -49,8 +49,9 @@ export function SettingsSheet({
       title={
         current ? (
           <span className="set-title">
-            <button className="set-back" onClick={() => setPage(null)} aria-label={t("set.back")}>
-              <IconArrow style={{ transform: "rotate(180deg)" }} /> {t("set.title")}
+            <button className="set-back" onClick={() => setPage(null)}>
+              <IconArrow style={{ transform: "rotate(180deg)" }} /> <span className="sr-only">{t("set.back")}: </span>
+              {t("set.title")}
             </button>
             <span>{t(current.label)}</span>
           </span>

@@ -23,17 +23,18 @@
   --surface-2: #fbfbfd;
   --fill: rgba(120, 120, 128, 0.12);
   --fill-2: rgba(120, 120, 128, 0.07);
+  --chosen: #ffffff; /* the one that is on, in a row of choices */
   --label: #1d1d1f;
   --label-2: #5f5f64;
   --label-3: #66666b;
   --sep: rgba(60, 60, 67, 0.13);
-  --accent: #0065ca;
-  --accent-fill: #0065ca; /* behind white words, in both themes */
+  --accent: #005fbf;
+  --accent-fill: #005fbf; /* behind white words, in both themes */
   --accent-tint: rgba(0, 113, 227, 0.1);
   /* Every text color reads at 4.5 to 1 on the darkest thing it sits on: the page, a fill, its own tint (scripts/v19/contrast.ts). */
-  --green: #1f7634;
+  --green: #1d7131;
   --green-tint: rgba(52, 199, 89, 0.14);
-  --red: #ce0014;
+  --red: #c90014;
   --red-tint: rgba(255, 59, 48, 0.12);
   --orange: #c03200;
   --orange-tint: rgba(255, 149, 0, 0.15);
@@ -49,14 +50,14 @@
   --glass-border: rgba(0, 0, 0, 0.08);
   --shadow: 0 1px 1px rgba(0, 0, 0, 0.02), 0 4px 24px rgba(0, 0, 0, 0.04);
   --shadow-lg: 0 24px 80px rgba(0, 0, 0, 0.18);
-  --glow-a: rgba(0, 113, 227, 0.16);
-  --glow-b: rgba(175, 82, 222, 0.12);
+  --glow-a: rgba(0, 113, 227, 0.05);
+  --glow-b: rgba(175, 82, 222, 0.06);
   /* Materials: translucent surfaces over the ambient field, with a 1px top sheen. */
   --material: rgba(255, 255, 255, 0.78);
   --material-strong: rgba(255, 255, 255, 0.9);
   --sheen: rgba(255, 255, 255, 0.85);
   --dot: rgba(60, 60, 67, 0.16);
-  --amb-alpha: 0.32;
+  --amb-alpha: 0.12;
   --grain-opacity: 0.035;
   --radius: 20px;
   --radius-sm: 12px;
@@ -72,7 +73,8 @@
     --surface-2: #161618;
     --fill: rgba(120, 120, 128, 0.24);
     --fill-2: rgba(120, 120, 128, 0.14);
-    --label: #f5f5f7;
+    --chosen: #5b5b60;
+  --label: #f5f5f7;
     --label-2: #b0b0b5;
     --label-3: #a2a2a6;
     --sep: rgba(84, 84, 88, 0.45);
@@ -89,13 +91,13 @@
     --glass-border: rgba(255, 255, 255, 0.08);
     --shadow: none;
     --shadow-lg: 0 24px 80px rgba(0, 0, 0, 0.6);
-    --glow-a: rgba(10, 132, 255, 0.22);
-    --glow-b: rgba(191, 90, 242, 0.16);
+    --glow-a: rgba(10, 132, 255, 0.1);
+    --glow-b: rgba(191, 90, 242, 0.08);
     --material: rgba(28, 28, 30, 0.66);
     --material-strong: rgba(28, 28, 30, 0.82);
     --sheen: rgba(255, 255, 255, 0.07);
     --dot: rgba(235, 235, 245, 0.1);
-    --amb-alpha: 0.42;
+    --amb-alpha: 0.17;
     --grain-opacity: 0.05;
     color-scheme: dark;
   }
@@ -107,6 +109,7 @@
   --surface-2: #161618;
   --fill: rgba(120, 120, 128, 0.24);
   --fill-2: rgba(120, 120, 128, 0.14);
+  --chosen: #5b5b60;
   --label: #f5f5f7;
   --label-2: #b0b0b5;
   --label-3: #a2a2a6;
@@ -124,13 +127,13 @@
   --glass-border: rgba(255, 255, 255, 0.08);
   --shadow: none;
   --shadow-lg: 0 24px 80px rgba(0, 0, 0, 0.6);
-  --glow-a: rgba(10, 132, 255, 0.22);
-  --glow-b: rgba(191, 90, 242, 0.16);
+  --glow-a: rgba(10, 132, 255, 0.1);
+  --glow-b: rgba(191, 90, 242, 0.08);
   --material: rgba(28, 28, 30, 0.66);
   --material-strong: rgba(28, 28, 30, 0.82);
   --sheen: rgba(255, 255, 255, 0.07);
   --dot: rgba(235, 235, 245, 0.1);
-  --amb-alpha: 0.42;
+  --amb-alpha: 0.17;
   --grain-opacity: 0.05;
   color-scheme: dark;
 }
@@ -153,6 +156,9 @@
   --glass-border: #77777c;
   --amb-alpha: 0;
   --grain-opacity: 0;
+  --dot: transparent;
+  --glow-a: transparent;
+  --glow-b: transparent;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-contrast="more"]:not([data-theme="light"]) { 
@@ -166,6 +172,10 @@
     --orange: #ffc160;
     --purple: #e4bafa;
     --sep: #8e8e93;
+    --amb-alpha: 0;
+    --dot: transparent;
+    --glow-a: transparent;
+    --glow-b: transparent;
     --material: #1c1c1e;
     --material-strong: #1c1c1e;
     --glass: #161618;
@@ -183,6 +193,10 @@
     --orange: #ffc160;
     --purple: #e4bafa;
     --sep: #8e8e93;
+    --amb-alpha: 0;
+    --dot: transparent;
+    --glow-a: transparent;
+    --glow-b: transparent;
     --material: #1c1c1e;
     --material-strong: #1c1c1e;
     --glass: #161618;
@@ -190,6 +204,7 @@
    }
 [data-contrast="more"] :is(.card, .qcard, .sheet, .chip, .pill-btn, .filter, .segmented, .input, .action, .banner, .icon-btn) { box-shadow: none; outline-offset: 2px; }
 [data-contrast="more"] :is(.chip, .pill-btn, .filter, .input, .action, .segmented) { border: 1px solid var(--sep); }
+[data-contrast="more"] .segmented button[aria-pressed="true"] { background: var(--label); color: var(--bg); }
 [data-contrast="more"] :is(p a, li a, td a, .day-src a) { text-decoration: underline; }
 
 /* Calm (V_37, `data-mode` set before first paint in layout.tsx): moves are said, not colored, and nothing counts what is unread. */
@@ -275,7 +290,7 @@ input, select, textarea { font: inherit; color: inherit; }
 
 .segmented { display: inline-flex; padding: 2px; border-radius: 10px; background: var(--fill); gap: 2px; }
 .segmented button { padding: 5px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--label); position: relative; transition: background 0.2s ease, box-shadow 0.2s ease; white-space: nowrap; }
-.segmented button[aria-pressed="true"], .segmented button[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04); font-weight: 600; }
+.segmented button[aria-pressed="true"] { background: var(--chosen); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04); font-weight: 600; }
 .badge { display: inline-flex; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; background: var(--accent-fill); color: #fff; font-size: 11px; font-weight: 600; align-items: center; justify-content: center; margin-left: 6px; vertical-align: 1px; }
 /* Small tablets: a dot instead of the count, or the fourth tab is cut off in most languages. */
 @media (min-width: 720px) and (max-width: 860px) { .topbar .segmented button { position: relative; padding-inline: 6px; } .topbar .segmented .badge { position: absolute; top: 3px; right: 0; min-width: 7px; width: 7px; height: 7px; padding: 0; font-size: 0; margin: 0; } }

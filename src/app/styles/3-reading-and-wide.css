@@ -436,7 +436,7 @@
 /* A story in two languages (V_34): each part's second text right under the first, so the eye never loses its place. */
 .sp-pair { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 14px 0; }
 .sp-pair label { display: grid; gap: 4px; flex: 1 1 200px; font-size: calc(13px * var(--read)); color: var(--label-2); }
-.sp-pair select, .sp-pair button { min-height: 40px; padding: 0 14px; border-radius: 12px; border: 0.5px solid var(--sep); background: var(--surface); color: var(--label); font: inherit; font-size: 16px; }
+.sp-pair select, .sp-pair button { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 0.5px solid var(--sep); background: var(--surface); color: var(--label); font: inherit; font-size: 16px; }
 .sp-pair button { background: var(--fill-2); font-weight: 500; }
 .sp-pair :is(select, button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sp-twin { display: block; margin: 2px 0 12px; padding-left: 12px; border-left: 2px solid var(--accent); font-size: calc(16px * var(--read)); color: var(--label-2); }
