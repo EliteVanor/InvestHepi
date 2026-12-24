@@ -39,6 +39,7 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Known gaps:** a stand-in chart (an ETF for an index) says only its change, no words for the line. The words of a minute chart name the hour, not the reason.
 - **Cost:** no AI, no new database command. First load 173.3 kB of 175 (172.0 before). The simulated weekday: 5,394 database commands, as before.
 - **Production at the start (00:00 UTC):** the database still refuses.
+- **Production (01:25 UTC, read-only):** words and table on `/long`, `/stock/PNJ.VN` and `/stock/NVDA` in Vietnamese, German and Korean, the skip link, the words in the market sheet, high contrast and largest text also on a "not found" page. No script errors, nothing wider than the screen. The database still refuses. A server that just started says `storeDown: null` until its first try, so read `/api/status` a second time before believing it.
 
 ## V_42: the trading day (Dec 23 2026)
 
