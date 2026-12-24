@@ -145,7 +145,7 @@ const B = "bob@example.com";
   const stale = new Date(Date.now() - 20 * 60_000).toISOString();
   await age(20);
   const d3 = await rules("world");
-  assert.ok(d3!.generatedAt > stale, "over 15 minutes: rebuilt on demand (second of 2 a day)");
+  assert.ok(Date.parse(d3!.generatedAt) > Date.parse(stale) + 10 * 60_000, "over 15 minutes: rebuilt on demand (second of 2 a day)");
   await age(20);
   const d4 = await rules("world");
   assert.equal(d4!.generatedAt, (await getJSON<{ generatedAt: string }>(rk))!.generatedAt, "past RULES_DAILY_LIMIT: the cached copy comes back, no rebuild");

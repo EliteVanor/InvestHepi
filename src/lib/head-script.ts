@@ -14,7 +14,8 @@ export const lookScript = `(function(){window.ihLook=1;try{var e=document.docume
 
 // The page arrives with English words on the first tab; they stay hidden (`data-words`, 1-core.css) until the
 // reader's language and tab are set (prefs.tsx clears it), or 5 s, so a script that fails never hides them for good.
-export const wordsScript = `(function(){if(location.pathname!=='/')return;var r=document.documentElement;r.setAttribute('data-words','wait');setTimeout(function(){r.removeAttribute('data-words')},5000)})()`;
+// "late": the words show, but not the search line of a tab that this reader may not be on (V_47: it came and went, and moved the page by 0.15).
+export const wordsScript = `(function(){if(location.pathname!=='/')return;var r=document.documentElement;r.setAttribute('data-words','wait');setTimeout(function(){if(r.hasAttribute('data-words'))r.setAttribute('data-words','late')},5000)})()`;
 
 /**
  * V_46: the open section's briefing is asked for here, while the page's own files are still on their way: on slow 4G it used to

@@ -122,6 +122,9 @@ globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
   r = await get("ids=us:a&lang=en");
   console.error = quiet;
   assert.ok(r.status === 200 && r.body.down === true && r.body.list[0].steps.length === 0 && !r.cache?.includes("s-maxage"), "says so, and nobody keeps that answer");
+  const { looked } = await import("../../src/lib/stories/follow-match");
+  const down = { list: [{ key: "us:a", steps: [] }], down: true };
+  assert.deepEqual([looked(null, "us:a", true), looked(down, "us:a", false), looked(down, "us:a", true), looked({ list: down.list }, "us:a", false)], [false, false, true, true], '"Nothing new" only where somebody could look');
   console.log("FOLLOWS OK");
 })().catch((e) => {
   console.error(e);

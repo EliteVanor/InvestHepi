@@ -3,7 +3,7 @@
 /** What is new in the stories a reader follows: from the kept steps, or, while nothing is kept, from the stories on this page. */
 import { useEffect, useMemo, useState } from "react";
 import { FOLLOW_MAX, keyOf, type Follow, type FollowNews } from "@/lib/follows";
-import { onScreen } from "@/lib/stories/follow-match";
+import { looked, onScreen } from "@/lib/stories/follow-match";
 import { appStoryPath } from "@/lib/stories/link";
 import type { Digest } from "@/lib/types";
 import { IconX } from "./Icons";
@@ -21,6 +21,7 @@ interface Row {
   href: string;
   /** Its card on this page. */
   here: string | null;
+  known: boolean;
 }
 
 export function FollowList({ digest }: { digest: Digest }) {
@@ -55,6 +56,7 @@ export function FollowList({ digest }: { digest: Digest }) {
         news: newer ? { at: newer.at, title: newer.title, lang: newer.lang, line: newer.line } : near ? { at: near.at, title: near.title, lang } : null,
         href: step ? (pages ? step.href : appStoryPath(f.section, step.id)) : `/?s=${f.section}`,
         here: shown?.id ?? null,
+        known: looked(got, key, !!shown),
       };
     });
     return [...list.filter((r) => r.news), ...list.filter((r) => !r.news)];
@@ -84,7 +86,7 @@ export function FollowList({ digest }: { digest: Digest }) {
                   {title}
                 </a>
                 <p>
-                  {!got ? (
+                  {!r.known ? (
                     "\u00a0"
                   ) : r.news ? (
                     <>

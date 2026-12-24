@@ -16,7 +16,7 @@ import type { Route } from "./llm";
 import { analyzeWithRules } from "./llm/rules";
 import { coverage, marketData } from "./market-data";
 import { computeMood } from "./mood";
-import { fetchSectionItems, newsKey, saveHeadlines, storyScope } from "./headlines";
+import { EMPTY_AGAIN_MS, fetchSectionItems, newsKey, saveHeadlines, storyScope } from "./headlines";
 import { READER_FEED_MS } from "./news";
 import { clusterStories, toHeadlines } from "./stories/cluster";
 import { runStories } from "./stories/job";
@@ -66,7 +66,9 @@ export async function ensureInterestBriefing(uid: string, allowed?: () => Promis
  */
 export async function rulesVariant(section: SectionId, lang?: string, onBuild?: () => Promise<boolean>, now = new Date()): Promise<Digest | null> {
   const cached = await loadRules(section, lang);
-  if (cached && now.getTime() - new Date(cached.generatedAt).getTime() < RULES_TTL_MS) return cached;
+  // A copy without headlines is tried again after a minute, but never where a build counts against a day's cap (`onBuild`).
+  const life = cached && !cached.news.length && !onBuild ? EMPTY_AGAIN_MS : RULES_TTL_MS;
+  if (cached && now.getTime() - new Date(cached.generatedAt).getTime() < life) return cached;
   if (onBuild && !(await onBuild())) return cached;
   const prefix = `${await basePrefix(section)}:rules`;
   const job = rulesBuilds.get(prefix) ?? buildRules(section, now).finally(() => rulesBuilds.delete(prefix));

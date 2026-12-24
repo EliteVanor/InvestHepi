@@ -77,6 +77,8 @@ export const loadHeadlines = (section: SectionId, hash?: string) => getJSON<Live
 
 /** The tick refreshes a shared list every 15 minutes: this long without one and it has stopped. */
 const STOPPED_MS = 2 * 3600_000;
+/** No feed answered: that is asked again after a minute, not kept as the news of the next quarter hour (V_47). */
+export const EMPTY_AGAIN_MS = 60_000;
 const liveFetches = new Map<string, Promise<LiveNews | null>>();
 /**
  * While Redis refuses, the tick doesn't run, so nothing refreshes the stored lists: a reader's request
@@ -86,8 +88,12 @@ const liveFetches = new Map<string, Promise<LiveNews | null>>();
  */
 export async function liveWhileStoreDown(section: SectionId, stored: LiveNews | null, now = new Date()): Promise<LiveNews | null> {
   if (section === "interests") return stored;
-  if (!storeDown() && (!stored || now.getTime() - Date.parse(stored.at) < STOPPED_MS)) return stored;
-  if (stored && !due(stored, SHARED_EVERY_MIN, now)) return stored;
+  const age = stored ? now.getTime() - Date.parse(stored.at) : 0;
+  // Before the question whether the store is down: that mark ends every minute, and an empty list passed for a good one.
+  if (!stored || stored.items.length) {
+    if (!storeDown() && age < STOPPED_MS) return stored;
+    if (stored && !due(stored, SHARED_EVERY_MIN, now)) return stored;
+  } else if (age < EMPTY_AGAIN_MS) return stored;
   const key = newsKey(section);
   const job =
     liveFetches.get(key) ??

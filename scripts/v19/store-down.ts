@@ -16,6 +16,7 @@ let refusing = false;
 let wrongType = false;
 let redisCalls = 0;
 let aiCalls = 0;
+let feedsDead = false;
 globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const url = String(input instanceof Request ? input.url : input);
   if (url.startsWith(FAKE_URL)) {
@@ -25,6 +26,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
     if (refusing) return new Response(JSON.stringify({ error: "ERR max requests limit exceeded. Limit: 500000, Usage: 500000." }), { status: 400 });
   }
   if (url.includes("api.groq.com") || url.includes("generativelanguage")) aiCalls++;
+  if (feedsDead && /rss|news\.google|feeds|\.xml|\/feed/.test(url)) return new Response("", { status: 500 });
   return fakeFetch(input, init);
 }) as typeof fetch;
 
@@ -96,6 +98,20 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   clock.ms += 5 * 60_000;
   const n2 = (await (await newsRoute.GET(req("news?section=vn"))).json()) as { at: string };
   assert.equal(n2.at, firstAt, "kept 15 minutes, not fetched on every request");
+
+  // V_47: a server that starts while no feed answers is not without news for a quarter of an hour.
+  feedsDead = true;
+  const size = async () => {
+    const list = (await (await newsRoute.GET(req("news?section=us"))).json()) as { items: unknown[] };
+    const page = (await (await digestRoute.GET(req("digest?section=us&lang=en"))).json()) as { digest: { news: unknown[] } };
+    return [list.items.length, page.digest.news.length].map((x) => x > 0);
+  };
+  assert.deepEqual(await size(), [false, false]);
+  feedsDead = false;
+  clock.ms += 30_000;
+  assert.deepEqual(await size(), [false, false], "not asked again at every request");
+  clock.ms += 31_000;
+  assert.deepEqual(await size(), [true, true], "asked again after a minute");
 
   const st = await statusRoute.GET(req("status?schedule=1"));
   assert.equal(st.status, 200, "status answers");

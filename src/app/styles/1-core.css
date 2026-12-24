@@ -317,7 +317,7 @@ input, select, textarea { font: inherit; color: inherit; }
 
 /* Words the server sent in English wait for the reader's language (layout.tsx, prefs.tsx). */
 /* Only "My Interests" has the search line; most visits open elsewhere. */
-[data-words="wait"] .ss-bar { display: none; }
+[data-words] .ss-bar { display: none; }
 [data-words="wait"] :is(.topbar nav, .page-head, .tabbar, .sidebar) { visibility: hidden; }
 
 /* ---------- Page ---------- */

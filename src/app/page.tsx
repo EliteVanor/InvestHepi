@@ -578,7 +578,7 @@ function App() {
               />
               {/* A past briefing keeps its own day; these are today's numbers. */}
               {(tab === "vn" || tab === "us") && !oldDigest && !calm && <DayCard key={tab} market={tab} short={isMobile} onLines={onDayLines} />}
-              {newsFirst && !oldDigest && <FollowBlock digest={shown} />}
+              {!oldDigest && <FollowBlock digest={shown} />}
               {newsFirst && (plain ? <PlainStories digest={shown} quotes={storyQuotes} onTicker={openTicker} /> : <StoryList asked={asked} digest={shown} quotes={storyQuotes} onTicker={openTicker} past={!!oldDigest} onAsk={readOnly || oldDigest ? undefined : (q, c) => openAsk(q, { section: tab, id: c.id, title: c.title })} />)}
               <Below
                 digest={shown}

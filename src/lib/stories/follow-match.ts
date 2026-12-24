@@ -2,9 +2,8 @@
  * V_47: a followed story among the stories on the screen, for when no thread is stored (the database refuses, or the story has only
  * just begun). The same rule that links stories on the server (thread.ts). Loaded on demand: its word lists are not in the first load.
  */
-import { followOf, type Follow } from "../follows";
+import { followOf, type Follow, type FollowNews } from "../follows";
 import type { Digest } from "../types";
-import type { LinkSection } from "./link";
 import { linkSection } from "./link";
 import { sameEvent, signOf } from "./thread";
 import { cardMembers } from "./view";
@@ -31,11 +30,6 @@ export function followFrom(d: Digest, id: string): Follow | null {
   const sign = signOf(s.titles.length ? s.titles : [s.title]);
   return { id: card?.thread?.id ?? id, section, title: s.title, lang: d.language ?? card?.lang ?? "en", seen: s.at, ...(sign ? { sign } : {}) };
 }
-/** The same on the story's own page, which has the card's texts and headlines only. */
-export function followPage(f: { id: string; section: LinkSection; title: string; lang: string; at: string; titles: string[] }): Follow {
-  const sign = signOf(f.titles.length ? f.titles : [f.title]);
-  return { id: f.id, section: f.section, title: f.title, lang: f.lang, seen: f.at, ...(sign ? { sign } : {}) };
-}
 
 /** Where this story stands in the briefing on the screen, or null. */
 export function onScreen(d: Digest, f: Follow): { id: string; title: string; at: string } | null {
@@ -46,3 +40,6 @@ export function onScreen(d: Digest, f: Follow): { id: string; title: string; at:
   const same = list.find((s) => s.id === f.id) ?? (f.sign ? list.find((s) => { const x = signOf(s.titles); return !!x && sameEvent(x, f.sign!); }) : undefined);
   return same ? { id: same.id, title: same.title, at: same.at } : null;
 }
+
+/** Whether anyone could look for news of this story. With the database away, a story of another section is not known, which is not "nothing new". */
+export const looked = (got: { list: FollowNews[]; down?: boolean } | null, key: string, here: boolean): boolean => !!got && (!got.down || here || !!got.list.find((x) => x.key === key)?.steps.length);
