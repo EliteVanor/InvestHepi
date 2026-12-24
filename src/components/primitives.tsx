@@ -16,13 +16,17 @@ export function Sheet({ title, onClose, children, actions, wide }: { title: Reac
   const { t } = usePrefs();
   const titleId = useId();
   useEffect(() => openOverlay(), []);
+  // The focus is taken once, when the box opens. With onClose in the list below, every refresh of the page behind it took the
+  // focus from the button that the reader was on (V_43).
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     const prev = cameFrom();
     ref.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       // A sheet opened from a sheet: the keys belong to the one on top.
       if ([...document.querySelectorAll(".scrim > .sheet")].at(-1) !== ref.current) return;
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") close.current();
       // Keep keyboard focus inside the sheet.
       if (e.key === "Tab" && ref.current) {
         const f = [...ref.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea, [tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null);
@@ -44,7 +48,7 @@ export function Sheet({ title, onClose, children, actions, wide }: { title: Reac
       window.removeEventListener("keydown", onKey);
       prev?.focus?.({ preventScroll: true });
     };
-  }, [onClose]);
+  }, []);
   const sheet = (
     <div className="scrim" onClick={(e) => {
         e.stopPropagation();

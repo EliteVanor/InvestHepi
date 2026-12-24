@@ -28,12 +28,11 @@ module.exports = [
       assert.ok(table, `no table reached with Tab: ${seen.join(" | ")}`);
       assert.ok((await table.getByRole("row").count()) > 10, "one row a session");
       assert.match(await table.locator("caption").innerText(), /Mua trừ bán/, "the table says what it counts");
-      const line = page.locator(".chart-canvas[aria-label*='→']");
+      const line = page.getByRole("img", { name: /^PNJ, .+\. Bắt đầu ở [\d.,]+ .*Kết thúc ở [\d.,]+/ });
       await line.waitFor({ timeout: 20000 });
-      assert.match(await line.getAttribute("aria-label"), /PNJ\.VN, .+: .*\d.* → .*\d/, "the price line: its first and last value");
       await shot("table");
       await page.goto(`${base}/long?lang=vi`);
-      const long = page.getByRole("img", { name: /^VN-Index: / });
+      const long = page.getByRole("img", { name: /^VN-Index\. / });
       await long.waitFor({ timeout: 30000 });
       assert.match(await long.getAttribute("aria-label"), /\d{4}.*\d{4}/, "from when to when, and both values");
     },

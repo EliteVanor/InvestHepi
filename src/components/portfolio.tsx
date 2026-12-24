@@ -8,11 +8,11 @@ import { type Holding, type Outlook, type Quote } from "@/lib/types";
 import { IconEye, IconPlus, IconSearch, IconTarget, IconX } from "./Icons";
 import { lsGet, lsSet } from "./ls";
 import { usePrefs } from "./prefs";
+import { useSearch } from "./use-search";
 import { fmtPct, fmtPrice } from "./primitives";
 import { langInfo } from "@/lib/languages";
 import { summarize } from "@/lib/portfolioMath";
 import { levelLabel, overlayQuote, quoteFromCurrent, type QuoteWindow } from "@/lib/quote-view";
-import { type SearchHit } from "@/lib/search";
 import { type Technicals } from "@/lib/technicals";
 import { useLiveQuotes } from "./live";
 import { StockLink } from "./stock-link";
@@ -221,28 +221,12 @@ export function PortfolioCard({ holdings, onEdit, onOpen }: { holdings: Holding[
 export function TickerSearch({ onPick, placeholder }: { onPick: (symbol: string) => void; placeholder?: string }) {
   const { t, api } = usePrefs();
   const [q, setQ] = useState("");
-  const [hits, setHits] = useState<SearchHit[]>([]);
+  const hits = useSearch(q).hits ?? [];
   const [sel, setSel] = useState(0);
-  useEffect(() => {
-    const query = q.trim();
-    if (!query) {
-      setHits([]);
-      return;
-    }
-    const id = setTimeout(() => {
-      api<{ hits: SearchHit[] }>(`/api/search?q=${encodeURIComponent(query)}`)
-        .then((j) => {
-          setHits(j.hits);
-          setSel(0);
-        })
-        .catch(() => setHits([]));
-    }, 220);
-    return () => clearTimeout(id);
-  }, [q, api]);
+  useEffect(() => setSel(0), [q]);
   const pick = (s: string) => {
     onPick(s);
     setQ("");
-    setHits([]);
   };
   return (
     <div className="tsearch">

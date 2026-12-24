@@ -58,7 +58,11 @@ export function TrackSheet({ onClose, section = "interests" }: { onClose: () => 
     setS(null);
     setErr("");
     const q = [sec === "interests" ? "" : `section=${sec}`, sec === "world" && market !== "all" ? `market=${market}` : ""].filter(Boolean).join("&");
-    api<TrackStats>(`/api/track${q ? `?${q}` : ""}`).then(setS).catch((e) => setErr((e as Error).message));
+    let live = true; // a slow answer for the section before must not stand under this one
+    api<TrackStats>(`/api/track${q ? `?${q}` : ""}`).then((d) => live && setS(d), (e) => live && setErr((e as Error).message));
+    return () => {
+      live = false;
+    };
   }, [api, sec, market]);
   const v: CategoryStats | null = s ? (view === "all" ? s : s.categories?.[view] ?? s) : null;
   const viewLabel = (x: View) => (x === "pre" ? t("pred.pre") : x === "mid" ? t("pred.mid") : x === "week" ? t("track.cat.week") : t("track.cat.all"));

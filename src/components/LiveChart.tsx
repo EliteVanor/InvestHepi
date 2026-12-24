@@ -16,7 +16,7 @@ import type { ChartData, ChartRange } from "@/lib/chart";
 import type { MsgKey } from "@/lib/i18n/core";
 import { langInfo } from "@/lib/languages";
 import { headerQuote, levelLabel, liveHours, type CurrentQuote } from "@/lib/quote-view";
-import { exchangeTz, priceDigits } from "@/lib/symbols";
+import { exchangeTz, priceDigits, symLabel } from "@/lib/symbols";
 import type { Call } from "@/lib/types";
 import { lsGet, lsSet } from "./ls";
 import { usePrefs } from "./prefs";
@@ -255,14 +255,20 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
     [fmtTime, locale, opts, calls, tz],
   );
 
+  // The newest choice. A slow reply for the range or market chosen before must not be drawn under the new label.
+  const wanted = useRef("");
+  wanted.current = `${symbol} ${range}`;
   const load = useCallback(async () => {
+    const mine = `${symbol} ${range}`;
     try {
       const d = await api<ChartReply>(`/api/chart?symbol=${encodeURIComponent(symbol)}&range=${range}`);
+      // Another range of the same market still tells the sheet its day range and volume.
+      if (wanted.current !== mine) return void (wanted.current.startsWith(`${symbol} `) && onDataRef.current?.(d));
       setData(d);
       setErr("");
       onDataRef.current?.(d);
     } catch (e) {
-      if ((e as Error).message !== "401") setErr((e as Error).message);
+      if (wanted.current === mine && (e as Error).message !== "401") setErr((e as Error).message);
     }
   }, [api, symbol, range]);
 
@@ -353,7 +359,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
 
   // The line for somebody who cannot see it (V_43). A stand-in's prices are never told as the symbol's own: only its change.
   const told: ChartSeries | null = data && !proxyVia && data.bars.length > 1 ? { step: stepOf(data.bars.map((b) => b.t)), percent: true, points: data.bars.map((b) => ({ when: fmtTime(b.t, range !== "1d" || !!data.dailyOnly), value: b.c, text: fmtPrice(b.c, priceDigits(symbol, b.c)) })) } : null;
-  const title = `${symbol}, ${rangeLabel[range]}`;
+  const title = `${symLabel(symbol)}, ${rangeLabel[range]}`;
   const inWords = told ? chartLabel(t, lang, title, [told]) : proxyVia ? `${title}: ${fmtPct(chgPct)}, ${viaText(proxyVia)}` : title;
 
   return (

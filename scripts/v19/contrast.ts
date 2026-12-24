@@ -64,4 +64,13 @@ for (const f of readdirSync(dir)) {
     if (fixed) assert.ok(ratio([255, 255, 255], parse(fixed[1])[0]) >= 4.5, `${f}: white on ${fixed[1]}`);
   }
 }
+// The mails, on their white card and gray page and on the dark card of a mail app's dark theme.
+const mail = readFileSync(join(__dirname, "../../src/lib/alerts.ts"), "utf8");
+const tones = [...mail.match(/const TONE = \{([^}]+)\}/)![1].matchAll(/#[0-9a-f]{6}/g)].map((m) => m[0]);
+assert.equal(tones.length, 3);
+for (const [ink, on] of [...tones.map((x) => [x, "#ffffff"]), ["#6e6e73", "#f5f5f7"], ...["up", "down", "neutral", "mu", "tx"].map((k) => [mail.match(new RegExp(`\\.${k}\\{color:(#[0-9a-f]{6})`))![1], "#1c1c1e"])]) {
+  const got = ratio(parse(ink)[0], parse(on)[0]);
+  assert.ok(got >= 4.5, `mail: ${ink} on ${on} is ${got.toFixed(2)} to 1`);
+}
+assert.doesNotMatch(mail, /color:#(86868b|8e8e93|a1a1a6)(?!!important)/, "mail: a gray that is too pale on white");
 console.log("CONTRAST OK");

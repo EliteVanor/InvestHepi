@@ -11,6 +11,7 @@ import { SYMBOL_LABELS, symLabel } from "@/lib/symbols";
 import { IconSearch } from "../Icons";
 import { useLiveQuotes } from "../live";
 import { usePrefs } from "../prefs";
+import { useSearch } from "../use-search";
 import { Sheet, fmtPct, fmtPrice } from "../primitives";
 import { FollowButton, type useFollow } from "../search";
 import { useOpenStock } from "../stock-link";
@@ -43,33 +44,14 @@ export function StockSearchSheet({
 }) {
   const { t, api, lang } = usePrefs();
   const [q, setQ] = useState("");
-  const [hits, setHits] = useState<SearchHit[] | null>(null);
-  const [loading, setLoading] = useState(false);
+  const { hits, loading } = useSearch(q, { withLang: true });
   const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const id = setTimeout(() => input.current?.focus(), 60);
     return () => clearTimeout(id);
   }, []);
-  useEffect(() => {
-    const query = q.trim();
-    if (!query) {
-      setHits(null);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    const id = setTimeout(() => {
-      api<{ hits: SearchHit[] }>(`/api/search?q=${encodeURIComponent(query)}&lang=${lang}`)
-        .then((j) => {
-          setHits(j.hits);
-          setSel(0);
-        })
-        .catch(() => setHits([]))
-        .finally(() => setLoading(false));
-    }, 220);
-    return () => clearTimeout(id);
-  }, [q, api, lang]);
+  useEffect(() => setSel(0), [q]);
 
   const typing = q.trim().length > 0;
   // Once something is typed, never show the popular list (a tap mid-search must hit a real result).

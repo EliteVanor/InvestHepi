@@ -2,9 +2,13 @@
 
 /** The ⌘K command palette. */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import type { SearchHit } from "@/lib/search";
 import { type SectionId } from "@/lib/types";
 import { IconBolt, IconBook, IconBookmark, IconChart, IconFlag, IconGear, IconGlobe, IconMoon, IconRefresh, IconSearch, IconSparkles, IconStar, IconTarget } from "./Icons";
 import { usePrefs } from "./prefs";
+import { useSearch } from "./use-search";
+
+const NONE: SearchHit[] = [];
 
 export interface PaletteActions {
   section: (s: SectionId) => void;
@@ -36,19 +40,7 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
   const [sel, setSel] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   // Company-name search (e.g. "micro" → MSFT, AMD, MU), debounced.
-  const { api } = usePrefs();
-  const [hits, setHits] = useState<{ symbol: string; name: string }[]>([]);
-  useEffect(() => {
-    const query = q.trim();
-    if (query.length < 2) {
-      setHits([]);
-      return;
-    }
-    const id = setTimeout(() => {
-      api<{ hits: { symbol: string; name: string }[] }>(`/api/search?q=${encodeURIComponent(query)}`).then((j) => setHits(j.hits)).catch(() => setHits([]));
-    }, 220);
-    return () => clearTimeout(id);
-  }, [q, api]);
+  const hits = useSearch(q, { least: 2 }).hits ?? NONE;
 
   // The glossary's words (V_34): its file is fetched with the first letters.
   const [words, setWords] = useState<{ id: string; name: string }[]>([]);

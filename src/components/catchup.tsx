@@ -193,7 +193,8 @@ export function CatchUp({ digest, calls: outlook = [], calendar, quotes = [], on
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      else if (e.key === "ArrowRight" || e.key === " " || e.key === "ArrowDown") {
+      // Space on a button is that button, not the next card.
+      else if (e.key === "ArrowRight" || e.key === "ArrowDown" || (e.key === " " && !(e.target as HTMLElement).closest?.("button, a"))) {
         e.preventDefault();
         next();
       } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {

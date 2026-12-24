@@ -50,6 +50,7 @@ module.exports = [
       await page.keyboard.press("Enter");
       const picture = sheet.getByRole("img", { name: /5D\. Bắt đầu ở/ });
       await picture.waitFor({ timeout: 20000 });
+      await sheet.getByRole("button", { name: "Bằng lời" }).waitFor();
       const label = await picture.getAttribute("aria-label");
       for (const part of [/Bắt đầu ở [\d.,]+ \(/, /Kết thúc ở [\d.,]+ \(/, /cao nhất/i, /thấp nhất/i, /Thay đổi lớn nhất/]) assert.match(label, part);
       await tab(/^Bằng lời$/);
