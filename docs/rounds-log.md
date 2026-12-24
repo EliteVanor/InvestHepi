@@ -24,6 +24,15 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **Order changed.** `find-anything` is now V_44 and `share-and-teach` V_45, with review 3. Threads, evidence and the week follow as V_46 to V_48. They need stored cards, and each day later is a better chance that the database is back. The scheduled tasks have the new order.
 - **Question looked up:** does a chart as sound help blind readers? As a companion. In interviews with 12 screen reader users it gave the overview and the trend but little detail ([study](https://faculty.washington.edu/wobbrock/pubs/w4a-25.01.pdf)). Seen in a search summary, not in the full paper. So V_43 builds words and tables first and sound last.
 
+## Plan review 3 (Dec 24 2026, start of V_45)
+
+- **Is the database back?** No. At 10:00 UTC `/api/status` says the store is down, and all three sections show plain headlines.
+- **Which walks fail?** None: 35 of 35 on `main`.
+- **What did the rounds learn?** Checks that open every page in every state find what the authors did not think of: V_44's own search page did not open offline, and an arrow 148 px wide had been live for six rounds. A price from inside a session must never count as a close.
+- **What did they cost?** V_42 to V_44 used 1 to 1.5 of their 4 hours. First load is what runs out: 173.2 kB of 175.
+- **Order changed.** `lighter-faster` moves from V_49 to V_46. It needs no database, and the three rounds behind it all add to the front page. Threads, evidence and the week follow as V_47 to V_49, and review 4 stays at V_49. Each of them now lists first what works without the database. The scheduled tasks have the new order.
+- **Question looked up:** what helps when news goes from children to parents in a chat? No study was found on pictures against text, or on Zalo. A course over WhatsApp helped people over 50 to tell real news from false ([Reuters Institute](https://reutersinstitute.politics.ox.ac.uk/news/whatsapp-course-taught-older-spaniards-spot-misinformation-new-research-suggests-it-worked)). A study in three countries reports that trust in the people of a chat lowers the feeling that a message may be false ([NUS](https://fass.nus.edu.sg/srn/?p=31083)). Both seen in a search summary only. So what a reader sends must name the outlets and the date, and the version for parents ends with the sign of a scam.
+
 ## V_44: find anything (Dec 24 2026)
 
 - **Shipped, core:** one search for companies, explained words, help pages, calendar dates, days, stories and headlines, in the search sheet, the command box and on a page of its own, `/search`. No accents needed. "vinamik" finds Vinamilk, and the page says that this is only close. When nothing fits, it says how much it searched and offers the nearest names. `/day/<date>` shows what the page said on a day, how eleven markets moved then and since, how a story went on, how our model's calls ended, and what was planned. A day to come shows its dates and which exchanges are closed. In 8 languages.
