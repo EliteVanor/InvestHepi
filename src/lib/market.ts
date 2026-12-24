@@ -211,7 +211,7 @@ export function levelText(q: Quote): string {
   const px = (v: number) => v.toFixed(priceDigits(q.symbol, v) ?? 2);
   const date = q.history.at(-1)?.[0];
   const prevDate = q.history.at(-2)?.[0];
-  if (q.proxy) return `level unknown [tracked by the ${q.proxy} ETF: use % moves only, never quote a price level]`;
+  if (q.proxy) return `level unknown [${q.proxy} ETF, % moves only]`; // what that means is a rule in both prompts, said once
   if (q.estimatedVia) return `≈${px(q.price)} [estimate for the ${date} session: the ${prevDate} official close ${px(q.prevClose)} moved with the ${q.estimatedVia} ETF; say "about"]`;
   return `${px(q.price)}${date ? ` [${q.dailyOnly || q.closeVia ? "close of " : "as of "}${date}]` : ""}`;
 }
@@ -236,8 +236,8 @@ export function macroAsText(quotes: Quote[], wanted: string[] = []): string {
       }
       if (!q.proxy) return `${promptName(q.symbol)}: ${levelText(q)} (1d ${f(q.changePct)}, 5d ${f(wk)})`;
       // e.g. USO ~145 is not "oil at $145", UUP ~29.5 is not the dollar index (or USD/VND).
-      const note = q.symbol === "^VIX" ? "the VIXY futures ETF: direction only, it moves less than the VIX itself" : `the ${q.proxy} ETF: % moves only`;
-      return `${promptName(q.symbol)}: level unknown [tracked by ${note}; never quote a price level] (1d ${f(q.changePct)}, 5d ${f(wk)})`;
+      const note = q.symbol === "^VIX" ? "the VIXY futures ETF: direction only, it moves less than the VIX itself" : `${q.proxy} ETF, % moves only`;
+      return `${promptName(q.symbol)}: level unknown [${note}] (1d ${f(q.changePct)}, 5d ${f(wk)})`;
     }), ...missing]
     .join("\n");
 }

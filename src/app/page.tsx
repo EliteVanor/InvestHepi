@@ -13,7 +13,7 @@ import { IconAlert, IconPanelRight, IconSearch, IconSparkles } from "@/component
 import { useLiveQuotes, withLive } from "@/components/live";
 import type { AskAbout, AskRequest } from "@/components/ask";
 import type { PaletteActions } from "@/components/palette";
-import { PartMissing, onDemand, optionalPart } from "@/components/on-demand";
+import { PartMissing, SidebarMissing, onDemand, optionalPart } from "@/components/on-demand";
 import { lsGet } from "@/components/ls";
 import { PrefsProvider, usePrefs, startLang } from "@/components/prefs";
 import { isStringOrNull } from "@/lib/ls-shape";
@@ -78,7 +78,7 @@ const HomeBlock = optionalPart(loadHome, () => <div className="card day-card hom
 const InterestsGate = optionalPart(() => import("@/components/account-gate").then((m) => m.InterestsGate), () => <div className="card chart-wait" aria-hidden="true" />, PartMissing);
 /** Wide screens only; asked for at once there, so the frame is not drawn in two steps. */
 const loadSidebar = () => import("@/components/shell/sidebar").then((m) => m.Sidebar);
-const Sidebar = optionalPart(loadSidebar, () => <aside className="sidebar" aria-hidden="true" />);
+const Sidebar = optionalPart(loadSidebar, () => <aside className="sidebar" aria-hidden="true" />, SidebarMissing);
 if (typeof window !== "undefined" && window.matchMedia("(min-width: 1280px)").matches) loadSidebar().catch(() => {});
 /** Everything under the stories (V_46): one file, asked for at once but never waited for, so the first story does not share the line with it. */
 const loadBelow = () => import("@/components/below");

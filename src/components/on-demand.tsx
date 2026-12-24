@@ -51,3 +51,10 @@ export function PartMissing() {
     </div>
   );
 }
+
+/** The sidebar's stand-in keeps its column: without it the page itself slid into those 200 px (V_46). */
+export const SidebarMissing = () => (
+  <aside className="sidebar">
+    <PartMissing />
+  </aside>
+);

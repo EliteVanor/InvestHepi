@@ -175,7 +175,7 @@ export function technicalsAsText(t: Record<string, Technicals>): string {
       // A proxied index only has its ETF's prices: give the range as distances, never as levels the
       // model could quote as the index (e.g. "Hang Seng support 22.8" when the index is near 25,000).
       const range = x.proxy
-        ? `20d range ${rel(x.support20 ?? 0, x.price)} to ${rel(x.resistance20 ?? 0, x.price)} from the current level [index level unknown: computed from the ${x.proxy} ETF, so name no price levels]`
+        ? `20d range ${rel(x.support20 ?? 0, x.price)} to ${rel(x.resistance20 ?? 0, x.price)} from the current level [level unknown, from the ${x.proxy} ETF]`
         : `20d range ${f(x.support20)}-${f(x.resistance20)}`;
       return `${x.symbol}: trend ${x.trend}; vs 20d ${rel(x.price, x.sma20)}, 50d ${rel(x.price, x.sma50)}, 200d ${rel(x.price, x.sma200)}; RSI ${f(x.rsi14, 0)}; ${range}; ${rel(x.price, x.high52)} from 52w high; typical day ±${f(x.atrPct, 1)}%`;
     })

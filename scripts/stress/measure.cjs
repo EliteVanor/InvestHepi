@@ -1,6 +1,7 @@
 /**
  * V_46: what the front page costs on an old phone and a weak network. Three runs, the middle one is told.
  *   NODE_PATH=$(npm root -g) node scripts/stress/measure.cjs http://localhost:3112 [vi] [vn]
+ * SAVER=1 measures "Save data".
  * A processor four times slower, slow 4G (150 ms, 1.6 Mbit/s). First words, first story, the largest part, how long the page is
  * blocked, a tap, bytes by kind, what one quiet minute asks for, and memory after ten tab changes.
  */
@@ -13,7 +14,7 @@ const kb = (n) => Math.round(n / 100) / 10;
 
 async function once(b, last) {
   const c = await b.newContext({ ...devices["Pixel 5"], locale: lang, timezoneId: "Asia/Ho_Chi_Minh" });
-  await c.route((u) => /^https?:$/.test(u.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(u.hostname), (r) => r.abort());
+  // Other hosts are shut off by the launch argument: c.route would switch off the browser cache, and with it every 304.
   const p = await c.newPage();
   const cdp = await c.newCDPSession(p);
   await cdp.send("Network.enable");
@@ -32,7 +33,8 @@ async function once(b, last) {
     const body = await cdp.send("Network.getResponseBody", { requestId: e.requestId }).catch(() => null);
     if (body) g.bytes = Math.min(g.bytes, gzipSync(body.body).length + 300);
   });
-  await p.addInitScript(([l, t]) => {
+  await p.addInitScript(([l, t, saver]) => {
+    if (saver) localStorage.setItem("ih-saver", JSON.stringify("on"));
     if (!localStorage.getItem("ih-lang")) (localStorage.setItem("ih-lang", JSON.stringify(l)), localStorage.setItem("ih-tab", t));
     window.__v = { long: 0, shift: 0, most: 0, story: null };
     new PerformanceObserver((x) => x.getEntries().forEach((e) => (window.__v.lcp = e.startTime))).observe({ type: "largest-contentful-paint", buffered: true });
@@ -44,7 +46,7 @@ async function once(b, last) {
       else requestAnimationFrame(look);
     };
     requestAnimationFrame(look);
-  }, [lang, tab]);
+  }, [lang, tab, !!process.env.SAVER]);
   const start = Date.now();
   await p.goto(base);
   await p.waitForTimeout(9000);
@@ -87,7 +89,7 @@ async function once(b, last) {
   return out;
 }
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch({ args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"] });
   const all = [];
   for (let i = 0; i < RUNS; i++) all.push(await once(b, i === RUNS - 1));
   const mid = (f) => all.map(f).sort((a, z) => a - z)[all.length >> 1];

@@ -40,7 +40,7 @@ export default function Privacy() {
           <b>In your browser only:</b> theme, language, which headlines you&apos;ve read and saved, which stories you&apos;ve seen (for the New
           and Updated marks), your text size, high contrast and whether single keys work as shortcuts, your own up, flat or down picks, which money words you opened or missed (so the quick check can
           bring them back), and the last World, US and Vietnam briefings, glossary pages, day pages and the search page (without your words) so they open offline, which
-          lessons you finished, whether you closed the &quot;New to investing?&quot; line, whether you read in Calm, Quick or Full, your home market, that somebody is signed in here (so the next visit opens on the right section), the stories you saved (their text and
+          lessons you finished, whether you closed the &quot;New to investing?&quot; line, whether you read in Calm, Quick or Full, whether the app saves data, your home market, that somebody is signed in here (so the next visit opens on the right section), the stories you saved (their text and
           links, at most 50), and your listening speed. These stay on your device.
         </li>
         <li>
