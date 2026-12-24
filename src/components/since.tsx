@@ -92,8 +92,8 @@ export function SinceLastVisit({ digest, calls: outlook = [], quotes, newCount, 
             {diff.calls.map(({ o, p }) => (
               <button key={o.ticker} className="since-row" onClick={() => onTicker(o.ticker)}>
                 <b>{o.ticker}</b>
-                <span className={`action ${p!.action}`} style={{ marginLeft: 0, opacity: 0.6 }}>{t(`act.${p!.action}` as MsgKey)}</span>
-                <span aria-hidden="true">→</span>
+                <span className={`action ${p!.action}`} style={{ marginLeft: 0, textDecoration: "line-through" }}>{t(`act.${p!.action}` as MsgKey)}</span>
+                <span>→</span>
                 <span className={`action ${o.action}`} style={{ marginLeft: 0 }}>{t(`act.${o.action}` as MsgKey)}</span>
               </button>
             ))}

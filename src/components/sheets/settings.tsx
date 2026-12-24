@@ -5,8 +5,8 @@ import { type MsgKey } from "@/lib/i18n/core";
 import { LANGUAGES, langInfo, type LangCode } from "@/lib/languages";
 import { type Holding, type Interest } from "@/lib/types";
 import { IconArrow, IconBolt, IconChart, IconCheck, IconGear, IconMoon, IconPlus, IconStar, IconX } from "../Icons";
-import { TEXT_SIZES, setTextSize, textSize, usePrefs, type Theme } from "../prefs";
-import { Sheet } from "../primitives";
+import { TEXT_SIZES, highContrast, oneKeys, setHighContrast, setOneKeys, setTextSize, textSize, usePrefs, type Theme } from "../prefs";
+import { Sheet, Toggle } from "../primitives";
 import { HomeSelect, useHome } from "../home-block";
 import { marketName } from "@/lib/home-markets";
 import { ReadingPicker } from "../reading-picker";
@@ -61,9 +61,9 @@ export function SettingsSheet({
       onClose={onClose}
     >
       {!page && (
-        <div className="group set-root" role="list">
+        <div className="group set-root">
           {pages.map((p) => (
-            <button key={p.id} role="listitem" className={`row set-row ${p.desktopOnly ? "desktop-only" : ""}`} onClick={() => setPage(p.id)}>
+            <button key={p.id} className={`row set-row ${p.desktopOnly ? "desktop-only" : ""}`} onClick={() => setPage(p.id)}>
               <span className="set-icon" style={{ background: p.tint }}>{p.icon}</span>
               <span className="label">{t(p.label)}</span>
               {p.value && <span className="value">{p.value}</span>}
@@ -108,6 +108,7 @@ function GeneralTab() {
   };
 
   const [size, setSize] = useState(textSize);
+  const [contrast, setContrast] = useState(highContrast);
   const themes: [Theme, MsgKey][] = [
     ["system", "set.system"],
     ["light", "set.light"],
@@ -121,8 +122,8 @@ function GeneralTab() {
         <ReadingPicker />
       </div>
       <div className="sheet-section">
-        <h3>{t("set.appearance")}</h3>
-        <div className="segmented" style={{ display: "flex" }}>
+        <h3 id="look-h">{t("set.appearance")}</h3>
+        <div className="segmented" role="group" aria-labelledby="look-h" style={{ display: "flex" }}>
           {themes.map(([id, key]) => (
             <button key={id} aria-pressed={theme === id} onClick={() => setTheme(id)} style={{ flex: 1 }}>
               {t(key)}
@@ -147,6 +148,25 @@ function GeneralTab() {
             </button>
           ))}
         </div>
+      </div>
+      <div className="sheet-section">
+        <h3 id="contrast-h">{t("set.contrast")}</h3>
+        <div className="segmented" role="group" aria-labelledby="contrast-h" style={{ display: "flex" }}>
+          {[false, true].map((on) => (
+            <button
+              key={String(on)}
+              aria-pressed={contrast === on}
+              style={{ flex: 1 }}
+              onClick={() => {
+                setHighContrast(on);
+                setContrast(on);
+              }}
+            >
+              {t(on ? "set.contrast2" : "set.contrast1")}
+            </button>
+          ))}
+        </div>
+        <p className="hint">{t("set.contrastHint")}</p>
       </div>
       <div className="sheet-section">
         <div className="group">
@@ -314,6 +334,7 @@ function InterestsTab({ onSaved }: { onSaved: () => void }) {
 
 function ShortcutsTab() {
   const { t } = usePrefs();
+  const [single, setSingle] = useState(oneKeys);
   const rows: [string[], MsgKey][] = [
     [["1", "2", "3", "4"], "sc.sections"],
     [["N"], "sc.news"],
@@ -334,6 +355,20 @@ function ShortcutsTab() {
   ];
   return (
     <div className="sheet-section">
+      <div className="group">
+        <div className="row">
+          <span className="label">{t("set.keys")}</span>
+          <Toggle
+            checked={single}
+            label={t("set.keys")}
+            onChange={(on) => {
+              setOneKeys(on);
+              setSingle(on);
+            }}
+          />
+        </div>
+      </div>
+      <p className="hint">{t("set.keysHint")}</p>
       <div className="group">
         {rows.map(([keys, label]) => (
           <div className="row" key={label}>

@@ -134,6 +134,10 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
           <IconSearch />
           <input
             autoFocus
+            role="combobox"
+            aria-expanded={items.length > 0}
+            aria-controls="palette-list"
+            aria-activedescendant={items[sel] ? `palette-${sel}` : undefined}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("cmd.placeholder")}
@@ -152,15 +156,15 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
             }}
           />
         </div>
-        <div className="palette-list" ref={listRef} role="listbox">
-          {items.length === 0 && <div className="palette-group">{t("cmd.empty")}</div>}
+        <div className="palette-list" id="palette-list" ref={listRef} role="listbox" aria-label={t("sc.palette")}>
+          {items.length === 0 && <div className="palette-group" role="status">{t("cmd.empty")}</div>}
           {items.map((it, i) => {
-            const header = it.group !== lastGroup ? <div className="palette-group">{it.group}</div> : null;
+            const header = it.group !== lastGroup ? <div className="palette-group" role="presentation">{it.group}</div> : null;
             lastGroup = it.group;
             return (
-              <div key={it.id}>
+              <div key={it.id} role="presentation">
                 {header}
-                <button className="palette-item" role="option" aria-selected={i === sel} data-i={i} onMouseMove={() => setSel(i)} onClick={() => run(i)}>
+                <button className="palette-item" id={`palette-${i}`} tabIndex={-1} role="option" aria-selected={i === sel} data-i={i} onMouseMove={() => setSel(i)} onClick={() => run(i)}>
                   <span className="pi-icon">{it.icon}</span>
                   <span>{it.label}</span>
                   {it.sub && <span className="pi-sub">{it.sub}</span>}

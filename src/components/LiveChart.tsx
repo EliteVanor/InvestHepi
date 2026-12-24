@@ -22,6 +22,8 @@ import { lsGet, lsSet } from "./ls";
 import { usePrefs } from "./prefs";
 import { fmtPct, fmtPrice } from "./primitives";
 import { dayIn } from "@/lib/dates";
+import { chartLabel, stepOf, type ChartSeries } from "@/lib/chart-words";
+import { ChartMore } from "./chart-more";
 
 const RANGES: ChartRange[] = ["1d", "5d", "1mo", "6mo", "1y"];
 const OPTS_KEY = "ih-chart";
@@ -303,7 +305,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
       if (data) paint(data);
     };
     const mo = new MutationObserver(re);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-contrast"] });
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     mq.addEventListener("change", re);
     return () => {
@@ -349,9 +351,10 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
             ? t("strip.closeOf", { date: new Intl.DateTimeFormat(locale, { timeZone: tz, day: "numeric", month: "short" }).format(new Date(asOf * 1000)) })
             : "";
 
-  // The line for somebody who cannot see it: the range, its first and its last value (V_41).
-  const ends = data?.bars.length ? [data.bars[0], data.bars.at(-1)!].map((b) => `${fmtTime(b.t, range !== "1d" || !!data.dailyOnly)} ${fmtPrice(b.c, priceDigits(symbol, b.c))}`) : [];
-  const inWords = `${symbol}, ${rangeLabel[range]}${proxyVia ? `: ${fmtPct(chgPct)}, ${viaText(proxyVia)}` : ends.length ? `: ${ends.join(" → ")}` : ""}`;
+  // The line for somebody who cannot see it (V_43). A stand-in's prices are never told as the symbol's own: only its change.
+  const told: ChartSeries | null = data && !proxyVia && data.bars.length > 1 ? { step: stepOf(data.bars.map((b) => b.t)), percent: true, points: data.bars.map((b) => ({ when: fmtTime(b.t, range !== "1d" || !!data.dailyOnly), value: b.c, text: fmtPrice(b.c, priceDigits(symbol, b.c)) })) } : null;
+  const title = `${symbol}, ${rangeLabel[range]}`;
+  const inWords = told ? chartLabel(t, lang, title, [told]) : proxyVia ? `${title}: ${fmtPct(chgPct)}, ${viaText(proxyVia)}` : title;
 
   return (
     <div className="chart">
@@ -397,9 +400,9 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
         )}
       </div>
       <div className="chart-foot">
-        <div className="segmented chart-ranges" role="tablist">
+        <div className="segmented chart-ranges" role="group" aria-label={t("chart.title")}>
           {RANGES.map((r) => (
-            <button key={r} role="tab" aria-selected={range === r} onClick={() => setRange(r)}>
+            <button key={r} aria-pressed={range === r} onClick={() => setRange(r)}>
               {rangeLabel[r]}
             </button>
           ))}
@@ -415,6 +418,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
           )}
         </div>
       </div>
+      {told && <ChartMore title={title} series={[told]} />}
     </div>
   );
 }

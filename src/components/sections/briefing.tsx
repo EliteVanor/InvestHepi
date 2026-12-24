@@ -1,5 +1,6 @@
 "use client";
 
+import { glide } from "../overlay";
 import { useContext, useState } from "react";
 import { relTime } from "@/lib/i18n/core";
 import { langInfo } from "@/lib/languages";
@@ -135,7 +136,7 @@ export function Briefing({
         <span>{digest.provider === "rules" ? t(plain ? "plain.noAi" : "brief.rules") : providerName(digest.provider)}</span>
         {/* The story count jumps to the headlines list at the end of the page. */}
         {!calm && (
-          <button className="meta-link" onClick={() => document.getElementById("headlines")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+          <button className="meta-link" onClick={() => document.getElementById("headlines")?.scrollIntoView({ behavior: glide(), block: "start" })}>
             {t("brief.stories", { n: digest.news.length })}
           </button>
         )}

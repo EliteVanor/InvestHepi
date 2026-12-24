@@ -288,7 +288,7 @@ export function AskPanel({
             ))}
           </div>
         ) : (
-          <div className="chat" aria-live="polite">
+          <div className="chat">
             {msgs.length === 0 && (
               <>
                 <p className="hint" style={{ margin: 0 }}>{t("ask.intro")}</p>
@@ -301,6 +301,8 @@ export function AskPanel({
                 </div>
               </>
             )}
+            {/* What is said, in order: an answer is read out once, when it is here. The buttons below it are not. */}
+            <div role="log" className="chat-log">
             {msgs.map((m, i) => (
               <div key={i} className={`bubble ${m.role === "user" ? "me" : "ai"}`} style={m.error ? { color: "var(--red)" } : undefined}>
                 {m.role === "assistant" ? renderAnswer(m.content) : m.content}
@@ -316,8 +318,10 @@ export function AskPanel({
                 ) : null}
               </div>
             ))}
+            </div>
+            <p className="sr-only" role="status">{busy ? t("ask.thinking") : ""}</p>
             {busy && (
-              <div className="bubble ai typing" aria-label={t("ask.thinking")}>
+              <div className="bubble ai typing" aria-hidden="true">
                 <i />
                 <i />
                 <i />

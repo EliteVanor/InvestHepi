@@ -420,6 +420,8 @@ export const en = {
   "save.open": "Saved stories",
   "save.done": "Saved on this device. You find it at the end of the page.",
   "save.failed": "This browser did not let us save it.",
+  "nav.skip": "Skip to the content",
+  "nav.skipStories": "Skip to the stories",
 };
 
 export type MsgKey = keyof typeof en | keyof typeof enMore;

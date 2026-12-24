@@ -1,6 +1,7 @@
 "use client";
 
 /** The "Quick check" once started: one question at a time, an answer with the reason, then the stories worth another look. */
+import { glide } from "./overlay";
 import { useEffect, useRef, useState } from "react";
 import { hideTerm, type QuizQuestion } from "@/lib/stories/quiz";
 import type { Direction } from "@/lib/types";
@@ -12,7 +13,7 @@ import { focusStory, loadConcept, type ConceptView } from "./story-links";
 import { learnAgain, termAnswered } from "./term-review";
 
 /** Scroll only when needed: the next question may be shorter or longer than the last, and the phone's bars cover both ends (scroll margins in the CSS). */
-const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest", behavior: glide() });
 
 const DIRECTIONS: Direction[] = ["up", "down", "flat"];
 

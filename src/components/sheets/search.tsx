@@ -109,19 +109,14 @@ export function StockSearchSheet({
         </div>
       )}
       {typing && hits && hits.length === 0 && !loading && <p className="ss-empty">{t("search.empty")}</p>}
-      <ul className="ss-list" role="listbox" aria-label={t("search.title")}>
+      <p className="sr-only" role="status">{typing && hits ? (hits[sel] ? t("search.count", { n: hits.length, name: hits[sel].name }) : hits.length ? "" : t("search.empty")) : ""}</p>
+      <ul className="ss-list" aria-label={t("search.title")}>
         {list.map((h, i) => {
           const l = live.get(h.symbol);
           return (
             <li key={h.symbol}>
-              <div
-                className="ss-row"
-                role="option"
-                aria-selected={i === sel}
-                tabIndex={-1}
-                onMouseMove={() => setSel(i)}
-                onClick={() => open(h.symbol)}
-              >
+              <div className={`ss-row${i === sel ? " on" : ""}`} onMouseMove={() => setSel(i)}>
+                <button type="button" className="ss-open" onClick={() => open(h.symbol)}>
                 <div className="ss-main">
                   <div className="ss-sym">
                     <b>{symLabel(h.symbol)}</b>
@@ -136,6 +131,7 @@ export function StockSearchSheet({
                     <span className={`ss-chg num ${Math.abs(l.changePct) < 0.005 ? "flat-bg" : l.changePct > 0 ? "up-bg" : "down-bg"}`}>{fmtPct(l.changePct)}</span>
                   </div>
                 )}
+                </button>
                 <FollowButton symbol={h.symbol} name={h.name} region={h.region} type={h.type} follow={follow} />
               </div>
             </li>

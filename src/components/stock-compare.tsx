@@ -11,6 +11,8 @@ import type { CurrentQuote } from "@/lib/quote-view";
 import { langInfo, type LangCode } from "@/lib/languages";
 import { exchangeTz } from "@/lib/symbols";
 import { dayWords } from "@/lib/vn-day-lines";
+import { chartLabel, type ChartSeries } from "@/lib/chart-words";
+import { ChartMore } from "./chart-more";
 import { PrefsProvider, usePrefs } from "./prefs";
 import type { StockWho } from "./stock-page";
 
@@ -108,6 +110,7 @@ function Both({ a, b, lang, w }: Props) {
 
 /** Two lines on one scale. Named by their legend and dashes, never by color alone. */
 function Lines({ d, a, b, lang, w }: { d: Beside; a: string; b: string; lang: LangCode; w: StockWords }) {
+  const { t } = usePrefs();
   const [at, setAt] = useState(d.days.length - 1);
   const all = [...d.a, ...d.b];
   const [lo, hi] = [Math.min(...all), Math.max(...all)];
@@ -119,18 +122,20 @@ function Lines({ d, a, b, lang, w }: { d: Beside; a: string; b: string; lang: La
     setAt(Math.max(0, Math.min(d.days.length - 1, Math.round(((e.clientX - box.left) / box.width) * (d.days.length - 1)))));
   };
   const num = (n: number) => new Intl.NumberFormat(langInfo(lang).locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
-  const day = new Intl.DateTimeFormat(langInfo(lang).locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(d.days[at] + "T12:00:00Z"));
+  const dayOf = (d: string) => new Intl.DateTimeFormat(langInfo(lang).locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(d + "T12:00:00Z"));
+  const title = w.compareChart.replace("{n}", String(d.days.length));
+  const told: ChartSeries[] = ([[a, d.a], [b, d.b]] as const).map(([name, v]) => ({ name, step: "day", percent: true, points: v.map((n, i) => ({ when: dayOf(d.days[i]), value: n, text: num(n) })) }));
   return (
     <figure className="st-two">
-      <figcaption>{w.compareChart.replace("{n}", String(d.days.length))}</figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${a} ${num(d.a.at(-1)!)}, ${b} ${num(d.b.at(-1)!)}`} onPointerMove={pick} onPointerDown={pick}>
+      <figcaption>{title}</figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={chartLabel(t, lang, title, told)} onPointerMove={pick} onPointerDown={pick}>
         <line className="base" x1={0} x2={W} y1={y(100)} y2={y(100)} />
         <line className="at" x1={x(at)} x2={x(at)} y1={0} y2={H} />
         <path className="one" d={path(d.a)} />
         <path className="two" d={path(d.b)} />
       </svg>
       <p className="st-key">
-        <span>{day}</span>
+        <span>{dayOf(d.days[at])}</span>
         <span>
           <i className="one" /> {a} <b className="num">{num(d.a[at])}</b>
         </span>
@@ -138,6 +143,7 @@ function Lines({ d, a, b, lang, w }: { d: Beside; a: string; b: string; lang: La
           <i className="two" /> {b} <b className="num">{num(d.b[at])}</b>
         </span>
       </p>
+      <ChartMore title={title} series={told} />
     </figure>
   );
 }

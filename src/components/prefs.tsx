@@ -67,6 +67,18 @@ export function setTextSize(s: TextSize) {
   lsSet("ih-size", s);
 }
 
+/** High contrast (V_43; `data-contrast` on the page, set before first paint in layout.tsx). Until the reader chooses, the device decides. */
+export const highContrast = (): boolean => document.documentElement.getAttribute("data-contrast") === "more";
+export function setHighContrast(on: boolean) {
+  if (on) document.documentElement.setAttribute("data-contrast", "more");
+  else document.documentElement.removeAttribute("data-contrast");
+  lsSet("ih-contrast", on ? "more" : "standard");
+}
+
+/** Shortcuts with one key can be switched off (V_43): speech input "types" letters. */
+export const oneKeys = (): boolean => lsGet<string>("ih-keys", "on", isString) !== "off";
+export const setOneKeys = (on: boolean) => lsSet("ih-keys", on ? "on" : "off");
+
 interface Prefs {
   ready: boolean;
   theme: Theme;

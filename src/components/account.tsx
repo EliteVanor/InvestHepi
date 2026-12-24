@@ -89,13 +89,13 @@ export function AccountButton() {
       {open &&
         (() => {
           const menu = (
-            <div className={`acct-menu${float ? " floating" : ""}`} role="menu" ref={menuRef} style={float ? { left: float.left, bottom: float.bottom } : undefined}>
+            <div className={`acct-menu${float ? " floating" : ""}`} ref={menuRef} style={float ? { left: float.left, bottom: float.bottom } : undefined}>
               <div className="acct-who">
                 <b>{acc.user.name}</b>
                 <small>{acc.user.email}</small>
               </div>
               <form action={signOutAction}>
-                <button type="submit" role="menuitem" className="acct-item">{t("auth.signout")}</button>
+                <button type="submit" className="acct-item">{t("auth.signout")}</button>
               </form>
             </div>
           );

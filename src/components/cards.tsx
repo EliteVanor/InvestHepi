@@ -24,7 +24,7 @@ export const useSectorQuotes = (on: boolean) => useLiveQuotes(on ? [...SECTOR_SY
 function heatColor(pct: number): { background: string; color: string } {
   const a = Math.min(1, Math.abs(pct) / 2.5); // ±2.5% = full intensity
   const base = pct >= 0 ? "52, 199, 89" : "255, 59, 48";
-  return { background: `rgba(${base}, ${0.1 + a * 0.55})`, color: a > 0.6 ? "#fff" : "var(--label)" };
+  return { background: `rgba(${base}, ${0.1 + a * 0.42})`, color: "var(--label)" }; // the label color reads on every step, in both themes
 }
 
 export function SectorHeatmap({ sectors, live, onOpen }: { sectors?: Quote[]; live: Map<string, CurrentQuote>; onOpen: (s: string) => void }) {
@@ -105,7 +105,7 @@ export function MoodGaugeCard({ gauge }: { gauge?: MoodGauge }) {
       <h2 className="card-title" id="mood-h">
         <IconEye /> {t("mood.title")}
       </h2>
-      <button className="gauge" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`${t("mood.title")}: ${gauge.score}, ${t(`mood.${gauge.label}` as MsgKey)}`}>
+      <button className="gauge" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <svg viewBox="0 0 200 116" aria-hidden="true">
           <defs>
             <linearGradient id="gauge-g" x1="0" x2="1" y1="0" y2="0">
@@ -122,6 +122,7 @@ export function MoodGaugeCard({ gauge }: { gauge?: MoodGauge }) {
           <circle cx="100" cy="100" r="6" fill="var(--label)" />
         </svg>
         <div className="gauge-read">
+          <span className="sr-only">{t("mood.title")}: </span>
           <span className="gauge-score num">{gauge.score}</span>
           <span className={`gauge-label ${tone}`}>{t(`mood.${gauge.label}` as MsgKey)}</span>
         </div>

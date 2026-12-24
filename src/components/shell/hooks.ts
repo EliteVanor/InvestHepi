@@ -4,6 +4,7 @@
  * The page's state, one concern per hook (page.tsx composes them). Each hook owns its state and
  * the effects that keep it in sync; nothing here renders.
  */
+import { oneKeys } from "../prefs";
 import { lsTry } from "@/lib/ls-shape";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { Account } from "@/components/account";
@@ -287,6 +288,7 @@ export function useShortcuts(h: Shortcuts) {
       const el = e.target as HTMLElement;
       if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable) return;
       if (a.sheetOpen && e.key !== "Escape") return;
+      if (!oneKeys()) return;
       const k = e.key.toLowerCase();
       if (k >= "1" && k <= String(SECTION_IDS.length) && k.length === 1) a.section(SECTION_IDS[Number(k) - 1]);
       else if (k === "r" && a.refresh) a.refresh();

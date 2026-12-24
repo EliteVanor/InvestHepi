@@ -123,7 +123,7 @@ export function Watchlist({ symbols, quotes, technicals, outlook, onOpen }: { sy
                 <td>
                   {r.o ? (
                     <span className={`action ${r.o.action}`} style={{ marginLeft: 0, fontSize: 12, padding: "3px 9px" }}>
-                      {t(`act.${r.o.action}` as MsgKey)} <span className="num" style={{ opacity: 0.8 }}>{r.o.confidence}</span>
+                      {t(`act.${r.o.action}` as MsgKey)} <span className="num">{r.o.confidence}</span>
                     </span>
                   ) : (
                     <span className="muted">–</span>
@@ -250,6 +250,11 @@ export function TickerSearch({ onPick, placeholder }: { onPick: (symbol: string)
         <IconSearch />
         <input
           type="search"
+          role="combobox"
+          aria-expanded={hits.length > 0}
+          aria-controls="tsearch-list"
+          aria-autocomplete="list"
+          aria-activedescendant={hits[sel] ? `tsearch-${sel}` : undefined}
           value={q}
           placeholder={placeholder ?? t("pf.search")}
           aria-label={placeholder ?? t("pf.search")}
@@ -270,9 +275,9 @@ export function TickerSearch({ onPick, placeholder }: { onPick: (symbol: string)
         />
       </div>
       {hits.length > 0 && (
-        <div className="tsearch-list" role="listbox">
+        <div className="tsearch-list" id="tsearch-list" role="listbox" aria-label={placeholder ?? t("pf.search")}>
           {hits.map((h, i) => (
-            <button key={h.symbol} role="option" aria-selected={i === sel} onMouseMove={() => setSel(i)} onClick={() => pick(h.symbol)}>
+            <button key={h.symbol} id={`tsearch-${i}`} tabIndex={-1} role="option" aria-selected={i === sel} onMouseMove={() => setSel(i)} onClick={() => pick(h.symbol)}>
               <b>{h.symbol}</b>
               <span>{h.name}</span>
               <small>{h.exchange ?? h.type ?? ""}</small>

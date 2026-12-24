@@ -24,7 +24,13 @@ export const sectionName = (s: SectionId) => `sec.${s}` as MsgKey;
 
 /** Unread count chip ("99+" past 99). */
 export function Count({ n, className = "badge" }: { n: number; className?: string }) {
-  return n > 0 ? <span className={className}>{n > 99 ? "99+" : n}</span> : null;
+  const { t } = usePrefs();
+  return n > 0 ? (
+    <span className={className}>
+      {n > 99 ? "99+" : n}
+      <span className="sr-only"> {t("story.new")}</span>
+    </span>
+  ) : null;
 }
 
 export function SectionIcon({ s }: { s: SectionId }) {
@@ -78,8 +84,9 @@ export function TopBar(p: { tab: SectionId; brand: string; badge: (s: SectionId)
         <button className="icon-btn" aria-label={t("search.title")} title={t("search.title")} onClick={a.search}>
           <IconSearch />
         </button>
-        <button className="icon-btn news-jump" aria-label={t("news.title")} title={`${t("news.title")} (N)`} onClick={a.news} disabled={!p.hasBriefing}>
+        <button className="icon-btn news-jump" title={`${t("news.title")} (N)`} onClick={a.news} disabled={!p.hasBriefing}>
           <IconNews />
+          <span className="sr-only">{t("news.title")}</span>
           <Count n={p.newCount} className="refresh-left num" />
         </button>
         <button className="icon-btn desktop-only cmd-btn" aria-label={t("sc.palette")} title={`${t("sc.palette")} (⌘K)`} onClick={a.palette}>
@@ -121,7 +128,7 @@ export function Sidebar(p: { tab: SectionId; rail: boolean; toggleRail: () => vo
           <span className="side-label">InvestHepi</span>
         </div>
       </div>
-      <nav className="side-nav">
+      <nav className="side-nav" aria-label={t("ui.sections")}>
         {SECTION_IDS.map((s, i) => (
           <button key={s} aria-current={tab === s ? "page" : undefined} onClick={() => a.section(s)} title={`${t(sectionName(s))} (${i + 1})`}>
             <SectionIcon s={s} />
@@ -137,7 +144,7 @@ export function Sidebar(p: { tab: SectionId; rail: boolean; toggleRail: () => vo
         </button>
       </nav>
       {!rail && news && news.length > 0 && (
-        <div className="side-headlines" aria-label={t("side.top")}>
+        <div className="side-headlines" role="group" aria-label={t("side.top")}>
           <div className="side-caption">{t("side.top")}</div>
           {news.slice(0, 5).map((n) => (
             <a key={n.id} href={safeHttpUrl(n.link) || undefined} target="_blank" rel="noreferrer" title={n.titleOrig ?? n.title} className={newIds.has(n.id) ? "is-new" : undefined}>
@@ -191,21 +198,21 @@ export function Sidebar(p: { tab: SectionId; rail: boolean; toggleRail: () => vo
 export function TabBar(p: { tab: SectionId; badge: (s: SectionId) => number; readOnly: boolean; sheet: string | undefined; section: (s: SectionId) => void; track: () => void; ask: () => void }) {
   const { t } = usePrefs();
   return (
-    <nav className="tabbar" role="tablist" aria-label={t("ui.sections")}>
+    <nav className="tabbar" aria-label={t("ui.sections")}>
       {SECTION_IDS.map((s) => (
-        <button key={s} role="tab" aria-selected={p.tab === s} onClick={() => p.section(s)}>
+        <button key={s} aria-current={p.tab === s ? "page" : undefined} onClick={() => p.section(s)}>
           <SectionIcon s={s} />
           <span>{t(sectionName(s))}</span>
           <Count n={p.badge(s)} />
         </button>
       ))}
       {p.readOnly ? (
-        <button role="tab" aria-selected={p.sheet === "track"} onClick={p.track}>
+        <button aria-expanded={p.sheet === "track"} aria-haspopup="dialog" onClick={p.track}>
           <IconTarget />
           <span>{t("nav.track")}</span>
         </button>
       ) : (
-        <button role="tab" aria-selected={p.sheet === "ask"} onClick={p.ask}>
+        <button aria-expanded={p.sheet === "ask"} aria-haspopup="dialog" onClick={p.ask}>
           <IconSparkles />
           <span>{t("ask.title")}</span>
         </button>

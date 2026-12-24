@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Direction } from "@/lib/types";
 import { IconX } from "./Icons";
@@ -14,6 +14,7 @@ import { usePrefs } from "./prefs";
 export function Sheet({ title, onClose, children, actions, wide }: { title: ReactNode; onClose: () => void; children: ReactNode; actions?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const { t } = usePrefs();
+  const titleId = useId();
   useEffect(() => openOverlay(), []);
   useEffect(() => {
     const prev = cameFrom();
@@ -50,10 +51,10 @@ export function Sheet({ title, onClose, children, actions, wide }: { title: Reac
         onClose();
       }}
     >
-      <div className="sheet split" role="dialog" aria-modal="true" tabIndex={-1} ref={ref} onClick={(e) => e.stopPropagation()} style={wide ? { maxWidth: 820 } : undefined}>
+      <div className="sheet split" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={ref} onClick={(e) => e.stopPropagation()} style={wide ? { maxWidth: 820 } : undefined}>
         <div className="grabber" />
         <div className="sheet-head">
-          <h2>{title}</h2>
+          <h2 id={titleId}>{title}</h2>
           <span className="spacer" />
           {actions}
           <button className="icon-btn" onClick={onClose} aria-label={t("set.close")}>
