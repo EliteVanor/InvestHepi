@@ -137,7 +137,7 @@ export function TabBar(p: { tab: SectionId; badge: (s: SectionId) => number; rea
   );
 }
 
-/** `feed`: the shared section on screen, whose stories are also an RSS feed (accounts mode only: a password app publishes nothing). */
+/** `feed`: the shared section on screen, whose stories are also an RSS feed (accounts mode only: a password app publishes nothing, so it has no page for the week either). */
 export function Footer({ feed }: { feed?: string | null }) {
   const { t, lang } = usePrefs();
   return (
@@ -181,6 +181,10 @@ export function Footer({ feed }: { feed?: string | null }) {
       </a>
       {feed && (
         <>
+          {" · "}
+          <a href={`/week?lang=${lang}`} style={{ color: "inherit" }}>
+            {t("week.link")}
+          </a>
           {" · "}
           <a href={`/rss/${feed}?lang=${lang}`} style={{ color: "inherit" }}>
             RSS

@@ -13,16 +13,18 @@ import { showPart } from "./story-links";
 const PlayerBox = dynamic(() => import("./player-box").then((m) => m.PlayerBox), { ssr: false });
 
 export function PagePlayer({ items, lang, words }: { items: PlayItem[]; lang: string; words: Record<string, string> }) {
-  const [can, setCan] = useState(false);
+  // Until the browser has said whether it can speak, the button is there and not seen: the text below must not move.
+  const [can, setCan] = useState<boolean | null>(null);
   const [on, setOn] = useState(false);
   useEffect(() => setCan("speechSynthesis" in window), []);
-  if (!can) return null;
+  if (can === false) return null;
   const t: T = (k, p) => (words[k] ?? "").replace(/\{(\w+)\}/g, (_, n: string) => String(p?.[n] ?? ""));
   return (
     <>
       <button
         className="pill-btn listen sp-screen"
         aria-pressed={on}
+        style={can ? undefined : { visibility: "hidden" }}
         onClick={() => {
           if (!on) wakeVoice();
           setOn(!on);

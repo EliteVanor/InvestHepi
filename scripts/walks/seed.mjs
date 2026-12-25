@@ -2,9 +2,13 @@
  * Stand-in story cards for the walks and other browser checks (made up, not news). Start the app once with its own
  * STORE_DIR so the store has a digest per section, then: node scripts/walks/seed.mjs <STORE_DIR> [1|2]
  * (2 = an update later the same day: one card changed, one new). Never point it at a store people use.
+ * Before every full run: seed first, then start the server. Some lists are read once in 5 minutes (corrections, threads), and the
+ * walks themselves write a report and a correction, so a second run on old data fails without a fault in the app.
  */
 import fs from 'node:fs';
 const D=process.argv[2]; const ver=process.argv[3]||'1';
+// The walks send reports, and an address may send five a day.
+for(const f of fs.readdirSync(D))if(/^(rl_ip_report_|reports_)/.test(f))fs.rmSync(`${D}/${f}`);
 const rd=k=>JSON.parse(fs.readFileSync(`${D}/${k}.json`)); const wr=(k,v)=>fs.writeFileSync(`${D}/${k}.json`,JSON.stringify(v));
 const PE=fs.readFileSync(new URL('../../src/lib/stories/past-events.ts',import.meta.url),'utf8');const PAST=PE.match(/"?id"?: ?"([^"]+)"/)[1];
 const raw=rd('digest_world_en'); const env=raw.v!==undefined&&!raw.section?'v':null; const un=x=>env?x[env]:x; const re=(o,x)=>env?{...o,[env]:x}:x;
@@ -71,3 +75,6 @@ for(const sec of ['world','us','vn']){const own=sec==='vn'?'vi':'en';
 fixed.push({at:iso(60),by:'person',section:'world',id:'chips',title:EN[2][1],text:'The first version said that the rules were already in force. They are a draft.',lang:'en'});
 wr('corrections',re(raw,fixed.sort((a,b)=>b.at.localeCompare(a.at))));
 console.log('seeded v'+ver,'wrapped:',env);
+// V_49: the opening lines of the last finished week, written by nobody's AI. English and Vietnamese only, so the others show how a missing translation looks.
+if(ver==='1'){const day=new Date(now).getUTCDay();const sat=day===6?0:day+1;const mon=new Date(now-(sat+5)*864e5).toISOString().slice(0,10);const L={en:['Oil set the tone: OPEC+ talked for days about pumping less.','Fed officials did not agree on a rate cut in January.','It is still open which countries will accept the output cut.'],vi:['Dầu dẫn dắt thị trường: OPEC+ bàn nhiều ngày về việc khai thác ít hơn.','Các quan chức Fed chưa thống nhất về việc giảm lãi suất trong tháng 1.','Vẫn chưa rõ những nước nào sẽ chấp nhận cắt giảm sản lượng.']};
+ wr(`week_${mon}`,re(raw,{monday:mon,at:iso(400),sections:Object.fromEntries(['world','us','vn'].map(s=>[s,{lang:s==='vn'?'vi':'en',by:L}])),tried:{}}));}

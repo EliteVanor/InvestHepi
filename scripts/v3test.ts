@@ -132,7 +132,7 @@ async function main() {
     section, generatedAt: new Date().toISOString(), provider: "groq:x", news: [], quotes: [], feedErrors: [],
     analysis: { headline: `${section} <headline> & more`, mood: "risk-on", summary: ["one", "two"], events: [], outlook: [o("SOXX", "ADD", 66)], watchNext: [], movers: [] },
   }) as never;
-  const ctx = { interests, calls: [o("SOXX", "ADD", 66)], digests: { interests: digest("interests"), world: digest("world"), us: digest("us") }, calendar: [], trackSummary: { graded: 10, hitRate: 0.6, weekGraded: 5, weekHits: 3 } };
+  const ctx = { interests, calls: [o("SOXX", "ADD", 66)], digests: { interests: digest("interests"), world: digest("world"), us: digest("us") }, calendar: [] };
   await A.afterRefresh(ctx, new Date("2026-11-16T13:10:00Z")); // Monday 8:10 ET: the old send time
   assert.equal(sent.length, 2, "a refresh sends no morning email");
   const m = A.renderMorning(ctx, t, "en", new Date("2026-11-16T13:10:00Z"));
@@ -140,10 +140,13 @@ async function main() {
   assert.ok(m.html.includes("&lt;headline&gt; &amp; more"), "HTML is escaped");
   assert.ok(m.html.includes("World") && m.html.includes("world &lt;headline&gt;"), "includes World/US headlines");
 
-  // ---- weekly recap Sunday evening
+  // ---- the week in short on Sunday evening (its content: scripts/v19/week-page.ts)
   await A.afterRefresh(ctx, new Date("2026-11-22T22:40:00Z")); // Sun 17:40 ET
   assert.equal(sent.length, 3, "weekly recap sent");
-  assert.ok(sent[2].subject.includes("60%"), `weekly subject has hit rate (${sent[2].subject})`);
+  assert.equal(sent[2].subject.replace(/\s/g, " "), "The week: November 16 – 22, 2026");
+  assert.ok(sent[2].html.includes('href="https://invest.example.app/week/2026-11-16?lang=en"'), "its button opens the page");
+  await A.afterRefresh(ctx, new Date("2026-11-23T00:40:00Z")); // Sun 19:40 ET, Monday in UTC
+  assert.equal(sent.length, 3, "once a Sunday");
 
   // ---- localization of emails follows briefing language
   const { saveSettings } = await import("../src/lib/interests");

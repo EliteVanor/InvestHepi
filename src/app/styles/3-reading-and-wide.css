@@ -272,6 +272,20 @@
 .old-day .day-table th[scope="col"]:not(:first-child) { text-align: right; padding-right: 0; }
 .old-day .day-table td { padding-left: 12px; }
 .old-day .day-table small { display: block; font-size: 13px; color: var(--label-2); }
+/* V_49, /week. */
+.wk-days, .wk-words { margin: 0; }
+.wk-days > div, .wk-words > div { margin: 0 0 12px; }
+.wk-days dt, .wk-words dt { font-weight: 600; }
+.wk-days dd, .wk-words dd { margin: 2px 0 0; }
+.wk-days small, .week li small { font-size: 13px; color: var(--label-2); }
+.week li { margin: 0 0 10px; }
+/* A link inside a sentence is told apart by more than its color. */
+.week li a:not(.term) { text-decoration: underline; }
+/* Calm has no calls, here as on the front page. */
+[data-mode="calm"] .wk-calls { display: none; }
+.week .quiz { margin: 28px 0 0; }
+.week .quiz h2 { margin-top: 0; }
+.wk-end { margin-top: 28px; padding-top: 16px; border-top: 0.5px solid var(--sep); }
 .old-day .od-later { padding-left: 12px; border-left: 3px solid var(--sep); }
 .old-day section:target .day-title { text-decoration: underline; text-underline-offset: 4px; }
 .ss-row { display: flex; align-items: center; gap: 12px; padding: 0 8px 0 0; border-radius: 12px; border-bottom: 0.5px solid var(--sep); }
@@ -552,7 +566,7 @@
 .pic-one, .pic-twenty i { border-radius: 4px; background: var(--accent); }
 .pic-twenty { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
 .pic .gone { background: none; border: 1.5px dashed var(--red); }
-.pic-bars { display: flex; align-items: flex-end; justify-content: center; gap: clamp(5px, 2.4vw, 14px); }
+.pic-bars { display: flex; align-items: flex-end; justify-content: center; gap: clamp(2px, 4vw - 8px, 14px); }
 .pic-bar { display: grid; justify-items: center; gap: 4px; flex: 0 1 auto; min-width: 26px; text-align: center; }
 .pic-bar i { width: clamp(24px, 10vw, 40px); height: calc(110px * var(--h)); border-radius: 4px 4px 0 0; background: var(--accent); }
 .pic-bar.quiet i, .pic-lines .quiet i { background: var(--label-3); }

@@ -20,7 +20,7 @@ export default function Privacy() {
         <li>
           <b>What you enter:</b> the interests and tickers you follow, your settings (language, alert preferences, how much of the day you want to read, your home market, and the stories you follow, at most 20), holdings you choose to add
           (shares and cost), alert settings, and your Ask AI conversations (the last 30, kept so you can come back to them; you can delete
-          any of them in Ask AI). Alert emails, the 07:00 My Interests email and the section emails you subscribe to (World, US,
+          any of them in Ask AI). Alert emails, the Sunday email about the week, the 07:00 My Interests email and the section emails you subscribe to (World, US,
           Vietnam) go only to the address of the Google account you signed in with.
         </li>
         <li>

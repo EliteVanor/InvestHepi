@@ -19,6 +19,7 @@ import { LEARN } from "../terms/words";
 import { TERM_OF } from "../today/view";
 import { TODAY_WORDS, type AboutId } from "../today/words";
 import type { CalendarEvent } from "../types";
+import { WEEK_WORDS } from "../week/words";
 import { foldText, namesOf } from "./text";
 
 export interface Entry {
@@ -73,6 +74,7 @@ export function pageEntries(lang: LangCode, open: boolean): Entry[] {
           page("corrections", HOW[lang].fixes, HOW[lang].fixesIntro, at("/corrections"), []),
           page("outlets", HOW[lang].outlets, undefined, at("/outlets"), []),
           page("today", TODAY_WORDS[lang].title, TODAY_WORDS[lang].intro, at("/today"), TODAY_WORDS[lang].about),
+          page("week", WEEK_WORDS[lang].title, WEEK_WORDS[lang].intro, at("/week"), [], [WEEK_WORDS[lang].newest]),
           page("long", LONG_WORDS[lang].title, LONG_WORDS[lang].intro, at("/long"), LONG_WORDS[lang]),
           ...LINK_SECTIONS.map((s) => page(`day-${s}`, `${PAGE_WORDS[lang].day}: ${t(`sec.${s}` as MsgKey)}`, undefined, at(`/day/${s}`), [], [t(`sec.${s}` as MsgKey)])),
         ]
