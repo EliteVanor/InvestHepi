@@ -837,6 +837,7 @@ export const vi: Dict = {
   "ud.e.monthDown": "Trong một tháng, đô la giảm {p} so với euro.",
   "ud.j.now": "Trong {month}, {p} số người muốn đi làm không có việc.",
   "term.all": "Giải thích từ tài chính",
+  "week.link": "Tuần qua trên một trang",
   "term.inText": "Từ trong các tiêu đề này",
   "pred.showAll": "Xem tất cả {n} dự báo",
   "pred.showMain": "Chỉ xem dự báo chính",

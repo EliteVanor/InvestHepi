@@ -100,7 +100,7 @@ function Question({ lesson, words, onDone, next, onNext }: { lesson: LessonView;
       <h3 className="quiz-q" id={qid}>
         {lesson.q}
       </h3>
-      <div className="quiz-opts why" role="group" aria-labelledby={qid}>
+      <div className="quiz-opts q-why" role="group" aria-labelledby={qid}>
         {lesson.options.map((o, i) => (
           <button key={o} className={`quiz-opt ${picked === null ? "" : i === right ? "right" : i === picked ? "wrong" : "rest"}`} aria-disabled={picked !== null} aria-pressed={picked === i} onClick={() => pick(i)}>
             {o}

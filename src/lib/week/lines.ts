@@ -1,7 +1,7 @@
 /**
  * V_49: the three opening lines of a week, per shared section: one AI call each, on Saturday, then one small translation call per language for
  * all of them. So 3 calls a week and 7 translations, whatever the number of readers. A line keeps no number that its material does not have.
- * The scheduler asks for one step at a time, when no briefing is due; a step that fails is tried once more, and the page does without.
+ * The scheduler asks for one step at a time, when no briefing is due; a step that fails is tried twice more, and the page does without.
  */
 import { z } from "zod";
 import { dayIn } from "../dates";
@@ -22,8 +22,9 @@ import { weekMoves } from "./view";
 export const WEEK_LINES = 3;
 /** The US evening briefing of Friday is written at 02:15 UTC. */
 const FROM_HOUR = 6;
-const TRIES = 2;
-const RETRY_MS = 20 * 60_000;
+/** After a failed try: soon, and once more much later, when a service that was away all morning may be back. */
+const RETRY_MS = [20 * 60_000, 6 * 3600_000];
+const TRIES = RETRY_MS.length + 1;
 const LONGEST = 260;
 const PER_DAY = 4;
 
@@ -49,7 +50,7 @@ export function nextLinesStep(had: WeekLines | null, now: number): string | null
       if (!Object.values(had?.sections ?? {}).some((s) => s && !s.by[what])) continue;
     }
     const t = had?.tried[step];
-    if (t && now < Date.parse(t.at) + RETRY_MS) continue;
+    if (t && now < Date.parse(t.at) + RETRY_MS[t.n - 1]) continue;
     return step;
   }
   return null;

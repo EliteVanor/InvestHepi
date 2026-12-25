@@ -109,7 +109,7 @@ export function Quiz({ questions, titles, changeOf }: QuizProps) {
         {q.kind === "market" ? t("quiz.market", { name: symName(t, q.symbol) }) : t(q.kind === "why" ? "quiz.why" : "quiz.concept")}
       </h3>
       <blockquote className="quiz-text">{q.kind === "market" ? q.title : q.kind === "why" ? q.why : q.kind === "term" ? hideTerm(q.plain, q.names) : hideTerm(concept!.plain, [concept!.term, opts[right]])}</blockquote>
-      <div className={`quiz-opts ${q.kind}`} role="group" aria-label={t("quiz.title")}>
+      <div className={`quiz-opts q-${q.kind}`} role="group" aria-label={t("quiz.title")}>
         {opts.map((o, i) => {
           const mark = !answered ? "" : i === right ? " right" : i === picked ? " wrong" : " rest";
           return (

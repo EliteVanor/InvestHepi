@@ -244,7 +244,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   const opened = plain(await show(await weekData(FROM, "en"), "en"));
   assert.ok(opened.includes("Oil rose 5.2% after OPEC+ cut output.") && opened.includes(WEEK_WORDS.en.byAi) && !opened.includes(WEEK_WORDS.en.byDay), "with an opening the day list goes");
 
-  /* ---------------- a step that fails is tried twice, 20 minutes apart; the page does without */
+  /* ---------------- a step that fails is tried again after 20 minutes and after 6 hours; the page does without */
   db.delete(linesKey(FROM));
   lines = { lines: ["Gold fell 77.7%.", "Oil fell 88.8%.", "Up 99.9%."] };
   const at = clock.ms;
@@ -253,10 +253,10 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   assert.equal(nextLinesStep(had, at + 60_000), "write:us", "another section meanwhile");
   assert.equal(nextLinesStep(had, at + 21 * 60_000), "write:world");
   await runLinesStep(FROM, "write:world", new Date(at + 21 * 60_000));
-  await runLinesStep(FROM, "write:us", new Date(at));
-  await runLinesStep(FROM, "write:us", new Date(at + 21 * 60_000));
-  await runLinesStep(FROM, "write:vn", new Date(at));
-  await runLinesStep(FROM, "write:vn", new Date(at + 21 * 60_000));
+  had = JSON.parse(db.get(linesKey(FROM))!.v);
+  assert.equal(nextLinesStep(had, at + 60 * 60_000), "write:us");
+  assert.equal(nextLinesStep(had, at + 7 * 3600_000), "write:world");
+  for (const step of ["write:world", "write:us", "write:us", "write:us", "write:vn", "write:vn", "write:vn"]) await runLinesStep(FROM, step, new Date(at + 7 * 3600_000));
   had = JSON.parse(db.get(linesKey(FROM))!.v);
   assert.equal(nextLinesStep(had, at + DAY), null, "nothing to translate, nothing more to try");
   clearWeeks();

@@ -3,7 +3,7 @@ import type { LangCode } from "../languages";
 
 export type WeekWords = Record<
   | "title" | "meta" | "intro" | "soFar" | "before" | "after" | "newest"
-  | "short" | "rose" | "most" | "like" | "like0" | "byAi" | "read"
+  | "short" | "rose" | "most" | "like" | "like0" | "byAi" | "read" | "picture"
   | "numbers" | "week" | "year" | "yearNote" | "prices" | "shutAll" | "lacks" | "shut" | "noNumbers"
   | "stories" | "days" | "byDay" | "lost" | "down" | "none"
   | "calls" | "callsNone" | "words" | "quiet" | "end" | "endNote" | "line",
@@ -21,7 +21,7 @@ export const WEEK_WORDS: Record<LangCode, WeekWords> = {
     rose: "{k} of {n} markets rose.", most: "{m} moved most: {p}.",
     like: "{m}: {p}. In {k} of the {n} weeks before, it moved at least this much.", like0: "{m}: {p}. In none of the {n} weeks before did it move this much.",
     byAi: "The next lines were written by AI from the week's stories. Code checked their numbers.",
-    read: "Read the whole week",
+    read: "Read the whole week", picture: "The week as a picture",
     numbers: "The numbers", week: "The week", year: "One year",
     yearNote: "“The week” runs from the last close before it to its last close. “One year” ends at the same close and starts a year earlier. Dividends are not counted.",
     prices: "Gold, oil and currency", shutAll: "closed all week", lacks: "We have no closing price for: {l}.", shut: "No trading: {l}.",
@@ -45,7 +45,7 @@ export const WEEK_WORDS: Record<LangCode, WeekWords> = {
     rose: "{k} trên {n} thị trường tăng.", most: "{m} biến động mạnh nhất: {p}.",
     like: "{m}: {p}. Trong {n} tuần trước đó có {k} tuần biến động ít nhất bằng mức này.", like0: "{m}: {p}. Trong {n} tuần trước đó không có tuần nào biến động nhiều như vậy.",
     byAi: "Các dòng tiếp theo do AI viết từ những câu chuyện trong tuần. Các con số đã được máy kiểm tra.",
-    read: "Đọc cả tuần",
+    read: "Đọc cả tuần", picture: "Tuần qua trong một ảnh",
     numbers: "Các con số", week: "Trong tuần", year: "Một năm",
     yearNote: "“Trong tuần” tính từ giá đóng cửa cuối cùng trước tuần đó đến giá đóng cửa cuối tuần. “Một năm” tính đến cùng giá đóng cửa đó, bắt đầu từ một năm trước. Chưa tính cổ tức.",
     prices: "Vàng, dầu và tiền tệ", shutAll: "nghỉ cả tuần", lacks: "Chúng tôi không có giá đóng cửa của: {l}.", shut: "Không giao dịch: {l}.",
@@ -69,7 +69,7 @@ export const WEEK_WORDS: Record<LangCode, WeekWords> = {
     rose: "{n} 个市场中有 {k} 个上涨。", most: "{m}变动最大：{p}。",
     like: "{m}：{p}。此前 {n} 周里，有 {k} 周的变动至少有这么大。", like0: "{m}：{p}。此前 {n} 周里，没有一周变动这么大。",
     byAi: "下面几行由 AI 根据这一周的新闻写成，其中的数字由程序核对过。",
-    read: "阅读整周内容",
+    read: "阅读整周内容", picture: "把这一周做成图片",
     numbers: "数字", week: "这一周", year: "一年",
     yearNote: "“这一周”从上周最后一个收盘价算到本周最后一个收盘价。“一年”的终点相同，起点是一年前。未计入股息。",
     prices: "黄金、原油和汇率", shutAll: "全周休市", lacks: "缺少收盘价：{l}。", shut: "休市：{l}。",
@@ -93,7 +93,7 @@ export const WEEK_WORDS: Record<LangCode, WeekWords> = {
     rose: "{n}市場のうち{k}市場が上がりました。", most: "いちばん動いたのは{m}で、{p}でした。",
     like: "{m}：{p}。その前の{n}週間のうち、これ以上動いた週は{k}回ありました。", like0: "{m}：{p}。その前の{n}週間に、これほど動いた週はありませんでした。",
     byAi: "次の数行は、この週のニュースをもとにAIが書きました。数字はプログラムで確かめています。",
-    read: "1週間分を読む",
+    read: "1週間分を読む", picture: "1週間を画像にする",
     numbers: "数字", week: "この週", year: "1年",
     yearNote: "「この週」は、前の週の最後の終値からこの週の最後の終値までの変化です。「1年」は同じ終値までの1年間の変化です。配当は含みません。",
     prices: "金、原油、為替", shutAll: "一週間休場", lacks: "終値がないもの：{l}。", shut: "取引なし：{l}。",
@@ -117,7 +117,7 @@ export const WEEK_WORDS: Record<LangCode, WeekWords> = {
     rose: "{n}개 시장 중 {k}개가 올랐습니다.", most: "가장 크게 움직인 시장: {m} {p}.",
     like: "{m}: {p}. 그 전 {n}주 가운데 이만큼 이상 움직인 주는 {k}번이었습니다.", like0: "{m}: {p}. 그 전 {n}주 동안 이만큼 움직인 주는 없었습니다.",
     byAi: "다음 몇 줄은 한 주의 뉴스를 바탕으로 AI가 썼습니다. 숫자는 프로그램이 확인했습니다.",
-    read: "한 주 전체 읽기",
+    read: "한 주 전체 읽기", picture: "한 주를 사진 한 장으로",
     numbers: "숫자", week: "한 주", year: "1년",
     yearNote: "‘한 주’는 그 전 주 마지막 종가에서 이 주 마지막 종가까지의 변화입니다. ‘1년’은 같은 종가까지의 1년 변화입니다. 배당은 넣지 않았습니다.",
     prices: "금, 원유, 환율", shutAll: "한 주 내내 휴장", lacks: "종가가 없는 곳: {l}.", shut: "거래 없음: {l}.",
@@ -141,7 +141,7 @@ export const WEEK_WORDS: Record<LangCode, WeekWords> = {
     rose: "Subieron {k} de {n} mercados.", most: "El que más se movió: {m}, {p}.",
     like: "{m}: {p}. En {k} de las {n} semanas anteriores se movió al menos lo mismo.", like0: "{m}: {p}. En ninguna de las {n} semanas anteriores se movió tanto.",
     byAi: "Las líneas siguientes las escribió la IA a partir de las noticias de la semana. Un programa comprobó sus cifras.",
-    read: "Leer toda la semana",
+    read: "Leer toda la semana", picture: "La semana en una imagen",
     numbers: "Las cifras", week: "La semana", year: "Un año",
     yearNote: "«La semana» va del último cierre anterior a ella hasta su último cierre. «Un año» termina en ese mismo cierre y empieza un año antes. No incluye dividendos.",
     prices: "Oro, petróleo y divisa", shutAll: "cerrado toda la semana", lacks: "No tenemos el precio de cierre de: {l}.", shut: "Sin negociación: {l}.",
@@ -165,7 +165,7 @@ export const WEEK_WORDS: Record<LangCode, WeekWords> = {
     rose: "Marchés en hausse : {k} sur {n}.", most: "Le plus gros mouvement : {m}, {p}.",
     like: "{m} : {p}. Sur les {n} semaines d'avant, {k} ont bougé au moins autant.", like0: "{m} : {p}. Aucune des {n} semaines d'avant n'a bougé autant.",
     byAi: "Les lignes suivantes ont été écrites par l'IA à partir des sujets de la semaine. Un programme a vérifié leurs chiffres.",
-    read: "Lire toute la semaine",
+    read: "Lire toute la semaine", picture: "La semaine en une image",
     numbers: "Les chiffres", week: "La semaine", year: "Un an",
     yearNote: "« La semaine » va de la dernière clôture d'avant à sa dernière clôture. « Un an » finit à la même clôture et commence un an plus tôt. Les dividendes ne sont pas comptés.",
     prices: "Or, pétrole et devise", shutAll: "fermé toute la semaine", lacks: "Il nous manque le cours de clôture de : {l}.", shut: "Pas de séance : {l}.",
@@ -189,7 +189,7 @@ export const WEEK_WORDS: Record<LangCode, WeekWords> = {
     rose: "{k} von {n} Märkten sind gestiegen.", most: "Am stärksten bewegt: {m}, {p}.",
     like: "{m}: {p}. In {k} der {n} Wochen davor war die Bewegung mindestens so groß.", like0: "{m}: {p}. In keiner der {n} Wochen davor war die Bewegung so groß.",
     byAi: "Die nächsten Zeilen hat eine KI aus den Themen der Woche geschrieben. Ein Programm hat ihre Zahlen geprüft.",
-    read: "Die ganze Woche lesen",
+    read: "Die ganze Woche lesen", picture: "Die Woche als Bild",
     numbers: "Die Zahlen", week: "Die Woche", year: "Ein Jahr",
     yearNote: "„Die Woche“ reicht vom letzten Schlusskurs davor bis zu ihrem letzten Schlusskurs. „Ein Jahr“ endet beim selben Kurs und beginnt ein Jahr früher. Dividenden sind nicht eingerechnet.",
     prices: "Gold, Öl und Währung", shutAll: "die ganze Woche geschlossen", lacks: "Uns fehlt der Schlusskurs von: {l}.", shut: "Kein Handel: {l}.",

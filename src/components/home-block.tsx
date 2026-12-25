@@ -121,12 +121,15 @@ export function HomeBlock({ short, onLines, onTab, onTicker }: { short?: boolean
 /** Open or closed, and when that changes. It needs no answer from the server, so it is there first and stays when the numbers do not come. */
 function HomeClock({ id, now }: { id: HomeId; now: number }) {
   const { t, lang, marketTime } = usePrefs();
+  const { mode } = useAccount();
   const { tz } = HOME_MARKETS[id];
   const clock = homeClock(id, now);
   return (
     <>
       <p className="home-clock">
         {t(`home.${clock.state}`, { time: marketTime(clock.at, tz, { day: true }) })} <a href={todayPath({ market: id, lang })}>{t("cal.day")}</a>
+        {/* V_49: on the days without trading, the week that is over. */}
+        {mode === "multi" && new Date(now).getUTCDay() % 6 === 0 && <> · <a href={`/week?lang=${lang}`}>{t("week.link")}</a></>}
       </p>
       <Closures timeZone={tz} today={localNow(now, tz).date} nextOnly />
     </>

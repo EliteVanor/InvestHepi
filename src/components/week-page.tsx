@@ -5,7 +5,9 @@ import { KeepPage } from "./keep-page";
 import { symName } from "./labels";
 import { LinkedText } from "./linked-text";
 import { PagePlayer } from "./page-player";
+import { SharePicture } from "./share-picture";
 import { StoryActions } from "./story-page";
+import { WeekQuiz } from "./week-quiz";
 import { signed, tone } from "@/lib/home-lines";
 import { HOME_MARKETS } from "@/lib/home-markets";
 import { makeT, type MsgKey } from "@/lib/i18n";
@@ -16,11 +18,12 @@ import { fillIn as fill } from "@/lib/one-stop";
 import { playWords } from "@/lib/play-queue";
 import { stockPath } from "@/lib/stock/path";
 import { STOCK_WORDS } from "@/lib/stock/words";
+import { termQuestions } from "@/lib/stories/quiz";
 import { storyDomId } from "@/lib/stories/view";
 import { termsIn } from "@/lib/terms/all";
 import type { TermId } from "@/lib/terms/ids";
 import type { Move } from "@/lib/week/math";
-import { weekPath } from "@/lib/week/path";
+import { weekImage, weekPath } from "@/lib/week/path";
 import type { WeekData } from "@/lib/week/read";
 import { weekPlay } from "@/lib/week/play";
 import { weekCalls, weekEnds, weekFormat, weekGaps, weekMoves, weekShort, weekTitle } from "@/lib/week/view";
@@ -101,8 +104,8 @@ export function WeekPage({ d, lang, oldest, other }: { d: WeekData; lang: LangCo
         ))}
         {d.lines.length > 0 && <p className="legal-updated">{w.byAi}</p>}
         {d.lines.map((s) => (
-          <section key={s.section} aria-labelledby={`wk-l-${s.section}`}>
-            <h3 id={`wk-l-${s.section}`}>{t(`sec.${s.section}` as MsgKey)}</h3>
+          <div key={s.section}>
+            <h3>{t(`sec.${s.section}` as MsgKey)}</h3>
             <ul className="day-big" lang={s.lang}>
               {s.lines.map((l) => (
                 <li key={l}>
@@ -110,7 +113,7 @@ export function WeekPage({ d, lang, oldest, other }: { d: WeekData; lang: LangCo
                 </li>
               ))}
             </ul>
-          </section>
+          </div>
         ))}
         {!short.length && <p>{w.noNumbers}</p>}
       </section>
@@ -146,8 +149,8 @@ export function WeekPage({ d, lang, oldest, other }: { d: WeekData; lang: LangCo
         {d.down && <p className="sp-note">{w.down}</p>}
         {!d.down && !d.stories.length && !d.heads.length && <p>{w.none}</p>}
         {d.stories.map((s) => (
-          <section key={s.section} aria-labelledby={`wk-s-${s.section}`}>
-            <h3 id={`wk-s-${s.section}`}>{t(`sec.${s.section}` as MsgKey)}</h3>
+          <div key={s.section}>
+            <h3>{t(`sec.${s.section}` as MsgKey)}</h3>
             <ul>
               {s.list.map((x) => (
                 <li key={x.id}>
@@ -158,7 +161,7 @@ export function WeekPage({ d, lang, oldest, other }: { d: WeekData; lang: LangCo
                 </li>
               ))}
             </ul>
-          </section>
+          </div>
         ))}
         {!d.lines.length && d.heads.length > 0 && (
           <>
@@ -182,7 +185,7 @@ export function WeekPage({ d, lang, oldest, other }: { d: WeekData; lang: LangCo
         {d.lost.length > 0 && <p className="day-src">{fill(w.lost, { l: f.list(d.lost.map(f.brief)) })}</p>}
       </section>
       {!d.down && (
-        <section aria-labelledby="wk-calls-h">
+        <section className="wk-calls" aria-labelledby="wk-calls-h">
           <h2 id="wk-calls-h">{w.calls}</h2>
           {d.calls.n > 0 ? (
             <>
@@ -209,6 +212,7 @@ export function WeekPage({ d, lang, oldest, other }: { d: WeekData; lang: LangCo
           ))}
         </dl>
       </section>
+      <WeekQuiz questions={termQuestions(d.words, termsIn(lang), d.monday)} lang={lang} words={{ title: t("quiz.title"), intro: t("quiz.intro", { n: d.words.length }), start: t("quiz.start"), failed: t("ui.loadFailed") }} />
       <section id={storyDomId("wk-ahead")} tabIndex={-1} aria-labelledby="wk-ahead-h">
         <h2 id="wk-ahead-h">
           {dw.planned}: {f.range(d.ahead.from, d.ahead.to)}
@@ -237,6 +241,7 @@ export function WeekPage({ d, lang, oldest, other }: { d: WeekData; lang: LangCo
         <b>{w.end}</b> {w.endNote}
       </p>
       <StoryActions title={title} text={fill(w.line, { d: f.range(d.monday, addDays(d.monday, 6)) })} full={text} url={weekPath(lang, d.monday)} lang={lang} words={{ share: t("nav.share"), copy: t("sp.copy"), print: t("sp.print"), copied: t("nav.copied") }} />
+      {d.moves.length > 0 && <SharePicture url={weekImage(lang, d.monday)} name={`investhepi-week-${d.monday}-${lang}.png`} words={{ share: w.picture, failed: t("track.pictureFail") }} />}
       <GuideFoot lang={lang} on="week" />
     </main>
   );

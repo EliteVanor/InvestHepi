@@ -44,8 +44,10 @@ module.exports = [
       for (const gone of [".preds", ".markets", ".day-card", "#headlines", ".status-pill", ".badge", ".hero .mood"]) assert.equal(await page.locator(gone).filter({ visible: true }).count(), 0, `${gone} is not in Calm`);
       assert.match(await end.innerText(), /Eso es todo por hoy/);
       // About 200 words a minute, titles and all: under two minutes.
-      const words = (await page.locator("main").innerText()).split(/\s+/).length;
-      assert.ok(words < 400, `${words} words from the top to the end`);
+      // The links of the foot come after "that is all for today" and are not part of the read.
+      const count = async (l) => (await l.innerText()).split(/\s+/).length;
+      const words = (await count(page.locator("main"))) - (await count(page.locator("footer.foot")));
+      assert.ok(words < 360, `${words} words from the top to the end`);
       await shot("calm");
       await fits();
       await page.addInitScript(() => {

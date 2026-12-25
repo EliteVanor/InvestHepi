@@ -837,6 +837,7 @@ export const fr: Dict = {
   "ud.e.monthDown": "En un mois, le dollar a perdu {p} face à l'euro.",
   "ud.j.now": "En {month}, {p} des personnes qui veulent travailler n'avaient pas d'emploi.",
   "term.all": "Les mots de l'argent expliqués",
+  "week.link": "La semaine en une page",
   "term.inText": "Mots de ces titres",
   "pred.showAll": "Voir les {n} prévisions",
   "pred.showMain": "Prévisions principales seulement",

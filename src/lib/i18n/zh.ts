@@ -837,6 +837,7 @@ export const zh: Dict = {
   "ud.e.monthDown": "一个月来，美元对欧元下跌{p}。",
   "ud.j.now": "{month}，想工作的人中有{p}没有工作。",
   "term.all": "财经词语解释",
+  "week.link": "一页看完这一周",
   "term.inText": "这些标题中的词语",
   "pred.showAll": "显示全部 {n} 条预测",
   "pred.showMain": "只显示主要预测",

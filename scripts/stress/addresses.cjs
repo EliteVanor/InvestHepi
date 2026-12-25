@@ -23,6 +23,9 @@ const PLACES = [
   ["/long/image", ["i", "with", "y", "in", "from", "lang"]],
   ["/today", ["market", "lang"]],
   ["/day/2026-12-21", ["lang"]],
+  ["/week", ["lang", "hl"]],
+  ["/week/2026-12-14", ["lang", "hl"]],
+  ["/week/2026-12-14/image", ["lang", "wide"]],
   ["/stock/PNJ.VN", ["with", "lang"]],
   ["/stock/PNJ.VN/image", ["with", "lang"]],
   ["/day/vn", ["lang", "hl"]],
@@ -62,7 +65,7 @@ const PLACES = [
   ["/api/safe/image", ["lang", "wide", "n"]],
 ];
 /** A part of the path itself. */
-const PATHS = ["/stock/{}", "/stock/{}/image", "/learn/{}", "/day/{}", "/s/{}/abc", "/s/vn/{}", "/s/vn/{}/image", "/day/{}/image", "/tell/{}/today", "/tell/vn/{}", "/tell/vn/{}/image", "/rss/{}", "/api/{}"];
+const PATHS = ["/stock/{}", "/stock/{}/image", "/learn/{}", "/day/{}", "/s/{}/abc", "/s/vn/{}", "/s/vn/{}/image", "/day/{}/image", "/week/{}", "/week/{}/image", "/tell/{}/today", "/tell/vn/{}", "/tell/vn/{}/image", "/rss/{}", "/api/{}"];
 
 let n = 0;
 let ip = 0;

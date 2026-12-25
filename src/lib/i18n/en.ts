@@ -212,6 +212,7 @@ export const en = {
   "off.banner": "No connection. This is the last briefing saved on this device, from {time}.",
   "off.none": "No connection, and no briefing is saved for this tab.",
   "term.all": "Money words explained",
+  "week.link": "The week on one page",
   "term.inText": "Words in these headlines",
   "read.ask": "How much do you want to read?",
   "read.calm": "Calm",

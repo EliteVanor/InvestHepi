@@ -837,6 +837,7 @@ export const ko: Dict = {
   "ud.e.monthDown": "한 달 동안 달러는 유로에 대해 {p} 내렸습니다.",
   "ud.j.now": "{month}에 일하려는 사람 중 {p}가 일자리가 없었습니다.",
   "term.all": "쉬운 경제 용어",
+  "week.link": "한 주를 한 페이지로",
   "term.inText": "이 제목에 나온 단어",
   "pred.showAll": "예측 {n}개 모두 보기",
   "pred.showMain": "주요 예측만 보기",

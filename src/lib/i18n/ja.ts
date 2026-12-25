@@ -837,6 +837,7 @@ export const ja: Dict = {
   "ud.e.monthDown": "1か月でドルはユーロに対して{p}下がりました。",
   "ud.j.now": "{month}は、働きたい人の{p}に仕事がありませんでした。",
   "term.all": "お金の言葉の解説",
+  "week.link": "1週間を1ページで",
   "term.inText": "見出しに出てくる言葉",
   "pred.showAll": "{n} 件の予測をすべて表示",
   "pred.showMain": "主な予測のみ表示",

@@ -7,6 +7,9 @@ import type { ReactNode } from "react";
  */
 const SHAPES: Record<string, string> = { zh: "zh-CN", ja: "ja-JP", ko: "ko-KR" };
 
+/** The dash of a Japanese range of dates is not in the picture's letters: it came out as an empty box. */
+const drawn = (s: string) => s.replace(/[～〜]/g, "–");
+
 export function ShareFrame({ lang, right, foot, children }: { lang: string; right: string; foot: [string, string]; children: ReactNode }) {
   return (
     <div lang={SHAPES[lang]} style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "64px 72px", background: "linear-gradient(135deg, #0b0b0f 0%, #16162a 60%, #24123a 100%)", color: "#fff" }}>
@@ -18,12 +21,12 @@ export function ShareFrame({ lang, right, foot, children }: { lang: string; righ
           </svg>
           <div style={{ fontSize: 36 }}>InvestHepi</div>
         </div>
-        <div style={{ color: "#a1a1a6" }}>{right}</div>
+        <div style={{ color: "#a1a1a6" }}>{drawn(right)}</div>
       </div>
       {children}
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 30, color: "#c7c7cc" }}>
-        <div>{foot[0]}</div>
-        <div>{foot[1]}</div>
+        <div>{drawn(foot[0])}</div>
+        <div>{drawn(foot[1])}</div>
       </div>
     </div>
   );

@@ -30,6 +30,8 @@ import { FIX_DAYS } from "../../src/lib/stories/fixes";
   assert.deepEqual([JOINS_READ.n, JOINS_READ.bad], [92, 12]);
   // The way to the page: every "How this is made" goes there.
   for (const f of ["src/components/stories.tsx", "src/app/s/[section]/[id]/page.tsx", "src/app/day/[section]/page.tsx"]) assert.ok((await fs.readFile(f, "utf8")).includes("/how?lang="), f);
+  // "Three lines per section that open the page of the week."
+  assert.equal((await import("../../src/lib/week/lines")).WEEK_LINES, 3);
   assert.match("/how", new RegExp((await fs.readFile("public/sw.js", "utf8")).match(/KEPT = \[\/(\^.*?\$)\//)![1].replace(/\\\//g, "/")), "it opens without a network");
   console.log("v48 how OK");
 })();
