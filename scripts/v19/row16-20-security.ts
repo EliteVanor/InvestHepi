@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { promises as fs } from "fs";
 import { pinClock } from "../clock";
+import { holdClock } from "../redis-sim";
 
 pinClock("2026-11-19T14:00:00Z");
 
@@ -243,6 +244,7 @@ const OWNER = "owner@example.com";
   const chart = await import("../../src/app/api/chart/route");
   const px = (path: string, ip: string) => req(path, undefined, { headers: { "x-real-ip": ip } });
   const c0 = cmds.length;
+  const goOn = holdClock();
   const first = await quotes.GET(px("/api/quotes?symbols=SPY", "4.4.4.4"));
   assert.notEqual(first.status, 429);
   assert.equal(cmds.slice(c0).filter((c) => String(c[1]).includes("rl:ip:px") || String(c[1]).startsWith("px:")).length, 0, "price limit uses no Redis commands (counted in memory)");
@@ -261,6 +263,7 @@ const OWNER = "owner@example.com";
   const v6px = (n: number) => req("/api/quotes?symbols=SPY", undefined, { headers: { "x-real-ip": `2001:db8:9:9:${n}::${n}` } });
   for (let i = 1; i <= 5; i++) await quotes.GET(v6px(i));
   assert.equal((await quotes.GET(v6px(6))).status, 429, "rotating addresses inside a /64 doesn't help");
+  goOn();
   // translate per-IP counter is one pipeline (INCR + EXPIRE in a single request)
   const before2 = cmds.length;
   await RL.ipHit("t", v6("8.8.8.8"), 5, 60);

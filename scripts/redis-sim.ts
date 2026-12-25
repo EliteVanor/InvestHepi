@@ -28,6 +28,15 @@ export function installClock(at: string) {
   }
   globalThis.Date = SimDate as unknown as DateConstructor;
 }
+/**
+ * Hold the clock still from now on, for a test that counts up to a limit per minute: a run that crosses a full minute would start
+ * counting again (it did, on Dec 25). Replacing only `Date.now` is not enough: `new Date()` does not read it. Returns what lets it run on.
+ */
+export function holdClock(): () => void {
+  const Real = Date;
+  installClock(new Date().toISOString());
+  return () => void (globalThis.Date = Real);
+}
 
 export const db = new Map<string, { v: string; exp?: number }>();
 export const counts = new Map<string, number>();
