@@ -1,6 +1,5 @@
 import { headers } from "next/headers";
 import { makeT } from "@/lib/i18n";
-import { isLang, type LangCode } from "@/lib/languages";
 import { pageLang } from "@/lib/page-lang";
 
 /** A story link with no card behind it: older than 3 days, mistyped, or never one. Answered with a real 404. */

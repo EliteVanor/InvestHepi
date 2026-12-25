@@ -132,6 +132,7 @@ export const en = {
   "ai.rulesBanner": "You're viewing a rule-based summary: the latest headlines and prices sorted by simple keyword rules, without AI analysis. Calls here are rough.",
   "ai.pausedBanner": "AI briefings are paused for a while. This summary is built from the latest headlines and prices by simple rules, without AI.",
   "ai.noMemoryBanner": "Our database is away, so this briefing has no memory: it does not show how a story went on, what is new since your last visit, or corrections. A new one comes about every 6 hours.",
+  "err.record": "The saved record can't be read right now. Please try again later.",
   "store.unsaved": "Couldn't save that right now. Please try again in a few minutes.",
   "ui.reload": "Reload the page",
   "ui.loadFailed": "Couldn't open this. Check your connection or reload the page.",

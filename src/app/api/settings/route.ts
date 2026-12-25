@@ -11,7 +11,7 @@ import { syncMailSub } from "@/lib/morning-mail";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  return gate(req, {}, async () => {
+  return gate(req, { own: true }, async () => {
     return Response.json(await loadSettings());
   });
 }

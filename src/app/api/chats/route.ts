@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 /** GET /api/chats → the account's saved Ask AI chats (titles); ?id= → one chat with its messages. */
 export async function GET(req: Request) {
-  return gate(req, { user: true }, async () => {
+  return gate(req, { user: true, own: true }, async () => {
     const id = new URL(req.url).searchParams.get("id");
     if (id) {
       const chat = await getChat(id);

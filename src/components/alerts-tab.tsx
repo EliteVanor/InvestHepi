@@ -76,6 +76,7 @@ export function AlertsTab({ prefillSymbol }: { prefillSymbol?: string }) {
     save(next);
   };
 
+  if (!s && msg) return <p className="hint bad" role="alert">{msg.text}</p>; // it did not load: say why, not an empty box
   if (!s) return <div className="skeleton" style={{ height: 260, marginTop: 18 }} />;
   const up = (patch: Partial<AlertSettings>) => setS({ ...s, ...patch });
   const opLabel = (op: PriceOp) => t(`al.op.${op}` as MsgKey);

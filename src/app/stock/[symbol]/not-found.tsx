@@ -1,6 +1,5 @@
 import "../../styles/stock.css";
 import { headers } from "next/headers";
-import { isLang, type LangCode } from "@/lib/languages";
 import { STOCK_WORDS } from "@/lib/stock/words";
 import { pageLang } from "@/lib/page-lang";
 import { StockFind } from "@/components/stock-find";

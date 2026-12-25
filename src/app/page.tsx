@@ -27,7 +27,7 @@ import { PlainStories } from "@/components/plain-stories";
 import { NewHere } from "@/components/new-here";
 import { ReadingFoot, ReadingLine } from "@/components/reading-picker";
 import { StoryList } from "@/components/stories";
-import { focusStory, showPart, stepStory } from "@/components/story-links";
+import { showPart, stepStory } from "@/components/story-links";
 import { ListeningCtx, type Listening } from "@/components/story-tools";
 import { callsOf } from "@/lib/predictions-view";
 import { isPlain, layoutOf, providerNoteFor } from "@/lib/stories/view";

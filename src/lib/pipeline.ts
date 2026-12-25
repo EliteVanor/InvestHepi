@@ -27,7 +27,7 @@ import { waitUntil } from "./lock-wait";
 import { SHARED_CALLS } from "./track";
 import { callsOf, loadPredictions } from "./predictions";
 import { multiUser } from "./users";
-import type { Analysis, Digest, Interest, NewsItem, SectionId } from "./types";
+import type { Analysis, Digest, Interest, SectionId } from "./types";
 import { callsKeyFor, currentInterestSet, interestHash, loadInterests, withHoldings } from "./interests";
 import { basePrefix, interestBriefingStale, loadDigest, pretranslateSet, loadRules, prefixFor, RULES_TTL_MS, storeBriefing } from "./briefings";
 

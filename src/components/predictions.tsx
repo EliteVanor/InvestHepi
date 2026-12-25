@@ -53,7 +53,8 @@ export interface StoryLinks {
 }
 
 export function PredictionsCard({ sets, section, onTicker, onTrack, translating, foldable, stories }: {
-  sets?: PredictionSet[]; section: SectionId; onTicker: (s: string) => void; onTrack: () => void; translating?: boolean;
+  /** undefined: still asking. null: they could not be read, which is not "none yet" (V_51). */
+  sets?: PredictionSet[] | null; section: SectionId; onTicker: (s: string) => void; onTrack: () => void; translating?: boolean;
   /** Phones (v19 layout): folded by default to each market's main call (fix-plan item 8). */
   foldable?: boolean;
   stories?: StoryLinks;
@@ -98,11 +99,13 @@ export function PredictionsCard({ sets, section, onTicker, onTrack, translating,
         </label>
       )}
       {translating && <p className="hint pred-note">{t("pred.translating")}</p>}
-      {!markets.length && (
+      {sets === null ? (
+        <p className="hint pred-note" role="status">{t("err.record")}</p>
+      ) : !markets.length && (
         <p className="hint pred-note">{section === "interests" ? t("pred.noneYetSet", { when: nextLabel(next("ius") ?? next("ivn")) }) : t("pred.none")}</p>
       )}
       <div className={`pred-markets${multi ? " multi" : ""}`}>
-      {markets.map(({ market, set }) => {
+      {sets !== null && markets.map(({ market, set }) => {
         const tz = set?.tz ?? MARKET_TZ_OF[market];
         const local = localNow(now, tz);
         const weekend = local.wd === 0 || local.wd === 6;

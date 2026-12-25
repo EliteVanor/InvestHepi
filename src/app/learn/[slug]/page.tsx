@@ -12,7 +12,7 @@ import { Listen } from "@/components/listen";
 import { LinkedText } from "@/components/linked-text";
 import { StoryActions } from "@/components/story-page";
 import { makeT } from "@/lib/i18n";
-import { isLang, type LangCode } from "@/lib/languages";
+import { type LangCode } from "@/lib/languages";
 import { pageMeta } from "@/lib/page-meta";
 import { pageLang } from "@/lib/page-lang";
 import { SLUG_MAX, SLUG_RE } from "@/lib/stories/view";

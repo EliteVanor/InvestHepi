@@ -11,7 +11,6 @@ import { KeepPage } from "@/components/keep-page";
 import { SearchPage } from "@/components/search-view";
 import { findWords } from "@/lib/find/words";
 import { makeT } from "@/lib/i18n";
-import { isLang, type LangCode } from "@/lib/languages";
 import { pageMeta } from "@/lib/page-meta";
 import { pageLang } from "@/lib/page-lang";
 import { publicReading } from "@/lib/stories/page";

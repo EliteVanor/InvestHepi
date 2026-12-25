@@ -1032,3 +1032,17 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
 
 **Next.** V_51, the final test. For the owner: turn the switch on or leave it. After turning it on: open Vietnam twice, a minute apart, and look for the line about the missing memory.
+
+## Dec 25 2026: the final test (branch `V_51-final-test`)
+
+**Asked.** The last scheduled round of [`docs/rounds-plan.md`](../rounds-plan.md): no new features, everything checked, docs that match. The approval covers the plan and the merge. No further round is scheduled.
+
+**What changed.** `ownUnread` and `readsRefused` in `store.ts`, `gate({ own: true })` in `users.ts`, `down` in `/api/track`, `/api/predictions` and `/api/history`, the forms in Settings, `err.record` in 8 languages, `scripts/v19/unread.ts`, `scripts/stress/unread.cjs`, `holdClock` in `scripts/redis-sim.ts`, `noUnusedLocals`, packages. Rules are in `CLAUDE.md`: "Storage".
+
+**Decisions.** A reader's own data that can't be read is an error, never an empty form. nodemailer stays at 10 and next at 15: the next major versions are not needed for a known hole.
+
+**Traps found.** The guard of V_48 protects one request. A form is filled in one request and saved in another, so it needs the answer "can't be read" at the start. Replacing `Date.now` does not hold `new Date()`.
+
+**Verified and not verified, and all rounds in one table.** In [`docs/rounds-log.md`](../rounds-log.md).
+
+**Next.** For the owner: the switch of V_50, and the reset day on Upstash's usage page. When the database is back: read by hand the first real story links, sentence sources, corrections, opening lines (`week:<monday>`) and the Sunday email.

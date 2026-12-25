@@ -260,6 +260,8 @@ export function PrefsProvider({ children, lang: pageLang }: { children: ReactNod
     }
     const j = await res.json().catch(() => ({}));
     // "store": the server couldn't save the change (its database refused); say so in the reader's language.
+    // "unread": the reader's own data could not be read, which is not "you have none" (V_51).
+    if ((j as { error?: string }).error === "unread") throw new Error(tRef.current("err.record"));
     if ((j as { error?: string }).error === "store") throw new Error(tRef.current("store.unsaved"));
     if (!res.ok) throw new Error((j as { error?: string }).error ?? `HTTP ${res.status}`);
     return j as R;

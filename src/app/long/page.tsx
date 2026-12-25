@@ -11,7 +11,7 @@ import { KeepPage } from "@/components/keep-page";
 import { LongPage } from "@/components/long-view";
 import { StockActions } from "@/components/stock-actions";
 import { makeT } from "@/lib/i18n";
-import { isLang, type LangCode } from "@/lib/languages";
+import { type LangCode } from "@/lib/languages";
 import { isLongId, longAsk, longPath, type LongAsk } from "@/lib/long/series";
 import { LONG_WORDS } from "@/lib/long/words";
 import { pageMeta } from "@/lib/page-meta";

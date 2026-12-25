@@ -6,7 +6,7 @@
  */
 import { keeper } from "../day-parts";
 import { dayIn } from "../dates";
-import { DAYS_BACK, dayInReach } from "../find/days";
+import { dayInReach } from "../find/days";
 import { HOME_IDS, type HomeId } from "../home-id";
 import { HOME_MARKETS } from "../home-markets";
 import type { Row } from "../long/math";
@@ -56,7 +56,6 @@ export interface OldDay {
 
 /** The date in an address, or null when it is no day we could know anything about. */
 export const dayAsked = (s: string, now = new Date()): string | null => (dayInReach(s, dayIn("UTC", now)) ? s : null);
-export const OLDEST = DAYS_BACK;
 
 /** How the index moved on a day and since. Pure. */
 export function moveOf(id: HomeId, rows: Row[], date: string): Move {

@@ -329,6 +329,8 @@ On Dec 21 the three sessions together used up a whole window by 23:19 UTC. Khoi 
 **Done when** the test with a refusing store shows an AI card, a second request within 6 hours makes no AI call, and a refusing AI still gives the plain headlines.
 
 ### V_51: final test and report
+**Done on Dec 25.** The result and a table of all rounds are in [`rounds-log.md`](rounds-log.md). No further round is scheduled.
+
 No new features. All ten walks, the four states, 8 languages, a security pass, the simulated day, dependencies checked for known holes, dead code and stale docs removed. README, About and Privacy match the product. Stop changing code at 18:00 UTC, merged by 18:30.
 **The report**, by 18:45 UTC: what shipped across all rounds, a table of the ten readers, what is not verified, costs against each limit, and what Khoi needs to do.
 

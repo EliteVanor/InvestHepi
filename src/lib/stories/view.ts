@@ -3,7 +3,7 @@
  * DOM id a card is linked by, a card's member headlines, the stories behind a prediction call, the
  * concept chip's slug, and which call a folded market shows on phones.
  */
-import type { Digest, Interest, NewsItem, Outlook } from "../types";
+import type { Digest, NewsItem } from "../types";
 import type { StoryCard } from "./types";
 
 /** Lowercase, accents folded, anything else to "-": "Lãi suất" and "lai suat" share `lai-suat`. */

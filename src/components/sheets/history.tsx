@@ -19,14 +19,16 @@ export interface HistoryEntry {
 
 export function HistorySheet({ section, current, onPick, onClose }: { section: SectionId; current: string | null; onPick: (key: string | null) => void; onClose: () => void }) {
   const { t, api, timeAt } = usePrefs();
-  const [items, setItems] = useState<HistoryEntry[] | null>(null);
+  const [items, setItems] = useState<HistoryEntry[] | "down" | null>(null);
   useEffect(() => {
-    api<{ history: HistoryEntry[] }>(`/api/history?section=${section}`).then((j) => setItems(j.history)).catch(() => setItems([]));
+    api<{ history: HistoryEntry[]; down?: boolean }>(`/api/history?section=${section}`).then((j) => setItems(j.down ? "down" : j.history)).catch(() => setItems("down"));
   }, [api, section]);
   return (
     <Sheet title={t("brief.history")} onClose={onClose}>
       {!items ? (
         <div className="skeleton" style={{ height: 160 }} />
+      ) : items === "down" ? (
+        <p className="hint">{t("err.record")}</p>
       ) : (
         <div className="group">
           {items.map((h, i) => {

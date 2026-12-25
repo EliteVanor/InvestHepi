@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { LANGUAGES } from "../../src/lib/languages";
 import { pageLang } from "../../src/lib/page-lang";
-import { appStoryPath, readStoryLink, storyPath, storyUrl } from "../../src/lib/stories/link";
+import { appStoryPath, readStoryLink, storyUrl } from "../../src/lib/stories/link";
 import { storyQuestions } from "../../src/lib/stories/questions";
 import { storyText } from "../../src/lib/stories/text";
 import type { StoryCard } from "../../src/lib/stories/types";

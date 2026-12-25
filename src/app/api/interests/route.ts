@@ -23,7 +23,7 @@ const InterestList = z
   .max(12);
 
 export async function GET(req: Request) {
-  return gate(req, {}, async () => {
+  return gate(req, { own: true }, async () => {
     return Response.json({ interests: await loadInterests(), defaults: DEFAULT_INTERESTS });
   });
 }

@@ -1,7 +1,6 @@
 /** The picture chat apps show for a company's page: its name and what it does. No price: a preview is fetched by machines and kept for days. */
 import { ImageResponse } from "next/og";
 import { ShareFrame } from "@/components/share-frame";
-import { isLang, type LangCode } from "@/lib/languages";
 import { WHAT } from "@/lib/stock/industries";
 import { symbolFrom } from "@/lib/stock/path";
 import { whoIs } from "@/lib/stock/who";

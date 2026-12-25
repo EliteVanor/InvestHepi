@@ -41,7 +41,7 @@ export default function Privacy() {
           and Updated marks), your text size, high contrast and whether single keys work as shortcuts, your own up, flat or down picks, which money words you opened or missed (so the quick check can
           bring them back), and the last World, US and Vietnam briefings, glossary pages, day pages and the search page (without your words) so they open offline, which
           lessons you finished, whether you closed the &quot;New to investing?&quot; line, whether you read in Calm, Quick or Full, whether the app saves data, your home market, that somebody is signed in here (so the next visit opens on the right section), the stories you saved (their text and
-          links, at most 50), the stories you follow while you are signed out, and your listening speed. These stay on your device.
+          links, at most 50), the stories you follow while you are signed out, your listening speed, and how you left the page (the section, the chart range, which side panels are folded, the last chat). These stay on your device.
         </li>
         <li>
           <b>What you send to others:</b> a link carries the story and the language of its text, nothing about you. The small frame that a blog

@@ -1,5 +1,4 @@
 import { headers } from "next/headers";
-import { isLang, type LangCode } from "@/lib/languages";
 import { pageLang } from "@/lib/page-lang";
 import { LEARN } from "@/lib/terms/words";
 

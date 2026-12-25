@@ -7,7 +7,6 @@ import { ShareFrame } from "@/components/share-frame";
 import { appUrl } from "@/lib/app-url";
 import { guideIn } from "@/lib/guide/all";
 import { SIGNS } from "@/lib/guide/types";
-import { isLang } from "@/lib/languages";
 import { pageLang } from "@/lib/page-lang";
 
 export const dynamic = "force-dynamic";

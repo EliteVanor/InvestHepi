@@ -7,6 +7,7 @@ import { noteStrange, strangeLimited } from "../../src/lib/ratelimit";
 import { SYMBOL_LABELS } from "../../src/lib/symbols";
 import { ALIASES } from "../../src/lib/tickers";
 import { resetYahoo } from "../../src/lib/yahoo";
+import { holdClock } from "../redis-sim";
 
 const real = globalThis.fetch;
 let asked: string[] = [];
@@ -61,12 +62,14 @@ let asked: string[] = [];
   const { POST: search } = await import("../../src/app/api/search/route");
   const get = (path: string, ip: string) => new Request(`http://x.test${path}`, { headers: { "x-real-ip": ip } });
   const typed = (ip: string) => new Request("http://x.test/api/search", { method: "POST", headers: { "x-real-ip": ip }, body: JSON.stringify({ q: "", lang: "en" }) });
+  const goOn = holdClock();
   let status = 0;
   for (let i = 0; i < 5; i++) status = (await quotes(get(`/api/quotes?symbols=${codes(60, i * 60).map((c) => `Q${c}`.slice(0, 12)).join(",")}`, "9.9.9.4"))).status;
   assert.equal(status, 429, "300 made-up symbols in one go");
   for (let i = 0; i < 95; i++) status = (await search(typed("9.9.9.5"))).status;
   assert.equal(status, 429, "search has the limit of the price routes");
   assert.equal((await quotes(get("/api/quotes?symbols=QQZZ", "9.9.9.5"))).status, 200, "and its own counter: typing does not use up the prices");
+  goOn();
   globalThis.fetch = real;
   console.log("ASKING-SOURCES OK");
 })().catch((e) => {

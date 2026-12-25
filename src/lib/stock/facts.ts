@@ -31,7 +31,6 @@ import type { Who } from "./who";
 import { rowsOf, VND } from "../vndirect";
 import { SOURCE_NAMES } from "../source-names";
 
-type Row = Record<string, unknown>;
 const num = (v: unknown) => (typeof v === "number" ? v : NaN);
 const day = (v: unknown) => (/^\d{4}-\d{2}-\d{2}/.test(String(v)) ? String(v).slice(0, 10) : "");
 
