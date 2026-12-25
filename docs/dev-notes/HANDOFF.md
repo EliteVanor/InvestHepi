@@ -1004,3 +1004,17 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
 
 **Next.** V_49 (`docs/rounds-plan.md`), the week, with plan review 4 first. When the database is back: read the first real sentence sources and corrections by hand (`corrections`, and the `cites` of `story:<section>:<id>`). The front page has 1.2 kB left before the limit.
+
+## Dec 25 2026: the week on one page (branch `V_49-week-in-review`)
+
+**Asked.** The scheduled round V_49 of [`docs/rounds-plan.md`](../rounds-plan.md), with plan review 4. The approval covers the plan and the merge.
+
+**What changed.** `src/lib/week/` (math, read, terms, lines, view, play, words), `/week`, `/week/<date>` and its picture, `week-quiz.tsx`, the Sunday email (`renderWeekly`), a step in the brief lane on Saturdays (`scheduler.ts`). Rules are in `CLAUDE.md`: "The week" and "The opening lines".
+
+**Decisions.** Nothing is built on Saturday but the AI lines: the page is made when it is opened, so it works without the database. A week runs from Monday to Sunday and is over from Saturday 00:00 UTC. The email shows the shared calls of the week and no longer the hit rate of the reader's own interests in its subject.
+
+**Traps found.** A list without an entry says nothing about the one that is missing: name it (Spain). A made-up price table must be as long and sorted like the real one, or a test checks the wrong thing. A part that appears after loading needs its place from the start.
+
+**Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
+
+**Next.** V_50: briefings while the database is away (the section in the plan says what must be proven first). On the first Saturday after the database is back: read `week:<monday>` by hand, and the Sunday email. The front page has 1.1 kB left before the limit.

@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 const SHAPES: Record<string, string> = { zh: "zh-CN", ja: "ja-JP", ko: "ko-KR" };
 
 /** The dash of a Japanese range of dates is not in the picture's letters: it came out as an empty box. */
-const drawn = (s: string) => s.replace(/[～〜]/g, "–");
+export const drawn = (s: string) => s.replace(/[～〜]/g, "–");
 
 export function ShareFrame({ lang, right, foot, children }: { lang: string; right: string; foot: [string, string]; children: ReactNode }) {
   return (

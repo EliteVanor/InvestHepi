@@ -271,6 +271,27 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   const away = plain(await show(down, "vi"));
   assert.ok(away.includes(WEEK_WORDS.vi.down) && !away.includes(WEEK_WORDS.vi.none) && !away.includes(WEEK_WORDS.vi.callsNone), "unknown is not \"none\"");
   assert.ok(readFileSync("public/sw.js", "utf8").includes("|week|"), "it opens without a network");
+  // Found in this round. A Japanese range of dates has a dash the pictures cannot draw.
+  const { drawn } = await import("../../src/components/share-frame");
+  const { weekTitle } = await import("../../src/lib/week/view");
+  for (const { code } of LANGUAGES) assert.ok(!/[～〜]/.test(drawn(weekTitle(FROM, code))), code);
+  // "Listen" keeps its place before the browser has said that it can speak, so the text below does not move.
+  const { PagePlayer } = await import("../../src/components/page-player");
+  const { renderToString } = await import("react-dom/server");
+  assert.match(renderToString(createElement(PagePlayer, { items: [], lang: "en", words: { "nav.listen": "Listen" } })), /visibility:hidden[^>]*>.*Listen/);
+  // A quiz's kind is "term", which is also the class of an explained word: its answers were underlined like links.
+  assert.ok(readFileSync("src/components/quiz.tsx", "utf8").includes("quiz-opts q-${q.kind}") && !/\.quiz-opts\.(term|market|why)\b/.test(readFileSync("src/app/styles/1-core.css", "utf8")));
+  // Behind a password there is no search and no week, so nothing links to them.
+  const { GuideFoot } = await import("../../src/components/guide-foot");
+  const foot = () => renderToString(createElement(GuideFoot, { lang: "en", on: "long" }));
+  const had2 = { a: process.env.AUTH_SECRET, p: process.env.APP_PASSWORD };
+  delete process.env.AUTH_SECRET;
+  process.env.APP_PASSWORD = "made-up";
+  assert.ok(!/\/(search|week)\?/.test(foot()) && /\/today\?/.test(foot()));
+  delete process.env.APP_PASSWORD;
+  assert.ok(/\/search\?/.test(foot()) && /\/week\?/.test(foot()));
+  if (had2.a) process.env.AUTH_SECRET = had2.a;
+  if (had2.p) process.env.APP_PASSWORD = had2.p;
   console.log("WEEK PAGE OK");
   process.exit(0);
 })().catch((e) => {
