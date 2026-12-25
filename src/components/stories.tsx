@@ -18,12 +18,11 @@ import { calmStories } from "@/lib/reading";
 import { cardMembers, conceptSlug, marketChange, moveDay, storyDomId } from "@/lib/stories/view";
 import type { StoryCard } from "@/lib/stories/types";
 import type { Digest, Quote } from "@/lib/types";
-import { REPORT_KINDS, type ReportKind } from "@/lib/reports-view";
 import { nextBriefingRun } from "@/lib/timetable";
 import { IconArrow, IconEye, IconGlobe, IconHistory, IconNews, IconSparkles } from "./Icons";
 import { useAccount } from "./account";
 import { symName } from "./labels";
-import { optionalPart } from "./on-demand";
+import { optionalPart, PartMissing } from "./on-demand";
 import { usePrefs } from "./prefs";
 import { arrow, fmtPct } from "@/lib/format";
 import { useSimpler } from "./simpler";
@@ -38,6 +37,7 @@ import { cutPieces, Marked, useMarks, useTermSheet, type OpenTerm } from "./term
 
 const loadPast = () => import("./story-past").then((m) => m.Past);
 const Past = optionalPart(loadPast);
+const ReportForm = optionalPart(() => import("./report-form").then((m) => m.ReportForm), undefined, PartMissing);
 /** Below every story, so it comes with its own file. */
 const QuickCheck = optionalPart(() => import("./quick-check").then((m) => m.QuickCheck));
 
@@ -61,7 +61,7 @@ export function StoryList({ digest, quotes, onTicker, past = false, onAsk, asked
         <IconNews /> {t("story.heading")}
       </h2>
       <p className="story-trust">
-        {t("story.trust")} <a href={lang === "vi" ? "/about?lang=vi#honest" : "/about#honest"}>{t("story.howMade")}</a>
+        {t("story.trust")} <a href={`/how?lang=${lang}`}>{t("story.howMade")}</a>
       </p>
       <SinceLastRead cards={cards} marks={marks} />
       {cards.map((c) => (
@@ -359,52 +359,17 @@ export function DayLink({ section }: { section: Digest["section"] }) {
   );
 }
 
-/** "Report a problem": what was wrong and an optional note, sent to the owner (POST /api/report). No AI. */
+/** "Report a problem": the form comes when it is opened. */
 function ReportProblem({ card, section }: { card: StoryCard; section: Digest["section"] }) {
-  const { t, api, lang } = usePrefs();
+  const { t } = usePrefs();
   const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState<ReportKind | null>(null);
-  const [note, setNote] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "failed" | "limit">("idle");
   const formId = `${storyDomId(card.id)}-report`;
-  if (state === "sent") return <p className="story-report-done" role="status">{t("report.thanks")}</p>;
-  const send = async () => {
-    if (!kind) return;
-    setState("sending");
-    try {
-      await api("/api/report", { method: "POST", body: JSON.stringify({ section, storyId: card.id, title: card.title, kind, note, lang }) });
-      setState("sent");
-    } catch (e) {
-      setState(/429|limit/.test(String((e as Error)?.message)) ? "limit" : "failed");
-    }
-  };
   return (
     <div className="story-report">
       <button className="meta-link" aria-expanded={open} aria-controls={formId} onClick={() => setOpen((o) => !o)}>
         {t("report.open")}
       </button>
-      {open && (
-        <div className="story-report-form" id={formId}>
-          <div role="group" aria-label={t("report.what")} className="segmented">
-            {REPORT_KINDS.map((k) => (
-              <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
-                {t(`report.${k}`)}
-              </button>
-            ))}
-          </div>
-          <textarea value={note} maxLength={300} rows={2} placeholder={t("report.note")} aria-label={t("report.note")} onChange={(e) => setNote(e.target.value)} />
-          <div className="story-report-row">
-            <button className="btn-primary" disabled={!kind || state === "sending"} onClick={send}>
-              {state === "sending" ? t("report.sending") : t("report.send")}
-            </button>
-            {(state === "failed" || state === "limit") && (
-              <span className="bad" role="alert">
-                {t(state === "limit" ? "report.limit" : "report.failed")}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
+      <div id={formId} hidden={!open}>{open && <ReportForm card={card} section={section} />}</div>
     </div>
   );
 }

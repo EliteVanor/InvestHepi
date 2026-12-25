@@ -11,9 +11,9 @@ const path = require("node:path");
 const { chromium, devices } = require("playwright");
 const runs = Object.fromEntries(process.argv.slice(2).map((a) => a.split("=")));
 for (const u of Object.values(runs)) if (!/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(u)) throw new Error("local builds only");
-const PAGES = ["/", "/start", "/safe", "/learn", "/learn/etf", "/long", "/today", "/search", "/search#q=oil", `/day/${new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)}`, "/stock/PNJ.VN", "/stock/NVDA?with=AAPL", "/day/world", "/day/vn", "/tell/vn/pnj", "/tell/world/today?to=class", "/s/vn/none", "/s/world/oil", "/s/world/oil-d", "/install", "/about", "/privacy", "/terms", "/no-such-page"];
+const PAGES = ["/", "/start", "/safe", "/how", "/learn", "/learn/etf", "/long", "/today", "/corrections", "/search", "/search#q=oil", `/day/${new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)}`, "/stock/PNJ.VN", "/stock/NVDA?with=AAPL", "/day/world", "/day/vn", "/tell/vn/pnj", "/tell/world/today?to=class", "/s/vn/none", "/s/world/oil", "/s/world/oil-d", "/install", "/about", "/privacy", "/terms", "/no-such-page"];
 /** Pages the app promises to keep (public/sw.js). */
-const KEPT = ["/", "/start", "/safe", "/learn", "/learn/etf", "/long", "/today", "/search", "/day/world"];
+const KEPT = ["/", "/start", "/safe", "/how", "/learn", "/learn/etf", "/long", "/today", "/search", "/day/world"];
 const KEYS = new Set(["en", "en-more"].flatMap((f) => [...fs.readFileSync(path.join(__dirname, `../../src/lib/i18n/${f}.ts`), "utf8").matchAll(/^\s*"([a-z]\w*\.[\w.]+)":/gm)].map((m) => m[1])));
 const LANGS = ["en", "vi", "ja", "ko", "zh", "de", "fr", "es"];
 const bad = [];

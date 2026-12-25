@@ -391,7 +391,7 @@ export default async function StoryPage(props: Props) {
         </a>
       )}
       <p className="story-trust">
-        {t("story.trust")} <a href={lang === "vi" ? "/about?lang=vi#honest" : "/about#honest"}>{t("story.howMade")}</a>
+        {t("story.trust")} <a href={`/how?lang=${lang}`}>{t("story.howMade")}</a>
       </p>
       <StoryActions
         title={card.title}

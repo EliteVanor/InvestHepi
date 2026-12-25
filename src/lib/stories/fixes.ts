@@ -27,14 +27,14 @@ export interface Correction extends Fix {
   section: string;
   id: string;
   title: string;
-  /** The language of the title and the words. */
+  /** The language of the words, and of the title when it is another one. */
   lang: string;
+  titleLang?: string;
 }
 export const FIX_DAYS = 30;
 export const MOST_FIXES = 200;
 /** On one card, the newest first. */
 export const MOST_ON_CARD = 3;
-export const FIX_TEXT_MAX = 300;
 
 /** Figures that say something of their own in a card's text, each with the names in its sentence. */
 const figuresIn = (c: Pick<StoryCard, "what" | "why">) => {

@@ -169,7 +169,7 @@ export default async function DayPage(props: Props) {
           </article>
           {cards.length > 0 && (
             <p className="story-trust">
-              {t("story.trust")} <a href={lang === "vi" ? "/about?lang=vi#honest" : "/about#honest"}>{t("story.howMade")}</a>
+              {t("story.trust")} <a href={`/how?lang=${lang}`}>{t("story.howMade")}</a>
             </p>
           )}
           <StoryActions title={`${w.day}: ${name}`} text={w.dayNote} full={full} url={`/day/${section}?lang=${lang}`} lang={lang} words={{ share: t("nav.share"), copy: t("sp.copy"), print: t("sp.print"), copied: t("nav.copied") }} />

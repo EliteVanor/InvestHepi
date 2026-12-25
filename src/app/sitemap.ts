@@ -17,9 +17,9 @@ const US_PAGES = ["NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "AVGO
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = appUrl();
   if (!base) return [];
-  const pages = ["/", "/start", "/safe", "/learn", ...TERM_IDS.map((id) => `/learn/${id}`), "/install", "/about", "/privacy", "/terms"].map((p) => ({ url: `${base}${p}` }));
+  const pages = ["/", "/start", "/safe", "/how", "/learn", ...TERM_IDS.map((id) => `/learn/${id}`), "/install", "/about", "/privacy", "/terms"].map((p) => ({ url: `${base}${p}` }));
   if (!publicReading()) return pages;
-  pages.push(...["/today", "/search", "/long", ...LONG_IDS.map((i) => longPath({ i }))].map((p) => ({ url: `${base}${p}` })), ...LINK_SECTIONS.map((s) => ({ url: `${base}/day/${s}` })), ...[...BIG_VN, ...US_PAGES].map((s) => ({ url: `${base}${stockPath(s)}` })));
+  pages.push(...["/today", "/corrections", "/search", "/long", ...LONG_IDS.map((i) => longPath({ i }))].map((p) => ({ url: `${base}${p}` })), ...LINK_SECTIONS.map((s) => ({ url: `${base}/day/${s}` })), ...[...BIG_VN, ...US_PAGES].map((s) => ({ url: `${base}${stockPath(s)}` })));
   const digests = await Promise.all(LINK_SECTIONS.map((s) => sectionBriefing(s, s === "vn" ? "vi" : "en").catch(() => null)));
   return [...pages, ...digests.flatMap((d, i) => (d && !isStaleBriefing(d) ? (d.stories ?? []) : []).map((c) => ({ url: `${base}${storyPath(LINK_SECTIONS[i], c.id)}`, lastModified: c.explainedAt })))];
 }

@@ -18,8 +18,13 @@ export function Fixes({ fixes, t, when, lang, read = false }: { fixes?: Fix[]; t
             {f.text ? (
               <p lang={f.lang}>{f.text}</p>
             ) : (
-              <p>
-                {t("fix.was")} <q>{f.was}</q> {t("fix.now")} <q>{f.now}</q>
+              <p className="was-now">
+                <span>
+                  {t("fix.was")} <q>{f.was}</q>
+                </span>
+                <span>
+                  {t("fix.now")} <q>{f.now}</q>
+                </span>
               </p>
             )}
           </li>

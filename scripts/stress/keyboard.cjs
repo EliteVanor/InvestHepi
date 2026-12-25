@@ -8,7 +8,7 @@ const { chromium } = require("playwright");
 const base = process.argv[2] ?? "http://localhost:3112";
 if (!/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(base)) throw new Error("local builds only");
 const only = process.argv[3];
-const PAGES = ["/", "/start", "/safe", "/learn", "/learn/etf", "/long", "/today", "/search", "/search#q=oil", `/day/${new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)}`, "/stock/PNJ.VN", "/stock/NVDA?with=AAPL", "/day/vn", "/tell/vn/pnj", "/tell/world/today?to=class", "/s/world/oil", "/s/world/oil-d", "/install", "/about", "/privacy", "/terms"].filter((p) => !only || p === only);
+const PAGES = ["/", "/start", "/safe", "/how", "/learn", "/learn/etf", "/long", "/today", "/corrections", "/search", "/search#q=oil", `/day/${new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)}`, "/stock/PNJ.VN", "/stock/NVDA?with=AAPL", "/day/vn", "/tell/vn/pnj", "/tell/world/today?to=class", "/s/world/oil", "/s/world/oil-d", "/install", "/about", "/privacy", "/terms"].filter((p) => !only || p === only);
 const here = () => {
   let e = document.activeElement;
   if (!e || e === document.body) return null;

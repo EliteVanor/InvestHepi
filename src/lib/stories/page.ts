@@ -51,7 +51,7 @@ const MAX_KEPT = 500;
 const kept = new Map<string, { until: number; value: Promise<unknown> }>();
 
 /** One read per key per 5 minutes in this instance; a read that finds the store refusing is not kept. */
-function keep<T>(key: string, now: number, read: () => Promise<T>): Promise<T> {
+export function keep<T>(key: string, now: number, read: () => Promise<T>): Promise<T> {
   const had = kept.get(key);
   if (had && had.until > now) return had.value as Promise<T>;
   if (kept.size >= MAX_KEPT) for (const [k, v] of kept) if (v.until <= now || kept.size >= MAX_KEPT) kept.delete(k);

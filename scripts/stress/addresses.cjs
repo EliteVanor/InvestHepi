@@ -14,6 +14,8 @@ const PLACES = [
   ["/", ["story", "s", "lang", "q", "tab"]],
   ["/start", ["lang"]],
   ["/safe", ["lang"]],
+  ["/how", ["lang"]],
+  ["/corrections", ["lang"]],
   ["/learn", ["lang", "q"]],
   ["/install", ["lang"]],
   ["/long", ["i", "with", "y", "in", "from", "lang"]],

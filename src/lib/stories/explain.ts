@@ -17,7 +17,7 @@ import { type Cites, MOST_CITES, readMarks, sentencesOf, withoutMarks } from "./
 import { EXPLAIN_HINT, buildExplainSystem, buildExplainUser, contextText } from "./explain-prompt";
 import { candidates, type PastEvent } from "./past";
 import type { StoryCard, StoryScope } from "./types";
-import { FIX_TEXT_MAX } from "./fixes";
+import { FIX_TEXT_MAX } from "./fix-size";
 import { clip, conceptTerm } from "./view";
 
 export interface ExplainInput {

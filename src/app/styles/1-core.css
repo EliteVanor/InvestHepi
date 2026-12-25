@@ -520,18 +520,29 @@ td.num.stale { color: var(--label-3); text-decoration: underline dotted; }
 /* V_48: two outlets, two figures. A line on the left, no color: nobody is said to be wrong. */
 .differ { margin: 12px 0 0; padding: 2px 0 2px 12px; border-left: 2px solid var(--label-3); font-size: calc(14px * var(--read)); line-height: 1.45; overflow-wrap: anywhere; }
 .differ b { font-weight: 600; }
-.differ ul { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 4px; }
-.differ li { margin: 0; display: flex; flex-wrap: wrap; gap: 0 8px; }
+.differ ul, .legal .differ ul { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 4px; }
+.differ li, .legal .differ li { margin: 0; display: flex; flex-wrap: wrap; gap: 0 8px; }
 .differ li span, .differ small { color: var(--label-2); }
 .differ small { display: block; font-size: calc(13px * var(--read)); }
 .fixes { border-left-color: var(--accent); }
-.fixes p { margin: 2px 0 0; flex-basis: 100%; }
+.fixes p, .legal .fixes p { margin: 2px 0 0; flex-basis: 100%; font-size: inherit; }
+.fixes .was-now span, .was-now span { display: block; color: var(--label); }
 /* The number of a source after its sentence. The pressing area is 24 px high and wide, the line stays as it is. */
 .cite { position: relative; display: inline-block; min-width: 1.5em; margin: 0 1px 0 3px; padding: 0 3px; border-radius: 5px; background: var(--fill-2); color: var(--label-2); font-size: .68em; font-weight: 600; line-height: 1.5; text-align: center; vertical-align: .28em; text-decoration: none; font-variant-numeric: tabular-nums; }
 .cite::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: 24px; height: 24px; transform: translate(-50%, -50%); }
 .cite + .cite { margin-left: 5px; }
 .cite:hover { background: var(--accent-fill); color: #fff; }
 .cite-n { display: inline-block; min-width: 1.5em; margin-right: 6px; padding: 0 3px; border-radius: 5px; background: var(--fill-2); color: var(--label-2); font-size: .85em; font-weight: 600; text-align: center; }
+/* V_48, /how: the way of a story, and the record by section. */
+.legal .how-steps { list-style: none; margin: 8px 0 20px; padding: 0; display: grid; gap: 8px; counter-reset: s; }
+.legal .how-steps li { counter-increment: s; margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--fill-2); display: grid; grid-template-columns: 28px 1fr; align-items: center; }
+.how-steps li::before { content: counter(s); font-weight: 700; color: var(--accent); }
+@media (min-width: 720px) { .legal .how-steps { grid-template-columns: repeat(4, 1fr); } .legal .how-steps li { grid-template-columns: 1fr; align-content: start; gap: 4px; } }
+.legal .fix-list { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 20px; }
+.legal .fix-list li { margin: 0; padding: 0 0 16px; border-bottom: .5px solid var(--sep); }
+.legal .fix-list h2 { margin: 2px 0 6px; font-size: calc(18px * var(--read)); color: var(--label); }
+.legal .fix-list p { margin: 4px 0; }
+.fix-list small { color: var(--label-2); font-size: calc(14px * var(--read)); }
 .story-day { margin: 0 0 6px; color: var(--label-2); font-size: calc(13px * var(--read)); }
 .concept-body { display: grid; gap: 14px; padding-bottom: 8px; }
 .concept-plain { margin: 0; font-size: calc(16px * var(--read)); line-height: 1.55; }
