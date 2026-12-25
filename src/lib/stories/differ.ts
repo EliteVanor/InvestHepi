@@ -48,7 +48,7 @@ const VI = /[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽ�
 
 const MONEYS = new Set(Object.values(MONEY));
 
-interface Figure {
+export interface Figure {
   value: number;
   /** The size of the last digit that says something: 1000 for 14.000, 0.1 for 5.3, 1 for 137. */
   digit: number;
@@ -171,7 +171,7 @@ export function figuresOf(title: string): Figure[] {
   return out;
 }
 /** Rounding explains the difference, or there is none. */
-function agree(a: Figure, b: Figure): boolean {
+export function agree(a: Figure, b: Figure): boolean {
   if (a.value === b.value) return true;
   const gap = Math.abs(a.value - b.value);
   const big = Math.max(a.value, b.value);
@@ -186,7 +186,7 @@ const DEAL = /(?<!\p{L})(buys?|bought|acquires?|acquisition|deal|takeover|merger
 const oneSum = (all: Figure[], unit: string) => all.filter((f) => f.unit.startsWith(unit)).length === 1;
 
 /** Do two figures count the same thing? */
-function sameThing(a: Figure, b: Figure): boolean {
+export function sameThing(a: Figure, b: Figure): boolean {
   if (a.unit !== b.unit) return false;
   if (TOLL.has(a.unit) || a.unit === "since") return true;
   const same = (x?: string, y?: string) => !!x && x === y;
@@ -194,16 +194,24 @@ function sameThing(a: Figure, b: Figure): boolean {
   return (before && same(a.before[1], b.before[1])) || (before && same(a.after[0], b.after[0])) || (a.unit.startsWith("n:") && same(a.after[0], b.after[0]) && same(a.after[1], b.after[1]));
 }
 
+/** Two sets of names that share none: another place, another company. */
+export const apart = (a: Set<string>, b: Set<string>) => a.size > 0 && b.size > 0 && ![...a].some((x) => b.has(x));
+/** The figures of some texts without those that contradict each other there ("from 3% to 4%"): which one is meant cannot be known. */
+export function clearFigures(parts: string[]): Figure[] {
+  const all = parts.flatMap(figuresOf);
+  return all.filter((f) => !all.some((g) => g !== f && sameThing(f, g) && !agree(f, g)));
+}
+/** How far a price or an index went: it changes all day and corrects nothing. */
+export const isMove = (f: Figure) => f.before.some((w) => w === "↑" || w === "↓") && (f.unit.startsWith("%") || f.unit.startsWith("points") || [...MONEYS].some((m) => f.unit.startsWith(m)));
+
 /** The first thing the members of one story give different figures for, or null. Members: the newest first. */
 export function differOf(members: Pick<NewsItem, "title" | "titleOrig" | "source" | "link" | "publishedAt">[]): Differ | null {
   const told = members.map((m) => {
     const title = m.titleOrig ?? m.title;
     const lang = detectLang(title);
     const all = figuresOf(title);
-    // Two figures for one thing in one headline ("from 3% to 4%"): which one is meant cannot be known.
-    return { m, title, lang, all, codes: new Set([...title.matchAll(/\((?:[A-Za-z ]+:\s?)?([A-Z][A-Z0-9.]{0,5})\)/g)].map((c) => c[1])), names: namedIn(title, lang), figures: all.filter((f) => !all.some((g) => g !== f && sameThing(f, g) && !agree(f, g))) };
+    return { m, title, lang, all, codes: new Set([...title.matchAll(/\((?:[A-Za-z ]+:\s?)?([A-Z][A-Z0-9.]{0,5})\)/g)].map((c) => c[1])), names: namedIn(title, lang), figures: clearFigures([title]) };
   });
-  const apart = (a: Set<string>, b: Set<string>) => a.size > 0 && b.size > 0 && ![...a].some((x) => b.has(x));
   for (const [i, x] of told.entries())
     for (const f of x.figures) {
       const others = told.slice(i + 1).flatMap((y) => {

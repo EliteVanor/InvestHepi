@@ -13,10 +13,12 @@ import { alignMovers, headlineMentions } from "../movers";
 import { isMarketWide } from "../symbols";
 import type { Analysis, CalendarEvent, Direction, NewsItem, Quote, SectionId } from "../types";
 import type { Story } from "./cluster";
+import { type Cites, MOST_CITES, readMarks, sentencesOf, withoutMarks } from "./cite";
 import { EXPLAIN_HINT, buildExplainSystem, buildExplainUser, contextText } from "./explain-prompt";
 import { candidates, type PastEvent } from "./past";
 import type { StoryCard, StoryScope } from "./types";
-import { conceptTerm } from "./view";
+import { FIX_TEXT_MAX } from "./fixes";
+import { clip, conceptTerm } from "./view";
 
 export interface ExplainInput {
   scope: StoryScope;
@@ -35,6 +37,8 @@ export interface ExplainInput {
 }
 export interface ExplainResult {
   cards: StoryCard[];
+  /** V_48: per story id, the model's sentence that what readers were last told was wrong. */
+  corrections: Record<string, string>;
   bigPicture: string[];
   /** `sourceIds` index the members of the explained stories, flattened in story order. */
   movers: Analysis["movers"];
@@ -68,6 +72,7 @@ export const ExplainSchema = z.object({
       concepts: z.array(z.string()),
       source_ids: z.array(z.string()),
       importance: z.number(),
+      correction: z.string().optional(),
     }),
   ),
   movers: z.array(z.object({ ticker: z.string(), why: z.string(), source_ids: z.array(z.string()) })),
@@ -105,6 +110,7 @@ export function normalizeExplain(input: unknown): unknown {
         past_id: !past || /^(null|none|n\/a)$/i.test(past) ? null : past,
         different: str(s.different),
         ...(s.watch != null && str(s.watch).trim() ? { watch: str(s.watch) } : {}),
+        ...(s.correction != null && !/^(null|none|n\/a|)$/i.test(str(s.correction).trim()) ? { correction: str(s.correction) } : {}),
         concepts: strs(s.concepts),
         source_ids: strs(s.source_ids),
         importance: s.importance == null || s.importance === "" || !Number.isFinite(Number(s.importance)) ? 3 : Math.min(5, Math.max(1, Math.round(Number(s.importance)))),
@@ -183,11 +189,46 @@ export function untraceableNumbers(text: string, haystack: string): string[] {
 
 /** d. The text without the sentences that hold an untraceable number. */
 export function dropUntraceable(text: string, haystack: string): string {
-  return text
-    .split(/(?<=[.!?。])\s+/)
-    .filter((s) => s.trim() && !untraceableNumbers(s, haystack).length)
-    .join(" ")
-    .trim();
+  return sentencesOf(text)
+    .map((s) => s.trim())
+    .filter((s) => s && !untraceableNumbers(s, haystack).length)
+    .join(" ");
+}
+
+const figures = (text: string) => (text.match(NUM) ?? []).filter((tok) => !ignored(tok));
+/**
+ * e. V_48: a text of the card and where each of its sentences comes from. Marks leave the text; an id that is not a report of this story is
+ * dropped; a figure points to a report that has it, also when the model named another report or none (a figure from the price data has none).
+ */
+export function citedText(text: string, haystack: string, story: Story, known: Set<string>): { text: string; ids: string[][] } {
+  const kept = readMarks(text, known).filter((s) => !untraceableNumbers(s.text, haystack).length);
+  const has = (m: NewsItem, tok: string) => !untraceableNumbers(tok, `${m.title} ${m.summary ?? ""}`).length;
+  return {
+    text: kept.map((s) => s.text).join(" "),
+    ids: kept.map((s) => {
+      let ids = memberSources(s.ids, story);
+      for (const tok of figures(s.text)) {
+        const from = story.members.filter((m) => has(m, tok)).map((m) => m.id);
+        if (!from.length || from.some((id) => ids.includes(id))) continue;
+        ids = [from[0], ...ids];
+      }
+      return ids.slice(0, MOST_CITES);
+    }),
+  };
+}
+
+/** The card's short list of reports, numbered in the order they are met, and which sentence has which. Nothing when no sentence has one. */
+export function citesOf(what: string[][], why: string[][], story: Story): Cites | undefined {
+  const refs: Cites["refs"] = [];
+  const by = new Map(story.members.map((m) => [m.id, m]));
+  const number = (id: string) => {
+    const i = refs.findIndex((r) => r.id === id);
+    const m = by.get(id)!;
+    return i >= 0 ? i : refs.push({ id, source: m.source, link: m.link }) - 1;
+  };
+  const numbers = (l: string[][]) => l.map((ids) => ids.map(number).sort((a, b) => a - b));
+  const cites = { what: numbers(what), why: numbers(why) };
+  return refs.length ? { refs, ...cites } : undefined;
 }
 
 // --- the call ---
@@ -221,7 +262,9 @@ export async function explainStories(input: ExplainInput, route: Route): Promise
   const stories = input.stories.slice(0, shown);
   const explainedAt = input.now.toISOString();
   const cards: StoryCard[] = [];
+  const corrections: Record<string, string> = {};
   const done = new Set<number>();
+  const known = new Set(input.stories.flatMap((s) => s.members.map((m) => m.id)));
   for (const c of raw.stories) {
     const i = Number(c.story.replace(/^S/i, "")) - 1;
     const s = stories[i];
@@ -229,11 +272,17 @@ export async function explainStories(input: ExplainInput, route: Route): Promise
     if (!memberSources(c.source_ids, s).length) continue;
     done.add(i);
     const hay = `${memberText(s)}\n${context}`;
-    const clean = (t: string) => dropUntraceable(t, hay);
+    const clean = (t: string) => dropUntraceable(withoutMarks(t, known), hay);
     const past = pastFor(c.past_id, cands[i]);
     const watch = c.watch ? clean(c.watch) : "";
-    const what = clean(c.what);
-    if (!what) continue; // every sentence of "what happened" failed the number guard: no card beats an empty one
+    const what = citedText(c.what, hay, s, known);
+    const why = citedText(c.why, hay, s, known);
+    const cites = citesOf(what.ids, why.ids, s);
+    if (!what.text) continue; // every sentence of "what happened" failed the number guard: no card beats an empty one
+    // Only about a card that readers had, and its figures may also be the old card's: it says what was wrong.
+    const told = input.told?.[s.id];
+    const wrong = told && c.correction ? clip(dropUntraceable(withoutMarks(c.correction, known), `${hay}\n${told}`), FIX_TEXT_MAX) : "";
+    if (wrong) corrections[s.id] = wrong;
     cards.push({
       id: s.id,
       scope: input.scope,
@@ -243,8 +292,9 @@ export async function explainStories(input: ExplainInput, route: Route): Promise
       outletsAtExplain: s.outlets.length,
       title: clean(c.title) || s.members[0].title,
       outlets: s.outlets,
-      what,
-      why: clean(c.why),
+      what: what.text,
+      why: why.text,
+      ...(cites ? { cites } : {}),
       markets: alignMarkets(c.markets, input.market.quotes, s).map((m) => ({ ...m, text: clean(m.text) })),
       world: clean(c.world),
       past: past ? { id: past, different: clean(c.different) } : null,
@@ -260,13 +310,14 @@ export async function explainStories(input: ExplainInput, route: Route): Promise
   const allHay = `${stories.map(memberText).join("\n")}\n${context}`;
   const index = new Map(news.map((m, i) => [m.id, i]));
   const movers = alignMovers(
-    raw.movers.map((m) => ({ ticker: m.ticker, changePct: 0, why: dropUntraceable(m.why, allHay), sourceIds: m.source_ids.flatMap((id) => (index.has(id) ? [index.get(id)!] : [])) })),
+    raw.movers.map((m) => ({ ticker: m.ticker, changePct: 0, why: dropUntraceable(withoutMarks(m.why, known), allHay), sourceIds: m.source_ids.flatMap((id) => (index.has(id) ? [index.get(id)!] : [])) })),
     input.market.quotes,
     news,
   );
-  const lines = (xs: string[]) => xs.map((t) => dropUntraceable(t, allHay)).filter(Boolean);
+  const lines = (xs: string[]) => xs.map((t) => dropUntraceable(withoutMarks(t, known), allHay)).filter(Boolean);
   return {
     cards,
+    corrections,
     bigPicture: lines(raw.big_picture).slice(0, 3),
     movers,
     watch: lines(raw.watch),

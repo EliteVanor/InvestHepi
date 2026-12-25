@@ -6,12 +6,14 @@
  */
 import { isStaleBriefing, loadDigest } from "../briefings";
 import { multiUser } from "../mode";
-import { getJSON, storeDown, withMemo } from "../store";
+import { getJSON, prefetch, storeDown, withMemo } from "../store";
 import { cachedCards } from "../translate";
 import type { Digest } from "../types";
+import { CORRECTIONS_KEY, loadCorrections } from "./corrections";
+import { layFixes } from "./fixes";
 import type { LinkSection } from "./link";
 import { STORY_ID_RE } from "./link";
-import { loadCards } from "./store";
+import { cardKey, loadCards } from "./store";
 import { isAlive, type ShownStep, stepsBefore, stepsIn, type ThreadFile, threadsKey } from "./threads";
 import { type Sign, signOf } from "./thread";
 import type { StoryCard } from "./types";
@@ -24,7 +26,8 @@ export interface StoryView {
   /** Its neighbours in that briefing. */
   prev: { id: string; title: string } | null;
   next: { id: string; title: string } | null;
-  sources: { source: string; title: string; link: string }[];
+  /** `n`: the small number that stands for it in the text (V_48). */
+  sources: { source: string; title: string; link: string; n?: number }[];
   past: ThreadView | null;
   /** What the story is recognized by, for a reader who follows it. */
   sign?: Sign;
@@ -65,6 +68,9 @@ export const resetStoryPages = () => kept.clear();
 
 /** The section's stored briefing in `lang` (or as written, when no translation is cached). */
 export const sectionBriefing = (section: LinkSection, lang: string, now = Date.now()): Promise<Digest | null> => keep(`d:${section}:${lang}`, now, () => loadDigest(section, undefined, lang));
+
+/** Every correction of the last 30 days: one read in 5 minutes. */
+export const allFixes = (now = Date.now()) => keep("fixes", now, () => loadCorrections());
 
 /** The section's stories over days: one read in 5 minutes, whatever the number of stories, languages and pages. */
 export const sectionThreads = (section: LinkSection, now = Date.now()): Promise<ThreadFile | null> => keep(`t:${section}`, now, () => getJSON<ThreadFile>(threadsKey(section)).catch(() => null));
@@ -107,6 +113,11 @@ export async function readStoryPage(section: LinkSection, id: string, lang: stri
   return t ? { kind: "short", ...t } : r;
 }
 
+const numbered = (c: StoryCard, id: string) => {
+  const n = c.cites?.refs.findIndex((r) => r.id === id) ?? -1;
+  return n < 0 ? {} : { n: n + 1 };
+};
+
 export type CardRead = Exclude<StoryRead, { kind: "short" }>;
 /** The card alone. */
 export async function readStory(section: LinkSection, id: string, lang: string, now = Date.now()): Promise<CardRead> {
@@ -120,13 +131,17 @@ export async function readStory(section: LinkSection, id: string, lang: string, 
   if (d && i >= 0) {
     const members = cardMembers(cards[i], d.news);
     const sign = signOf(members.map((n) => n.titleOrig ?? n.title));
-    const sources = members.map((n) => ({ source: n.source, title: n.title, link: n.link }));
+    const sources = members.map((n) => ({ source: n.source, title: n.title, link: n.link, ...numbered(cards[i], n.id) }));
     // The translated briefing's cards keep the language they were written in as `lang`: the text is the briefing's.
     return { kind: "ok", view: { card: { ...cards[i], lang: d.language ?? cards[i].lang }, current: fresh, prev: fresh ? near(cards[i - 1]) : null, next: fresh ? near(cards[i + 1]) : null, sources, past: null, ...(sign ? { sign } : {}) } };
   }
   const card = await keep(`c:${section}:${id}:${lang}`, now, async () => {
-    const c = (await loadCards(section, [id], new Date(now)))[id];
-    if (!c || c.lang === lang) return c ?? null;
+    // The card and what the owner corrected, in one MGET.
+    await prefetch([cardKey(section, id), CORRECTIONS_KEY]);
+    const found = (await loadCards(section, [id], new Date(now)))[id];
+    if (!found) return null;
+    const [c] = layFixes([found], section, await loadCorrections().catch(() => null));
+    if (c.lang === lang) return c;
     const [t] = await cachedCards([c], lang);
     return t.what === c.what ? c : { ...t, lang };
   }).catch(() => null);

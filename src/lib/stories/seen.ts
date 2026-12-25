@@ -6,8 +6,11 @@ import type { StoryCard } from "./types";
 
 /** Story id → the `explainedAt` of the version the reader saw. */
 export type StorySeen = Record<string, string>;
-export type Mark = "new" | "updated";
-type Marked = Pick<StoryCard, "id" | "explainedAt" | "earlier">;
+/** "corrected" (V_48): the reader saw a version that was corrected since. */
+export type Mark = "new" | "updated" | "corrected";
+type Marked = Pick<StoryCard, "id" | "explainedAt" | "earlier" | "fixes">;
+/** When the card last said something else: written again, or corrected by hand. */
+const versionOf = (c: Marked) => (c.fixes ?? []).reduce((at, f) => (f.at > at ? f.at : at), c.explainedAt);
 
 /** A version older than this is forgotten (cards live 3 days, so nothing on screen is). */
 export const SEEN_KEEP_MS = 7 * 86400_000;
@@ -21,6 +24,7 @@ export function markOf(card: Marked, seen: StorySeen | undefined): Mark | null {
   if (!seen) return null;
   const at = seen[card.id];
   if (!at) return "new";
+  if ((card.fixes ?? []).some((f) => f.at > at)) return "corrected";
   return card.explainedAt > at && (card.earlier ?? []).some((e) => e.at >= at) ? "updated" : null;
 }
 
@@ -30,6 +34,6 @@ export function marksFor(cards: Marked[], seen: StorySeen | undefined): Record<s
 
 /** `seen` with these cards read, and old versions dropped. */
 export function remember(seen: StorySeen, cards: Marked[], now: number): StorySeen {
-  const all = { ...seen, ...Object.fromEntries(cards.map((c) => [c.id, c.explainedAt])) };
+  const all = { ...seen, ...Object.fromEntries(cards.map((c) => [c.id, versionOf(c)])) };
   return Object.fromEntries(Object.entries(all).filter(([, at]) => now - Date.parse(at) < SEEN_KEEP_MS));
 }

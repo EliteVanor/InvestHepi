@@ -95,6 +95,9 @@ export function marketChange(m: { changePct?: number }, quote?: { changePct?: nu
   return typeof live === "number" && Number.isFinite(live) ? live : m.changePct;
 }
 
+/** The session a quote's change belongs to (V_48): a change without its day says little on a holiday. */
+export const moveDay = (q?: { session?: string; history?: [string, number][] }): string | undefined => q?.session ?? q?.history?.[q.history.length - 1]?.[0]?.slice(0, 10);
+
 /**
  * The briefing's provider note ("Fell back after ...", or why the AI failed) is for the admin only: it names
  * models and can carry an error message, and visitors see only generic errors (v19 rows 16-20). Visitors get

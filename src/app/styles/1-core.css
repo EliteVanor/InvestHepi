@@ -524,6 +524,15 @@ td.num.stale { color: var(--label-3); text-decoration: underline dotted; }
 .differ li { margin: 0; display: flex; flex-wrap: wrap; gap: 0 8px; }
 .differ li span, .differ small { color: var(--label-2); }
 .differ small { display: block; font-size: calc(13px * var(--read)); }
+.fixes { border-left-color: var(--accent); }
+.fixes p { margin: 2px 0 0; flex-basis: 100%; }
+/* The number of a source after its sentence. The pressing area is 24 px high and wide, the line stays as it is. */
+.cite { position: relative; display: inline-block; min-width: 1.5em; margin: 0 1px 0 3px; padding: 0 3px; border-radius: 5px; background: var(--fill-2); color: var(--label-2); font-size: .68em; font-weight: 600; line-height: 1.5; text-align: center; vertical-align: .28em; text-decoration: none; font-variant-numeric: tabular-nums; }
+.cite::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: 24px; height: 24px; transform: translate(-50%, -50%); }
+.cite + .cite { margin-left: 5px; }
+.cite:hover { background: var(--accent-fill); color: #fff; }
+.cite-n { display: inline-block; min-width: 1.5em; margin-right: 6px; padding: 0 3px; border-radius: 5px; background: var(--fill-2); color: var(--label-2); font-size: .85em; font-weight: 600; text-align: center; }
+.story-day { margin: 0 0 6px; color: var(--label-2); font-size: calc(13px * var(--read)); }
 .concept-body { display: grid; gap: 14px; padding-bottom: 8px; }
 .concept-plain { margin: 0; font-size: calc(16px * var(--read)); line-height: 1.55; }
 .concept-example { padding: 12px 14px; border-radius: var(--radius-sm); background: var(--fill-2); border-left: 3px solid var(--accent); }
@@ -757,7 +766,7 @@ footer.foot { text-align: center; font-size: 12px; color: var(--label-3); margin
 
 /* V_31 New / Updated marks, sharing one story, and the quick check after the last card */
 .chip.mark { background: var(--accent-fill); color: #fff; }
-.chip.mark.updated { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.chip.mark:is(.updated, .corrected) { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .story-since { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 40px; margin: 0 0 12px; padding: 8px 14px; border-radius: 12px; background: var(--accent-tint); color: var(--accent); font-size: calc(14px * var(--read)); font-weight: 500; text-align: left; }
 .story-since svg { width: 14px; height: 14px; flex: none; transform: rotate(90deg); }
 .story-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }

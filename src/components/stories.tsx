@@ -13,8 +13,9 @@ import { langInfo } from "@/lib/languages";
 import { linkSection, storyPath, type LinkSection } from "@/lib/stories/link";
 import { storyQuestions } from "@/lib/stories/questions";
 import type { Mark } from "@/lib/stories/seen";
+import type { MsgKey } from "@/lib/i18n/core";
 import { calmStories } from "@/lib/reading";
-import { cardMembers, conceptSlug, marketChange, storyDomId } from "@/lib/stories/view";
+import { cardMembers, conceptSlug, marketChange, moveDay, storyDomId } from "@/lib/stories/view";
 import type { StoryCard } from "@/lib/stories/types";
 import type { Digest, Quote } from "@/lib/types";
 import { REPORT_KINDS, type ReportKind } from "@/lib/reports-view";
@@ -26,12 +27,14 @@ import { optionalPart } from "./on-demand";
 import { usePrefs } from "./prefs";
 import { arrow, fmtPct } from "@/lib/format";
 import { useSimpler } from "./simpler";
+import { Cited } from "./cited";
 import { Differ } from "./differ";
+import { Fixes } from "./fixes";
 import { QuickChip, StockLink } from "./stock-link";
 import { focusStory } from "./story-links";
 import { StoryTools } from "./story-tools";
 import { useStoryMarks } from "./story-marks";
-import { Marked, useMarks, useTermSheet, type OpenTerm } from "./terms";
+import { cutPieces, Marked, useMarks, useTermSheet, type OpenTerm } from "./terms";
 
 const loadPast = () => import("./story-past").then((m) => m.Past);
 const Past = optionalPart(loadPast);
@@ -86,8 +89,10 @@ function SinceLastRead({ cards, marks }: { cards: StoryCard[]; marks: Record<str
   );
 }
 
+const MARK = { new: "story.new", updated: "story.updated", corrected: "story.corrected" } as const satisfies Record<Mark, MsgKey>;
+
 function Story({ card, startOpen, mark, digest, quotes, onTicker, onAsk, canSimplify, textLang, onTerm }: { card: StoryCard; startOpen: boolean; mark?: Mark; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; onAsk?: (q: string, c: StoryCard) => void; canSimplify: boolean; textLang: string; onTerm: OpenTerm }) {
-  const { t, lang } = usePrefs();
+  const { t, lang, timeAt } = usePrefs();
   const [open, setOpen] = useState(startOpen);
   // Story pages are public only in accounts mode (lib/stories/page.ts publicReading).
   const pages = useAccount().mode === "multi";
@@ -98,10 +103,17 @@ function Story({ card, startOpen, mark, digest, quotes, onTicker, onAsk, canSimp
   // What a folded card shows comes first, so its words are the ones marked.
   const marks = useMarks([easy.what, easy.why, ...card.markets.map((m) => m.text), card.world, card.watch], textLang);
   const after = 2 + card.markets.length;
+  // The simpler text has other sentences: its sources are the ones under "More".
+  const cited = (text: string, i: number, cites?: number[][]) => (
+    <Cited text={text} cites={easy.on ? undefined : cites} refs={card.cites?.refs} label={(n, outlet) => t("cite.open", { n, outlet })} draw={(piece, from) => <Marked text={piece} pieces={cutPieces(marks?.[i], from, piece.length)} onTerm={onTerm} />} />
+  );
+  const days = card.markets.map((m) => moveDay(quotes.find((q) => q.symbol === m.symbol)) ?? card.explainedAt.slice(0, 10));
+  const oneDay = new Set(days).size === 1 ? days[0] : null;
+  const day = (d: string) => new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(d));
   return (
     <article className="card story" id={storyDomId(card.id)} data-place={card.id} tabIndex={-1} aria-labelledby={`${storyDomId(card.id)}-h`}>
       <div className="story-tags">
-        {mark && <span className={`chip mark ${mark}`}>{t(mark === "new" ? "story.new" : "story.updated")}</span>}
+        {mark && <span className={`chip mark ${mark}`}>{t(MARK[mark])}</span>}
         {card.kind === "interesting" && <span className="chip accent">{t("story.interesting")}</span>}
         <span className="chip" title={card.outlets.join(", ")}>
           {n === 1 ? t("story.outlet1") : t("story.outlets", { n })}
@@ -111,11 +123,12 @@ function Story({ card, startOpen, mark, digest, quotes, onTicker, onAsk, canSimp
         {card.title}
       </h3>
       <p className="story-what">
-        <Marked text={easy.what} pieces={marks?.[0]} onTerm={onTerm} />
+        {cited(easy.what, 0, card.cites?.what)}
       </p>
       <p className="kv">
-        <b>{t("story.why")}:</b> <Marked text={easy.why} pieces={marks?.[1]} onTerm={onTerm} />
+        <b>{t("story.why")}:</b> {cited(easy.why, 1, card.cites?.why)}
       </p>
+      <Fixes fixes={card.fixes} t={t} when={(at) => timeAt(at, { day: true })} lang={lang} read={mark === "corrected"} />
       <Differ said={card.differ} />
       <p className="story-simple" role="status">
         {easy.line}
@@ -143,9 +156,10 @@ function Story({ card, startOpen, mark, digest, quotes, onTicker, onAsk, canSimp
           {card.markets.length > 0 && (
             <div className="story-part">
               <h4>{t("story.markets")}</h4>
+              {oneDay && <p className="story-day">{t("story.moves", { day: day(oneDay) })}</p>}
               <ul className="story-mkts">
                 {card.markets.map((m, i) => (
-                  <MarketLine key={m.symbol} m={m} text={<Marked text={m.text} pieces={marks?.[2 + i]} onTerm={onTerm} />} quote={quotes.find((q) => q.symbol === m.symbol)} onTicker={onTicker} from={section ? { section, id: card.id } : undefined} />
+                  <MarketLine key={m.symbol} m={m} day={oneDay ? undefined : t("story.move", { day: day(days[i]) })} text={<Marked text={m.text} pieces={marks?.[2 + i]} onTerm={onTerm} />} quote={quotes.find((q) => q.symbol === m.symbol)} onTicker={onTicker} from={section ? { section, id: card.id } : undefined} />
                 ))}
               </ul>
             </div>
@@ -211,7 +225,7 @@ function Story({ card, startOpen, mark, digest, quotes, onTicker, onAsk, canSimp
 }
 
 /** One market the story moves: today's change from the same current quote the strip shows (the card's snapshot only when there is none), never the model's. */
-function MarketLine({ m, text, quote, onTicker, from }: { m: StoryCard["markets"][number]; text: ReactNode; quote?: Quote; onTicker: (s: string) => void; from?: { section: LinkSection; id: string } }) {
+function MarketLine({ m, day, text, quote, onTicker, from }: { m: StoryCard["markets"][number]; day?: string; text: ReactNode; quote?: Quote; onTicker: (s: string) => void; from?: { section: LinkSection; id: string } }) {
   const { t } = usePrefs();
   const chg = marketChange(m, quote);
   return (
@@ -228,10 +242,17 @@ function MarketLine({ m, text, quote, onTicker, from }: { m: StoryCard["markets"
       )}
       {/* An ETF stand-in is never a level: its % with "via <ETF>" (levelLabel's rule). */}
       {quote?.proxy && <span className="via" title={t("strip.via", { etf: quote.proxy })}>{t("strip.viaShort", { etf: quote.proxy })}</span>}
+      {day && <span className="via">{day}</span>}
       <span className="story-mkt-text">{text}</span>
     </li>
   );
 }
+
+/** The small number that stands in the text for this report. */
+const numberOf = (card: StoryCard, id: string) => {
+  const i = card.cites?.refs.findIndex((r) => r.id === id) ?? -1;
+  return i < 0 ? null : <span className="cite-n">{i + 1}</span>;
+};
 
 function Sources({ card, digest }: { card: StoryCard; digest: Digest }) {
   const { t } = usePrefs();
@@ -245,7 +266,7 @@ function Sources({ card, digest }: { card: StoryCard; digest: Digest }) {
             const href = safeHttpUrl(n.link);
             return (
               <li key={n.id}>
-                <span className="story-outlet">{n.source}</span>
+                <span className="story-outlet">{numberOf(card, n.id)}{n.source}</span>
                 {href ? (
                   <a href={href} target="_blank" rel="noreferrer" title={n.titleOrig} lang={newsLang(n)}>
                     {n.title}
