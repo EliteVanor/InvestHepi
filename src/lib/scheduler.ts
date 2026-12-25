@@ -38,6 +38,8 @@ import { LATE_AFTER_MIN, lastDigestMark, isPred, itemEnd, occurrences, openOccur
 import { SHARED_SECTIONS, type Interest, type SectionId } from "./types";
 import { activeUsers } from "./users";
 import { runMorningMail, SENT_KEY, SUBS_KEY } from "./morning-mail";
+import { linesWeek, nextLinesStep, runLinesStep } from "./week/lines";
+import { linesKey, type WeekLines } from "./week/lines-store";
 
 const MIN = 60_000;
 const GAP_MS = 65_000;
@@ -419,7 +421,7 @@ export interface TickResult {
   /** Grading failed this pass (recorded at `sched:gradeFail`, retried after a short back-off). */
   gradeError?: string;
   headlines?: number;
-  unit?: { slot: string; item: SlotItem; set?: string; ok: boolean; note?: string };
+  unit?: { slot: string; item: SlotItem | string; set?: string; ok: boolean; note?: string };
   chained?: boolean | string;
 }
 
@@ -434,7 +436,9 @@ export function runTick(opts: TickOptions = {}): Promise<TickResult> {
 /** The keys a tick reads before it knows whether anything is due. */
 function tickStateKeys(now: Date): string[] {
   const ms = now.getTime();
+  const week = linesWeek(ms);
   return [
+    ...(week ? [linesKey(week)] : []),
     ALERTS_KEY, DIGEST_KEY, SUBS_KEY, SENT_KEY, GRADE_KEY, GRADE_FAIL_KEY, "sched:lastUnit:pred", "sched:lastUnit:brief",
     ...headlineStateKeys(), ...FEED_STATE_KEYS, ...bigStateKeys(BIG_SCOPES, now),
     ...SHARED_SECTIONS.map((s) => `digest:${s}:en:last`),
@@ -490,17 +494,20 @@ async function tickOnce(opts: TickOptions): Promise<TickResult> {
     };
     // A big story (4+ outlets in 30 min, no card) takes the briefing lane only when no scheduled briefing is due.
     const big = units.brief ? null : await nextBigStory(t0);
-    const waitOf = async (lane: Lane) => (units[lane] || (lane === "brief" && big) ? Math.max(0, (await lastOf(lane)).at + GAP_MS - t0) : Infinity);
+    // V_49: the opening lines of the week's page, on Saturday, when the lane has nothing else to do.
+    const week = units.brief || big ? null : linesWeek(t0);
+    const step = week && nextLinesStep(await getJSON<WeekLines>(linesKey(week)), t0);
+    const waitOf = async (lane: Lane) => (units[lane] || (lane === "brief" && (big || step)) ? Math.max(0, (await lastOf(lane)).at + GAP_MS - t0) : Infinity);
     const [wp, wb] = await Promise.all([waitOf("pred"), waitOf("brief")]);
     if (wp === Infinity && wb === Infinity) return out;
     const lane: Lane = wp <= wb ? "pred" : "brief";
-    if (lane === "brief" && big) {
-      // Big-story unit: same 65 s gap; its own deadline is the marker's 2 h.
+    if (lane === "brief" && (big || step)) {
+      // Big-story unit: same 65 s gap; its own deadline is the marker's 2 h. The week's lines have none.
       if (wb > 0) await sleep(wb);
       const startedAt = clock().getTime();
       await setJSON("sched:lastUnit:brief", { at: startedAt, used120: false } satisfies LastUnit);
-      const a = await runBigStory(big, clock());
-      out.unit = { slot: `big:${big.scope}`, item: big.scope, ok: a.ok, note: a.note };
+      const a = big ? await runBigStory(big, clock()) : await runLinesStep(week!, step!, clock());
+      out.unit = { slot: big ? `big:${big.scope}` : `week:${week}`, item: big ? big.scope : step!, ok: a.ok, note: a.note };
     } else {
       const u = units[lane]!;
       const end = itemEnd(u.occ, u.item);
