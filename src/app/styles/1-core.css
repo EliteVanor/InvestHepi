@@ -517,6 +517,13 @@ td.num.stale { color: var(--label-3); text-decoration: underline dotted; }
 .story-title, .story-part, .story-what, .story-sources, .story-mkts, .story-trust, .news, .cal-ev, .cal-closed, .legal { overflow-wrap: anywhere; }
 .story-outlet { font-size: calc(12px * var(--read)); font-weight: 600; color: var(--label-2); }
 .story-sources a:hover { color: var(--accent); }
+/* V_48: two outlets, two figures. A line on the left, no color: nobody is said to be wrong. */
+.differ { margin: 12px 0 0; padding: 2px 0 2px 12px; border-left: 2px solid var(--label-3); font-size: calc(14px * var(--read)); line-height: 1.45; overflow-wrap: anywhere; }
+.differ b { font-weight: 600; }
+.differ ul { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 4px; }
+.differ li { margin: 0; display: flex; flex-wrap: wrap; gap: 0 8px; }
+.differ li span, .differ small { color: var(--label-2); }
+.differ small { display: block; font-size: calc(13px * var(--read)); }
 .concept-body { display: grid; gap: 14px; padding-bottom: 8px; }
 .concept-plain { margin: 0; font-size: calc(16px * var(--read)); line-height: 1.55; }
 .concept-example { padding: 12px 14px; border-radius: var(--radius-sm); background: var(--fill-2); border-left: 3px solid var(--accent); }

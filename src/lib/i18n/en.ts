@@ -199,6 +199,8 @@ export const en = {
   "plain.headline": "{n} stories from {m} outlets",
   "plain.trust": "Headlines as the outlets published them, grouped by story. AI has not explained them.",
   "plain.noAi": "No AI",
+  "differ.title": "Reports give different numbers",
+  "differ.note": "Newest first. A later report may only have newer numbers.",
   "plain.read": "Read at {outlet}",
   "sp.page": "Open as a page",
   "ask.story": "Ask about this story",

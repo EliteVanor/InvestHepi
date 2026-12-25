@@ -12,6 +12,7 @@ import { IconArrow, IconEye, IconGlobe, IconHistory } from "@/components/Icons";
 import { symName } from "@/components/labels";
 import { stockPath } from "@/lib/stock/who";
 import { arrow, fmtPct } from "@/lib/format";
+import { DifferList } from "@/components/differ-list";
 import { LinkedText } from "@/components/linked-text";
 import { LocalTime, StoryActions, StoryTerms } from "@/components/story-page";
 import { FollowButton } from "@/components/follow-button";
@@ -217,6 +218,11 @@ export default async function StoryPage(props: Props) {
         <h2 lang={lang}>{t("story.why")}</h2>
         <p id={storyDomId("why")} tabIndex={-1}>{linked(card.why)}</p>
         {beside(twin?.why)}
+        {card.differ && (
+          <div lang={lang}>
+            <DifferList said={card.differ} lang={lang} title={t("differ.title")} note={t("differ.note")} />
+          </div>
+        )}
         {past ? (
           <>
             <h2 lang={lang} id="so-far">

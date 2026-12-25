@@ -708,6 +708,8 @@ export const ja: Dict = {
   "plain.headline": "{m}媒体が伝えた{n}件のニュース",
   "plain.trust": "各媒体の見出しをニュースごとにまとめたものです。AIによる解説はありません。",
   "plain.noAi": "AI不使用",
+  "differ.title": "報道によって数字が違います",
+  "differ.note": "新しい順です。後の報道は、数字が新しくなっただけの場合もあります。",
   "plain.read": "{outlet}で読む",
   "sp.back": "今日のニュース",
   "sp.written": "作成：{time}",

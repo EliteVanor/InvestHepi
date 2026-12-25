@@ -708,6 +708,8 @@ export const ko: Dict = {
   "plain.headline": "{m}개 매체가 전한 뉴스 {n}개",
   "plain.trust": "각 매체의 제목을 뉴스별로 묶었습니다. AI가 설명한 내용은 없습니다.",
   "plain.noAi": "AI 미사용",
+  "differ.title": "보도마다 숫자가 다릅니다",
+  "differ.note": "최신순입니다. 나중 보도는 숫자가 새로 바뀐 것일 수 있습니다.",
   "plain.read": "{outlet}에서 읽기",
   "sp.back": "오늘의 뉴스",
   "sp.written": "작성: {time}",

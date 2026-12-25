@@ -26,6 +26,7 @@ import { optionalPart } from "./on-demand";
 import { usePrefs } from "./prefs";
 import { arrow, fmtPct } from "@/lib/format";
 import { useSimpler } from "./simpler";
+import { Differ } from "./differ";
 import { QuickChip, StockLink } from "./stock-link";
 import { focusStory } from "./story-links";
 import { StoryTools } from "./story-tools";
@@ -115,6 +116,7 @@ function Story({ card, startOpen, mark, digest, quotes, onTicker, onAsk, canSimp
       <p className="kv">
         <b>{t("story.why")}:</b> <Marked text={easy.why} pieces={marks?.[1]} onTerm={onTerm} />
       </p>
+      <Differ said={card.differ} />
       <p className="story-simple" role="status">
         {easy.line}
       </p>

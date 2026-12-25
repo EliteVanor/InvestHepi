@@ -9,6 +9,7 @@ import { isMarketWide } from "../symbols";
 import type { Quote } from "../types";
 import type { Story } from "./cluster";
 import { SHARED_PICK, shownStories, storyCompanies, type PickOpts } from "./pick";
+import { withDiffer } from "./differ";
 import type { PlainStory } from "./types";
 
 export const PLAIN_IMPORTANT = 8;
@@ -44,5 +45,5 @@ export function plainStories(stories: Story[], quotes: Quote[], macro: Quote[] =
   return picked
     .filter((s) => s.kind === "important" || interests || ++interesting <= PLAIN_INTERESTING)
     .sort((a, b) => (interests ? 0 : Number(a.kind === "interesting") - Number(b.kind === "interesting")))
-    .map((s) => ({ id: s.id, kind: s.kind, title: s.members[0].title, headId: s.members[0].id, outlets: s.outlets, at: s.lastSeen, links: links(s), symbols: marketsOf(s, [...quotes, ...macro]) }));
+    .map((s) => withDiffer<PlainStory>({ id: s.id, kind: s.kind, title: s.members[0].title, headId: s.members[0].id, outlets: s.outlets, at: s.lastSeen, links: links(s), symbols: marketsOf(s, [...quotes, ...macro]) }, s.members));
 }

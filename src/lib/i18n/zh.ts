@@ -708,6 +708,8 @@ export const zh: Dict = {
   "plain.headline": "{m}家媒体报道的{n}个故事",
   "plain.trust": "以下是各媒体发布的标题，按故事归类。AI尚未作出解释。",
   "plain.noAi": "未使用AI",
+  "differ.title": "各家报道的数字不同",
+  "differ.note": "最新的在前。较晚的报道可能只是用了更新的数字。",
   "plain.read": "在{outlet}阅读",
   "sp.back": "今日新闻",
   "sp.written": "写于{time}",

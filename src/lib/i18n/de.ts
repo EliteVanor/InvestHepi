@@ -708,6 +708,8 @@ export const de: Dict = {
   "plain.headline": "{n} Nachrichten aus {m} Medien",
   "plain.trust": "Schlagzeilen, wie die Medien sie veröffentlicht haben, nach Nachricht gruppiert. Die KI hat sie nicht erklärt.",
   "plain.noAi": "Ohne KI",
+  "differ.title": "Die Berichte nennen verschiedene Zahlen",
+  "differ.note": "Neueste zuerst. Ein späterer Bericht hat vielleicht nur neuere Zahlen.",
   "plain.read": "Bei {outlet} lesen",
   "sp.back": "Nachrichten von heute",
   "sp.written": "Verfasst: {time}",

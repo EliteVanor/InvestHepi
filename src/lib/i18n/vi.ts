@@ -708,6 +708,8 @@ export const vi: Dict = {
   "plain.headline": "{n} câu chuyện từ {m} báo",
   "plain.trust": "Tiêu đề do các báo đăng, được gom theo từng câu chuyện. AI chưa giải thích các tin này.",
   "plain.noAi": "Không dùng AI",
+  "differ.title": "Các báo đưa số liệu khác nhau",
+  "differ.note": "Mới nhất ở trên. Báo đăng sau có thể chỉ là có số mới hơn.",
   "plain.read": "Đọc trên {outlet}",
   "sp.back": "Tin hôm nay",
   "sp.written": "Viết lúc {time}",
