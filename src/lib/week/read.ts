@@ -192,10 +192,10 @@ export async function weekNumbers(monday: string, home: HomeId, now: Date): Prom
   return { moves, prices: priced };
 }
 
-export async function weekData(monday: string, lang: string, now = new Date()): Promise<WeekData> {
+/** `home`: the market the reader chose, where we know who reads (the email). */
+export async function weekData(monday: string, lang: string, now = new Date(), home = homeOf(lang)): Promise<WeekData> {
   const today = dayIn("UTC", now);
   const newest = lastWeek(today);
-  const home = homeOf(lang);
   const sunday = addDays(monday, 6);
   const [{ moves, prices: priced }, had] = await Promise.all([weekNumbers(monday, home, now), stored(monday, lang, now)]);
 

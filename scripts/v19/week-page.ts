@@ -60,7 +60,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   const { wordsOfWeek, termOfEvent } = await import("../../src/lib/week/terms");
   const { cleanLines, linesWeek, material, nextLinesStep, parseLines, runLinesStep } = await import("../../src/lib/week/lines");
   const { linesIn, linesKey } = await import("../../src/lib/week/lines-store");
-  const { weekGaps, weekMoves, weekShort } = await import("../../src/lib/week/view");
+  const { weekCalls, weekGaps, weekMoves, weekShort } = await import("../../src/lib/week/view");
   const { weekPlay } = await import("../../src/lib/week/play");
   const { WeekPage } = await import("../../src/components/week-page");
   const { finishedCloses } = await import("../../src/lib/today/read");
@@ -173,6 +173,20 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
     const aloud = JSON.stringify(weekPlay(d, code));
     assert.ok(!/undefined|\{\w+\}/.test(aloud) && !aloud.includes(WEEK_WORDS[code].calls), code);
   }
+
+  /* ---------------- the Sunday email: the same sentences in short */
+  const { renderWeekly } = await import("../../src/lib/alerts");
+  const { makeT } = await import("../../src/lib/i18n");
+  for (const { code } of LANGUAGES) {
+    const d = await weekData(FROM, code);
+    const mail = renderWeekly(d, makeT(code), code);
+    for (const part of [...weekShort(d, code), ...weekMoves(d, code), ...weekCalls(d, code), WEEK_WORDS[code].end]) assert.ok(mail.text.includes(part), `${code}: ${part}`);
+    assert.ok(!/undefined|NaN|\{\w+\}|mail\./.test(mail.text) && mail.html.includes(WEEK_WORDS[code].read) === false, `${code}: no button without an address of ours`);
+    assert.ok(mail.text.split(/\s+/).length < 330, `${code}: short`);
+    assert.ok(!renderWeekly(d, makeT(code), code, true).text.includes(WEEK_WORDS[code].calls), `${code}: a calm reader gets no calls`);
+  }
+  const yen = renderWeekly(await weekData(FROM, "en", new Date(), "jp"), makeT("en"), "en").text;
+  assert.ok(/Nikkei 225: [-+]/.test(yen) && yen.includes("JPY"), "the market the reader chose comes first, with its currency");
 
   /* ---------------- five words */
   assert.equal(termOfEvent({ title: "VN30 futures expiry" }), "futures");

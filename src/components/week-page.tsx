@@ -9,7 +9,7 @@ import { StoryActions } from "./story-page";
 import { signed, tone } from "@/lib/home-lines";
 import { HOME_MARKETS } from "@/lib/home-markets";
 import { makeT, type MsgKey } from "@/lib/i18n";
-import { langInfo, type LangCode } from "@/lib/languages";
+import { type LangCode } from "@/lib/languages";
 import { addDays } from "@/lib/markets";
 import { DAY_WORDS } from "@/lib/old-day/words";
 import { fillIn as fill } from "@/lib/one-stop";
@@ -19,12 +19,11 @@ import { STOCK_WORDS } from "@/lib/stock/words";
 import { storyDomId } from "@/lib/stories/view";
 import { termsIn } from "@/lib/terms/all";
 import type { TermId } from "@/lib/terms/ids";
-import { EARLY_CALLS } from "@/lib/track-view";
 import type { Move } from "@/lib/week/math";
 import { weekPath } from "@/lib/week/path";
 import type { WeekData } from "@/lib/week/read";
 import { weekPlay } from "@/lib/week/play";
-import { weekEnds, weekFormat, weekGaps, weekMoves, weekShort, weekTitle } from "@/lib/week/view";
+import { weekCalls, weekEnds, weekFormat, weekGaps, weekMoves, weekShort, weekTitle } from "@/lib/week/view";
 import { WEEK_WORDS } from "@/lib/week/words";
 
 const FIRST = 3;
@@ -42,7 +41,6 @@ export function WeekPage({ d, lang, oldest, other }: { d: WeekData; lang: LangCo
   const short = weekShort(d, lang);
   const gaps = weekGaps(d, lang);
   const hasYear = d.moves.some((m) => m.year !== undefined);
-  const pct = (n: number) => new Intl.NumberFormat(langInfo(lang).locale, { style: "percent", maximumFractionDigits: 0 }).format(n);
   const cell = (n: number | undefined, none: string) => (n === undefined ? none : <span className={`num st-${tone(n) || "flat"}`}>{signed(n, lang)}</span>);
   const row = (key: string, name: React.ReactNode, m: Move, year = hasYear) => (
     <tr key={key}>
@@ -69,8 +67,6 @@ export function WeekPage({ d, lang, oldest, other }: { d: WeekData; lang: LangCo
     </table>
   );
   const market = (m: WeekData["moves"][number]) => row(m.id, <><a href={stockPath(HOME_MARKETS[m.id].index, lang)}>{f.index(m.id)}</a> <small>{f.market(m.id)}</small></>, m);
-  const ends = (["right", "wrong", "small", "open"] as const).map((e) => [d.calls.ends[e] ?? 0, sw[e]] as const).filter(([n]) => n);
-  const r = d.calls.rate;
   const steps = [[addDays(d.monday, -7), w.before], [addDays(d.monday, 7), w.after]] as const;
   const open = (monday: string) => monday >= oldest && monday <= d.newest;
   const text = [title, "", ...short, "", ...weekMoves(d, lang), ...d.stories.flatMap((s) => ["", t(`sec.${s.section}` as MsgKey), ...s.list.map((x) => `• ${x.title}: ${x.line}`)])].join("\n");
@@ -190,12 +186,9 @@ export function WeekPage({ d, lang, oldest, other }: { d: WeekData; lang: LangCo
           <h2 id="wk-calls-h">{w.calls}</h2>
           {d.calls.n > 0 ? (
             <>
-              {ends.length > 0 && <p>{f.list(ends.map(([n, e]) => `${n} ${e}`))}</p>}
-              {r && (
-                <p>
-                  {fill(sw.callsRate, { p: pct(r.rate), n: r.n, a: pct(r.low), b: pct(r.high), u: pct(r.base) })} {r.n < EARLY_CALLS && sw.callsFew}
-                </p>
-              )}
+              {weekCalls(d, lang).map((x) => (
+                <p key={x}>{x}</p>
+              ))}
               <p className="day-src">{sw.callsNote}</p>
             </>
           ) : (

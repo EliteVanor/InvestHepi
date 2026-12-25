@@ -24,11 +24,11 @@ import { plainStories } from "./stories/plain";
 import { loadHoldings, positionsAsText } from "./portfolio";
 import { getJSON, releaseLock, setJSON, takeLock } from "./store";
 import { waitUntil } from "./lock-wait";
-import { computeStats, loadCalls, SHARED_CALLS } from "./track";
+import { SHARED_CALLS } from "./track";
 import { callsOf, loadPredictions } from "./predictions";
 import { multiUser } from "./users";
 import type { Analysis, Digest, Interest, NewsItem, SectionId } from "./types";
-import { callsKeyFor, currentCallsKey, currentInterestSet, interestHash, loadInterests, withHoldings } from "./interests";
+import { callsKeyFor, currentInterestSet, interestHash, loadInterests, withHoldings } from "./interests";
 import { basePrefix, interestBriefingStale, loadDigest, pretranslateSet, loadRules, prefixFor, RULES_TTL_MS, storeBriefing } from "./briefings";
 
 /** A returning user's briefing older than this is refreshed when they open the app. */
@@ -234,17 +234,12 @@ export async function refreshAll(sections: SectionId[] = ["interests", "world", 
 /** Email alerts that depend on fresh briefings, for the current user. */
 async function runAlerts(prevInterests: Digest | null | undefined) {
   const interests = await loadInterests();
-  const callsKey = await currentCallsKey();
-  const [i, w, u, cal, calls] = await Promise.all([
+  const [i, w, u, cal] = await Promise.all([
     loadDigest("interests"),
     loadDigest("world"),
     loadDigest("us"),
     getCalendar(interests).catch(() => ({ events: [] })),
-    loadCalls(callsKey),
   ]);
-  const stats = computeStats(calls);
-  const weekAgo = new Date(Date.now() - 7 * 86400_000).toISOString();
-  const week = calls.filter((c) => c.correct !== undefined && (c.gradedAt ?? "") >= weekAgo);
   const held = await loadHoldings().catch(() => []);
   const preds = await loadPredictions("interests").catch(() => []);
   return afterRefresh({
@@ -253,6 +248,5 @@ async function runAlerts(prevInterests: Digest | null | undefined) {
     digests: { interests: i, world: w, us: u },
     prevInterests,
     calendar: cal.events,
-    trackSummary: { graded: stats.graded, hitRate: stats.hitRate, weekGraded: week.length, weekHits: week.filter((c) => c.correct).length },
   });
 }

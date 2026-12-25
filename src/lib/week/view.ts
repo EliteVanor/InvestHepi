@@ -10,6 +10,8 @@ import { fillIn as fill } from "../one-stop";
 import { SYMBOL_LABELS } from "../symbols";
 import { daysOf } from "./math";
 import type { MarketWeek, WeekData } from "./read";
+import { STOCK_WORDS } from "../stock/words";
+import { EARLY_CALLS } from "../track-view";
 import { WEEK_WORDS } from "./words";
 
 const at = (d: string) => new Date(`${d}T12:00:00Z`);
@@ -74,3 +76,15 @@ export const weekTitle = (monday: string, lang: LangCode) => {
 };
 /** A close from before this day is dated in the table: it is not the end of the week. */
 export const weekEnds = (monday: string) => addDays(monday, 4);
+
+/** How our model's calls of the week ended, and how often they were right next to "always up". Empty without calls. */
+export function weekCalls({ calls }: Pick<WeekData, "calls">, lang: LangCode): string[] {
+  const sw = STOCK_WORDS[lang];
+  const pct = (n: number) => new Intl.NumberFormat(langInfo(lang).locale, { style: "percent", maximumFractionDigits: 0 }).format(n);
+  const ends = (["right", "wrong", "small", "open"] as const).flatMap((e) => (calls.ends[e] ? [`${calls.ends[e]} ${sw[e]}`] : []));
+  const r = calls.rate;
+  return [
+    ...(ends.length ? [weekFormat(lang).list(ends)] : []),
+    ...(r ? [`${fill(sw.callsRate, { p: pct(r.rate), n: r.n, a: pct(r.low), b: pct(r.high), u: pct(r.base) })}${r.n < EARLY_CALLS ? ` ${sw.callsFew}` : ""}`] : []),
+  ];
+}

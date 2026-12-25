@@ -27,11 +27,20 @@ import { newsItemsOf } from "./stories/view";
 import { delJSON, getJSON, setJSON } from "./store";
 import { termsIn } from "./terms/all";
 import { wordOfDay } from "./terms/daily";
-import { SHARED_SECTIONS, type CalendarEvent, type Digest, type Interest, type Outlook } from "./types";
+import { SHARED_SECTIONS, type CalendarEvent, type Digest, type Interest, type Outlook, type Settings } from "./types";
 import { dayIn, NY } from "./dates";
 import type { DayView } from "./day-view";
 import { nextTradingDay } from "./markets";
 import { escapeHtml } from "./escape-html";
+import { calTitle } from "@/components/calendar-labels";
+import { isHomeId } from "./home-id";
+import { DAY_WORDS } from "./old-day/words";
+import { STOCK_WORDS } from "./stock/words";
+import { lastWeek } from "./week/math";
+import { weekPath } from "./week/path";
+import { weekData, type WeekData } from "./week/read";
+import { weekCalls, weekFormat, weekMoves, weekShort, weekTitle } from "./week/view";
+import { WEEK_WORDS } from "./week/words";
 
 export type PriceOp = "above" | "below" | "pct_up" | "pct_down";
 
@@ -422,7 +431,6 @@ export interface RefreshContext {
   digests: Partial<Record<"interests" | "world" | "us", Digest | null>>;
   prevInterests?: Digest | null;
   calendar: CalendarEvent[];
-  trackSummary?: { graded: number; hitRate: number | null; weekGraded: number; weekHits: number };
 }
 
 export async function afterRefresh(ctx: RefreshContext, now = new Date()) {
@@ -443,12 +451,14 @@ export async function afterRefresh(ctx: RefreshContext, now = new Date()) {
     out.alerts = (await dispatch(events, settings, lang, now)).sentKeys.length;
   }
 
-  // Weekly recap: Sunday evening ET.
+  // The week in short: Sunday evening ET.
   if (settings.weeklyRecap && weekday === "Sun" && mins >= 17 * 60) {
     const key = `weekly:${date}`;
     const ledger = await loadLedger(now);
     if (!ledger.keys.includes(key)) {
-      const mail = renderWeekly(ctx, t, lang, now);
+      const prefs = await getJSON<Settings>(ukey("settings"));
+      const week = await weekData(lastWeek(dayIn("UTC", now)), lang, now, isHomeId(prefs?.home) ? prefs.home : undefined);
+      const mail = renderWeekly(week, t, lang, prefs?.reading === "calm");
       out.weekly = await sendTracked(settings, key, "weekly", mail.subject, mail, now);
     }
   }
@@ -552,7 +562,8 @@ export async function sendTestEmail(to: string) {
 const TONE = { up: "#1d7131", down: "#c90014", neutral: "#b83000" } as const;
 const ACTION_TONE: Record<string, keyof typeof TONE> = { BUY: "up", ADD: "up", HOLD: "neutral", WAIT: "neutral", TRIM: "down", SELL: "down", AVOID: "down" };
 
-function shell({ lang, preheader, title, body, t }: { lang: LangCode; preheader: string; title: string; body: string; t: T }): string {
+/** `to`: where the button leads, when not to the front page. */
+function shell({ lang, preheader, title, body, t, to }: { lang: LangCode; preheader: string; title: string; body: string; t: T; to?: { path: string; label: string } }): string {
   const url = appUrl();
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${escapeHtml(title)}</title>
@@ -566,7 +577,7 @@ function shell({ lang, preheader, title, body, t }: { lang: LangCode; preheader:
 <tr><td class="card" style="background:#ffffff;border-radius:20px;padding:28px 26px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1d1d1f">
 <div class="tx" style="font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-0.02em;margin:0 0 16px">${escapeHtml(title)}</div>
 ${body}
-${url ? `<div style="margin-top:24px"><a href="${escapeHtml(url)}" style="display:inline-block;background:#0071e3;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:11px 20px;border-radius:999px">${escapeHtml(t("mail.open"))}</a></div>` : ""}
+${url ? `<div style="margin-top:24px"><a href="${escapeHtml(url + (to?.path ?? ""))}" style="display:inline-block;background:#0071e3;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:11px 20px;border-radius:999px">${escapeHtml(to?.label ?? t("mail.open"))}</a></div>` : ""}
 </td></tr>
 <tr><td class="mu" style="padding:16px 8px;font:12px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#6e6e73;text-align:center">${escapeHtml(t("mail.footer"))}<br>${escapeHtml(t("foot.disclaimer"))}</td></tr>
 </table></td></tr></table></body></html>`;
@@ -744,22 +755,24 @@ export function renderSectionMail(sectionId: MailSection, d: Digest, calls: Outl
   );
 }
 
-export function renderWeekly(ctx: RefreshContext, t: T, lang: LangCode, _now: Date) {
-  const ts = ctx.trackSummary;
-  const hit = ts?.weekGraded ? Math.round((ts.weekHits / ts.weekGraded) * 100) : null;
-  const stat = (big: string, label: string) =>
-    `<td style="width:48%;padding:14px;background:#f5f5f7;border-radius:14px" class="bg"><div class="tx" style="font-size:28px;font-weight:700;letter-spacing:-0.02em">${escapeHtml(big)}</div><div class="mu" style="font-size:13px;color:#6e6e73">${escapeHtml(label)}</div></td>`;
-  const stats = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${stat(hit == null ? "–" : `${hit}%`, t("mail.weekHit", { n: ts?.weekGraded ?? 0 }))}<td style="width:4%;font-size:0">&nbsp;</td>${stat(ts?.hitRate == null ? "–" : `${Math.round(ts.hitRate * 100)}%`, t("mail.allTimeHit", { n: ts?.graded ?? 0 }))}</tr></table>`;
-  const headlines = (["interests", "world", "us"] as const)
-    .map((s) => ctx.digests[s])
-    .filter((x): x is Digest => !!x)
-    .map((x) => row(`<span class="mu" style="color:#6e6e73;font-size:13px">${escapeHtml(t(`sec.${x.section}` as MsgKey))}</span><br>${escapeHtml(x.analysis.headline)}`))
-    .join("");
-  const cal = ctx.calendar.slice(0, 8).map((e) => row(escapeHtml(e.title), escapeHtml(calWhen(e, lang)), e.importance === 3 ? "down" : undefined)).join("");
-  const body = `${stats}${headlines ? section(t("mail.whereWeStand"), table(headlines)) : ""}${cal ? section(t("mail.weekAhead"), table(cal)) : ""}`;
-  return {
-    subject: t("mail.weeklySubject", { p: hit == null ? "–" : `${hit}%` }),
-    html: shell({ lang, preheader: t("mail.weeklyTitle"), title: t("mail.weeklyTitle"), body, t }),
-    text: `${t("mail.weeklyTitle")}\n${t("mail.weekHit", { n: ts?.weekGraded ?? 0 })}: ${hit ?? "–"}%\n\n${ctx.calendar.slice(0, 8).map((e) => `${e.date} ${e.title}`).join("\n")}`,
-  };
+/** The Sunday email: the week's page (`/week`) in short, in the same sentences. Calm readers get no calls. Pure. */
+export function renderWeekly(d: WeekData, t: T, lang: LangCode, calm = false) {
+  const w = WEEK_WORDS[lang];
+  const f = weekFormat(lang);
+  const title = weekTitle(d.monday, lang);
+  const short = weekShort(d, lang);
+  const p = (x: string) => `<p class="tx" style="margin:0 0 12px;font-size:16px;line-height:1.5">${escapeHtml(x)}</p>`;
+  const small = (x: string) => `<div class="mu" style="margin:6px 0 10px;font-size:13px;line-height:1.5;color:#6e6e73">${escapeHtml(x)}</div>`;
+  const name = (s: string) => t(`sec.${s}` as MsgKey);
+  // Two parts that say the same: the opening lines, or without them the story of each section that went on longest.
+  const told = d.lines.length ? d.lines.map((s) => ({ head: name(s.section), lines: s.lines })) : d.stories.map((s) => ({ head: name(s.section), lines: [`${s.list[0].title}: ${s.list[0].line}`] }));
+  const moves = weekMoves(d, lang);
+  const calls = calm ? [] : weekCalls(d, lang);
+  const ahead = d.ahead.days.flatMap((x) => x.events.map((e) => ({ title: calTitle(t, e), when: f.day(x.date) }))).slice(0, 8);
+  const planned = `${DAY_WORDS[lang].planned}: ${f.range(d.ahead.from, d.ahead.to)}`;
+  const body = `${short.map(p).join("")}${told.length && d.lines.length ? small(w.byAi) : ""}${told.map((s) => section(s.head, s.lines.map(p).join(""))).join("")}${
+    moves.length ? section(w.numbers, table(moves.map((m) => row(escapeHtml(m))).join(""))) : ""
+  }${calls.length ? section(w.calls, calls.map(p).join("") + small(STOCK_WORDS[lang].callsNote)) : ""}${ahead.length ? section(planned, table(ahead.map((e) => row(escapeHtml(e.title), escapeHtml(e.when))).join(""))) : ""}${section(w.end, "")}`;
+  const text = [title, "", ...short, ...(d.lines.length ? ["", w.byAi] : []), ...told.flatMap((s) => ["", s.head, ...s.lines.map((l) => `• ${l}`)]), "", w.numbers, ...moves, ...(calls.length ? ["", w.calls, ...calls] : []), ...(ahead.length ? ["", planned, ...ahead.map((e) => `${e.when}: ${e.title}`)] : []), "", w.end].join("\n");
+  return { subject: title, html: shell({ lang, preheader: short[0] ?? title, title, body, t, to: { path: weekPath(lang, d.monday), label: w.read } }), text: `${text}\n${appUrl() ?? ""}${appUrl() ? weekPath(lang, d.monday) : ""}`.trim() };
 }
