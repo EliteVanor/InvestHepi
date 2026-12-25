@@ -31,7 +31,7 @@ A person with little time and no finance background understands what moved the m
  [R] = starts with a plan review
 ```
 
-An arrow means the later round uses, or follows on from, the earlier one. Review 2 (Dec 23) moved find and share before threads, because the database still refuses. Review 3 (Dec 24) moved lighter before threads, for the same reason and to make room.
+An arrow means the later round uses, or follows on from, the earlier one. Review 2 (Dec 23) moved find and share before threads, because the database still refuses. Review 3 (Dec 24) moved lighter before threads, for the same reason and to make room. Review 4 (Dec 25) kept the order and filled the open slot.
 
 ## Schedule
 
@@ -53,7 +53,7 @@ An arrow means the later round uses, or follows on from, the earlier one. Review
 | Dec 24 20:00 | Thu 12:00 | `V_47-story-threads` | Follow a story over days | R4 R5 |
 | Dec 25 01:00 | Thu 17:00 | `V_48-evidence` | Who said it, what was corrected | R10 |
 | Dec 25 06:00 | Thu 22:00 | `V_49-week-in-review` | **Review 4.** The week in five minutes | R4 R7 |
-| Dec 25 11:00 | Fri 03:00 | `V_50-open-slot` | What review 4 found most valuable | review decides |
+| Dec 25 11:00 | Fri 03:00 | `V_50-open-slot` | Briefings while the database is away | R1 R3 R6 |
 | Dec 25 16:00 | Fri 08:00 | `V_51-final-test` | Last stress test and final report. Merged by 18:30, report by 18:45 | all |
 
 If a number is taken, use the next free one. A fix right after a merge keeps the round's number.
@@ -86,7 +86,7 @@ Each round's walk is done as one or more of them, in a real browser, from the fr
 4. Core first, in the order given. Then stretch. Then the reserve list. Size stays as set: about two V_31s, see "How big a round is".
 5. Every feature works in four states: normal, database refusing (`UPSTASH_REDIS_REST_URL=http://127.0.0.1:9`), AI refusing, and no network where the page can open offline. A missing number is left out with one line that says so. Never estimate one.
 6. All 8 languages in the same round. Plain words: short sentences, one idea each, no unexplained term.
-7. Free tiers only. A simulated weekday stays under 5,000 Redis commands (4,516 at V_47) and first load under 160 kB (157.8 at V_47). Tests check both. New pages are their own routes or load on demand.
+7. Free tiers only. A simulated weekday stays under 5,000 Redis commands (4,516 at V_48) and first load under 160 kB (158.8 at V_48). Tests check both. New pages are their own routes or load on demand.
 8. New outside data: test the endpoint first, one shared cached read per source, a time limit, and the source and date shown next to the number.
 
 **Settled by Khoi, not up for change.** The wording of the calls stays. Email only, no web push. No streaks, no bias ratings, no comments, no paid tier.
@@ -311,8 +311,20 @@ On Dec 21 the three sessions together used up a whole window by 23:19 UTC. Khoi 
 **Done when** every number comes from a stored record (a test traces them), and the cost is three AI calls a week plus translation.
 **Review 4 also decides V_50.**
 
-### V_50: open slot
-What review 4 finds most valuable: a failing walk, a feature that waited for the database, or the top of the reserve list. If the database is back, the first job is to look at threads, evidence and the week with real cards, and repair what real data breaks. Write the section here before building it, in the same form as the others.
+### V_50: briefings while the database is away (decided by review 4)
+**Goal.** A reader learns why the markets moved, also on a day when the database refuses. **Why.** It has refused since Dec 16. The page shows headlines and prices, and leaves out the one thing it exists for.
+**Today.** While the store is down `available()` offers no model, because the store counts tokens and requests. The tick does nothing.
+**First, 30 minutes: can it work?** Read the current documentation of Next's data cache (`unstable_cache`, or what replaced it) and Vercel's limits for it on the free plan. Prove on a local production build, with two server processes on one cache, that a value written by one is read by the other. What only production can show is written down as not verified, and the feature must be harmless if it fails there.
+**Build**
+1. One small module that keeps a briefing outside the database: written at most once per section every 6 hours, by the first request after that, never while a reader waits. So at most 12 briefings a day for all readers together.
+2. The AI call uses the same prompt, the same number guard and the same sentence sources as always. A fixed small allowance per process replaces the counts of the store. No predictions, no emails and no interest sets in this state: they need records.
+3. The page says that this is a briefing without a memory: no "since your last visit", no steps of a story, no corrections.
+4. As soon as the database answers, everything goes the normal way again, and nothing from this cache is written into it.
+
+**If the database is back on Dec 25,** the first job is another one: read threads, sentence sources, corrections and the week with real cards by hand, and repair what real data breaks. Then build this for the next outage.
+**If it cannot be proven,** leave it out, write down why, and use the round for repairs.
+**Walk.** Linh opens Vietnam while the store refuses and can say why the VN-Index fell.
+**Done when** the test with a refusing store shows an AI card, a second request within 6 hours makes no AI call, and a refusing AI still gives the plain headlines.
 
 ### V_51: final test and report
 No new features. All ten walks, the four states, 8 languages, a security pass, the simulated day, dependencies checked for known holes, dead code and stale docs removed. README, About and Privacy match the product. Stop changing code at 18:00 UTC, merged by 18:30.
@@ -331,7 +343,7 @@ V_34 built all of these but one: the record as a picture, the printable day, two
 
 ## Risks
 
-- **The database.** Unknown reset day. Every round must be worth merging without it. Threads, evidence and the week are tested on made-up and recorded data until then.
+- **The database.** Unknown reset day (perhaps Jan 1, if the free month is a calendar month). Every round must be worth merging without it. Threads, evidence and the week are tested on made-up and recorded data until then.
 - **The usage limit** can stop a round midway. Commit and push after each item.
 - **Eighteen merges in four days.** V_41 and V_51 are there for that. Each round can be reverted alone. If a stress test finds the base unsteady, the next round becomes repairs.
 - **Too much on the front page.** New things get their own pages. The front page may gain one line per round at most, and review 2 and 4 remove what earns no place.
