@@ -90,8 +90,17 @@ globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
   assert.equal(since(s).total, 1);
 
   /* ---- the database refuses: the owner hears it, the reader keeps the page */
+  const had = JSON.stringify(await loadCorrections());
+  const { resetStoreGuard } = await import("../../src/lib/store");
+  resetStoreGuard(); // a server that has just started remembers no list
   refusing = true;
   assert.equal((await post(good)).status, 503);
+  // Ten seconds later the database is back: writes get through again, reads still rest until the minute is over.
+  refusing = false;
+  clock.ms += 10_000;
+  assert.equal((await post(good)).status, 503, "the list could not be read, so it must not be written");
+  assert.equal(JSON.stringify(await loadCorrections()), had, "nothing was lost");
+  assert.equal((await post(good)).status, 200, "the next try works at once");
   console.log("v48 corrections OK");
   process.exit(0);
 })();

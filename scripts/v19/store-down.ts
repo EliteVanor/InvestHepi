@@ -125,7 +125,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   const put = await settingsRoute.PUT(new Request("http://localhost/api/settings", { method: "PUT", headers: { "x-app-password": "pw" }, body: JSON.stringify({ timeZone: "Asia/Ho_Chi_Minh" }) }));
   assert.equal(put.status, 503, "the reader is told the change didn't save");
   assert.equal(((await put.json()) as { error: string }).error, "store");
-  assert.ok(redisCalls > w0, "the write tried Redis although it was marked down");
+  assert.ok(redisCalls > w0, "the save asked Redis although it was marked down");
 
   /* a request that only reads (or spent AI on an answer) still gets its answer when a side write is lost */
   clock.ms += 5_000;

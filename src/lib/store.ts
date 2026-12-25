@@ -78,6 +78,16 @@ const mark = () => ({ until: 0, since: 0, error: "", lastFail: 0 });
 const down = { read: mark(), write: mark() };
 type Way = keyof typeof down;
 const unsaved = new Set<string>();
+/**
+ * V_48: a refused read looks like "nothing there". Whoever adds one entry to such a list and saves it would replace everything that Redis
+ * holds, and that write gets through as soon as Redis is back, while reads still rest (`force` below). So a key of this kind that was read
+ * blind (refused, and no copy in memory) is not written: the save counts as lost and the reader is asked to try again.
+ */
+const GROWS = /^(u:[^:]+:)?(users|settings|interests|portfolio|chats|calls(:.+)?|alerts:(settings|log|pending|ledger)|mail:(subs|sent)|reports:.+|corrections|threads:.+|said:.+|.+:history|concepts:all)$/;
+const blind = new Set<string>();
+const readBlind = (key: string) => {
+  if (GROWS.test(key) && memGet(key) === null) blind.add(key);
+};
 const mem = new Map<string, { v: unknown; exp: number }>();
 /** What readers need first in an outage: the live headline lists and the rule-based copy are evicted last. */
 const pinned = (key: string) => key.startsWith("news:") || key.endsWith(":rules");
@@ -171,6 +181,7 @@ export function resetStoreGuard() {
   down.read = mark();
   down.write = mark();
   unsaved.clear();
+  blind.clear();
   mem.clear();
 }
 
@@ -227,9 +238,13 @@ export async function getJSON<T>(key: string): Promise<T | null> {
         count();
         const got = (await r.get<T>(key)) ?? null;
         keepRead(key, got);
+        blind.delete(key);
         return got;
       },
-      () => memGet<T>(key),
+      () => {
+        readBlind(key);
+        return memGet<T>(key);
+      },
     );
   } else {
     try {
@@ -261,10 +276,16 @@ export async function getMany<T>(keys: string[]): Promise<(T | null)[]> {
         async () => {
           count();
           const res = await r.mget<(T | null)[]>(...want);
-          want.forEach((k, i) => keepRead(k, res[i] ?? null));
+          want.forEach((k, i) => {
+            keepRead(k, res[i] ?? null);
+            blind.delete(k);
+          });
           return res;
         },
-        () => want.map((k) => memGet<T>(k)),
+        () => {
+          want.forEach(readBlind);
+          return want.map((k) => memGet<T>(k));
+        },
       );
       want.forEach((k, i) => {
         out.set(k, got[i] ?? null);
@@ -291,6 +312,21 @@ export async function prefetch(keys: string[]): Promise<void> {
 export async function setJSON<T>(key: string, value: T, ttlSec?: number): Promise<void> {
   if (redis) {
     const r = redis;
+    if (blind.has(key)) {
+      // Lost, but Redis is asked again now (`force`): when it answers, the reader's next try works.
+      await viaRedis(
+        "read",
+        async () => {
+          count();
+          keepRead(key, (await r.get(key)) ?? null);
+          blind.delete(key);
+        },
+        () => {},
+        true,
+      );
+      markLost();
+      return;
+    }
     keepWrite(key, value, ttlSec);
     await viaRedis(
       "write",
