@@ -326,7 +326,7 @@ function CaughtUp({ digest }: { digest: Digest }) {
   const { t, timeAt } = usePrefs();
   const cards = digest.stories ?? [];
   const outlets = new Set(cards.flatMap((c) => c.outlets)).size;
-  const next = nextBriefingRun(digest.section, Date.now());
+  const next = digest.noMemory ? null : nextBriefingRun(digest.section, Date.now()); // without the database the timetable rests
   return (
     <p className="story-done" role="note" data-place="end">
       <b>{t("story.done")}</b> {t("story.doneCount", { n: cards.length, m: outlets })}{" "}

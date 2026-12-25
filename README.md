@@ -129,6 +129,7 @@ About 15 minutes, all free.
    - `GROQ_API_KEY` and/or `GEMINI_API_KEY`
    - `APP_PASSWORD`: the site asks for it once per browser, so strangers can't spend your AI quota
    - `CRON_SECRET`: a long random string. Vercel sends it with its scheduled calls, which turns the scheduler on.
+   - `BRIEFINGS_WITHOUT_DATABASE=1` (optional): when the database's free month is used up, AI normally rests until it is back. With this, World, US and Vietnam get a short-lived AI briefing about every 6 hours meanwhile.
 
    Then redeploy.
 5. **Backup scheduler and late alerts (recommended)**: set `TICK_SECRET` in Vercel, then create a free [cron-job.org](https://cron-job.org) job that calls `GET https://YOUR-APP/api/cron/tick?src=cron-job.org` every 30 minutes with the header `Authorization: Bearer YOUR_TICK_SECRET` and email on failure. The tick answers 503 when a run is late, so you hear about it. For the GitHub backup, add repository secrets `APP_URL` and `CRON_SECRET`.

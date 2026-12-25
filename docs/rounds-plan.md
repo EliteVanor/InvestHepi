@@ -312,6 +312,8 @@ On Dec 21 the three sessions together used up a whole window by 23:19 UTC. Khoi 
 **Review 4 also decides V_50.**
 
 ### V_50: briefings while the database is away (decided by review 4)
+
+**Done on Dec 25, and shipped switched off:** the owner decides with `BRIEFINGS_WITHOUT_DATABASE` ([log](rounds-log.md)).
 **Goal.** A reader learns why the markets moved, also on a day when the database refuses. **Why.** It has refused since Dec 16. The page shows headlines and prices, and leaves out the one thing it exists for.
 **Today.** While the store is down `available()` offers no model, because the store counts tokens and requests. The tick does nothing.
 **First, 30 minutes: can it work?** Read the current documentation of Next's data cache (`unstable_cache`, or what replaced it) and Vercel's limits for it on the free plan. Prove on a local production build, with two server processes on one cache, that a value written by one is read by the other. What only production can show is written down as not verified, and the feature must be harmless if it fails there.

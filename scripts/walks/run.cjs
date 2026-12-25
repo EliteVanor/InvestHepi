@@ -30,7 +30,15 @@ for (const w of walks) if (w.size && !["large", "largest"].includes(w.size)) thr
 (async () => {
   const browser = await chromium.launch();
   let failed = 0;
+  let skipped = 0;
+  // `needs`: a switch that this server reports as on (/api/status). Without it the walk makes no sense here.
+  const status = await (await fetch(`${base}/api/status`)).json();
   for (const w of walks) {
+    if (w.needs && !status[w.needs]) {
+      skipped++;
+      console.log(`  skip ${w.who}: ${w.does} (this server has no ${w.needs})`);
+      continue;
+    }
     const context = await browser.newContext({ viewport: { width: w.width, height: w.height ?? 780 }, hasTouch: w.width < 720, colorScheme: w.dark ? "dark" : "light", locale: w.lang, ...(w.zone ? { timezoneId: w.zone } : {}) });
     await context.addInitScript((o) => {
       if (localStorage.getItem("ih-lang")) return;
@@ -71,6 +79,6 @@ for (const w of walks) if (w.size && !["large", "largest"].includes(w.size)) thr
     await context.close();
   }
   await browser.close();
-  console.log(failed ? `${failed} of ${walks.length} walks failed` : `All ${walks.length} walks done`);
+  console.log(failed ? `${failed} of ${walks.length} walks failed` : `All ${walks.length - skipped} walks done${skipped ? `, ${skipped} skipped` : ""}`);
   process.exit(failed ? 1 : 0);
 })();
