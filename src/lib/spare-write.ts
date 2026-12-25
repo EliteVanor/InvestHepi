@@ -47,7 +47,8 @@ export function writeSpare(section: SharedSection, now = Date.now()): Promise<Sp
   return job;
 }
 
-async function claim(what: string, turn: number, now: number): Promise<"mine" | "claimed" | "spent"> {
+/** `may`: asked when the claim is free, before it is taken. A no leaves it free for the next reader. */
+async function claim(what: string, turn: number, now: number, may: () => Promise<boolean> = async () => true): Promise<"mine" | "claimed" | "spent"> {
   for (let n = 1; n <= TRIES; n++) {
     const key = claimKey(what, turn, n);
     const had = await getOutside<Claim>(key);
@@ -55,6 +56,7 @@ async function claim(what: string, turn: number, now: number): Promise<"mine" | 
       if (now - had.at < AGAIN_MS) return "claimed";
       continue;
     }
+    if (!(await may().catch(() => false))) return "spent";
     const id = randomUUID();
     await putOutside<Claim>(key, { id, at: now });
     await new Promise((r) => setTimeout(r, spareClock.settleMs));
@@ -94,9 +96,8 @@ export async function spareIn(section: SharedSection, lang: string, onSpend: () 
 }
 async function translateOnce(section: SharedSection, lang: string, key: string, k: Kept, onSpend: () => Promise<boolean>, now: number): Promise<Digest | null> {
   newTurn(turnOf(now));
-  if (asked.tr >= SPARE_TR_REQUESTS || (await claim(`${section}:${lang}`, turnOf(k.at), now)) !== "mine") return (await readKept(key))?.digest ?? null;
-  if (!(await onSpend().catch(() => false))) return null;
-  const digest = await leaveNoTrace(() => asked.tr < SPARE_TR_REQUESTS && ++asked.tr > 0, () => translateDigest(k.digest, lang));
+  if (asked.tr >= SPARE_TR_REQUESTS || (await claim(`${section}:${lang}`, turnOf(k.at), now, onSpend)) !== "mine") return (await readKept(key))?.digest ?? null;
+  const digest = await leaveNoTrace(() => asked.tr < SPARE_TR_REQUESTS && ++asked.tr > 0, () => translateDigest(k.digest, lang, 45_000));
   return (await putOutside<Kept>(key, { at: k.at, digest }))?.digest ?? digest;
 }
 

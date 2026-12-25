@@ -121,6 +121,8 @@ console.warn = () => {};
   assert.deepEqual([ai, counted], [afterDe, 1], "read from the shelf, nothing spent");
   assert.equal((await spareIn("us", "fr", async () => false, clock.ms))!.language, "en", "over the reader's limit: as written");
   assert.equal(ai, afterDe);
+  assert.equal((await spareIn("us", "fr", spend, clock.ms))!.language, "fr", "the next reader is not blocked by the one who was over the limit");
+  const afterFr = ai;
 
   /* AI refuses: the plain headlines stay, one more try after half an hour, then rest until the next turn */
   aiRefuses = true;
@@ -135,7 +137,7 @@ console.warn = () => {};
   const twice = ai;
   assert.equal(await writeSpare("world", clock.ms + 90 * 60_000), "spent");
   assert.equal(ai, twice);
-  assert.ok(ai - tried <= SPARE_REQUESTS && tried - afterDe <= SPARE_REQUESTS);
+  assert.ok(ai - tried <= SPARE_REQUESTS && tried - afterFr <= SPARE_REQUESTS);
   aiRefuses = false;
 
   /* the cache fails or forgets everything: no AI at all, and readers still get their headlines */
