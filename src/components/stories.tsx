@@ -48,7 +48,7 @@ export function StoryList({ digest, quotes, onTicker, past = false, onAsk, asked
   const all = digest.stories ?? [];
   const calm = reading === "calm";
   const cards = calm ? calmStories(all, asked) : all;
-  const marks = useStoryMarks(digest, !past && !calm);
+  const marks = useStoryMarks(digest, !past && !calm && !digest.noMemory);
   // The past-event block's code and library come once the page is quiet, so opening a card doesn't wait for them.
   useEffect(() => {
     const id = window.setTimeout(() => void loadPast().catch(() => {}), 3000);
@@ -326,7 +326,7 @@ function CaughtUp({ digest }: { digest: Digest }) {
   const { t, timeAt } = usePrefs();
   const cards = digest.stories ?? [];
   const outlets = new Set(cards.flatMap((c) => c.outlets)).size;
-  const next = nextBriefingRun(digest.section, Date.now());
+  const next = digest.noMemory ? null : nextBriefingRun(digest.section, Date.now()); // without the database the timetable rests
   return (
     <p className="story-done" role="note" data-place="end">
       <b>{t("story.done")}</b> {t("story.doneCount", { n: cards.length, m: outlets })}{" "}

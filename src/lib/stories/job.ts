@@ -15,7 +15,7 @@ import { type Correction, withFixes } from "./fixes";
 import { keepCorrections } from "./corrections";
 import { explainStories } from "./explain";
 import { INTERESTS_PICK, SHARED_PICK, pickForRun, selectCards, storyCompanies } from "./pick";
-import { prefetch } from "../store";
+import { asideOf, prefetch } from "../store";
 import { linkSection } from "./link";
 import { indexKey, indexStories, loadCards, loadRun, runKey, saveCards, saveRun, type RunRecord } from "./store";
 import { signOfNews } from "./thread";
@@ -86,7 +86,9 @@ export function carryEarlier(next: StoryCard, old: StoryCard | undefined): Story
 
 export async function runStories(scope: StoryScope, o: RunOpts): Promise<StoryRun> {
   // The index, the last run and the section's threads in one command.
-  const shared = linkSection(scope);
+  // V_50: a briefing written while the database is away has no past and leaves nothing for later: no threads, corrections or new words.
+  const alone = !!asideOf();
+  const shared = alone ? null : linkSection(scope);
   await prefetch([indexKey(scope), runKey(scope), ...(shared ? [threadsKey(shared)] : [])]);
   const threads = shared ? await loadThreads(shared) : null;
   const stories = await indexStories(scope, o.headlines, o.now);
@@ -108,7 +110,7 @@ export async function runStories(scope: StoryScope, o: RunOpts): Promise<StoryRu
   // The built-in glossary explains its own words (V_34): AI writes only the others.
   const terms = r.cards.flatMap((c) => c.concepts);
   const builtIn = terms.map(conceptSlug).filter(termForSlug);
-  const slugs = await writeConcepts(terms.filter((t) => !termForSlug(conceptSlug(t))), storyLang(o.section), o.route, o.now, scope === o.section).catch(() => [] as string[]);
+  const slugs = alone ? [] : await writeConcepts(terms.filter((t) => !termForSlug(conceptSlug(t))), storyLang(o.section), o.route, o.now, scope === o.section).catch(() => [] as string[]);
   // A chip only for a concept that has a card (the daily cap or a failed call leaves some unwritten).
   const written = new Set([...builtIn, ...slugs]);
   const signs = new Map(explain.map((s) => [s.id, signOfNews(s.members)] as const));

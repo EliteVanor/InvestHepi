@@ -497,6 +497,7 @@ export const de: Dict = {
   "ai.showRules": "Neueste Schlagzeilen mit einfacher regelbasierter Zusammenfassung ansehen",
   "ai.rulesBanner": "Du siehst eine regelbasierte Zusammenfassung: neueste Schlagzeilen und Kurse, nach einfachen Stichwortregeln sortiert, ohne KI-Analyse. Die Einschätzungen sind grob.",
   "ai.pausedBanner": "KI-Briefings sind gerade pausiert. Diese Zusammenfassung entsteht aus den neuesten Schlagzeilen und Kursen nach einfachen Regeln, ohne KI.",
+  "ai.noMemoryBanner": "Unsere Datenbank ist gerade nicht erreichbar, deshalb hat diese Übersicht kein Gedächtnis: Sie zeigt nicht, wie eine Nachricht weiterging, was seit deinem letzten Besuch neu ist oder was korrigiert wurde. Etwa alle 6 Stunden kommt eine neue.",
   "store.unsaved": "Das konnte gerade nicht gespeichert werden. Bitte versuche es in ein paar Minuten erneut.",
   "ui.reload": "Seite neu laden",
   "ui.loadFailed": "Das ließ sich nicht öffnen. Prüfe deine Verbindung oder lade die Seite neu.",

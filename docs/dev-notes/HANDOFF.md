@@ -1018,3 +1018,17 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
 
 **Next.** V_50: briefings while the database is away (the section in the plan says what must be proven first). On the first Saturday after the database is back: read `week:<monday>` by hand, and the Sunday email. The front page has 1.1 kB left before the limit.
+
+## Dec 25 2026: briefings while the database is away (branch `V_50-briefings-without-store`)
+
+**Asked.** The scheduled round V_50 of [`docs/rounds-plan.md`](../rounds-plan.md), as plan review 4 wrote it. The approval covers the plan and the merge.
+
+**What changed.** `src/lib/keep-outside.ts` (Next's data cache as a shelf), `spare.ts` (read), `spare-write.ts` (write, claims, allowance), `leaveNoTrace` in `store.ts`, `/api/digest` and `/api/translate`, one banner, `briefingsWithoutDatabase` in `/api/status`, `scripts/walks/pretend.cjs`. Rules are in `CLAUDE.md`: "Briefings while the database is away".
+
+**Decisions.** It ships switched off (`BRIEFINGS_WITHOUT_DATABASE`), because the owner kept the store guard on Dec 20 and has not answered whether this may be an exception. A Vietnamese reader gets the Vietnam briefing as it was written, other languages are translated once and kept.
+
+**Traps found.** `unstable_cache` runs its function on a miss and makes the caller wait: the function here only hands over what was brought. It also gives out values past their time, so the reader of a value checks its age. A window of 12 hours can touch three turns of 6. The Vietnam briefing is written in Vietnamese, so a pretend AI must answer in the language it is asked for.
+
+**Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
+
+**Next.** V_51, the final test. For the owner: turn the switch on or leave it. After turning it on: open Vietnam twice, a minute apart, and look for the line about the missing memory.

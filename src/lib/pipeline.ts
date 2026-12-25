@@ -169,6 +169,9 @@ export const moodOf = (score?: number): Analysis["mood"] => (score == null ? "mi
 /** A refresh result: the new briefing, flagged when AI failed and readers kept the previous AI one. */
 export type Refreshed = Digest & { keptAi?: boolean };
 
+/** V_50: a shared section's briefing with nothing stored (lib/spare.ts decides when, and keeps it outside the database). */
+export const buildAlone = (section: SharedSection, now: Date): Promise<Digest> => buildDigest({ section, interests: SECTION_GROUPS[section], lang: "en", callsKey: SHARED_CALLS[section], now, route: "shared" });
+
 /** Refresh one shared section in one language. */
 export async function refreshShared(section: SectionId, lang: string, now = new Date(), route: Route = "shared", only?: string[]): Promise<Refreshed> {
   const shared = section as SharedSection;
