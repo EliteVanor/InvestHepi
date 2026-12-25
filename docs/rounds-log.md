@@ -44,6 +44,74 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **What earns no place on the front page?** Nothing was removed. The lines above the news (lessons, reading mode) each close with one tap and stay closed. The week gets no block there: one line at the weekend, when no market is open.
 - **Question looked up:** is there proof that a digest that ends, or a weekly one, helps people who avoid the news? No study was found, only opinions from the trade. On looking at prices less often: early experiments found that people who look often take less risk, and later ones did not always repeat it ([review of failed repeats](https://www.cambridge.org/core/product/5DCAF0528D2344B78EC9A0BE83681384/core-reader), seen in a search summary). So the page says "this is the week, and here it ends". It does not say that reading weekly makes anybody a better investor.
 
+## V_51: the final test (Dec 25 2026)
+
+No new features. The whole product was checked, what broke was repaired, and the docs match it again.
+
+**Found and fixed**
+
+- **"Can't be read" looked like "you have none".** While the database refuses, a signed-in reader saw no holdings, the default interests, no alerts and a track record of zero. Worse: who saved such a form after the database came back replaced their real list with it, and the stories a reader follows were wiped from the device. Now such a request answers 503, the page says in 8 languages that the saved record can't be read, and there is no button that saves. What the server still has in memory is shown as before. Signed-out visitors keep the defaults. The live site was in this state today: the database answers now and then.
+- **Settings, Alerts** stayed an empty box for good when it could not load. It says why.
+- **Packages:** `npm audit` had 5 findings, now 0 (nodemailer 10, next 15.5.31, postcss 8.5). The risk was small here: production sends mail through Resend, and postcss runs only while building.
+- **Dead code:** 8 functions, 13 texts in 8 languages, 3 styles and unused imports in 28 files are gone. `noUnusedLocals` is on, so ci refuses new ones.
+- **Docs:** README said that Seoul, Shanghai and Mumbai have no holiday table (they do since V_38). `/week`, `/today`, `/long` and `/search` were missing from About, two pages from the Vietnamese README. A test now compares page names, calendars, terms and past events with the code.
+- **Two tests could fail by chance.** They count up to a limit per minute, and a run that crossed a full minute started counting again.
+
+**Checked on the final code**
+
+- 50 of 50 reader walks, and Linh's walk from V_50 on its own server.
+- A signed-in reader while the database refuses, in 8 languages: 64 of 64 checks.
+- Every page in four states (normal, database refusing, AI refusing, offline), 464 views in 8 languages, five pages on a slow phone: 0 problems. Keyboard only: 0 findings. axe on 236 views, signed in and not, light and dark: 0 findings.
+- 3,137 strange requests, 0 bad. Every writing address refuses a signed-out caller or a bad body. No secret and no private address in the repository.
+- The simulated days: Wednesday 4,516, Friday 4,708, Saturday 4,020 database commands (limit 5,000). First load 159.1 kB of 160.
+- All 20 suites, types, both builds.
+
+**Looked at, not fixed:** the page shift of 0.15 from V_50 needs nearly every price source silent at once. It did not come back today (0.018 at most).
+
+## All rounds, V_34 to V_51 (Dec 22 to 25 2026)
+
+| Round | What readers got |
+|---|---|
+| V_34 | 60 money words explained in 8 languages, underlined in stories |
+| V_35 | Vietnam in numbers: gold and its gap, the dollar, foreign money, sectors |
+| V_36 | Seven first lessons, and "Is this a scam?" |
+| V_37 | Calm, Quick or Full; listening; saved stories |
+| V_38 | Your own market first, 11 markets |
+| V_39 | One page per company, "Why did it move?" |
+| V_40 | The long view: falls, recoveries, a monthly plan |
+| V_41 | Stress test one |
+| V_42 | The next 24 hours on your clock |
+| V_43 | Charts in words, tables and sound; keyboard; high contrast |
+| V_44 | One search; a page for each past day |
+| V_45 | A story for a friend, for parents, for a class |
+| V_46 | Lighter: first load 173 to 159 kB, "Save data" |
+| V_47 | Follow a story over days |
+| V_48 | Who said which sentence, corrections, `/how` |
+| V_49 | The week on one page |
+| V_50 | AI briefings while the database is away (switched off) |
+| V_51 | The final test |
+
+**The ten readers.** "Full site" is the local build with stored stories. "Live today" is what the live site showed on Dec 25 with the database refusing and AI resting.
+
+| Reader | Came to do | Full site | Live today |
+|---|---|---|---|
+| Linh, 22, Hanoi, small phone | say why the VN-Index fell | Pass: 8 walks | **Partly.** The number, how usual it is and the headlines. No reason |
+| Mr. Hùng, 61, Cần Thơ, largest text | gold, dollar, savings | Pass: 8 walks | Pass: these numbers need no AI |
+| Yuki, 34, Osaka | Japan first, words explained | Pass: 2 walks | **Partly.** Nikkei, yen and Japanese headlines. No explained stories |
+| Jonas, 41, Köln, weekly | done in five minutes | Pass: 5 walks | **Partly.** Numbers, calls, dates and words. No stories of the week |
+| Min-jun, 29, Seoul | what comes next, at his hour | Pass: 4 walks | Pass: `/today` needs no AI |
+| Camille, 31, Lyon | a first step, no unknown word | Pass: 4 walks | Pass: the lessons need no AI |
+| Ana, 38, Madrid, avoids news | a calm summary that ends | Pass: 3 walks | **Partly.** It is short and ends, but the headlines of World are in English |
+| Thu, 47, Đà Nẵng, blind | everything a chart shows | Pass: 3 walks | Pass: words, table and tones are code |
+| David, 45, San Jose | Vietnam in English, his time | Pass: 7 walks | **Partly.** The numbers in English. The headlines stay Vietnamese |
+| Wei, 52, Singapore, trusts no AI | who said it, in one tap | Pass: 4 walks | **Partly.** Every headline links to its outlet. Sources per sentence need cards |
+
+(Two more walks belong to Minh, who learns English, and to the owner. "Pass" in "Live today" for Hùng, Min-jun, Camille and Thu rests on their pages being made by code. Only Linh, Yuki, Ana, David and Jonas were opened on the live site today.)
+
+**So the largest gap is not a feature.** Six of ten readers miss the explained stories because the database's free month is used up. The switch of V_50 (`BRIEFINGS_WITHOUT_DATABASE=1`) or the next free month closes it.
+
+**Not verified in any round:** a real phone, a real screen reader, a link preview in Zalo, native speakers for the texts in seven languages, real story links, sentence sources, corrections and the Sunday email from stored stories (there were none), and Vercel's data cache across servers.
+
 ## V_50: briefings while the database is away (Dec 25 2026)
 
 - **Shipped, switched off.** While the database refuses, the World, US and Vietnam briefings can be written by AI again, one per section every 6 hours for all readers together, at most 12 a day. They are kept in Next's data cache, which on Vercel is shared by the servers of one region. **Nothing changes on the live site until the owner sets `BRIEFINGS_WITHOUT_DATABASE=1` in Vercel and redeploys.**
