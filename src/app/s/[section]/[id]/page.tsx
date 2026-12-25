@@ -12,6 +12,9 @@ import { IconArrow, IconEye, IconGlobe, IconHistory } from "@/components/Icons";
 import { symName } from "@/components/labels";
 import { stockPath } from "@/lib/stock/who";
 import { arrow, fmtPct } from "@/lib/format";
+import { Cited } from "@/components/cited";
+import { Fixes } from "@/components/fixes";
+import { DifferList } from "@/components/differ-list";
 import { LinkedText } from "@/components/linked-text";
 import { LocalTime, StoryActions, StoryTerms } from "@/components/story-page";
 import { FollowButton } from "@/components/follow-button";
@@ -151,6 +154,7 @@ export default async function StoryPage(props: Props) {
   const like = pastView(card.past);
   const seen = new Set<TermId>();
   const linked = (text: string) => <LinkedText text={text} textLang={card.lang} lang={lang} seen={seen} />;
+  const cited = (text: string, cites?: number[][]) => <Cited text={text} cites={cites} refs={card.cites?.refs} label={(n, outlet) => t("cite.open", { n, outlet })} draw={(piece) => linked(piece)} />;
   const other = second ? await read(section, id, second) : null;
   // A card that has no text in that language comes back as it was written: nothing to put next to it.
   const twin = other?.kind === "ok" && other.view.card.lang === second && card.lang !== second ? other.view.card : null;
@@ -212,11 +216,21 @@ export default async function StoryPage(props: Props) {
             words={followWords}
           />
         </div>
-        <p className="sp-lead" id={storyDomId("what")} tabIndex={-1}>{linked(card.what)}</p>
+        <p className="sp-lead" id={storyDomId("what")} tabIndex={-1}>{cited(card.what, card.cites?.what)}</p>
         {beside(twin?.what)}
         <h2 lang={lang}>{t("story.why")}</h2>
-        <p id={storyDomId("why")} tabIndex={-1}>{linked(card.why)}</p>
+        <p id={storyDomId("why")} tabIndex={-1}>{cited(card.why, card.cites?.why)}</p>
         {beside(twin?.why)}
+        {!!card.fixes?.length && (
+          <div lang={lang}>
+            <Fixes fixes={card.fixes} t={t} when={(at) => new Intl.DateTimeFormat(langInfo(lang).locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(at))} lang={lang} />
+          </div>
+        )}
+        {card.differ && (
+          <div lang={lang}>
+            <DifferList said={card.differ} lang={lang} title={t("differ.title")} note={t("differ.note")} />
+          </div>
+        )}
         {past ? (
           <>
             <h2 lang={lang} id="so-far">
@@ -341,7 +355,10 @@ export default async function StoryPage(props: Props) {
               const href = safeHttpUrl(s.link);
               return (
                 <li key={i}>
-                  <span className="story-outlet">{s.source}</span>
+                  <span className="story-outlet">
+                    {s.n && <span className="cite-n">{s.n}</span>}
+                    {s.source}
+                  </span>
                   {href ? (
                     <a href={href} target="_blank" rel="noreferrer">
                       {s.title}
@@ -353,6 +370,17 @@ export default async function StoryPage(props: Props) {
               );
             })}
           </ul>
+        ) : card.cites ? (
+          <ul className="story-sources">
+            {card.cites.refs.map((r, i) => (
+              <li key={r.id}>
+                <a href={safeHttpUrl(r.link)} target="_blank" rel="noreferrer">
+                  <span className="cite-n">{i + 1}</span>
+                  {r.source}
+                </a>
+              </li>
+            ))}
+          </ul>
         ) : (
           <p>{card.outlets.join(" · ")}</p>
         )}
@@ -363,7 +391,7 @@ export default async function StoryPage(props: Props) {
         </a>
       )}
       <p className="story-trust">
-        {t("story.trust")} <a href={lang === "vi" ? "/about?lang=vi#honest" : "/about#honest"}>{t("story.howMade")}</a>
+        {t("story.trust")} <a href={`/how?lang=${lang}`}>{t("story.howMade")}</a>
       </p>
       <StoryActions
         title={card.title}

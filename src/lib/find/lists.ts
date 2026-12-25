@@ -1,6 +1,7 @@
 /** V_44: what the search looks through that is written in the app: the glossary, the help pages and the calendar, one folded copy per language. Server only. */
 import { calTitle } from "@/components/calendar-labels";
 import { dayIn } from "../dates";
+import { HOW } from "../how/words";
 import { guideIn } from "../guide/all";
 import { LESSONS } from "../guide/types";
 import { makeT, type MsgKey } from "../i18n";
@@ -61,6 +62,7 @@ export function pageEntries(lang: LangCode, open: boolean): Entry[] {
     page("start", g.start.title, g.start.intro, at("/start"), start),
     ...LESSONS.map((l, i) => page(`lesson-${i + 1}`, lessons[l].title, g.start.title, `${at("/start")}#lesson-${i + 1}`, [lessons[l].text, lessons[l].pic, lessons[l].why])),
     page("safe", g.safe.title, g.safe.intro, at("/safe"), g.safe, ["scam", "lừa đảo"]),
+    page("how", HOW[lang].title, HOW[lang].intro, at("/how"), HOW[lang], ["ai"]),
     page("learn", LEARN[lang].title, LEARN[lang].intro, at("/learn"), [], ["glossary"]),
     page("install", INSTALL[lang].title, INSTALL[lang].intro, at("/install"), INSTALL[lang], ["app"]),
     page("about", t("foot.about"), undefined, lang === "vi" ? "/about?lang=vi" : "/about", []),
@@ -68,6 +70,8 @@ export function pageEntries(lang: LangCode, open: boolean): Entry[] {
     page("terms", t("foot.terms"), undefined, "/terms", []),
     ...(open
       ? [
+          page("corrections", HOW[lang].fixes, HOW[lang].fixesIntro, at("/corrections"), []),
+          page("outlets", HOW[lang].outlets, undefined, at("/outlets"), []),
           page("today", TODAY_WORDS[lang].title, TODAY_WORDS[lang].intro, at("/today"), TODAY_WORDS[lang].about),
           page("long", LONG_WORDS[lang].title, LONG_WORDS[lang].intro, at("/long"), LONG_WORDS[lang]),
           ...LINK_SECTIONS.map((s) => page(`day-${s}`, `${PAGE_WORDS[lang].day}: ${t(`sec.${s}` as MsgKey)}`, undefined, at(`/day/${s}`), [], [t(`sec.${s}` as MsgKey)])),

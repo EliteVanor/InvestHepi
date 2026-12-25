@@ -67,6 +67,17 @@ export function Marked({ text, pieces, onTerm }: { text: string; pieces?: Piece[
   return <>{pieces.map((p, i) => (p.id ? <TermLink key={i} id={p.id} onTerm={onTerm}>{p.text}</TermLink> : p.text))}</>;
 }
 
+/** The pieces between two places of their text. A word that crosses the end stays with the part it starts in. */
+export function cutPieces(pieces: Piece[] | undefined, from: number, length: number): Piece[] | undefined {
+  let at = 0;
+  return pieces?.flatMap((p) => {
+    const start = at;
+    at += p.text.length;
+    const text = p.id ? (start >= from && start < from + length ? p.text : "") : p.text.slice(Math.max(0, from - start), Math.max(0, from + length - start));
+    return text ? [{ ...p, text }] : [];
+  });
+}
+
 export function TermLink({ id, children, onTerm, className = "term" }: { id: TermId; children: string; onTerm: OpenTerm; className?: string }) {
   const { lang } = usePrefs();
   const open = (e: MouseEvent) => {

@@ -32,6 +32,12 @@ export function cardSlots(c: StoryCard): Slot[] {
   }
   add(c.watch, (v) => (c.watch = v));
   for (const e of c.earlier ?? []) add(e.what, (v) => (e.what = v));
+  // What the owner wrote stays as it was written: it is laid over the briefing when it is read.
+  for (const f of (c.fixes ?? []).filter((x) => x.by !== "person")) {
+    add(f.text, (v) => (f.text = v));
+    add(f.was, (v) => (f.was = v));
+    add(f.now, (v) => (f.now = v));
+  }
   return out;
 }
 

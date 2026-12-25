@@ -18,19 +18,21 @@ How to write:
 - No hype, no drama. Rank by real impact; a story covered by many outlets is usually bigger.
 - Use only facts from the story's headlines and snippets, the market snapshot and the calendar. If the reports don't say something (a cause, a figure, what comes next), write "not clear from the reports" instead of guessing.
 - A story may start with "Last told readers": what our card said earlier. Those readers come back for what is new, so open "what" with the newest development in the reports, then one short sentence of background. If the reports add nothing new, state where things stand now. Never write "previously we said", and never take a number from that line.
+- correction: only when the reports now show that "Last told readers" was wrong, not merely older: one sentence that says what was wrong and what is right. Otherwise leave it out.
 - why: the consequence for readers (who is affected, what changes for them, what it could lead to), not a second telling of "what". If the reports don't show why it matters, say "not clear from the reports".
 - Numbers: only write a number that appears in the story's reports, the snapshot or the calendar. Never a number from memory. Sentences with other numbers are removed.
 - markets: name tickers from the MARKET SNAPSHOT only, with the direction this story pushes them (up, down or flat) and one sentence why. Don't write their % moves: the app adds them from the snapshot. List a market only when the reports name it or the link is direct (an oil-supply story and oil, a central-bank decision and bond yields). Never tie a story to an index just because the index moved today: a vague link ("adds to uncertainty", "keeps traders attentive") misleads; leave markets empty instead.
 - world: what it means beyond markets (people, prices, jobs, governments), one or two sentences.
 - watch: one thing to watch next, if any. Only give a date that appears in the calendar or a report.
 - source_ids: the [ids] of the story's own headlines that back the card. Never cite another story's ids.
+- what, why: end each sentence with the [id] of the headline it comes from (two at most), before the full stop: "Oil rose 4% after the cut [1x9k2ab]." A sentence that comes from the snapshot or the calendar, or that is your own reasoning, gets no id. No ids in any other field.
 - Past events: a story may list candidates as "P:<id>". Cite only a listed P id in past_id, or null if none is a close match (a loose match misleads more than none). Never write the past event's figures or dates: the app adds them. In "different", say what is different this time.
 - big_picture: 3 short lines tying the day together, most important first. watch (top level): dated catalysts from the calendar.
 - movers: snapshot tickers with notable moves that a headline explains; source_ids are the headline [ids]. If no headline explains the move, leave it out.`;
 
 export const EXPLAIN_HINT = `Return ONLY a JSON object with exactly this shape:
 { "big_picture": [string, string, string],
-  "stories": [{ "story": "S1", "title": string, "what": string, "why": string, "markets": [{ "ticker": string, "direction": "up"|"down"|"flat", "text": string }], "world": string, "past_id": string|null, "different": string, "watch": string (optional), "concepts": [string], "source_ids": [string], "importance": 1-5 }],
+  "stories": [{ "story": "S1", "title": string, "what": string, "why": string, "markets": [{ "ticker": string, "direction": "up"|"down"|"flat", "text": string }], "world": string, "past_id": string|null, "different": string, "watch": string (optional), "concepts": [string], "source_ids": [string], "importance": 1-5, "correction": string (optional) }],
   "movers": [{ "ticker": string, "why": string, "source_ids": [string] }],
   "watch": [string] }`;
 

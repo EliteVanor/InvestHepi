@@ -59,4 +59,15 @@ for(const sec of ['world','us','vn']){const o=rd(`digest_${sec}_en`),d=un(o),own
   for(const k of [`digest_${sec}_en`,`tr_digest_${sec}_en_${own==='vi'?'en':'vi'}`]){const oo=rd(k),dd=un(oo);dd.stories=dd.stories.map(x=>x.id===id?{...x,thread:mark}:x);wr(k,re(oo,dd));}
   threads.push({id:steps[0].id,steps:[...steps,{id,at:c.explainedAt,title:c.title,line:c.what.split('. ')[0]+'.',watch:c.watch,sym,sign:sgn(c.title)}]});}
  wr(`threads_${sec}`,re(raw,{at:iso(400),lang:own,threads}));}
+// V_48: the oil card has sources after its sentences, two reports with different figures and a number that changed; the owner corrected the chips card. The other cards are as before.
+const REF=n=>({id:`r${n}`,source:['Reuters','AP','BBC'][n-1],link:`https://example.com/oil-${n}`});
+const fixed=[];
+for(const sec of ['world','us','vn']){const own=sec==='vn'?'vi':'en';
+ for(const [k,lang] of [[`digest_${sec}_en`,own],[`tr_digest_${sec}_en_${own==='vi'?'en':'vi'}`,own==='vi'?'en':'vi']]){const o=rd(k),d=un(o);
+  d.stories=d.stories.map(c=>c.id!=='oil'?c:{...c,cites:{refs:[REF(1),REF(2)],what:[[0],[0,1]],why:[[]]},
+   differ:[{source:'BBC',link:'https://example.com/oil-3',at:iso(420),words:'cut of 1.5 million barrels',lang:'en'},{source:'AP',link:'https://example.com/oil-2',at:iso(500),words:'cut of 1.2 million barrels',lang:'en'}],
+   fixes:[{at:iso(400),by:'code',was:lang==='vi'?'cắt 1,2 triệu thùng':'cut 1.2 million barrels',now:lang==='vi'?'cắt 1,5 triệu thùng':'cut 1.5 million barrels'}]});
+  wr(k,re(o,d));if(lang===own){const c=d.stories.find(x=>x.id==='oil');fixed.push({...c.fixes[0],section:sec,id:'oil',title:c.title,lang:own});}}}
+fixed.push({at:iso(60),by:'person',section:'world',id:'chips',title:EN[2][1],text:'The first version said that the rules were already in force. They are a draft.',lang:'en'});
+wr('corrections',re(raw,fixed.sort((a,b)=>b.at.localeCompare(a.at))));
 console.log('seeded v'+ver,'wrapped:',env);

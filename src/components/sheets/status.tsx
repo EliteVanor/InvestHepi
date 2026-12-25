@@ -1,5 +1,7 @@
 "use client";
 
+import { FIX_TEXT_MAX, FIX_TEXT_MIN } from "@/lib/stories/fix-size";
+import { linkSection } from "@/lib/stories/link";
 import { useEffect, useState } from "react";
 import { relTime, type MsgKey } from "@/lib/i18n/core";
 import { SECTION_IDS, type SectionId } from "@/lib/types";
@@ -19,7 +21,7 @@ interface Status {
   /** Admin only: today's Redis commands against the daily target. */
   redis?: { today: number; projected: number; target: number } | null;
   /** Admin only: readers' "Report a problem" notes, newest first. */
-  reports?: { at: string; section: string; title: string; kind: "fact" | "translation" | "other"; note?: string; lang: string }[];
+  reports?: { at: string; section: string; storyId: string; title: string; kind: "fact" | "translation" | "other"; note?: string; lang: string }[];
   aiUsage?: { key: string; model: string; tokens: number; tokensPerDay?: number; requests: number; requestsPerDay?: number; byRoute: Record<string, number>; cooldownUntil?: string; lastError?: string }[];
 }
 
@@ -80,6 +82,46 @@ function RedisUsage({ r }: { r: NonNullable<Status["redis"]> }) {
   );
 }
 
+/** V_48: from a reader's report to a correction on the card, in one step. */
+function CorrectCard({ report: r }: { report: NonNullable<Status["reports"]>[number] }) {
+  const { t, api, lang } = usePrefs();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+  if (state === "sent") return <small role="status">{t("fix.done")}</small>;
+  const send = async () => {
+    setState("sending");
+    try {
+      await api("/api/corrections", { method: "POST", body: JSON.stringify({ section: r.section, storyId: r.storyId, title: r.title, titleLang: r.lang, text, lang }) });
+      setState("sent");
+    } catch {
+      setState("failed");
+    }
+  };
+  return (
+    <span className="story-report">
+      <button className="meta-link" aria-expanded={open} aria-label={`${t("fix.do")}: ${r.title}`} onClick={() => setOpen((o) => !o)}>
+        {t("fix.do")}
+      </button>
+      {open && (
+        <span className="story-report-form">
+          <textarea value={text} maxLength={FIX_TEXT_MAX} rows={3} placeholder={t("fix.what")} aria-label={t("fix.what")} onChange={(e) => setText(e.target.value)} />
+          <span className="story-report-row">
+            <button className="btn-primary" disabled={text.trim().length < FIX_TEXT_MIN || state === "sending"} onClick={send}>
+              {state === "sending" ? t("report.sending") : t("fix.send")}
+            </button>
+            {state === "failed" && (
+              <span className="bad" role="alert">
+                {t("report.failed")}
+              </span>
+            )}
+          </span>
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** Readers' reports on story cards (last 7 days): which card, what was wrong, their note. */
 function Reports({ rows }: { rows: NonNullable<Status["reports"]> }) {
   const { t, timeAt } = usePrefs();
@@ -89,12 +131,13 @@ function Reports({ rows }: { rows: NonNullable<Status["reports"]> }) {
       <div className="group">
         {rows.map((r, i) => (
           <div className="row" key={`${r.at}-${i}`}>
-            <span className="label">
+            <span className="label report-label">
               <span>{r.title || r.section}</span>
               <small className="muted">
                 {t(`report.${r.kind}`)} · {r.section} · {r.lang} · {timeAt(r.at, { day: true })}
               </small>
               {r.note && <small>{r.note}</small>}
+              {linkSection(r.section) && <CorrectCard report={r} />}
             </span>
           </div>
         ))}

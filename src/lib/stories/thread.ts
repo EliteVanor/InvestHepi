@@ -115,6 +115,13 @@ function vietnamese(title: string, names: Set<string>, words: Set<string>, place
   }
 }
 
+/** The names and the places in one headline. */
+export function namedIn(title: string, lang: ThreadLang = detectLang(title)): { n: Set<string>; p: Set<string> } {
+  const n = new Set<string>(), p = new Set<string>();
+  (lang === "vi" ? vietnamese : english)(plainTitle(title), n, new Set(), p);
+  return { n, p };
+}
+
 /** Reports that come back whatever happened. */
 export const isRoutine = (title: string) => ROUTINE.some((r) => r.test(title.normalize("NFC")));
 

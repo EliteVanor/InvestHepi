@@ -990,3 +990,17 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
 
 **Next.** V_48 (`docs/rounds-plan.md`), evidence. When the database is back: read the first week of real links by hand (`threads:world`, `threads:us`, `threads:vn`).
+
+## Dec 25 2026: check any sentence (branch `V_48-evidence`)
+
+**Asked.** The scheduled round V_48 of [`docs/rounds-plan.md`](../rounds-plan.md). The approval covers the plan and the merge.
+
+**What changed.** `stories/cite.ts` (sentence sources), `differ.ts` (two outlets, two figures), `fixes.ts` and `corrections.ts` (what a card corrects, key `corrections`), `POST /api/corrections` (owner only), `/how`, `/corrections`, `/outlets`, "Correct the card" in Status, the mark "Corrected". `report-form.tsx` left the first load. Rules are in `CLAUDE.md`: "Evidence", "Corrections", "`/how`".
+
+**Decisions.** The page never says which outlet is right. A changed figure is called "A number changed", because the older one may have been right at its time. The owner's correction is shown in the words and the language it was written in, never translated. `/how` says openly that nobody reads a card before it appears, and that the word list, the lessons and the page itself were written in advance with AI's help. The owner can change that wording in `lib/how/words.ts`.
+
+**Traps found.** A count that grows is news, not a mistake: think of the ordinary case before calling a change a correction. Styles of `.legal` win over a part that is also used on cards: look at a shared part on every page that shows it.
+
+**Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
+
+**Next.** V_49 (`docs/rounds-plan.md`), the week, with plan review 4 first. When the database is back: read the first real sentence sources and corrections by hand (`corrections`, and the `cites` of `story:<section>:<id>`). The front page has 1.2 kB left before the limit.

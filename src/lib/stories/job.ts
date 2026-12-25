@@ -10,6 +10,9 @@ import type { Analysis, CalendarEvent, NewsItem, Quote, SectionId } from "../typ
 import type { Story } from "./cluster";
 import { termForSlug } from "../terms/ids";
 import { conceptSlug, loadConcepts, writeConcepts } from "./concepts";
+import { withDiffer } from "./differ";
+import { type Correction, withFixes } from "./fixes";
+import { keepCorrections } from "./corrections";
 import { explainStories } from "./explain";
 import { INTERESTS_PICK, SHARED_PICK, pickForRun, selectCards, storyCompanies } from "./pick";
 import { prefetch } from "../store";
@@ -109,9 +112,20 @@ export async function runStories(scope: StoryScope, o: RunOpts): Promise<StoryRu
   // A chip only for a concept that has a card (the daily cap or a failed call leaves some unwritten).
   const written = new Set([...builtIn, ...slugs]);
   const signs = new Map(explain.map((s) => [s.id, signOfNews(s.members)] as const));
-  const rewritten = r.cards.map((c) => carryEarlier({ ...c, concepts: c.concepts.filter((t) => written.has(conceptSlug(t))) }, cards[c.id]));
-  const fresh = shared ? await keepThreads(shared, threads, rewritten, signs, o.now) : rewritten;
+  const found: Correction[] = [];
+  const rewritten = r.cards.map((c) => {
+    const next = carryEarlier({ ...c, concepts: c.concepts.filter((t) => written.has(conceptSlug(t))) }, cards[c.id]);
+    const { card, fix } = withFixes(next, cards[c.id], r.corrections[c.id]);
+    if (fix && shared) found.push({ ...fix, section: shared, id: card.id, title: card.title, lang: card.lang });
+    return card;
+  });
+  const threaded = shared ? await keepThreads(shared, threads, rewritten, signs, o.now) : rewritten;
+  const reports = new Map(stories.map((s) => [s.id, s.members] as const));
+  // A card kept from an earlier run is looked at again: more outlets may have reported since.
+  const compared = (c: StoryCard) => withDiffer(c, reports.get(c.id));
+  const fresh = threaded.map(compared);
   await saveCards(fresh);
+  if (found.length) await keepCorrections(found, o.now);
   // Owner decision 13: World and US concepts are pre-translated into Vietnamese now (cached for good), so Vietnamese
   // readers never wait. Vietnam is written in Vietnamese and interest sets translate on read. Never throws.
   if (slugs.length && (scope === "world" || scope === "us")) await loadConcepts(slugs, "vi").catch(() => []);
@@ -121,7 +135,7 @@ export async function runStories(scope: StoryScope, o: RunOpts): Promise<StoryRu
   const byId = new Map([...Object.values(cards), ...keep, ...fresh].map((c) => [c.id, c] as const));
   // A candidate whose new card was dropped (or left out) keeps its previous card, if any; then the quota by importance.
   const companies = new Map(candidates.map((s) => [s.id, storyCompanies(s, quotes)] as const));
-  const ordered = selectCards(candidates.flatMap((s) => (byId.has(s.id) ? [byId.get(s.id)!] : [])), opts, new Set(o.only ?? []), companies);
+  const ordered = selectCards(candidates.flatMap((s) => (byId.has(s.id) ? [byId.get(s.id)!] : [])), opts, new Set(o.only ?? []), companies).map(compared);
   const record: RunRecord = {
     at: o.now.toISOString(),
     cardIds: ordered.map((c) => c.id),

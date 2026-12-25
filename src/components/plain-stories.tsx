@@ -19,6 +19,7 @@ import { symName } from "./labels";
 import { usePrefs } from "./prefs";
 import { optionalPart } from "./on-demand";
 import { fmtPct } from "@/lib/format";
+import { Differ } from "./differ";
 import { QuickChip, StockLink } from "./stock-link";
 import { CalmEnd, DayLink } from "./stories";
 import { StoryTools } from "./story-tools";
@@ -121,6 +122,7 @@ function Plain({ story, title, digest, quotes, onTicker, written, onTerm }: { st
           );
         })}
       </ul>
+      <Differ said={story.differ} />
       {isFraud(title, story.links[0]?.title) && (
         <a className="scam-link" href={`/safe?lang=${lang}`}>
           {t("safe.link")} ›

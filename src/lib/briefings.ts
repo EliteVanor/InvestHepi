@@ -10,6 +10,8 @@
  *   tr:<prefix>:<lang>        translation of the current version
  *   said:<section>:<date>     what a shared section said that day, in short, for weeks (said.ts)
  */
+import { CORRECTIONS_KEY, loadCorrections } from "./stories/corrections";
+import { layFixes } from "./stories/fixes";
 import { OWNER, currentUid } from "./context";
 import { isLang } from "./languages";
 import { dayIn } from "./dates";
@@ -38,7 +40,7 @@ export async function interestBriefingStale(hash: string, maxAgeMs = Infinity, n
 const trKey = (prefix: string, lang: string) => `tr:${prefix}:${lang}`;
 
 /** Everything a shared section's briefing in a language can touch: one MGET reads it all. */
-export const digestKeys = (section: SectionId, lang: string) => [`digest:${section}:${lang}`, `digest:${section}:en`, trKey(`digest:${section}:en`, lang), `digest:${section}:en:aifail`, `digest:${section}`];
+export const digestKeys = (section: SectionId, lang: string) => [`digest:${section}:${lang}`, `digest:${section}:en`, trKey(`digest:${section}:en`, lang), `digest:${section}:en:aifail`, `digest:${section}`, CORRECTIONS_KEY];
 
 /**
  * The briefing a reader sees. `langOverride` is the reader's interface language: if the briefing was
@@ -46,6 +48,13 @@ export const digestKeys = (section: SectionId, lang: string) => [`digest:${secti
  * otherwise the original (the client then asks /api/translate once).
  */
 export async function loadDigest(section: SectionId, at?: string, langOverride?: string): Promise<Digest | null> {
+  const d = await readDigest(section, at, langOverride);
+  if (section === "interests" || at || !d?.stories?.length) return d;
+  // V_48: what the owner corrected since the briefing was written (in the MGET above).
+  const stories = layFixes(d.stories, section, await loadCorrections().catch(() => null));
+  return stories === d.stories ? d : { ...d, stories };
+}
+async function readDigest(section: SectionId, at?: string, langOverride?: string): Promise<Digest | null> {
   const want = langOverride && isLang(langOverride) ? langOverride : undefined;
   const translated = async (prefix: string, d: Digest | null, target: string | undefined = want) => {
     if (!d || !target || d.language === target || at) return d;
