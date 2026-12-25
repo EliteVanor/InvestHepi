@@ -5,7 +5,7 @@
 import { ImageResponse } from "next/og";
 import { ShareFrame } from "@/components/share-frame";
 import { makeT, type MsgKey } from "@/lib/i18n";
-import { isLang, langInfo, type LangCode } from "@/lib/languages";
+import { langInfo } from "@/lib/languages";
 import { linkSection } from "@/lib/stories/link";
 import { pageLang } from "@/lib/page-lang";
 import { publicReading, readStory } from "@/lib/stories/page";

@@ -265,6 +265,7 @@ function InterestsTab({ onSaved }: { onSaved: () => void }) {
   const { t, api } = usePrefs();
   type Row = Interest & { tickerText: string };
   const [list, setList] = useState<Row[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [defaults, setDefaults] = useState<Interest[]>([]);
   const [err, setErr] = useState("");
   const [saving, setSaving] = useState(false);
@@ -275,6 +276,7 @@ function InterestsTab({ onSaved }: { onSaved: () => void }) {
       .then((j) => {
         setList(withText(j.interests));
         setDefaults(j.defaults);
+        setLoaded(true);
       })
       .catch((e) => setErr((e as Error).message));
   }, [api]);
@@ -331,8 +333,9 @@ function InterestsTab({ onSaved }: { onSaved: () => void }) {
           </button>
         </div>
       ))}
-      {err && <p className="hint bad">{err}</p>}
-      <div className="sheet-actions">
+      {err && <p className="hint bad" role="alert">{err}</p>}
+      {/* Nothing to change or save before the real list is here: saving would replace it (V_51). */}
+      {loaded && <div className="sheet-actions">
         <button className="btn-plain" onClick={() => setList(withText(defaults))}>
           {t("int.reset")}
         </button>
@@ -347,7 +350,7 @@ function InterestsTab({ onSaved }: { onSaved: () => void }) {
         <button className="btn-primary" onClick={save} disabled={saving}>
           {saving ? t("set.saving") : t("int.save")}
         </button>
-      </div>
+      </div>}
     </div>
   );
 }

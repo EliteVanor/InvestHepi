@@ -26,7 +26,8 @@ import { noAnswer, saveBriefing, savedBriefing } from "@/lib/offline";
 import { SECTION_IDS, type Digest, type NewsItem, type SectionId } from "@/lib/types";
 
 export type Digests = Partial<Record<SectionId, Digest | null>>;
-export type PredSets = Partial<Record<SectionId, PredictionSet[]>>;
+/** null: they could not be read, which is not "none yet". */
+export type PredSets = Partial<Record<SectionId, PredictionSet[] | null>>;
 export type LiveNewsMap = Partial<Record<SectionId, { at: string; items: NewsItem[] }>>;
 /** The ids of a hidden tab's headlines, for its dot. */
 export type NewsIds = Partial<Record<SectionId, { at: string; ids: string[] }>>;
@@ -240,9 +241,9 @@ export function useSectionData(o: Opts) {
   }, []);
   const loadPreds = useCallback(
     (s: SectionId) =>
-      tracked(last.current, "predictions", s, Date.now(), () => cur.current.api<{ sets: PredictionSet[] }>(`/api/predictions?section=${s}&lang=${cur.current.lang}`), failures.current)
-        .then((j) => setPreds((p) => ({ ...p, [s]: j.sets })))
-        .catch(() => setPreds((p) => ({ ...p, [s]: p[s] ?? [] }))),
+      tracked(last.current, "predictions", s, Date.now(), () => cur.current.api<{ sets: PredictionSet[]; down?: boolean }>(`/api/predictions?section=${s}&lang=${cur.current.lang}`), failures.current)
+        .then((j) => setPreds((p) => ({ ...p, [s]: j.down ? p[s] || null : j.sets })))
+        .catch(() => setPreds((p) => ({ ...p, [s]: p[s] || null }))),
     [],
   );
 

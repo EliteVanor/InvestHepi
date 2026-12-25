@@ -3,9 +3,8 @@
 /** The full-screen catch-up mode (loaded when opened). */
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MsgKey } from "@/lib/i18n/core";
-import { type Action, type CalendarEvent, type Digest, type Direction, type Outlook, type Quote } from "@/lib/types";
+import { type CalendarEvent, type Digest, type Outlook, type Quote } from "@/lib/types";
 import { moverChange } from "@/lib/quote-view";
-import { newsItemsOf } from "@/lib/stories/view";
 import { IconAlert, IconHistory, IconSparkles, IconX } from "./Icons";
 import { usePrefs } from "./prefs";
 import { openOverlay } from "./overlay";

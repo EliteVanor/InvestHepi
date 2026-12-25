@@ -7,7 +7,6 @@ import { symName } from "@/components/labels";
 import type { T } from "../i18n/core";
 import { isLang, langInfo, type LangCode } from "../languages";
 import { fillIn } from "../one-stop";
-import type { StoryCard } from "../stories/types";
 import { clip } from "../stories/view";
 import { finderIn, termsIn } from "../terms/all";
 import { termForSlug, type TermId } from "../terms/ids";
@@ -18,7 +17,6 @@ import { TOPICS, tellWords, type Topic } from "./words";
 
 export const TELL_TO = ["friend", "parents", "class"] as const;
 export type TellTo = (typeof TELL_TO)[number];
-export const isTellTo = (s: unknown): s is TellTo => TELL_TO.some((x) => x === s);
 
 /** A story as the versions need it: an explained card, or only headlines (`what` empty). */
 export interface TellStory {

@@ -22,8 +22,7 @@ import { freshenQuotes, getQuotes } from "./market";
 import { isHoliday } from "./holidays";
 import { WORLD_GROUPS } from "./config";
 import { CATEGORIES, judge, type Category } from "./track-view";
-import { SETTLE_MINS, WORLD_MARKETS, calendarKey, closeUtc, dailyTarget, localNow, nextTradingDay, nthWeekday, sessionClosed, type Phase } from "./markets";
-import { exchangeTz } from "./symbols";
+import { SETTLE_MINS, WORLD_MARKETS, calendarKey, closeUtc, dailyTarget, nextTradingDay, nthWeekday, sessionClosed, type Phase } from "./markets";
 import { getJSON, setJSON } from "./store";
 import type { Action, Call, Direction, Interest, Outlook } from "./types";
 
@@ -241,11 +240,6 @@ export async function gradeCalls(now = new Date(), key = KEY): Promise<number> {
   }
   if (settleStale(calls, now, new Set(pending)) || graded || fixed || learned) await setJSON(key, calls);
   return graded;
-}
-
-/** Local wall-clock of when a call was made, on its exchange's clock (for labels). */
-export function madeLocal(c: Pick<Call, "madeAt" | "ticker">): { date: string; mins: number } {
-  return localNow(new Date(c.madeAt), exchangeTz(c.ticker));
 }
 
 export interface Bucket {

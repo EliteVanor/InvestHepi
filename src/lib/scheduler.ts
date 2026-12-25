@@ -181,12 +181,6 @@ export async function nextUnits(now: number): Promise<Record<Lane, Unit | null>>
   return found;
 }
 
-/** The next unit of either lane (tests and tools; the tick picks between lanes by their wait). */
-export async function nextUnit(now: number): Promise<Unit | null> {
-  const u = await nextUnits(now);
-  return u.pred ?? u.brief;
-}
-
 async function record(u: Unit, a: Attempt) {
   const run = await loadRun(u.occ); // re-read: a slow unit shouldn't overwrite newer marks
   if (u.set) run.sets[setKey(u.item, u.set.hash)] = a;

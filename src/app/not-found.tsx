@@ -1,6 +1,5 @@
 import { headers } from "next/headers";
 import { DEAD_END } from "@/lib/dead-end-words";
-import { isLang, type LangCode } from "@/lib/languages";
 import { pageLang } from "@/lib/page-lang";
 
 /** Any address without a page (the story, word and company pages have their own). Answered with a real 404. */

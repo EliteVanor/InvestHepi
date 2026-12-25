@@ -46,7 +46,7 @@ export interface BelowProps {
   readOnly: boolean;
   strip: { groups: StripRow[]; macro: Quote[] };
   quotes: Quote[];
-  sets: PredictionSet[] | undefined;
+  sets: PredictionSet[] | null | undefined;
   translatingCalls: boolean;
   /** An index that fell by 2% or more. */
   fell: Quote | null;

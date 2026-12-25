@@ -40,6 +40,11 @@ export function useFollow(interests: Interest[], readOnly: boolean, onChanged: (
         window.dispatchEvent(new Event("ih-signin"));
         return;
       }
+      // The list is never empty (the server refuses that), so empty means "not read": adding to it would replace the real one.
+      if (!interests.length) {
+        toast(t("err.record"), "error");
+        return;
+      }
       const s = state(hit.symbol);
       if (s?.kind === "group") return;
       let next: Interest[];

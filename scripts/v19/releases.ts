@@ -5,7 +5,7 @@ import { buildCalendar, officialEvents } from "../../src/lib/calendar";
 import { makeT } from "../../src/lib/i18n";
 import { eventStart } from "../../src/lib/ics";
 import { LANGUAGES, type LangCode } from "../../src/lib/languages";
-import { isTradingDay, localNow } from "../../src/lib/markets";
+import { isTradingDay } from "../../src/lib/markets";
 import { CLOCKS, listsEnding, RELEASE_IDS, RELEASES, releasesBetween } from "../../src/lib/releases";
 
 for (const id of RELEASE_IDS) {

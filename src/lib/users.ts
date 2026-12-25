@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import { authorized, ownerOnly, passwordRequired, role, unauthorized } from "./auth";
 import { multiUser } from "./mode";
 import { GUEST, OWNER, withUser } from "./context";
-import { flushMeter, getJSON, lostWrites, setJSON, withMemo } from "./store";
+import { flushMeter, getJSON, lostWrites, ownUnread, setJSON, withMemo } from "./store";
 
 export interface User {
   uid: string;
@@ -78,7 +78,7 @@ export const signInRequired = () => Response.json({ error: "signin" }, { status:
  * the caller's data namespace. `user: true` = needs an account (multi-user) or the owner password
  * (single-user); otherwise readable by signed-out visitors / guests.
  */
-export async function gate(req: Request, opts: { user?: boolean; saves?: boolean }, fn: (user: User | null) => Promise<Response>): Promise<Response> {
+export async function gate(req: Request, opts: { user?: boolean; saves?: boolean; own?: boolean }, fn: (user: User | null) => Promise<Response>): Promise<Response> {
   if (!authorized(req)) return unauthorized();
   if (opts.user && !multiUser()) {
     const ro = ownerOnly(req);
@@ -96,6 +96,8 @@ export async function gate(req: Request, opts: { user?: boolean; saves?: boolean
       // reports a change Redis refused instead of acknowledging it. Routes whose writes are only
       // bookkeeping (Ask AI's history, translation caches) still return what they produced.
       if (opts.saves && lostWrites()) return Response.json({ error: "store" }, { status: 503 });
+      // A read of the reader's own data that Redis refused is never "you have none" (V_51). A signed-out visitor owns nothing: the defaults are right.
+      if (opts.own && (user || !multiUser()) && ownUnread()) return Response.json({ error: "unread" }, { status: 503 });
       return res;
     }),
   ).finally(() => flushMeter(25).catch(() => {}));

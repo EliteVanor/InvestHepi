@@ -125,5 +125,3 @@ export async function longSeries(id: LongId | RateId, now = Date.now()): Promise
       return reply(await day(id, async () => full(await vndirect(LONG[id].symbol)), 3));
   }
 }
-/** Tests only. */
-export const clearLong = () => kept.clear();

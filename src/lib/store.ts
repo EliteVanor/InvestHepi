@@ -84,9 +84,13 @@ const unsaved = new Set<string>();
  * blind (refused, and no copy in memory) is not written: the save counts as lost and the reader is asked to try again.
  */
 const GROWS = /^(u:[^:]+:)?(users|settings|interests|portfolio|chats|calls(:.+)?|alerts:(settings|log|pending|ledger)|mail:(subs|sent)|reports:.+|corrections|threads:.+|said:.+|.+:history|concepts:all)$/;
+/** What a reader fills in or saves (V_51). */
+const OWN = /^(u:[^:]+:)?(settings|interests|portfolio|chats|alerts:settings)$/;
 const blind = new Set<string>();
 const readBlind = (key: string) => {
-  if (GROWS.test(key) && memGet(key) === null) blind.add(key);
+  if (!GROWS.test(key) || memGet(key) !== null) return;
+  blind.add(key);
+  if (OWN.test(key)) memoAls.getStore()?.set(UNREAD, { v: true, at: Infinity });
 };
 const mem = new Map<string, { v: unknown; exp: number }>();
 /** What readers need first in an outage: the live headline lists and the rule-based copy are evicted last. */
@@ -165,6 +169,8 @@ export function storeDown(): { since: string; error: string } | null {
   const first = refused.reduce((a, b) => (b.since < a.since ? b : a));
   return { since: new Date(first.since).toISOString(), error: first.error };
 }
+/** Reads are being refused: what came back empty may only be unreadable. Say that to a reader, never "nothing yet" (V_51). */
+export const readsRefused = () => !!redis && !!down.read.since && Date.now() < down.read.until;
 /*
  * A write that only reached memory is "lost" for this request (memo-scoped): `gate` turns a write
  * request (PUT, POST, DELETE) with one into a 503, so a reader is told their change didn't save.
@@ -175,6 +181,13 @@ function markLost() {
 }
 /** Whether a write in this request (inside `withMemo`) failed to reach Redis. */
 export const lostWrites = () => !!memoAls.getStore()?.has(LOST);
+
+/**
+ * V_51: a reader's own list or choice was read blind in this request. A form filled with that "nothing" and saved a minute later, when Redis is
+ * back, would replace what the reader really has, and no check here could tell. So `gate({ own: true })` answers "can't be read" instead.
+ */
+const UNREAD = "\u0000unread";
+export const ownUnread = () => !!memoAls.getStore()?.has(UNREAD);
 
 /** Tests: forget the down mark and the memory copy. */
 export function resetStoreGuard() {
@@ -192,8 +205,6 @@ export function resetStoreGuard() {
 const meter = { pending: 0 };
 const count = (n = 1) => void (redis && (meter.pending += n));
 export const meterKey = (day: string) => `redis:cmds:${day}`;
-/** Commands this instance made since the last flush (tests). */
-export const meterPending = () => meter.pending;
 export async function flushMeter(min = 1): Promise<void> {
   if (!redis || meter.pending < min || Date.now() < down.write.until) return;
   const n = meter.pending + 1; // + this INCRBY

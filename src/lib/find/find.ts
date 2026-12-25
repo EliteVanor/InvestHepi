@@ -148,5 +148,3 @@ function closest(q: string, lang: LangCode, c: Corpus, pages: boolean): Row[] {
   const firms = closestCompanies(q, c.vn).map((x) => ({ row: companyRow(x.hit, lang, pages), off: x.off }));
   return [...near.filter((x) => x.off <= most), ...firms].sort((a, b) => a.off - b.off).slice(0, 3).map((x) => x.row);
 }
-/** Tests only. */
-export const clearFind = () => corpusSeen.clear();

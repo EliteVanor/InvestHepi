@@ -1,7 +1,6 @@
 /** The picture of "The long view" for chat apps and for sending on: the line, the change and the worst fall, from the same sums as the page. No amount of money is in its address: the monthly plan is told per 100. */
 import { ImageResponse } from "next/og";
 import { ShareFrame } from "@/components/share-frame";
-import { isLang, type LangCode } from "@/lib/languages";
 import { plan, thin } from "@/lib/long/math";
 import { longSeries } from "@/lib/long/read";
 import { isLongId, isMoney, isPeriod, isStart, LONG } from "@/lib/long/series";

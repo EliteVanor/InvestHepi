@@ -14,7 +14,7 @@ import { guideIn } from "@/lib/guide/all";
 import { LISTED_ON, officesFor, shownAddress, WORLD, type Office } from "@/lib/guide/official";
 import { SIGNS, type Guide } from "@/lib/guide/types";
 import { makeT } from "@/lib/i18n";
-import { isLang, langInfo, type LangCode } from "@/lib/languages";
+import { langInfo, type LangCode } from "@/lib/languages";
 import { pageMeta } from "@/lib/page-meta";
 import { pageLang } from "@/lib/page-lang";
 import { publicReading } from "@/lib/stories/page";

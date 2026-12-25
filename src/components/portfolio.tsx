@@ -219,7 +219,7 @@ export function PortfolioCard({ holdings, onEdit, onOpen }: { holdings: Holding[
 
 /** Debounced ticker / company search with a dropdown. */
 export function TickerSearch({ onPick, placeholder }: { onPick: (symbol: string) => void; placeholder?: string }) {
-  const { t, api } = usePrefs();
+  const { t } = usePrefs();
   const [q, setQ] = useState("");
   const hits = useSearch(q) ?? [];
   const [sel, setSel] = useState(0);
@@ -278,12 +278,14 @@ export function HoldingsEditor({ onSaved }: { onSaved: (h: Holding[]) => void })
   const toast = useToast();
   type Row = { symbol: string; shares: string; cost: string };
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     api<{ holdings: Holding[] }>("/api/portfolio")
       .then((j) => setRows(j.holdings.map((h) => ({ symbol: h.symbol, shares: String(h.shares), cost: String(h.cost) }))))
-      .catch(() => setRows([]));
+      .catch((e) => setErr((e as Error).message)); // never an empty form: saving it would replace the real list
   }, [api]);
+  if (err) return <p className="hint" role="alert">{err}</p>;
   if (!rows) return <div className="skeleton" style={{ height: 160, marginTop: 18 }} />;
   const up = (i: number, patch: Partial<Row>) => setRows((r) => r!.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const save = async () => {

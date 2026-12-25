@@ -37,7 +37,7 @@ const Settings = z.object({
 });
 
 export async function GET(req: Request) {
-  return gate(req, { user: true }, async () => {
+  return gate(req, { user: true, own: true }, async () => {
     const [settings, log] = await Promise.all([loadAlertSettings(), loadAlertLog()]);
     // emailBlocked: the saved address isn't this account's, so nothing is sent to it (the tab says so).
     return Response.json({ settings, log: log.slice(0, 30), provider: emailProvider(), defaults: DEFAULT_ALERTS, emailBlocked: await emailBlocked(settings.email) });

@@ -206,9 +206,6 @@ export function preDeadline(market: SlotMarket, now: Date | number): Date {
   );
 }
 
-/** Whether any exchange of a market trades on the local date of `at` (its own clock). */
-export const marketTradesOn = (market: SlotMarket, at: Date | number): boolean => MARKET_CALENDARS[market].some((key) => isTradingDay(localDate(key, at), key));
-
 /**
  * Whether a run at `at` still leaves room for its calls: before market always (when the market trades); mid-day
  * only when some trading exchange of the market closes at least `MID_MIN_LEFT` minutes later (a half session is

@@ -13,7 +13,7 @@ import { StockActions } from "@/components/stock-actions";
 import { TodayPage } from "@/components/today-view";
 import { isHomeId, type HomeId } from "@/lib/home-id";
 import { makeT } from "@/lib/i18n";
-import { isLang, type LangCode } from "@/lib/languages";
+import { type LangCode } from "@/lib/languages";
 import { pageMeta } from "@/lib/page-meta";
 import { STOCK_WORDS } from "@/lib/stock/words";
 import { pageLang } from "@/lib/page-lang";

@@ -1,3 +1,4 @@
+import { readsRefused } from "@/lib/store";
 import { gate } from "@/lib/users";
 import { currentCallsKey } from "@/lib/interests";
 import { WORLD_MARKETS } from "@/lib/markets";
@@ -17,8 +18,10 @@ export async function GET(req: Request) {
     const market = p.get("market");
     if (market && (section !== "world" || !Object.prototype.hasOwnProperty.call(WORLD_MARKETS, market))) return Response.json({ error: "bad market" }, { status: 400 });
     const all = await loadCalls(key);
+    const down = !all.length && readsRefused();
     const calls = market ? callsInMarket(all, market as keyof typeof WORLD_MARKETS) : all;
     if (new URL(req.url).searchParams.get("format") === "csv") {
+      if (down) return Response.json({ error: "The record cannot be read right now" }, { status: 503 });
       const head = "session,horizon,phase,ticker,interest,direction,action,confidence,provider,base_close,outcome_close,return_pct,correct,made_at,base_chg,no_result,provisional,closed,graded_on,expired";
       const rows = calls.map((c) =>
         [c.date, c.id.endsWith(":w") ? "week" : "day", c.phase ?? (c.id.endsWith(":m") ? "mid" : "pre"), c.ticker, `"${c.interest.replace(/"/g, '""')}"`, c.direction, c.action, c.confidence, c.provider, c.baseClose ?? "", c.outcomeClose ?? "", c.returnPct?.toFixed(3) ?? "", c.correct ?? "", c.madeAt, c.baseChg ?? "", c.noResult ? "true" : "", c.provisional ?? "", c.closed ? "true" : "", c.gradedOn ?? c.endDate ?? "", c.expired ? "true" : ""].join(","),
@@ -27,6 +30,6 @@ export async function GET(req: Request) {
     }
     const ticker = new URL(req.url).searchParams.get("ticker")?.toUpperCase();
     if (ticker) return Response.json({ calls: calls.filter((c) => c.ticker === ticker).slice(-150) });
-    return Response.json(computeStats(calls));
+    return Response.json({ ...computeStats(calls), ...(down ? { down } : {}) });
   });
 }

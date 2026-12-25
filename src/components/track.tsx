@@ -51,7 +51,7 @@ export function TrackSheet({ onClose, section = "interests" }: { onClose: () => 
   const [view, setView] = useState<View>("pre");
   // World only: narrow the record to one of its six markets.
   const [market, setMarket] = useState<MarketTab>("all");
-  const [s, setS] = useState<TrackStats | null>(null);
+  const [s, setS] = useState<(TrackStats & { down?: boolean }) | null>(null);
   const [err, setErr] = useState("");
   const [picks] = useState(() => loadOwnCalls().picks);
   useEffect(() => {
@@ -59,7 +59,7 @@ export function TrackSheet({ onClose, section = "interests" }: { onClose: () => 
     setErr("");
     const q = [sec === "interests" ? "" : `section=${sec}`, sec === "world" && market !== "all" ? `market=${market}` : ""].filter(Boolean).join("&");
     let live = true; // a slow answer for the section before must not stand under this one
-    api<TrackStats>(`/api/track${q ? `?${q}` : ""}`).then((d) => live && setS(d), (e) => live && setErr((e as Error).message));
+    api<TrackStats & { down?: boolean }>(`/api/track${q ? `?${q}` : ""}`).then((d) => live && setS(d), (e) => live && setErr((e as Error).message));
     return () => {
       live = false;
     };
@@ -98,13 +98,15 @@ export function TrackSheet({ onClose, section = "interests" }: { onClose: () => 
         {VIEWS.map((x) => (
           <button key={x} aria-pressed={view === x} className={view === x ? "on" : ""} onClick={() => setView(x)}>
             {viewLabel(x)}
-            {s && x !== "all" && <span className="num muted"> {s.categories?.[x]?.total ?? 0}</span>}
+            {s && !s.down && x !== "all" && <span className="num muted"> {s.categories?.[x]?.total ?? 0}</span>}
           </button>
         ))}
       </div>
       <p className="hint">{t(`track.catHint.${view}` as MsgKey)}</p>
       {err && <p className="hint bad">{err}</p>}
-      {!s || !v ? (
+      {s?.down ? (
+        <p className="hint" role="status">{t("err.record")}</p>
+      ) : !s || !v ? (
         <div className="skeleton" style={{ height: 220, marginTop: 16 }} />
       ) : (
         <>

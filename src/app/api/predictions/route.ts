@@ -2,6 +2,7 @@ import { loadPredictionInputs, loadPredictions } from "@/lib/predictions";
 import { multiUser } from "@/lib/mode";
 import { sameOrJson, sharedReply } from "@/lib/same-reply";
 import { SECTION_IDS, type SectionId } from "@/lib/types";
+import { readsRefused } from "@/lib/store";
 import { gate } from "@/lib/users";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ export async function GET(req: Request) {
     const lang = p.get("lang") ?? undefined;
     // Without `lang` the answer follows the reader's own setting, so it is theirs alone.
     const sets = await loadPredictions(section, lang);
-    return sharedReply(req, section, { sets }, !!lang && sets.every((s) => (s.language ?? "en") === lang));
+    const down = !sets.length && readsRefused();
+    return sharedReply(req, section, { sets, ...(down ? { down } : {}) }, !down && !!lang && sets.every((s) => (s.language ?? "en") === lang));
   });
 }

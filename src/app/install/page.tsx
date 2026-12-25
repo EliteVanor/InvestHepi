@@ -6,7 +6,7 @@ import { ChosenLang } from "@/components/chosen-lang";
 import { appUrl } from "@/lib/app-url";
 import { makeT } from "@/lib/i18n";
 import { DEVICES, deviceOf, INSTALL } from "@/lib/install-words";
-import { isLang, LANGUAGES, type LangCode } from "@/lib/languages";
+import { LANGUAGES, type LangCode } from "@/lib/languages";
 import { pageLang } from "@/lib/page-lang";
 
 export const dynamic = "force-dynamic";

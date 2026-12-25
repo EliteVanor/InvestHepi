@@ -11,7 +11,6 @@
  */
 import type { Bar } from "./chart";
 import { USER_AGENT } from "./user-agent";
-import { hanoiDay } from "./dates";
 import { VND } from "./vndirect";
 
 

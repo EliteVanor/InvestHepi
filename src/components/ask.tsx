@@ -118,6 +118,7 @@ export function AskPanel({
   // The story the conversation is about: sent with every question until the reader drops it or starts over.
   const [about, setAbout] = useState<AskAbout | null>(null);
   const [chats, setChats] = useState<ChatMeta[] | null>(null);
+  const [chatsErr, setChatsErr] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -216,7 +217,8 @@ export function AskPanel({
 
   const openHistory = () => {
     setView((v) => (v === "history" ? "chat" : "history"));
-    if (chats === null && canSave) api<{ chats: ChatMeta[] }>("/api/chats").then((j) => setChats(j.chats)).catch(() => setChats([]));
+    setChatsErr("");
+    if (chats === null && canSave) api<{ chats: ChatMeta[] }>("/api/chats").then((j) => setChats(j.chats)).catch((e) => setChatsErr((e as Error).message));
   };
 
   const openChat = (id: string) =>
@@ -272,7 +274,8 @@ export function AskPanel({
       <div className="ask-body" ref={scrollRef}>
         {view === "history" ? (
           <div className="chat-history">
-            {chats === null && <div className="skeleton" style={{ height: 120 }} />}
+            {chatsErr && <p className="muted" role="alert">{chatsErr}</p>}
+            {chats === null && !chatsErr && <div className="skeleton" style={{ height: 120 }} />}
             {chats?.length === 0 && <p className="muted">{t("ask.noHistory")}</p>}
             {chats?.map((c) => (
               <div key={c.id} className={`chat-item ${c.id === chatId ? "on" : ""}`}>

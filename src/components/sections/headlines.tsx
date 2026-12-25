@@ -1,7 +1,7 @@
 "use client";
 
 import { newsLang } from "@/lib/news-lang";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { relTime } from "@/lib/i18n/core";
 import type { Digest, Interest, NewsItem } from "@/lib/types";
 import { IconBookmark, IconSearch, IconSparkles } from "../Icons";

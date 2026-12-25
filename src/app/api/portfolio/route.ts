@@ -15,7 +15,7 @@ const Holdings = z
   .max(40);
 
 export async function GET(req: Request) {
-  return gate(req, { user: true }, async () => {
+  return gate(req, { user: true, own: true }, async () => {
     return Response.json({ holdings: await loadHoldings() });
   });
 }
