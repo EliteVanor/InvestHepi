@@ -4,9 +4,9 @@
  *   ai      the model, which sees what readers were last told, says that it was wrong
  *   person  the owner wrote it, most often after a reader's report
  * A changed figure can be newer news or a mistake of ours; code cannot tell, so the words never claim one of them. Moves of a market are
- * left out: they change all day. Kept on the card, and for 30 days in one list for `/corrections`. Pure.
+ * left out: they change all day. So is a count of dead or hurt people that grew. Kept on the card, and for 30 days in one list for `/corrections`. Pure.
  */
-import { agree, apart, clearFigures, type Figure, isMove, sameThing } from "./differ";
+import { agree, apart, clearFigures, type Figure, isMove, onlyNewer, sameThing } from "./differ";
 import { sentencesOf } from "./cite";
 import { namedIn } from "./thread";
 import type { StoryCard } from "./types";
@@ -50,7 +50,7 @@ export function changedFigure(old: Pick<StoryCard, "what" | "why">, next: Pick<S
   const still = (f: Figure) => after.some((g) => g.unit === f.unit && agree(f, g));
   for (const f of figuresIn(old)) {
     if (still(f)) continue;
-    const g = after.find((x) => sameThing(f, x) && !apart(f.names.p, x.names.p) && !apart(f.names.n, x.names.n));
+    const g = after.find((x) => sameThing(f, x) && !onlyNewer(f, x) && !apart(f.names.p, x.names.p) && !apart(f.names.n, x.names.n));
     if (g) return { was: f.words, now: g.words };
   }
   return null;

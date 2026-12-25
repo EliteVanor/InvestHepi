@@ -131,7 +131,7 @@ function Reports({ rows }: { rows: NonNullable<Status["reports"]> }) {
       <div className="group">
         {rows.map((r, i) => (
           <div className="row" key={`${r.at}-${i}`}>
-            <span className="label">
+            <span className="label report-label">
               <span>{r.title || r.section}</span>
               <small className="muted">
                 {t(`report.${r.kind}`)} · {r.section} · {r.lang} · {timeAt(r.at, { day: true })}

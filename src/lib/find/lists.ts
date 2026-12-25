@@ -71,6 +71,7 @@ export function pageEntries(lang: LangCode, open: boolean): Entry[] {
     ...(open
       ? [
           page("corrections", HOW[lang].fixes, HOW[lang].fixesIntro, at("/corrections"), []),
+          page("outlets", HOW[lang].outlets, undefined, at("/outlets"), []),
           page("today", TODAY_WORDS[lang].title, TODAY_WORDS[lang].intro, at("/today"), TODAY_WORDS[lang].about),
           page("long", LONG_WORDS[lang].title, LONG_WORDS[lang].intro, at("/long"), LONG_WORDS[lang]),
           ...LINK_SECTIONS.map((s) => page(`day-${s}`, `${PAGE_WORDS[lang].day}: ${t(`sec.${s}` as MsgKey)}`, undefined, at(`/day/${s}`), [], [t(`sec.${s}` as MsgKey)])),

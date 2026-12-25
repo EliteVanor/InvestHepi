@@ -39,6 +39,8 @@ const DEAD = /^(dead|killed|die|dies|died|deaths?|kills?|fatalities|chết|tử 
 const HURT = /^(injured|hurt|wounded|injures|injuries|wounds|bị thương)$/;
 const LOST = /^(missing|mất tích)$/;
 const TOLL = new Set(["dead", "hurt", "lost"]);
+/** Dead and hurt are counted up over the hours, missing people both ways: a newer count is news and corrects nothing. */
+export const onlyNewer = (old: Figure, now: Figure) => old.unit === "lost" || (TOLL.has(old.unit) && now.value > old.value);
 const PEOPLE = /^(people|persons?|others|civilians|soldiers|workers|children|passengers|người|công nhân|học sinh|hành khách)$/;
 const SMALL: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, hai: 2, ba: 3, bốn: 4, năm: 5, sáu: 6, bảy: 7, tám: 8, chín: 9, mười: 10 };
 const TIMES: Record<string, number> = { thousand: 1e3, k: 1e3, million: 1e6, mln: 1e6, m: 1e6, billion: 1e9, bn: 1e9, b: 1e9, trillion: 1e12, tn: 1e12, nghìn: 1e3, ngàn: 1e3, triệu: 1e6, tỷ: 1e9, tỉ: 1e9 };

@@ -520,6 +520,7 @@ td.num.stale { color: var(--label-3); text-decoration: underline dotted; }
 /* V_48: two outlets, two figures. A line on the left, no color: nobody is said to be wrong. */
 .differ { margin: 12px 0 0; padding: 2px 0 2px 12px; border-left: 2px solid var(--label-3); font-size: calc(14px * var(--read)); line-height: 1.45; overflow-wrap: anywhere; }
 .differ b { font-weight: 600; }
+.differ a { text-decoration: underline; text-underline-offset: 2px; }
 .differ ul, .legal .differ ul { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 4px; }
 .differ li, .legal .differ li { margin: 0; display: flex; flex-wrap: wrap; gap: 0 8px; }
 .differ li span, .differ small { color: var(--label-2); }
@@ -530,7 +531,7 @@ td.num.stale { color: var(--label-3); text-decoration: underline dotted; }
 /* The number of a source after its sentence. The pressing area is 24 px high and wide, the line stays as it is. */
 .cite { position: relative; display: inline-block; min-width: 1.5em; margin: 0 1px 0 3px; padding: 0 3px; border-radius: 5px; background: var(--fill-2); color: var(--label-2); font-size: .68em; font-weight: 600; line-height: 1.5; text-align: center; vertical-align: .28em; text-decoration: none; font-variant-numeric: tabular-nums; }
 .cite::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: 24px; height: 24px; transform: translate(-50%, -50%); }
-.cite + .cite { margin-left: 5px; }
+.cite + .cite { margin-left: 8px; }
 .cite:hover { background: var(--accent-fill); color: #fff; }
 .cite-n { display: inline-block; min-width: 1.5em; margin-right: 6px; padding: 0 3px; border-radius: 5px; background: var(--fill-2); color: var(--label-2); font-size: .85em; font-weight: 600; text-align: center; }
 /* V_48, /how: the way of a story, and the record by section. */
@@ -543,6 +544,14 @@ td.num.stale { color: var(--label-3); text-decoration: underline dotted; }
 .legal .fix-list h2 { margin: 2px 0 6px; font-size: calc(18px * var(--read)); color: var(--label); }
 .legal .fix-list p { margin: 4px 0; }
 .fix-list small { color: var(--label-2); font-size: calc(14px * var(--read)); }
+.report-label { display: grid; gap: 4px; justify-items: start; }
+.report-label .story-report, .report-label .story-report-form { display: grid; gap: 8px; width: 100%; justify-items: start; }
+.outlets { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: calc(16px * var(--read)); }
+.outlets th, .outlets td { padding: 10px 8px 10px 0; border-bottom: .5px solid var(--sep); text-align: right; font-variant-numeric: tabular-nums; vertical-align: top; }
+.outlets th:first-child, .outlets td:first-child { text-align: left; overflow-wrap: anywhere; }
+.outlets thead th { color: var(--label-2); font-size: calc(13px * var(--read)); font-weight: 600; }
+.outlets tbody th { font-weight: 400; }
+.outlets small { display: block; color: var(--label-2); font-size: calc(13px * var(--read)); }
 .story-day { margin: 0 0 6px; color: var(--label-2); font-size: calc(13px * var(--read)); }
 .concept-body { display: grid; gap: 14px; padding-bottom: 8px; }
 .concept-plain { margin: 0; font-size: calc(16px * var(--read)); line-height: 1.55; }

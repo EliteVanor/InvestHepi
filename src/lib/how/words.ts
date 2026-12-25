@@ -1,4 +1,4 @@
-/** V_48: the words of `/how` and `/corrections`. Only the server has them. What they claim is pinned to the code by scripts/v19/how.ts. */
+/** V_48: the words of `/how`, `/corrections` and `/outlets`. Only the server has them. What they claim is pinned to the code by scripts/v19/how.ts. */
 import type { LangCode } from "../languages";
 
 export interface HowWords {
@@ -37,6 +37,18 @@ export interface HowWords {
   by: { code: string; ai: string; person: string };
   asWritten: string;
   open: string;
+  /** `/outlets`. {n}: days. */
+  outlets: string;
+  outletsIntro: string;
+  outlet: string;
+  stories: string;
+  alone: string;
+  aloneNote: string;
+  noStories: string;
+  /** {n} */
+  oneEach: string;
+  allOutlets: string;
+  itsStories: string;
 }
 
 export const HOW: Record<LangCode, HowWords> = {
@@ -69,6 +81,16 @@ export const HOW: Record<LangCode, HowWords> = {
     by: { code: "Code found that a number in the card changed. The older number may have been right at the time.", ai: "AI wrote that the older card was wrong.", person: "Written by the person who runs the site." },
     asWritten: "The words are shown in the language they were written in.",
     open: "Open the story",
+    outlets: "Outlets in our stories",
+    outletsIntro: "How many of our stories each outlet reported in the last {n} days. This counts reports. It does not rate anyone.",
+    outlet: "Outlet",
+    stories: "Stories",
+    alone: "Alone",
+    aloneNote: "\"Alone\" means that no other outlet we read had the story. It can be a report nobody else has, a local story, or two reports our code did not join.",
+    noStories: "No stories are kept for these days yet.",
+    oneEach: "{n} more outlets had one story each.",
+    allOutlets: "All outlets",
+    itsStories: "The stories",
   },
   vi: {
     title: "InvestHepi được làm ra thế nào",
@@ -99,6 +121,16 @@ export const HOW: Record<LangCode, HowWords> = {
     by: { code: "Mã lệnh thấy một con số trong thẻ đã thay đổi. Con số cũ có thể đúng vào lúc đó.", ai: "AI viết rằng thẻ cũ bị sai.", person: "Do người điều hành trang viết." },
     asWritten: "Nội dung được giữ nguyên bằng ngôn ngữ khi viết.",
     open: "Mở câu chuyện",
+    outlets: "Các báo trong tin của chúng tôi",
+    outletsIntro: "Mỗi báo đưa bao nhiêu câu chuyện của chúng tôi trong {n} ngày qua. Trang này chỉ đếm số bài, không xếp hạng ai.",
+    outlet: "Báo",
+    stories: "Câu chuyện",
+    alone: "Một mình",
+    aloneNote: "\"Một mình\" nghĩa là không báo nào khác mà chúng tôi đọc có tin đó. Có thể là tin riêng, tin địa phương, hoặc hai bài mà mã lệnh chưa ghép được.",
+    noStories: "Chưa có câu chuyện nào được lưu cho những ngày này.",
+    oneEach: "Còn {n} báo khác, mỗi báo có một câu chuyện.",
+    allOutlets: "Tất cả các báo",
+    itsStories: "Các câu chuyện",
   },
   zh: {
     title: "InvestHepi 是怎样做出来的",
@@ -129,6 +161,16 @@ export const HOW: Record<LangCode, HowWords> = {
     by: { code: "程序发现卡片里的一个数字变了。旧数字在当时可能是对的。", ai: "AI 写明旧卡片有错。", person: "由网站负责人撰写。" },
     asWritten: "内容按写作时的语言显示。",
     open: "打开这条新闻",
+    outlets: "我们新闻里的媒体",
+    outletsIntro: "过去 {n} 天里，每家媒体报道了我们多少条新闻。这里只计数，不评价任何人。",
+    outlet: "媒体",
+    stories: "新闻",
+    alone: "独家",
+    aloneNote: "“独家”指我们阅读的其他媒体都没有这条新闻。可能是独有的报道、地方新闻，也可能是程序没有把两篇报道连起来。",
+    noStories: "这些天还没有保存的新闻。",
+    oneEach: "另有 {n} 家媒体各有一条新闻。",
+    allOutlets: "所有媒体",
+    itsStories: "这些新闻",
   },
   ja: {
     title: "InvestHepiの作り方",
@@ -159,6 +201,16 @@ export const HOW: Record<LangCode, HowWords> = {
     by: { code: "カードの数字が変わったことをプログラムが見つけました。前の数字も、その時点では正しかった可能性があります。", ai: "前のカードが間違っていたとAIが書きました。", person: "サイトの運営者が書きました。" },
     asWritten: "書かれたときの言語のまま表示しています。",
     open: "ニュースを開く",
+    outlets: "ニュースのもとになった報道機関",
+    outletsIntro: "過去{n}日間に、それぞれの報道機関が私たちのニュースを何件伝えたか。数えるだけで、評価はしません。",
+    outlet: "報道機関",
+    stories: "ニュース",
+    alone: "1社だけ",
+    aloneNote: "「1社だけ」は、私たちが読むほかの報道機関にそのニュースがなかったという意味です。独自の記事、地域のニュース、またはプログラムが2つの記事をつなげなかった場合があります。",
+    noStories: "この期間のニュースはまだ保存されていません。",
+    oneEach: "ほかに{n}社が1件ずつ伝えました。",
+    allOutlets: "すべての報道機関",
+    itsStories: "ニュース",
   },
   ko: {
     title: "InvestHepi는 이렇게 만들어집니다",
@@ -189,6 +241,16 @@ export const HOW: Record<LangCode, HowWords> = {
     by: { code: "카드의 숫자가 바뀐 것을 프로그램이 찾았습니다. 이전 숫자도 그때는 맞았을 수 있습니다.", ai: "이전 카드가 틀렸다고 AI가 썼습니다.", person: "사이트 운영자가 썼습니다." },
     asWritten: "쓰인 언어 그대로 보여 줍니다.",
     open: "소식 열기",
+    outlets: "우리 소식에 나온 언론사",
+    outletsIntro: "지난 {n}일 동안 각 언론사가 우리 소식을 몇 건 보도했는지 셉니다. 숫자만 세며 누구도 평가하지 않습니다.",
+    outlet: "언론사",
+    stories: "소식",
+    alone: "혼자",
+    aloneNote: "\"혼자\"는 우리가 읽는 다른 언론사에 그 소식이 없었다는 뜻입니다. 단독 기사, 지역 소식, 또는 프로그램이 두 기사를 잇지 못한 경우일 수 있습니다.",
+    noStories: "이 기간에 저장된 소식이 아직 없습니다.",
+    oneEach: "그 밖에 {n}개 언론사가 한 건씩 보도했습니다.",
+    allOutlets: "모든 언론사",
+    itsStories: "소식",
   },
   es: {
     title: "Cómo se hace InvestHepi",
@@ -219,6 +281,16 @@ export const HOW: Record<LangCode, HowWords> = {
     by: { code: "El código vio que cambió un número de la tarjeta. El número anterior pudo ser correcto en su momento.", ai: "La IA escribió que la tarjeta anterior estaba mal.", person: "Escrita por la persona que lleva el sitio." },
     asWritten: "Los textos se muestran en el idioma en que se escribieron.",
     open: "Abrir la noticia",
+    outlets: "Los medios de nuestras noticias",
+    outletsIntro: "Cuántas de nuestras noticias publicó cada medio en los últimos {n} días. Solo cuenta artículos. No pone nota a nadie.",
+    outlet: "Medio",
+    stories: "Noticias",
+    alone: "Solo",
+    aloneNote: "«Solo» quiere decir que ningún otro medio de los que leemos tenía la noticia. Puede ser una exclusiva, una noticia local o dos artículos que el código no unió.",
+    noStories: "Aún no hay noticias guardadas de estos días.",
+    oneEach: "Otros {n} medios tuvieron una noticia cada uno.",
+    allOutlets: "Todos los medios",
+    itsStories: "Las noticias",
   },
   fr: {
     title: "Comment InvestHepi est fait",
@@ -249,6 +321,16 @@ export const HOW: Record<LangCode, HowWords> = {
     by: { code: "Le code a vu qu'un nombre de la carte avait changé. L'ancien nombre était peut-être juste à ce moment-là.", ai: "L'IA a écrit que l'ancienne carte était fausse.", person: "Écrite par la personne qui gère le site." },
     asWritten: "Les textes sont affichés dans la langue où ils ont été écrits.",
     open: "Ouvrir l'actualité",
+    outlets: "Les médias de nos actualités",
+    outletsIntro: "Combien de nos actualités chaque média a publiées ces {n} derniers jours. On compte les articles, on ne note personne.",
+    outlet: "Média",
+    stories: "Actualités",
+    alone: "Seul",
+    aloneNote: "« Seul » veut dire qu'aucun autre média que nous lisons n'avait l'actualité. Cela peut être une exclusivité, une actualité locale ou deux articles que le code n'a pas reliés.",
+    noStories: "Aucune actualité n'est encore conservée pour ces jours.",
+    oneEach: "{n} autres médias ont eu une actualité chacun.",
+    allOutlets: "Tous les médias",
+    itsStories: "Les actualités",
   },
   de: {
     title: "Wie InvestHepi entsteht",
@@ -279,6 +361,16 @@ export const HOW: Record<LangCode, HowWords> = {
     by: { code: "Der Code hat gesehen, dass sich eine Zahl in der Karte geändert hat. Die ältere Zahl kann damals richtig gewesen sein.", ai: "Die KI hat geschrieben, dass die ältere Karte falsch war.", person: "Geschrieben von der Person, die die Seite betreibt." },
     asWritten: "Die Texte stehen in der Sprache, in der sie geschrieben wurden.",
     open: "Nachricht öffnen",
+    outlets: "Die Medien in unseren Nachrichten",
+    outletsIntro: "Über wie viele unserer Nachrichten jedes Medium in den letzten {n} Tagen berichtet hat. Hier wird gezählt, nicht bewertet.",
+    outlet: "Medium",
+    stories: "Nachrichten",
+    alone: "Allein",
+    aloneNote: "„Allein“ heißt: Kein anderes Medium, das wir lesen, hatte die Nachricht. Es kann ein eigener Bericht sein, eine lokale Nachricht oder zwei Berichte, die der Code nicht verbunden hat.",
+    noStories: "Für diese Tage ist noch keine Nachricht gespeichert.",
+    oneEach: "{n} weitere Medien hatten je eine Nachricht.",
+    allOutlets: "Alle Medien",
+    itsStories: "Die Nachrichten",
   },
 };
 

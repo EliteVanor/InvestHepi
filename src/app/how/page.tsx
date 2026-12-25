@@ -95,6 +95,11 @@ export default async function HowPage(props: Props) {
           {fixes?.length ? fillIn(w.fixCount, { n: fixes.length }) : w.noFixes} <a href={`/corrections?lang=${lang}`}>{w.fixes} ›</a>
         </p>
       )}
+      {open && (
+        <p>
+          <a href={`/outlets?lang=${lang}`}>{w.outlets} ›</a>
+        </p>
+      )}
       <h2>{w.wrong}</h2>
       {list(w.wrongList)}
       <GuideFoot lang={lang} on="how" />

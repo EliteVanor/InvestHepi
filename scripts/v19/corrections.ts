@@ -17,6 +17,7 @@ globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
 (async () => {
   const { runStories } = await import("../../src/lib/stories/job");
   const { loadCorrections } = await import("../../src/lib/stories/corrections");
+  const { changedFigure } = await import("../../src/lib/stories/fixes");
   const { readStory, resetStoryPages } = await import("../../src/lib/stories/page");
   const { setJSON } = await import("../../src/lib/store");
   const { loadDigest } = await import("../../src/lib/briefings");
@@ -27,33 +28,39 @@ globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
   const say = (what: string, over = {}) => ({ big_picture: ["A day."], stories: [{ story: "S1", title: "Bus crash in Peru", what, why: "Roads there are dangerous [aa1aa].", markets: [], world: "", past_id: null, different: "", concepts: [], source_ids: ["aa1aa"], importance: 4, ...over }], movers: [], watch: [] });
 
   /* ---- a first card: sources, no correction */
-  const first = [item("aa1aa", "Reuters", "Bus crash in southern Peru kills 12 people"), item("bb2bb", "AP", "Southern Peru bus crash kills 12 people")];
-  reply = say("A bus crash in Peru killed 12 people [aa1aa]. Rescue goes on [xx9xx].");
+  const first = [item("aa1aa", "Reuters", "Bus crash in southern Peru kills 15 people"), item("bb2bb", "AP", "Southern Peru bus crash kills 15 people")];
+  reply = say("A bus crash in Peru killed 15 people [aa1aa]. Rescue goes on [xx9xx].");
   const a = (await run(first)).cards[0];
-  assert.equal(a.what, "A bus crash in Peru killed 12 people. Rescue goes on.");
+  assert.equal(a.what, "A bus crash in Peru killed 15 people. Rescue goes on.");
   assert.deepEqual(a.cites, { refs: [{ id: "aa1aa", source: "Reuters", link: "https://aa1aa.test/a" }], what: [[0], []], why: [[0]] });
   assert.equal(a.fixes, undefined);
   assert.equal(await loadCorrections(), null, "no change, no write");
 
   /* ---- thirteen hours later the figure is another one, and one outlet still has the old one */
   clock.ms += 13 * 3600_000;
-  const later = [...first, item("cc3cc", "BBC", "Bus crash in southern Peru kills 15 people")];
-  reply = say("A bus crash in Peru killed 15 people [cc3cc].");
+  const later = [...first, item("cc3cc", "BBC", "Bus crash in southern Peru kills 12 people")];
+  reply = say("A bus crash in Peru killed 12 people [cc3cc].");
   const b = (await run(later)).cards[0];
   assert.equal(b.id, a.id);
-  assert.deepEqual(b.fixes?.map((f) => [f.by, f.was, f.now]), [["code", "Peru killed 12 people", "Peru killed 15 people"]]);
+  assert.deepEqual(b.fixes?.map((f) => [f.by, f.was, f.now]), [["code", "Peru killed 15 people", "Peru killed 12 people"]]);
   assert.deepEqual(new Set(b.differ?.map((d) => d.words.match(/\d+/)![0])), new Set(["12", "15"]), "and the reports differ");
   assert.equal((await loadCorrections())?.length, 1);
 
   /* ---- the model says that we were wrong; a figure from nowhere is not believed */
   clock.ms += 13 * 3600_000;
-  reply = say("A bus crash in Peru killed 15 people [cc3cc].", { correction: "We said that 12 people died; the reports now say 15." });
+  reply = say("A bus crash in Peru killed 12 people [cc3cc].", { correction: "We said that 15 people died; the reports now say 12." });
   const c = (await run(later)).cards[0];
   assert.equal(c.fixes?.[0].by, "ai");
   assert.equal(c.fixes?.length, 2);
   clock.ms += 13 * 3600_000;
-  reply = say("A bus crash in Peru killed 15 people [cc3cc].", { correction: "We said that 77 people died." });
+  reply = say("A bus crash in Peru killed 12 people [cc3cc].", { correction: "We said that 77 people died." });
   assert.equal((await run(later)).cards[0].fixes?.length, 2, "a correction with an untraceable figure is dropped");
+
+  /* ---- a toll that grows is news, not a correction of ours */
+  const says = (what: string) => ({ what, why: "" });
+  assert.equal(changedFigure(says("A bus crash in Peru killed 12 people."), says("A bus crash in Peru killed 15 people.")), null, "more dead");
+  assert.ok(changedFigure(says("A bus crash in Peru killed 15 people."), says("A bus crash in Peru killed 12 people.")), "fewer dead");
+  assert.equal(changedFigure(says("After the storm 40 people are missing in Peru."), says("After the storm 11 people are missing in Peru.")), null, "missing people are found");
 
   /* ---- the owner's own words: the owner only, checked, on every way to the card */
   const post = (body: unknown) => route.POST(new Request("https://x/api/corrections", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }));

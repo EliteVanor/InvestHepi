@@ -61,14 +61,14 @@ assert.ok(EXPLAIN_RULES.includes("end each sentence with the [id]") && EXPLAIN_H
 
 // --- corrections: figures ---
 const text = (what: string, why = "") => ({ what, why });
-assert.deepEqual(changedFigure(text("A bus crash in Peru killed 12 people."), text("A bus crash in Peru killed 15 people.")), { was: "Peru killed 12 people", now: "Peru killed 15 people" });
+assert.deepEqual(changedFigure(text("A bus crash in Peru killed 15 people."), text("A bus crash in Peru killed 12 people.")), { was: "Peru killed 15 people", now: "Peru killed 12 people" });
 assert.equal(changedFigure(text("A bus crash in Peru killed 12 people."), text("A bus crash in Peru killed 12 people. Police hold the driver.")), null);
 assert.equal(changedFigure(text("Oil rose 2% after the cut."), text("Oil rose 4% after the cut.")), null, "a market moves all day");
 assert.equal(changedFigure(text("VN-Index giảm 13 điểm."), text("VN-Index giảm 26 điểm.")), null);
 assert.equal(changedFigure(text("Fire killed 5 in Texas."), text("Fire killed 3 in Ohio.")), null);
 
-const base = { id: "s", scope: "us", lang: "en", kind: "important", title: "Bus crash", what: "A bus crash in Peru killed 12 people.", why: "", markets: [], world: "", past: null, concepts: [], sourceIds: [], outlets: ["AP"], memberIds: [], explainedAt: "2026-12-24T08:00:00Z" } as unknown as StoryCard;
-const next = { ...base, what: "A bus crash in Peru killed 15 people.", explainedAt: "2026-12-24T12:00:00Z" };
+const base = { id: "s", scope: "us", lang: "en", kind: "important", title: "Bus crash", what: "A bus crash in Peru killed 15 people.", why: "", markets: [], world: "", past: null, concepts: [], sourceIds: [], outlets: ["AP"], memberIds: [], explainedAt: "2026-12-24T08:00:00Z" } as unknown as StoryCard;
+const next = { ...base, what: "A bus crash in Peru killed 12 people.", explainedAt: "2026-12-24T12:00:00Z" };
 const one = withFixes(next, base);
 assert.equal(one.fix?.by, "code");
 assert.equal(one.card.fixes?.length, 1);
