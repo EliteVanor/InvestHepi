@@ -39,13 +39,17 @@ Mỗi mục có, từ trên xuống:
 
 **Chưa từng đầu tư?** `/start` có bảy bài học ngắn (chỉ số là gì, vì sao giá thay đổi, phí làm mất bao nhiêu, nên tin ai), mỗi bài có một hình và một câu hỏi. `/safe` hỏi tám câu về một lời mời, một nhóm hoặc một người, nêu các dấu hiệu cảnh báo tìm thấy, và dẫn tới danh sách và trang cảnh báo chính thức của 13 nơi. Trang không bao giờ nói "an toàn", và câu trả lời không rời khỏi máy của bạn. Cả hai trang mở được khi không có mạng sau lần xem đầu, có đủ 8 ngôn ngữ, và không khuyên mua gì.
 
-**Điện thoại cũ, mạng yếu.** Trang đầu chỉ cần khoảng 158 kB là dùng được, và một bài kiểm tra giữ con số này dưới 160. "Tiết kiệm dữ liệu" trong Cài đặt, hoặc cài đặt sẵn của điện thoại, chỉ tải mục bạn đang đọc, cập nhật thưa hơn, bỏ hiệu ứng mờ và nền chuyển động.
+**Điện thoại cũ, mạng yếu.** Trang đầu chỉ cần khoảng 159 kB là dùng được, và một bài kiểm tra giữ con số này dưới 160. "Tiết kiệm dữ liệu" trong Cài đặt, hoặc cài đặt sẵn của điện thoại, chỉ tải mục bạn đang đọc, cập nhật thưa hơn, bỏ hiệu ứng mờ và nền chuyển động.
 
 **Không cần nhìn biểu đồ.** Mỗi biểu đồ kể đường giá bằng lời: bắt đầu, kết thúc, cao nhất, thấp nhất và lần thay đổi lớn nhất, do mã nguồn viết chứ không phải AI. Biểu đồ lớn còn mở được dạng bảng và nghe bằng âm thanh trong năm giây. Trang dùng được hoàn toàn bằng bàn phím. Trong Cài đặt có độ tương phản cao và ba cỡ chữ.
 
 **Kiểm tra từng câu.** Số nhỏ sau mỗi câu trong thẻ mở bài báo mà câu đó dựa vào. Mã lệnh kiểm tra từng số: bài không thuộc câu chuyện thì bị bỏ. Khi hai báo đưa số khác nhau về cùng một việc, thẻ cho thấy ai nói gì. Khi thẻ đổi một con số hoặc rút lại một ý, thẻ nói rõ, và báo cho người đã đọc bản cũ. `/corrections` liệt kê các đính chính trong 30 ngày, `/outlets` đếm mỗi báo đưa bao nhiêu tin (không xếp hạng), và `/how` nói bằng 8 ngôn ngữ AI viết gì, mã lệnh kiểm tra gì, con người làm gì, và kết quả đến nay.
 
 **Theo dõi một câu chuyện nhiều ngày.** Trang của mỗi câu chuyện kể lại các bước trước trong 30 ngày, từ cũ đến mới. Tin bạn theo dõi đứng đầu trang khi có gì mới, và đứng đầu email 07:00. Các bước do máy ghép, không dùng AI, và trang nói rõ là có thể sai.
+
+**Cả tuần trên một trang.** `/week` dành cho người chỉ đọc mỗi tuần một lần: mỗi thị trường đi được bao xa và một tuần như vậy có hay gặp không, những câu chuyện kéo dài nhiều ngày, dự đoán của AI đúng bao nhiêu so với "luôn đoán tăng", năm từ đáng nhớ và các ngày đáng chú ý của tuần tới. Đọc khoảng năm phút là hết.
+
+**Kể lại cho người khác.** Nút chia sẻ của mỗi câu chuyện có ba bản: ba dòng cho bạn bè, chữ lớn cho bố mẹ (`/tell/...`), và một tờ in cho lớp học với đáp án ở mặt sau. Các bản này do máy ghép từ thẻ, không viết thêm bằng AI.
 
 **Từ về tiền.** `/learn` giải thích 60 thuật ngữ bằng cả 8 ngôn ngữ, mỗi từ có một câu dễ hiểu và một ví dụ có số. Các từ này được gạch chân trong câu chuyện và dự đoán: chạm vào để đọc ngay tại chỗ. Từ bạn đã mở hoặc trả lời sai sẽ quay lại trong phần kiểm tra nhanh sau 1, 3 và 7 ngày, và email 07:00 có một từ mỗi ngày.
 
@@ -68,6 +72,9 @@ Xem phần [Run your own copy](README.md#run-your-own-copy) trong README tiếng
 - Chỉ dùng tiêu đề và đoạn tóm tắt, không đọc toàn bài.
 - Nguồn giá không chính thức, có thể chậm hoặc sai. Một số chỉ số thế giới chỉ có giá đóng cửa ngày hôm trước.
 - Dự đoán chỉ chấm đúng hướng, không đo mức lãi sau chi phí.
+
+- Khi hết hạn mức miễn phí của cơ sở dữ liệu trong tháng, trang không lưu được gì mới và AI tạm nghỉ. Các trang do máy tính ra vẫn chạy.
+- [Điều khoản](https://investhepi.vercel.app/terms) và [Quyền riêng tư](https://investhepi.vercel.app/privacy).
 
 ## Giấy phép
 

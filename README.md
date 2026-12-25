@@ -60,7 +60,7 @@ Each section shows, top to bottom:
 
 **Three ways to read.** Calm shows the big picture and three stories, then says that is all for today: no price colors, no predictions, no counters. It also says when a market day was an ordinary one. Quick is the usual page. Full opens every card. The choice stays on the device and in the account, and the 07:00 emails follow it.
 
-**On an old phone and a weak network.** The front page needs about 158 kB before it works, and a test in ci keeps it under 160. "Save data" in Settings, or the phone's own setting, loads only the section you read, refreshes less often, and drops the blur and the moving background.
+**On an old phone and a weak network.** The front page needs about 159 kB before it works, and a test in ci keeps it under 160. "Save data" in Settings, or the phone's own setting, loads only the section you read, refreshes less often, and drops the blur and the moving background.
 
 **Without seeing the chart.** Every chart says its line in words: start, end, high, low and the biggest move, made by code. A large one also opens as a table and plays as five seconds of tones. The whole app works from the keyboard, with skip links and an off switch for single-key shortcuts. Settings has high contrast and three text sizes.
 
@@ -197,9 +197,12 @@ To install it on a phone: open the site in Safari (iPhone) or Chrome (Android), 
 - One event worded differently by different outlets can stay in separate stories, so outlet counts run low.
 - "Live" prices are polled every 20 seconds to a minute, not streamed. Price alerts are checked every 20 minutes during US hours; by default the day's alerts arrive as one email at 22:30 UTC, after the US close (Settings → Alerts → Daily digest, off for one email per check).
 - Sources are unofficial and can change or rate-limit. World closes from VNDirect arrive the next day, so some Asian levels in the early run are one session old (labeled with their date). Shanghai, KOSPI, Nifty, gold and currency pairs have no intraday source from the cloud.
-- Holidays and early closes are tabled for 2026-2027 (NYSE, CME, HOSE, Tokyo, Hong Kong, London, Frankfurt, Euronext). Seoul, Shanghai and Mumbai have no table.
+- Holidays and early closes are tabled for 2026-2027 (NYSE, CME, HOSE, Tokyo, Hong Kong, London, Frankfurt, Euronext, Madrid, Seoul, Shanghai, Mumbai). Some 2027 dates are provisional until the exchange publishes them.
 - Free AI tiers change their limits and models often.
 - Grading checks direction only. It doesn't measure the size of a move or profit after costs.
+
+- When the free database month is used up, nothing new is saved and AI rests. The pages made by code (`/today`, `/week`, `/long`, `/stock`, `/learn`, `/start`, `/safe`) keep working, and a saved record that cannot be read says so instead of looking empty.
+- The terms and what is stored about readers: [Terms](https://investhepi.vercel.app/terms), [Privacy](https://investhepi.vercel.app/privacy).
 
 ## License
 

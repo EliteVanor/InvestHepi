@@ -52,12 +52,21 @@ export default async function About({ searchParams }: Props) {
           chuyện và dự đoán, chạm vào từ được gạch chân để đọc tại chỗ. Bạn cũng có thể nhờ AI nói một thẻ bằng lời dễ hiểu hơn.
         </li>
         <li>
+          <b>Các trang do máy tính ra, không do AI viết:</b> <a href="/today?lang=vi">sắp tới có gì</a> trong 24 giờ tới,{" "}
+          <a href="/week?lang=vi">cả tuần trên một trang</a> (chỉ vài câu mở đầu là của AI), <a href="/long?lang=vi">nhìn dài hạn</a> cho chỉ số, vàng và
+          đô la, và mỗi công ty một trang. <a href="/search?lang=vi">Ô tìm kiếm</a> tìm được tất cả.
+        </li>
+        <li>
+          <b>Kể lại cho người khác.</b> Mỗi câu chuyện khi chia sẻ có bản cho bạn bè (ba dòng), cho bố mẹ (chữ lớn, ở nhà thì ảnh hưởng gì) và cho
+          lớp học (tờ in, đáp án ở mặt sau). Do máy ghép từ thẻ, không viết thêm bằng AI.
+        </li>
+        <li>
           <b>Không cần nhìn biểu đồ.</b> Mỗi biểu đồ có thể đọc bằng lời, và biểu đồ lớn còn mở được dạng bảng hoặc nghe bằng âm thanh trong năm
           giây. Trang dùng được hoàn toàn bằng bàn phím. Trong Cài đặt có độ tương phản cao và ba cỡ chữ. Mạng yếu hoặc ít dung lượng: bật &quot;Tiết kiệm dữ liệu&quot; trong Cài đặt, trang chỉ tải mục bạn đang đọc và cập nhật thưa hơn.
         </li>
         <li>
           <b>Khi không dùng được AI</b>, mỗi mục hiển thị tiêu đề của các báo gom theo từng câu chuyện, kèm đường dẫn và giá, và ghi rõ là AI
-          chưa giải thích.
+          chưa giải thích. Khi không đọc được dữ liệu đã lưu, trang nói rõ, không để trống như thể chưa có gì.
         </li>
       </ul>
       <h2 id="honest">AI được giữ trung thực thế nào</h2>
@@ -128,6 +137,11 @@ export default async function About({ searchParams }: Props) {
           calls, tap an underlined word to read it on the spot. You can also ask for a card in simpler words.
         </li>
         <li>
+          <b>Pages made by code, not by AI:</b> <a href="/today">what comes next</a> in the next 24 hours, <a href="/week">the week on one page</a>{" "}
+          (only its opening lines are AI), <a href="/long">the long view</a> of indexes, gold and the dollar, and a page per company.{" "}
+          <a href="/search">Search</a> finds all of them.
+        </li>
+        <li>
           <b>Without seeing the chart.</b> Every chart can be read in words, and a large one also opens as a table or plays as five seconds of
           sound. The whole app works from the keyboard. Settings has high contrast and three text sizes.
         </li>
@@ -137,7 +151,7 @@ export default async function About({ searchParams }: Props) {
         </li>
         <li>
           <b>When no AI is available</b>, a section shows the headlines grouped by story, with links and prices, and says that AI has not
-          explained them.
+          explained them. When our database can&apos;t be read, the page says so instead of showing an empty record.
         </li>
       </ul>
       <h2 id="honest">How the AI is kept honest</h2>
