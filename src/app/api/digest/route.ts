@@ -1,9 +1,12 @@
+import { after } from "next/server";
 import { role } from "@/lib/auth";
 import { BENCHMARKS } from "@/lib/config";
 import { aiFailedSince, isStaleBriefing, loadDigest } from "@/lib/briefings";
 import { loadInterests } from "@/lib/interests";
 import { rulesVariant } from "@/lib/pipeline";
 import { hit, limits } from "@/lib/ratelimit";
+import { spareAllowed, spareBriefing } from "@/lib/spare";
+import { writeSpare } from "@/lib/spare-write";
 import { storeDown, storeKind } from "@/lib/store";
 import { multiUser } from "@/lib/mode";
 import { sameOrJson, sharedReply } from "@/lib/same-reply";
@@ -11,6 +14,8 @@ import { SECTION_IDS, type SectionId } from "@/lib/types";
 import { gate } from "@/lib/users";
 
 export const dynamic = "force-dynamic";
+// The reply takes a second or two. The rest is for a briefing written after it, while the database is away (lib/spare.ts).
+export const maxDuration = 300;
 
 export async function GET(req: Request) {
   return gate(req, {}, async (user) => {
@@ -35,6 +40,16 @@ export async function GET(req: Request) {
     const down = !!storeDown();
     const stale = !!digest && isStaleBriefing(digest);
     if (!at && (stale || (!digest && down))) {
+      // V_50, only if the owner allows it: a briefing kept outside the database. The next one is written after this reply.
+      if (down && section !== "interests" && spareAllowed()) {
+        try {
+          after(() => writeSpare(section).then(() => {}));
+        } catch (e) {
+          console.error("no briefing after this reply:", (e as Error).message.slice(0, 120)); // the reply matters more
+        }
+        const spare = await spareBriefing(section, Date.now(), lang);
+        if (spare) return sharedReply(req, section, { digest: spare, store: storeKind, aiFailedAt: null, storeDown: true }, spare.language === lang);
+      }
       const live = await rulesVariant(section, lang).catch(() => null);
       // No headlines either: an old briefing is still better than an empty page.
       if (live?.news.length || !digest) {

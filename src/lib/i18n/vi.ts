@@ -497,6 +497,7 @@ export const vi: Dict = {
   "ai.showRules": "Xem tin mới nhất với bản tóm tắt cơ bản theo quy tắc",
   "ai.rulesBanner": "Bạn đang xem bản tóm tắt theo quy tắc: tin và giá mới nhất được sắp xếp bằng quy tắc từ khóa đơn giản, không có phân tích AI. Các nhận định ở đây chỉ mang tính tham khảo sơ bộ.",
   "ai.pausedBanner": "Bản tin AI đang tạm dừng một lúc. Bản tóm tắt này được dựng từ tin và giá mới nhất bằng quy tắc đơn giản, không dùng AI.",
+  "ai.noMemoryBanner": "Cơ sở dữ liệu của trang đang gián đoạn, nên bản tin này không có trí nhớ: không có diễn biến trước đó của câu chuyện, không có phần mới từ lần đọc trước và không có đính chính. Khoảng 6 giờ có một bản mới.",
   "store.unsaved": "Chưa lưu được lúc này. Vui lòng thử lại sau vài phút.",
   "ui.reload": "Tải lại trang",
   "ui.loadFailed": "Chưa mở được phần này. Hãy kiểm tra kết nối hoặc tải lại trang.",

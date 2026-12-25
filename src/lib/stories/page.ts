@@ -4,8 +4,9 @@
  * nothing more; any other id is one read (its card), a hit or a miss kept as long. A card in another language is
  * one more read (its cached translation). A crawler walking ids can't start a model.
  */
-import { isStaleBriefing, loadDigest } from "../briefings";
+import { isStaleBriefing } from "../briefings";
 import { multiUser } from "../mode";
+import { sectionNow } from "../spare";
 import { getJSON, prefetch, storeDown, withMemo } from "../store";
 import { cachedCards } from "../translate";
 import type { Digest } from "../types";
@@ -67,7 +68,7 @@ export function keep<T>(key: string, now: number, read: () => Promise<T>): Promi
 export const resetStoryPages = () => kept.clear();
 
 /** The section's stored briefing in `lang` (or as written, when no translation is cached). */
-export const sectionBriefing = (section: LinkSection, lang: string, now = Date.now()): Promise<Digest | null> => keep(`d:${section}:${lang}`, now, () => loadDigest(section, undefined, lang));
+export const sectionBriefing = (section: LinkSection, lang: string, now = Date.now()): Promise<Digest | null> => keep(`d:${section}:${lang}`, now, () => sectionNow(section, lang, now));
 
 /** Every correction of the last 30 days: one read in 5 minutes. */
 export const allFixes = (now = Date.now()) => keep("fixes", now, () => loadCorrections());

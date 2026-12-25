@@ -4,6 +4,8 @@ import { translatePredictions } from "@/lib/predictions";
 import { withCeiling } from "@/lib/context";
 import { userAiBusy } from "@/lib/llm/models";
 import { hit, ipHit, limits } from "@/lib/ratelimit";
+import { spareBriefing } from "@/lib/spare";
+import { spareIn } from "@/lib/spare-write";
 import { SECTION_IDS, type SectionId } from "@/lib/types";
 import { gate } from "@/lib/users";
 
@@ -41,6 +43,11 @@ export async function POST(req: Request) {
         return Response.json({ sets, translated: sets.every((s) => s.language === lang) });
       }
       const variant = p.get("variant") === "rules" ? "rules" : undefined;
+      // V_50: while the database is away there may be a briefing kept outside it.
+      if (!variant && section !== "interests" && (await spareBriefing(section))) {
+        const spare = await run(() => spareIn(section, lang, mayTranslate));
+        return Response.json({ digest: spare, translated: spare?.language === lang });
+      }
       const digest = await run(() => translateLatest(section, lang, mayTranslate, variant));
       return Response.json({ digest, translated: digest?.language === lang });
     } catch (e) {

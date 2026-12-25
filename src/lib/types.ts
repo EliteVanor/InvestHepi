@@ -177,6 +177,8 @@ export interface Digest {
   /** v19b: the explained story cards, best first, and "The big picture" (3 lines). Missing on older digests and rule-based ones. */
   stories?: import("./stories/types").StoryCard[];
   bigPicture?: string[];
+  /** V_50: written while the database was away (lib/spare.ts): no history, no steps of a story, no corrections. */
+  noMemory?: true;
   /** V_33: the same stories without AI (headlines, outlets, links), on rule-based digests only. */
   plainStories?: import("./stories/types").PlainStory[];
 }

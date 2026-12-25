@@ -7,7 +7,7 @@
  */
 import { MAX_ITEMS_TO_LLM, MAX_ITEMS_TO_LLM_COMPACT } from "../config";
 import type { Analysis } from "../types";
-import { storeDown } from "../store";
+import { asideOf, storeDown } from "../store";
 import { CLAUDE_MODEL, analyzeWithClaude, completeWithClaude } from "./claude";
 import { analyzeWithCompat, completeWithCompat, estimateTokens, jsonWithCompat, outputTokens, tokenBudget, ProviderError, type CompatProvider } from "./openai-compat";
 import { extractJSON } from "./schema";
@@ -64,11 +64,14 @@ export function providerChain(route: Route = "shared"): Step[] {
 async function guarded<T>(def: ModelDef | undefined, route: Route, run: () => Promise<{ value: T; tokens: number }>): Promise<T> {
   // Redis refusing: no step runs, Claude included (it has no `def`, so `available()` alone would miss it);
   // locks are per instance then, so two instances could pay for the same work.
-  if (storeDown()) throw new Error("skipped (store unavailable, AI paused)");
+  // Except for the briefing that is kept outside the store (V_50, lib/spare.ts): it brings its own small allowance.
+  const aside = asideOf();
+  if (!aside && storeDown()) throw new Error("skipped (store unavailable, AI paused)");
   if (def) {
     const av = await available(def, route);
     if (!av.ok) throw new Error(`skipped (${av.why})`);
   }
+  if (aside && !aside.mayAsk()) throw new Error("skipped (the allowance without a database is used up)");
   try {
     const { value, tokens } = await run();
     if (def) await recordUsage(def, route, tokens, true);

@@ -497,6 +497,7 @@ export const es: Dict = {
   "ai.showRules": "Ver los últimos titulares con un resumen básico por reglas",
   "ai.rulesBanner": "Estás viendo un resumen basado en reglas: los últimos titulares y precios ordenados con reglas simples de palabras clave, sin análisis de IA. Las recomendaciones son aproximadas.",
   "ai.pausedBanner": "Los resúmenes con IA están en pausa por un tiempo. Este resumen se arma con los titulares y precios más recientes mediante reglas simples, sin IA.",
+  "ai.noMemoryBanner": "Nuestra base de datos no está disponible, así que este resumen no tiene memoria: no muestra cómo siguió una noticia, qué hay de nuevo desde tu última visita ni correcciones. Sale uno nuevo cada 6 horas más o menos.",
   "store.unsaved": "No se pudo guardar ahora. Inténtalo de nuevo en unos minutos.",
   "ui.reload": "Recargar la página",
   "ui.loadFailed": "No se pudo abrir. Revisa tu conexión o recarga la página.",

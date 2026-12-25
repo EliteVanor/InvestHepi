@@ -101,6 +101,12 @@ export function Briefing({
           <span>{t("ai.pausedBanner")}</span>
         </div>
       )}
+      {digest.noMemory && !viewingOld && (
+        <div className="banner ai-fallback top" role="status">
+          <IconInfo16 />
+          <span>{t("ai.noMemoryBanner")}</span>
+        </div>
+      )}
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <span className="chip accent">
           {!plain && <IconSparkles width={13} height={13} />} {t(hero.big ? "story.bigPicture" : "brief.title")}

@@ -225,7 +225,31 @@ export async function redisToday(now = new Date()): Promise<{ today: number; pro
   return { today, projected: Math.round(today / elapsed), target: redisDailyTarget() };
 }
 
+/*
+ * V_50: work that must leave no trace in the store, whatever happens to Redis meanwhile (a briefing written while it refuses,
+ * lib/spare.ts). Inside, reads find only what this work wrote, writes stay in it and are gone with it, and locks always succeed. Only the
+ * models' use counts (`llm:usage:*`) are shared with this instance's memory, so a model that refused stays left alone.
+ */
+interface Aside {
+  own: Map<string, unknown>;
+  /** Requests to a model this work may still make. */
+  mayAsk: () => boolean;
+}
+const asideAls = new AsyncLocalStorage<Aside>();
+export const asideOf = () => asideAls.getStore() ?? null;
+export function leaveNoTrace<T>(mayAsk: () => boolean, fn: () => Promise<T>): Promise<T> {
+  return memoAls.run(null, () => asideAls.run({ own: new Map(), mayAsk }, fn));
+}
+const usageKey = (key: string) => key.startsWith("llm:usage:");
+const asideGet = <T,>(a: Aside, key: string): T | null => clone((a.own.get(key) ?? (usageKey(key) ? memGet<T>(key) : null)) as T | null);
+function asideSet(a: Aside, key: string, v: unknown) {
+  a.own.set(key, clone(v ?? null));
+  if (usageKey(key)) keepWrite(key, v);
+}
+
 export async function getJSON<T>(key: string): Promise<T | null> {
+  const aside = asideOf();
+  if (aside) return asideGet<T>(aside, key);
   const hit = memoGet(key);
   if (hit) return hit.v as T | null;
   let v: T | null;
@@ -259,6 +283,8 @@ export async function getJSON<T>(key: string): Promise<T | null> {
 
 /** Several keys at once: one MGET (one billed command) for the ones the memo doesn't hold. Order kept; missing keys are null. */
 export async function getMany<T>(keys: string[]): Promise<(T | null)[]> {
+  const aside = asideOf();
+  if (aside) return keys.map((k) => asideGet<T>(aside, k));
   const out = new Map<string, T | null>();
   const want: string[] = [];
   for (const k of new Set(keys)) {
@@ -310,6 +336,8 @@ export async function prefetch(keys: string[]): Promise<void> {
 
 /** `ttlSec` lets Redis expire the key (local files keep it; they're for development only). */
 export async function setJSON<T>(key: string, value: T, ttlSec?: number): Promise<void> {
+  const aside = asideOf();
+  if (aside) return asideSet(aside, key, value);
   if (redis) {
     const r = redis;
     if (blind.has(key)) {
@@ -356,6 +384,12 @@ export async function setJSON<T>(key: string, value: T, ttlSec?: number): Promis
  * Counter that expires on its own: the new count. One pipelined request (INCR + EXPIRE). Files (local dev) read and write, which is fine for one process.
  */
 export async function incrWindow(key: string, ttlSec: number): Promise<number> {
+  const aside = asideOf();
+  if (aside) {
+    const n = (asideGet<number>(aside, key) ?? 0) + 1;
+    asideSet(aside, key, n);
+    return n;
+  }
   if (redis) {
     const r = redis;
     return viaRedis(
@@ -381,6 +415,8 @@ export async function incrWindow(key: string, ttlSec: number): Promise<number> {
 }
 
 export async function delJSON(key: string): Promise<void> {
+  const aside = asideOf();
+  if (aside) return void aside.own.delete(key);
   memoPut(key, null);
   if (redis) {
     const r = redis;
@@ -405,6 +441,7 @@ export async function delJSON(key: string): Promise<void> {
  * moving it aside (rename is atomic), so two callers can't both delete-and-recreate it.
  */
 export async function takeLock(key: string, ttlSec: number): Promise<string | null> {
+  if (asideOf()) return "aside";
   const token = Math.random().toString(36).slice(2);
   if (redis) {
     const r = redis;
@@ -468,6 +505,7 @@ const RELEASE_SCRIPT = `if redis.call("get", KEYS[1]) == ARGV[1] then return red
 
 /** Delete the lock only if `token` still holds it: one step on Upstash (a server-side script), an atomic move on files. */
 export async function releaseLock(key: string, token: string): Promise<void> {
+  if (asideOf()) return;
   if (redis) {
     const r = redis;
     if (memGet(key) === token) mem.delete(key);

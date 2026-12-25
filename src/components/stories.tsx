@@ -48,7 +48,7 @@ export function StoryList({ digest, quotes, onTicker, past = false, onAsk, asked
   const all = digest.stories ?? [];
   const calm = reading === "calm";
   const cards = calm ? calmStories(all, asked) : all;
-  const marks = useStoryMarks(digest, !past && !calm);
+  const marks = useStoryMarks(digest, !past && !calm && !digest.noMemory);
   // The past-event block's code and library come once the page is quiet, so opening a card doesn't wait for them.
   useEffect(() => {
     const id = window.setTimeout(() => void loadPast().catch(() => {}), 3000);

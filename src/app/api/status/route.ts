@@ -1,3 +1,4 @@
+import { spareAllowed } from "@/lib/spare";
 import { role } from "@/lib/auth";
 import { emailProvider } from "@/lib/email";
 import { providerChain } from "@/lib/llm";
@@ -33,6 +34,8 @@ export async function GET(req: Request) {
       store: storeKind,
       // Redis refusing (since when, why): readers get live headlines and rule-based copy until it answers.
       storeDown: storeDown()?.since ?? null, // the cause goes to the server log only
+      // The owner's switch for briefings while it refuses (lib/spare.ts).
+      briefingsWithoutDatabase: spareAllowed(),
       finnhub: Boolean(process.env.FINNHUB_API_KEY),
       password: multi || Boolean(process.env.APP_PASSWORD),
       cronSecret: Boolean(process.env.CRON_SECRET),
