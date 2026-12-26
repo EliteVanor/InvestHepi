@@ -43,8 +43,8 @@ assert.equal(withoutMarks("A made-up id leaves the text too [9qq8ww7].", known),
 const m = (id: string, source: string, title: string, summary?: string) => ({ id, source, title, summary, link: `https://${id}.test/`, publishedAt: "2026-12-24T10:00:00Z" });
 const story = { id: "s", members: [m("1x9k2ab", "Reuters", "Oil jumps 4.3% after OPEC cut"), m("ab12cd", "AP", "OPEC agrees cut of 1,700 barrels")] } as unknown as Story;
 const hay = "Oil jumps 4.3% after OPEC cut\nOPEC agrees cut of 1,700 barrels\nWTI 71.20";
-const c = citedText("Oil jumped 4.3% [9qq8ww7]. OPEC cut 1,700 barrels [1x9k2ab]. WTI stands at 71.20. Analysts see 15% more [ab12cd]. Fuel may cost more [ab12cd].", hay, story, known);
-assert.equal(c.text, "Oil jumped 4.3%. OPEC cut 1,700 barrels. WTI stands at 71.20. Fuel may cost more.", "no mark is left, and an untraceable sentence is dropped with its source");
+const c = citedText("Oil jumped 4.3% [9qq8ww7]. OPEC cut 1,700 barrels [1x9k2ab]. WTI stands at 71.20. Fuel may cost more [ab12cd]. Analysts see 15% more [ab12cd]. That would be the most since spring [ab12cd].", hay, story, known);
+assert.equal(c.text, "Oil jumped 4.3%. OPEC cut 1,700 barrels. WTI stands at 71.20. Fuel may cost more.", "no mark is left, and an untraceable sentence goes with its source and with what follows it");
 assert.deepEqual(c.ids, [["1x9k2ab"], ["ab12cd", "1x9k2ab"], [], ["ab12cd"]], "a made-up id is dropped; a figure points to the report that has it; the price data has no report");
 assert.deepEqual(citedText("From another story [zzzzzzz].", hay, story, known).ids, [[]], "another story's report is no source");
 const cites = citesOf(c.ids, [["ab12cd"]], story)!;

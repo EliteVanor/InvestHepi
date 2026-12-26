@@ -4,7 +4,7 @@
  * Fitting (audit row 22): Gemini and Claude get every story with full snippets; a Groq step drops the
  * lowest-ranked stories whole until input + output fits. Guards after the reply: sources must be the
  * story's own headlines, a past event must be one offered, market % come from the snapshot, and a
- * sentence holding a number the input doesn't have is removed.
+ * sentence holding a number the input doesn't have is removed, with what follows it.
  */
 import { z } from "zod";
 import { generateJSON, type Route } from "../llm";
@@ -187,13 +187,19 @@ export function untraceableNumbers(text: string, haystack: string): string[] {
   return (text.match(NUM) ?? []).filter((tok) => !ignored(tok) && !readings(tok).some(([v, d]) => known.some(([h]) => Number(h.toFixed(d)) === v)));
 }
 
-/** d. The text without the sentences that hold an untraceable number. */
-export function dropUntraceable(text: string, haystack: string): string {
-  return sentencesOf(text)
-    .map((s) => s.trim())
-    .filter((s) => s && !untraceableNumbers(s, haystack).length)
-    .join(" ");
+/**
+ * d. The sentences before the first one with an untraceable number. What comes after it goes too (V_53): it leans on the sentence that is
+ * gone. On Dec 26 2026 a card began with "At the same time, the central rate was also lowered", and nothing said what the same time was.
+ */
+function upToFirstCut<T>(sentences: T[], textOf: (s: T) => string, haystack: string): T[] {
+  const cut = sentences.findIndex((s) => untraceableNumbers(textOf(s), haystack).length);
+  return cut < 0 ? sentences : sentences.slice(0, cut);
 }
+export const dropUntraceable = (text: string, haystack: string): string =>
+  upToFirstCut(sentencesOf(text).map((s) => s.trim()).filter(Boolean), (s) => s, haystack).join(" ");
+
+/** What a card says when nothing is left of why it matters: the prompt asks the model for the same words. Translated like the rest. */
+const WHY_UNCLEAR = { en: "Not clear from the reports.", vi: "Các bài báo chưa nói rõ." };
 
 const figures = (text: string) => (text.match(NUM) ?? []).filter((tok) => !ignored(tok));
 /**
@@ -201,7 +207,7 @@ const figures = (text: string) => (text.match(NUM) ?? []).filter((tok) => !ignor
  * dropped; a figure points to a report that has it, also when the model named another report or none (a figure from the price data has none).
  */
 export function citedText(text: string, haystack: string, story: Story, known: Set<string>): { text: string; ids: string[][] } {
-  const kept = readMarks(text, known).filter((s) => !untraceableNumbers(s.text, haystack).length);
+  const kept = upToFirstCut(readMarks(text, known), (s) => s.text, haystack);
   const has = (m: NewsItem, tok: string) => !untraceableNumbers(tok, `${m.title} ${m.summary ?? ""}`).length;
   return {
     text: kept.map((s) => s.text).join(" "),
@@ -278,7 +284,7 @@ export async function explainStories(input: ExplainInput, route: Route): Promise
     const what = citedText(c.what, hay, s, known);
     const why = citedText(c.why, hay, s, known);
     const cites = citesOf(what.ids, why.ids, s);
-    if (!what.text) continue; // every sentence of "what happened" failed the number guard: no card beats an empty one
+    if (!what.text) continue; // "what happened" failed the number guard at its first sentence: no card beats one that starts in the middle
     // Only about a card that readers had, and its figures may also be the old card's: it says what was wrong.
     const told = input.told?.[s.id];
     const wrong = told && c.correction ? clip(dropUntraceable(withoutMarks(c.correction, known), `${hay}\n${told}`), FIX_TEXT_MAX) : "";
@@ -293,7 +299,7 @@ export async function explainStories(input: ExplainInput, route: Route): Promise
       title: clean(c.title) || s.members[0].title,
       outlets: s.outlets,
       what: what.text,
-      why: why.text,
+      why: why.text || WHY_UNCLEAR[input.lang],
       ...(cites ? { cites } : {}),
       markets: alignMarkets(c.markets, input.market.quotes, s).map((m) => ({ ...m, text: clean(m.text) })),
       world: clean(c.world),

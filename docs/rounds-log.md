@@ -44,6 +44,17 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **What earns no place on the front page?** Nothing was removed. The lines above the news (lessons, reading mode) each close with one tap and stay closed. The week gets no block there: one line at the weekend, when no market is open.
 - **Question looked up:** is there proof that a digest that ends, or a weekly one, helps people who avoid the news? No study was found, only opinions from the trade. On looking at prices less often: early experiments found that people who look often take less risk, and later ones did not always repeat it ([review of failed repeats](https://www.cambridge.org/core/product/5DCAF0528D2344B78EC9A0BE83681384/core-reader), seen in a search summary). So the page says "this is the week, and here it ends". It does not say that reading weekly makes anybody a better investor.
 
+## V_53: no card starts in the middle of a thought (Dec 26 2026)
+
+Asked by the owner after the live check of V_52.
+
+- **Seen on the live site:** a Vietnamese card about the dollar rate began with "At the same time, the central rate was also lowered". The sentence before it was gone.
+- **Cause:** a sentence with a number that is not in the reports is deleted, and each sentence was judged alone. What came after it stayed, though it leaned on the deleted one. It could happen in every text by AI that goes through this check, in every language.
+- **Now** a text ends before its first deleted sentence. If that is the first sentence of "what happened", there is no card, and the story stays in the headlines. If nothing is left of why it matters, the card says "Not clear from the reports" and not an empty line. `/how` says so in 8 languages.
+- **Cost:** a few cards get shorter, and now and then one is missing. How often is not measured: deleted sentences are not counted. No AI request more.
+- **Tests:** the sentence of that day, and the same in English and Japanese. They fail without the change.
+- **Live check of V_52 (02:10 to 02:17 UTC):** the three briefings were written about two minutes after the merge, and later requests got the same ones, so the cache works on Vercel. 17 cards, all with sources per sentence.
+
 ## V_52: the briefings without the database are on (Dec 26 2026)
 
 Not a scheduled round. The owner answered the open question of V_50: yes, turn it on.
@@ -52,7 +63,7 @@ Not a scheduled round. The owner answered the open question of V_50: yes, turn i
 - **A gap closed first.** The database answers for some minutes and refuses again (seen on Dec 25 at 11:51, 16:00 and 17:01 UTC). In such minutes the page would have dropped the AI cards for the plain headlines, because the stored briefing is days old. Now the cards stay until the database holds a fresh briefing. A new one is still written only while the database refuses.
 - **What still waits for the database:** the steps of a story, corrections, the stories of `/week`, predictions, emails and My Interests.
 - **Checked:** a new test for the minutes in between, which fails without the change. All 20 suites, types and both builds. 50 of 50 walks, and Linh's walk from V_50 on its own server with nothing set. 18 requests at once made 3 AI calls, and a second server process read the same briefings. 64 views in 8 languages at 8 widths: nothing wider than the screen, accessibility scan 0. Every page in four states: 0 problems. First load 159.1 kB of 160.
-- **Only the live site can show it:** that Vercel's data cache keeps a briefing between servers. The result of that check is in the next round's entry or in the report to the owner.
+- **Only the live site can show it:** that Vercel's data cache keeps a briefing between servers. It does: see V_53.
 
 ## V_51: the final test (Dec 25 2026)
 
