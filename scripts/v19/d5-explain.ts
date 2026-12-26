@@ -76,7 +76,9 @@ const card = (o: Record<string, unknown> = {}) => ({ story: "S1", title: "Oil ju
   assert.deepEqual(E.untraceableNumbers("Oil rose 4.3% on a cut of 1,700 barrels; up 20% and 25,668 points in 2026 with 3 bn.", hay), [], "1.700 = 1,700, 4,3 = 4.3, rounding of 25,668.12, years and one digit ignored");
   assert.deepEqual(E.untraceableNumbers("Oil rose 5.1% and 12 ships sank; 1,800 barrels.", hay), ["5.1", "12", "1,800"]);
   assert.deepEqual(E.untraceableNumbers("In 1987 it fell 9 points.", ""), ["1987"], "1987 is outside 1990-2035");
-  assert.equal(E.dropUntraceable("Oil rose 4.3%. Analysts expect 15% more. Drivers pay more.", hay), "Oil rose 4.3%. Drivers pay more.");
+  assert.equal(E.dropUntraceable("Oil rose 4.3%. Analysts expect 15% more. Drivers pay more.", hay), "Oil rose 4.3%.", "what follows a cut sentence leans on it");
+  assert.equal(E.dropUntraceable("Giá bán USD giảm xuống 26.279 đồng. Đồng thời, tỷ giá trung tâm cũng được điều chỉnh giảm.", "Tỷ giá USD hôm nay: Giá bán giảm"), "", "the card of Dec 26 2026 that began with 'at the same time'");
+  assert.equal(E.dropUntraceable("会社は1,200人を削減する。これは主に大阪の工場だ。", "x"), "");
   assert.equal(E.dropUntraceable("Analysts expect 15% more.", hay), "");
 
   // --- past.ts ---
@@ -103,9 +105,9 @@ const card = (o: Record<string, unknown> = {}) => ({ story: "S1", title: "Oil ju
         source_ids: ["oil1", "st2m0"],
       }),
       card({ story: "S2", title: "Story 1", source_ids: ["oil1"] }),
-      card({ story: 3, title: "Story 2", source_ids: ["st2m1"], concepts: ["a", "b", "c", "d"] }),
+      card({ story: 3, title: "Story 2", why: "It costs 9,999 jobs. That is most of the town.", source_ids: ["st2m1"], concepts: ["a", "b", "c", "d"] }),
       card({ story: "S3", title: "duplicate", source_ids: ["st2m2"] }),
-      card({ story: "S4", title: "Story 3", what: "It rose 9,999 points.", source_ids: ["st3m0"] }),
+      card({ story: "S4", title: "Story 3", what: "It rose 9,999 points. At the same time, bonds fell.", source_ids: ["st3m0"] }),
     ],
     movers: [{ ticker: "CL=F", why: "OPEC+ cut.", source_ids: ["oil1"] }, { ticker: "SPY", why: "Earnings beat.", source_ids: ["st1m0"] }, { ticker: "TSLA", why: "x", source_ids: [] }],
     watch: ["FOMC decision on 2026-12-10.", "A 77% chance of a cut."],
@@ -139,6 +141,7 @@ const card = (o: Record<string, unknown> = {}) => ({ story: "S1", title: "Oil ju
   assert.deepEqual(c0.memberIds, ["oil1", "oil2"]);
   assert.deepEqual(c0.outlets, ["Reuters", "AP"]);
   assert.equal(r.cards[1].concepts.length, 3, "at most 3 concepts");
+  assert.equal(r.cards[1].why, "Not clear from the reports.", "never an empty reason, and never half of one");
   assert.deepEqual(r.bigPicture, ["Oil jumped 4.3% on an OPEC+ cut.", "Stocks slipped.", "Rates in focus before the Fed."]);
   assert.deepEqual(r.watch, ["FOMC decision on 2026-12-10."]);
   // e. movers through alignMovers: snapshot %, backed reason only, unknown ticker dropped

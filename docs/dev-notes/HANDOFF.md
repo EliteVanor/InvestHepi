@@ -1060,3 +1060,15 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
 
 **Next.** When the database is back: check that the stored briefings return by themselves, then the list under "The final test" above.
+
+## Dec 26 2026: no card starts in the middle of a thought (branch `V_53-whole-thoughts`)
+
+**Asked.** The owner said yes to fixing the cut card that the live check of V_52 found.
+
+**What changed.** `upToFirstCut` in `src/lib/stories/explain.ts`, used by `dropUntraceable` and `citedText`, and `WHY_UNCLEAR`. One line of `/how` in 8 languages.
+
+**Decisions.** A text ends at the first deleted sentence. A list of words like "at the same time" per language would miss "it" and "that", and would have to be kept for ever.
+
+**Traps found.** A check that judges sentences one by one must also ask what is left.
+
+**Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
