@@ -31,10 +31,10 @@ for (const w of walks) if (w.size && !["large", "largest"].includes(w.size)) thr
   const browser = await chromium.launch();
   let failed = 0;
   let skipped = 0;
-  // `needs`: a switch that this server reports as on (/api/status). Without it the walk makes no sense here.
-  const status = await (await fetch(`${base}/api/status`)).json();
+  // `needs`: what only some servers have. "pretend": started with pretend.cjs, which only the person who started it knows (WALK_PRETEND=1).
+  const has = { pretend: process.env.WALK_PRETEND === "1" };
   for (const w of walks) {
-    if (w.needs && !status[w.needs]) {
+    if (w.needs && !has[w.needs]) {
       skipped++;
       console.log(`  skip ${w.who}: ${w.does} (this server has no ${w.needs})`);
       continue;

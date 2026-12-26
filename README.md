@@ -129,7 +129,7 @@ About 15 minutes, all free.
    - `GROQ_API_KEY` and/or `GEMINI_API_KEY`
    - `APP_PASSWORD`: the site asks for it once per browser, so strangers can't spend your AI quota
    - `CRON_SECRET`: a long random string. Vercel sends it with its scheduled calls, which turns the scheduler on.
-   - `BRIEFINGS_WITHOUT_DATABASE=1` (optional): when the database's free month is used up, AI normally rests until it is back. With this, World, US and Vietnam get a short-lived AI briefing about every 6 hours meanwhile.
+   - `BRIEFINGS_WITHOUT_DATABASE=0` (optional): when the database's free month is used up, World, US and Vietnam get a short-lived AI briefing about every 6 hours until it is back (at most 12 a day). With 0, AI rests completely meanwhile.
 
    Then redeploy.
 5. **Backup scheduler and late alerts (recommended)**: set `TICK_SECRET` in Vercel, then create a free [cron-job.org](https://cron-job.org) job that calls `GET https://YOUR-APP/api/cron/tick?src=cron-job.org` every 30 minutes with the header `Authorization: Bearer YOUR_TICK_SECRET` and email on failure. The tick answers 503 when a run is late, so you hear about it. For the GitHub backup, add repository secrets `APP_URL` and `CRON_SECRET`.
@@ -201,7 +201,7 @@ To install it on a phone: open the site in Safari (iPhone) or Chrome (Android), 
 - Free AI tiers change their limits and models often.
 - Grading checks direction only. It doesn't measure the size of a move or profit after costs.
 
-- When the free database month is used up, nothing new is saved and AI rests. The pages made by code (`/today`, `/week`, `/long`, `/stock`, `/learn`, `/start`, `/safe`) keep working, and a saved record that cannot be read says so instead of looking empty.
+- When the free database month is used up, nothing new is saved. World, US and Vietnam get a short-lived AI briefing about every 6 hours, without earlier steps of a story or corrections. The rest of the AI rests. The pages made by code (`/today`, `/week`, `/long`, `/stock`, `/learn`, `/start`, `/safe`) keep working, and a saved record that cannot be read says so instead of looking empty.
 - The terms and what is stored about readers: [Terms](https://investhepi.vercel.app/terms), [Privacy](https://investhepi.vercel.app/privacy).
 
 ## License

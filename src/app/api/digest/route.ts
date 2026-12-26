@@ -39,17 +39,17 @@ export async function GET(req: Request) {
     // most every 15 minutes per instance, so it needs no daily cap (the cap ran out within a day of an outage).
     const down = !!storeDown();
     const stale = !!digest && isStaleBriefing(digest);
-    if (!at && (stale || (!digest && down))) {
-      // V_50, only if the owner allows it: a briefing kept outside the database. The next one is written after this reply.
-      if (down && section !== "interests" && spareAllowed()) {
-        try {
-          after(() => writeSpare(section).then(() => {}));
-        } catch (e) {
-          console.error("no briefing after this reply:", (e as Error).message.slice(0, 120)); // the reply matters more
-        }
-        const spare = await spareBriefing(section, Date.now(), lang);
-        if (spare) return sharedReply(req, section, { digest: spare, store: storeKind, aiFailedAt: null, storeDown: true }, spare.language === lang);
+    // V_50: a briefing kept outside the database. The next one is written after this reply, only while the database refuses.
+    if (!at && (stale || !digest) && section !== "interests" && spareAllowed()) {
+      try {
+        if (down) after(() => writeSpare(section).then(() => {}));
+      } catch (e) {
+        console.error("no briefing after this reply:", (e as Error).message.slice(0, 120)); // the reply matters more
       }
+      const spare = await spareBriefing(section, Date.now(), lang);
+      if (spare) return sharedReply(req, section, { digest: spare, store: storeKind, aiFailedAt: null, ...(down ? { storeDown: true } : {}) }, spare.language === lang);
+    }
+    if (!at && (stale || (!digest && down))) {
       const live = await rulesVariant(section, lang).catch(() => null);
       // No headlines either: an old briefing is still better than an empty page.
       if (live?.news.length || !digest) {

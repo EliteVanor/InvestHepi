@@ -1046,3 +1046,17 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Verified and not verified, and all rounds in one table.** In [`docs/rounds-log.md`](../rounds-log.md).
 
 **Next.** For the owner: the switch of V_50, and the reset day on Upstash's usage page. When the database is back: read by hand the first real story links, sentence sources, corrections, opening lines (`week:<monday>`) and the Sunday email.
+
+## Dec 26 2026: briefings without the database are on (branch `V_52-briefings-on`)
+
+**Asked.** The owner's answer to the question of V_50: "Yes, turn it on". The approval covers the merge and the check on the live site.
+
+**What changed.** `spareAllowed` is on unless `BRIEFINGS_WITHOUT_DATABASE=0`. `spareBriefing` no longer asks whether the database refuses at this moment: its callers use it when the stored briefing is missing or old. `/api/digest`, `/api/translate`, `scripts/v19/spare.ts`, and `WALK_PRETEND=1` for the V_50 walk.
+
+**Decisions.** Writing needs a refusing database, showing does not. The banner on the page stays as it is.
+
+**Traps found.** "The database answers" is not "the database is back".
+
+**Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
+
+**Next.** When the database is back: check that the stored briefings return by themselves, then the list under "The final test" above.
