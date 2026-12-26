@@ -1,7 +1,7 @@
 /**
  * V_50: a server that asks nobody outside: pretend news feeds, prices and AI, for the walks that need AI cards while the database refuses.
  *
- *   BRIEFINGS_WITHOUT_DATABASE=1 GROQ_API_KEY=pretend UPSTASH_REDIS_REST_URL=http://127.0.0.1:9 UPSTASH_REDIS_REST_TOKEN=x \
+ *   GROQ_API_KEY=pretend UPSTASH_REDIS_REST_URL=http://127.0.0.1:9 UPSTASH_REDIS_REST_TOKEN=x \
  *     PRETEND_LOG=/tmp/ai.log NODE_OPTIONS="--require $PWD/scripts/walks/pretend.cjs" npx next start -p 3116
  *
  * PRETEND_LOG gets one line for each request to the AI. PRETEND_AI=refuse makes the AI answer 503.

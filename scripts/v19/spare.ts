@@ -1,7 +1,7 @@
 /**
- * V_50: briefings while the database is away. Off unless the owner allows it. Then: a reader gets the plain headlines at once, one briefing
- * is written after the reply, everybody reads the same one for 6 hours, a second process does not write another, nothing reaches the
- * database, and the normal briefing is back as soon as the database answers. A refusing AI and a broken cache leave the plain headlines.
+ * V_50, on since V_52: briefings while the database is away. `BRIEFINGS_WITHOUT_DATABASE=0` turns them off. Else: a reader gets the plain
+ * headlines at once, one briefing is written after the reply, everybody reads the same one for 6 hours, a second process does not write another, nothing reaches the
+ * database, and it stays on the page until the database holds a fresh one. A refusing AI and a broken cache leave the plain headlines.
  */
 import assert from "node:assert/strict";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -12,7 +12,7 @@ import { clock, db, fakeFetch, FAKE_URL, installClock, simEnv } from "../redis-s
 installClock("2026-12-18T15:00:00Z");
 simEnv();
 delete process.env.APP_PASSWORD;
-delete process.env.BRIEFINGS_WITHOUT_DATABASE;
+process.env.BRIEFINGS_WITHOUT_DATABASE = "0";
 const HOUR = 3600_000;
 let refusing = true;
 let aiRefuses = false;
@@ -64,14 +64,14 @@ console.warn = () => {};
   const newProcess = () => (forgetSpare(), resetStoryPages(), store.resetStoreGuard());
   const down = async () => (await store.getJSON("x"), assert.ok(store.storeDown()));
 
-  /* the owner has not allowed it: as since Dec 20, no AI and nothing kept */
+  /* turned off: no AI and nothing kept */
   await down();
   assert.equal(await writeSpare("vn", clock.ms), "off");
   assert.ok((await get("vn")).paused);
   assert.deepEqual([ai, shelf.size], [0, 0]);
 
-  /* allowed: the first reader gets the plain headlines at once, the briefing is written after that */
-  process.env.BRIEFINGS_WITHOUT_DATABASE = "1";
+  /* on without a word about it (V_52): the first reader gets the plain headlines at once, the briefing is written after that */
+  delete process.env.BRIEFINGS_WITHOUT_DATABASE;
   const first = await get("vn");
   assert.ok(first.paused && first.digest.provider === "rules" && first.digest.plainStories?.length, "nobody waits for AI");
   assert.ok(!ai);
@@ -166,13 +166,29 @@ console.warn = () => {};
   assert.deepEqual([redisWrites, [...db.keys()].sort()], [0, keys], "nothing was written");
   store.resetStoreGuard();
 
-  /* and from then on the normal way */
+  /* it answers for some minutes and holds only an old briefing (Dec 25 on the live site): the cards stay, and no new one is written */
   assert.equal(await store.getJSON("x"), null);
   assert.equal(store.storeDown(), null);
-  assert.equal(await spareBriefing("vn", clock.ms), null);
-  assert.equal(await writeSpare("vn", clock.ms), "off");
-  assert.equal(await sectionNow("vn", "vi", clock.ms), null, "the database holds none: the page says so as always");
-  assert.equal((await get("vn")).digest, null);
+  const kept = (await spareBriefing("vn", clock.ms))!;
+  const stored = async (hoursAgo: number) => {
+    const { noMemory: _, ...d } = structuredClone(kept);
+    const generatedAt = new Date(clock.ms - hoursAgo * HOUR).toISOString();
+    await store.setJSON("digest:vn:en", { ...d, generatedAt });
+    return generatedAt;
+  };
+  await stored(200);
+  ai = 0;
+  const between = await store.withMemo(() => get("vn", "vi"));
+  assert.ok(between.digest.noMemory && !between.paused && !between.storeDown, "the cards do not blink away");
+  assert.ok((await store.withMemo(() => sectionNow("vn", "vi", clock.ms)))?.noMemory);
+  assert.equal(await writeSpare("vn", clock.ms + 7 * HOUR), "off", "the timetable writes the next one");
+
+  /* a fresh one in the database: the normal way */
+  const fresh = await stored(1);
+  const back = await store.withMemo(() => get("vn", "vi"));
+  assert.ok(!back.digest.noMemory && back.digest.generatedAt === fresh);
+  assert.ok(!(await store.withMemo(() => sectionNow("vn", "vi", clock.ms)))?.noMemory, "also for the translate route and the story pages");
+  assert.equal(ai, 0);
   console.log("SPARE OK");
   process.exit(0);
 })().catch((e) => {

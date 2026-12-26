@@ -73,7 +73,7 @@ Xem phần [Run your own copy](README.md#run-your-own-copy) trong README tiếng
 - Nguồn giá không chính thức, có thể chậm hoặc sai. Một số chỉ số thế giới chỉ có giá đóng cửa ngày hôm trước.
 - Dự đoán chỉ chấm đúng hướng, không đo mức lãi sau chi phí.
 
-- Khi hết hạn mức miễn phí của cơ sở dữ liệu trong tháng, trang không lưu được gì mới và AI tạm nghỉ. Các trang do máy tính ra vẫn chạy.
+- Khi hết hạn mức miễn phí của cơ sở dữ liệu trong tháng, trang không lưu được gì mới. Thế giới, Mỹ và Việt Nam có một bản tin AI tạm thời khoảng 6 giờ một lần, không có diễn biến trước đó và đính chính. Các phần AI khác tạm nghỉ. Các trang do máy tính ra vẫn chạy.
 - [Điều khoản](https://investhepi.vercel.app/terms) và [Quyền riêng tư](https://investhepi.vercel.app/privacy).
 
 ## Giấy phép

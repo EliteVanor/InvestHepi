@@ -44,6 +44,16 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **What earns no place on the front page?** Nothing was removed. The lines above the news (lessons, reading mode) each close with one tap and stay closed. The week gets no block there: one line at the weekend, when no market is open.
 - **Question looked up:** is there proof that a digest that ends, or a weekly one, helps people who avoid the news? No study was found, only opinions from the trade. On looking at prices less often: early experiments found that people who look often take less risk, and later ones did not always repeat it ([review of failed repeats](https://www.cambridge.org/core/product/5DCAF0528D2344B78EC9A0BE83681384/core-reader), seen in a search summary). So the page says "this is the week, and here it ends". It does not say that reading weekly makes anybody a better investor.
 
+## V_52: the briefings without the database are on (Dec 26 2026)
+
+Not a scheduled round. The owner answered the open question of V_50: yes, turn it on.
+
+- **On by default.** While the database refuses, AI writes the World, US and Vietnam briefings, one per section every 6 hours for all readers together, at most 12 a day in one region. `BRIEFINGS_WITHOUT_DATABASE=0` in Vercel plus a redeploy turns it off.
+- **A gap closed first.** The database answers for some minutes and refuses again (seen on Dec 25 at 11:51, 16:00 and 17:01 UTC). In such minutes the page would have dropped the AI cards for the plain headlines, because the stored briefing is days old. Now the cards stay until the database holds a fresh briefing. A new one is still written only while the database refuses.
+- **What still waits for the database:** the steps of a story, corrections, the stories of `/week`, predictions, emails and My Interests.
+- **Checked:** a new test for the minutes in between, which fails without the change. All 20 suites, types and both builds. 50 of 50 walks, and Linh's walk from V_50 on its own server with nothing set. 18 requests at once made 3 AI calls, and a second server process read the same briefings. 64 views in 8 languages at 8 widths: nothing wider than the screen, accessibility scan 0. Every page in four states: 0 problems. First load 159.1 kB of 160.
+- **Only the live site can show it:** that Vercel's data cache keeps a briefing between servers. The result of that check is in the next round's entry or in the report to the owner.
+
 ## V_51: the final test (Dec 25 2026)
 
 No new features. The whole product was checked, what broke was repaired, and the docs match it again.

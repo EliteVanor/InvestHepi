@@ -1,9 +1,9 @@
-/** V_50: the database refuses and the owner lets AI write short-lived briefings. Needs a server started with pretend.cjs (see there). */
+/** V_50: the database refuses and AI writes short-lived briefings. Needs a server started with pretend.cjs (see there), and WALK_PRETEND=1 here. */
 module.exports = [
   {
     who: "Linh",
     does: "opens Vietnam while the database refuses and can say why the VN-Index fell",
-    needs: "briefingsWithoutDatabase",
+    needs: "pretend",
     lang: "vi",
     width: 390,
     tab: "vn",
