@@ -53,6 +53,9 @@ Asked by the owner after the second check of the live site.
 - **The count** `made` in `/api/digest`: how many stories went to the model, how many it wrote about, how many cards were dropped because they named no report of their own, how many the number check removed, and which numbers. Readers do not see it on the page.
 - **Three causes are possible, and the count tells them apart:** the model chose few stories (a quiet Saturday), the number check removed cards, or a small model could take only few stories (one Vietnamese story fitted the Groq fallback in the local test).
 - **Cost:** no AI request more. A translation has at most 7 titles more. First load 159.7 of 160 kB.
+- **The day's page:** a story explained in the morning keeps its explanation when a later briefing has only its headline.
+- **Checked:** `scripts/v19/fill.ts`, all suites, both builds, 51 walks, keyboard (0 findings), page states, 24 views with a pretend AI that writes one card. The walk about a 2.6% fall failed after the holidays because it kept the date of the last session: the walk is fixed, the page was right.
+- **Seen, not new:** when a stored briefing is over a day old, the front page moves by 0.31 while the headlines take its place on a slow phone (the same on V_53).
 - **Not solved:** wrong facts without a number. On Dec 26 a card called Finland "NATO-adjacent" (it has been a member since 2023), and one left out "allegedly".
 
 ## V_53: no card starts in the middle of a thought (Dec 26 2026)

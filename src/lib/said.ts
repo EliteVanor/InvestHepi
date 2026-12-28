@@ -66,7 +66,9 @@ export function mergeSaid(had: SaidDay | null, now: SaidDay): SaidDay {
   if (!had || had.lang !== now.lang) return now;
   if (had.at > now.at) [had, now] = [now, had];
   const ids = new Set(now.stories.map((s) => s.id));
-  return { ...now, headline: now.headline ?? had.headline, big: now.big ?? had.big, stories: [...now.stories, ...had.stories.filter((s) => !ids.has(s.id))].slice(0, MOST_STORIES) };
+  // A story that was explained earlier in the day stays explained when a later briefing has only its headline (V_54).
+  const told = new Map(had.stories.filter((s) => s.what).map((s) => [s.id, s]));
+  return { ...now, headline: now.headline ?? had.headline, big: now.big ?? had.big, stories: [...now.stories.map((s) => (s.what ? s : (told.get(s.id) ?? s))), ...had.stories.filter((s) => !ids.has(s.id))].slice(0, MOST_STORIES) };
 }
 
 /** Which section a stored briefing's key belongs to ("digest:vn:en" → vn); an interest set's briefing is its readers' own and is not kept here. */

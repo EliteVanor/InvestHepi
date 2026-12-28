@@ -7,7 +7,7 @@ import { fakeFetch, installClock, simEnv } from "../redis-sim";
 import { makeT } from "../../src/lib/i18n";
 import { dayItems } from "../../src/lib/play-queue";
 import { CALM_STORIES } from "../../src/lib/reading";
-import { saidFrom } from "../../src/lib/said";
+import { mergeSaid, saidFrom } from "../../src/lib/said";
 import { toSaved } from "../../src/lib/saved-stories";
 import { clusterStories, relatedStories } from "../../src/lib/stories/cluster";
 import { followFrom } from "../../src/lib/stories/follow-match";
@@ -81,6 +81,9 @@ assert.deepEqual(fillStories(stories, [card(titles[0])], [], [], true), [], "My 
   assert.equal(dayItems({ ...src, reading: "calm" }, t).length - 1, CALM_STORIES);
   assert.deepEqual([fillOf(d, false).length, fillOf(d, true).length], [fill.length, CALM_STORIES - 2]);
   assert.deepEqual(saidFrom(d).stories.map((s) => !!s.what), [true, true, ...fill.map(() => false)], "the day's page keeps them, without words by AI");
+  const morning = saidFrom(d);
+  const later = { ...morning, at: "2026-12-26T14:25:00.000Z", stories: morning.stories.map(({ what: _, why: __, ...s }) => s) };
+  assert.deepEqual(mergeSaid(morning, later).stories.map((s) => s.what), morning.stories.map((s) => s.what), "a later headline does not take the morning's explanation away");
   assert.equal(toSaved(d, fill[0].id, now)?.title, fill[0].title);
   assert.ok(followFrom(d, fill[0].id) && followFrom(d, d.stories![0].id), "both kinds can be followed");
   const last = { ...item("AP", "Ein Titel ganz unten"), title: "A headline far down the list" };
