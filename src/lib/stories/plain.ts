@@ -7,10 +7,10 @@
 import { headlineMentions } from "../movers";
 import { isMarketWide } from "../symbols";
 import type { Quote } from "../types";
-import type { Story } from "./cluster";
+import { relatedStories, type Story } from "./cluster";
 import { SHARED_PICK, shownStories, storyCompanies, type PickOpts } from "./pick";
 import { withDiffer } from "./differ";
-import type { PlainStory } from "./types";
+import type { PlainStory, StoryCard } from "./types";
 
 export const PLAIN_IMPORTANT = 8;
 export const PLAIN_INTERESTING = 2;
@@ -46,4 +46,18 @@ export function plainStories(stories: Story[], quotes: Quote[], macro: Quote[] =
     .filter((s) => s.kind === "important" || interests || ++interesting <= PLAIN_INTERESTING)
     .sort((a, b) => (interests ? 0 : Number(a.kind === "interesting") - Number(b.kind === "interesting")))
     .map((s) => withDiffer<PlainStory>({ id: s.id, kind: s.kind, title: s.members[0].title, headId: s.members[0].id, outlets: s.outlets, at: s.lastSeen, links: links(s), symbols: marketsOf(s, [...quotes, ...macro]) }, s.members));
+}
+
+/** V_54: a briefing with fewer AI cards than this gets plain stories below them, */
+export const FEW_CARDS = 4;
+/** up to as many stories as a full one has. */
+export const FULL_BRIEFING = SHARED_PICK.important + SHARED_PICK.interesting;
+
+/** The best stories no card tells: none that shares a report or its subject with a card. Empty when there are cards enough. */
+export function fillStories(stories: Story[], cards: Pick<StoryCard, "memberIds">[], quotes: Quote[], macro: Quote[] = [], interests = false): PlainStory[] {
+  if (cards.length >= FEW_CARDS) return [];
+  const ids = new Set(cards.flatMap((c) => c.memberIds));
+  const told = stories.filter((s) => s.members.some((m) => ids.has(m.id)));
+  const rest = stories.filter((s) => !told.includes(s) && !told.some((x) => relatedStories(x, s)));
+  return plainStories(rest, quotes, macro, interests).slice(0, FULL_BRIEFING - cards.length);
 }

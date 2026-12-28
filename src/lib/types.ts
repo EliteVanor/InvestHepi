@@ -179,7 +179,9 @@ export interface Digest {
   bigPicture?: string[];
   /** V_50: written while the database was away (lib/spare.ts): no history, no steps of a story, no corrections. */
   noMemory?: true;
-  /** V_33: the same stories without AI (headlines, outlets, links), on rule-based digests only. */
+  /** V_54: what became of the cards of this run, to tell a quiet day from a check that takes too much away. */
+  made?: import("./stories/types").Made;
+  /** V_33: stories without AI (headlines, outlets, links): all of them on a rule-based digest, and since V_54 the ones that fill a briefing with few cards. */
   plainStories?: import("./stories/types").PlainStory[];
 }
 

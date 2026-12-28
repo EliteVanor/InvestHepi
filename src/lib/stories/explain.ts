@@ -16,7 +16,7 @@ import type { Story } from "./cluster";
 import { type Cites, MOST_CITES, readMarks, sentencesOf, withoutMarks } from "./cite";
 import { EXPLAIN_HINT, buildExplainSystem, buildExplainUser, contextText } from "./explain-prompt";
 import { candidates, type PastEvent } from "./past";
-import type { StoryCard, StoryScope } from "./types";
+import type { Made, StoryCard, StoryScope } from "./types";
 import { FIX_TEXT_MAX } from "./fix-size";
 import { clip, conceptTerm } from "./view";
 
@@ -47,6 +47,7 @@ export interface ExplainResult {
   note?: string;
   /** Stories that didn't fit a provider's request-size limit (lowest ranked first to go). */
   leftOut: string[];
+  made: Made;
 }
 
 /** ~2.1K tokens out for 10 stories (design budget), with room. */
@@ -270,12 +271,16 @@ export async function explainStories(input: ExplainInput, route: Route): Promise
   const cards: StoryCard[] = [];
   const corrections: Record<string, string> = {};
   const done = new Set<number>();
+  const made: Made = { offered: shown, written: raw.stories.length, noSource: 0, cut: 0, numbers: [] };
   const known = new Set(input.stories.flatMap((s) => s.members.map((m) => m.id)));
   for (const c of raw.stories) {
     const i = Number(c.story.replace(/^S/i, "")) - 1;
     const s = stories[i];
     if (!s || done.has(i)) continue;
-    if (!memberSources(c.source_ids, s).length) continue;
+    if (!memberSources(c.source_ids, s).length) {
+      made.noSource++;
+      continue;
+    }
     done.add(i);
     const hay = `${memberText(s)}\n${context}`;
     const clean = (t: string) => dropUntraceable(withoutMarks(t, known), hay);
@@ -284,7 +289,12 @@ export async function explainStories(input: ExplainInput, route: Route): Promise
     const what = citedText(c.what, hay, s, known);
     const why = citedText(c.why, hay, s, known);
     const cites = citesOf(what.ids, why.ids, s);
-    if (!what.text) continue; // "what happened" failed the number guard at its first sentence: no card beats one that starts in the middle
+    // "What happened" failed the number guard at its first sentence: no card beats one that starts in the middle.
+    if (!what.text) {
+      made.cut++;
+      made.numbers.push(...untraceableNumbers(readMarks(c.what, known)[0]?.text ?? "", hay));
+      continue;
+    }
     // Only about a card that readers had, and its figures may also be the old card's: it says what was wrong.
     const told = input.told?.[s.id];
     const wrong = told && c.correction ? clip(dropUntraceable(withoutMarks(c.correction, known), `${hay}\n${told}`), FIX_TEXT_MAX) : "";
@@ -323,6 +333,7 @@ export async function explainStories(input: ExplainInput, route: Route): Promise
   const lines = (xs: string[]) => xs.map((t) => dropUntraceable(withoutMarks(t, known), allHay)).filter(Boolean);
   return {
     cards,
+    made: { ...made, numbers: made.numbers.slice(0, 20) },
     corrections,
     bigPicture: lines(raw.big_picture).slice(0, 3),
     movers,

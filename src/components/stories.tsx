@@ -15,7 +15,7 @@ import { storyQuestions } from "@/lib/stories/questions";
 import type { Mark } from "@/lib/stories/seen";
 import type { MsgKey } from "@/lib/i18n/core";
 import { calmStories } from "@/lib/reading";
-import { cardMembers, conceptSlug, marketChange, moveDay, storyDomId } from "@/lib/stories/view";
+import { cardMembers, conceptSlug, fillOf, marketChange, moveDay, storyDomId } from "@/lib/stories/view";
 import type { StoryCard } from "@/lib/stories/types";
 import type { Digest, Quote } from "@/lib/types";
 import { nextBriefingRun } from "@/lib/timetable";
@@ -42,7 +42,7 @@ const ReportForm = optionalPart(() => import("./report-form").then((m) => m.Repo
 const QuickCheck = optionalPart(() => import("./quick-check").then((m) => m.QuickCheck));
 
 /** `past`: an older briefing opened from the history (no New / Updated marks, no quick check). `onAsk`: missing for readers who can't use Ask AI. */
-export function StoryList({ digest, quotes, onTicker, past = false, onAsk, asked }: { asked?: string | null; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; past?: boolean; onAsk?: (q: string, c: StoryCard) => void }) {
+export function StoryList({ digest, quotes, onTicker, past = false, onAsk, asked, fill }: { /** V_54: plain stories, when there are few cards (view.ts fillOf). */ fill?: ReactNode; asked?: string | null; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; past?: boolean; onAsk?: (q: string, c: StoryCard) => void }) {
   const { t, lang, reading } = usePrefs();
   const [openTerm, termSheet] = useTermSheet();
   const all = digest.stories ?? [];
@@ -54,21 +54,25 @@ export function StoryList({ digest, quotes, onTicker, past = false, onAsk, asked
     const id = window.setTimeout(() => void loadPast().catch(() => {}), 3000);
     return () => window.clearTimeout(id);
   }, []);
-  if (!cards.length) return null;
+  const plain = fillOf(digest, calm).length;
+  if (!cards.length && !plain) return null;
   return (
     <section className="stories" aria-labelledby="stories-h">
       <h2 className="section-label" id="stories-h">
         <IconNews /> {t("story.heading")}
       </h2>
-      <p className="story-trust">
-        {t("story.trust")} <a href={`/how?lang=${lang}`}>{t("story.howMade")}</a>
-      </p>
+      {cards.length > 0 && (
+        <p className="story-trust">
+          {t("story.trust")} <a href={`/how?lang=${lang}`}>{t("story.howMade")}</a>
+        </p>
+      )}
       <SinceLastRead cards={cards} marks={marks} />
       {cards.map((c) => (
         <Story key={`${c.id}:${reading === "full"}`} card={c} startOpen={reading === "full"} mark={marks[c.id]} digest={digest} quotes={quotes} onTicker={onTicker} onAsk={onAsk} canSimplify={!past} textLang={digest.language ?? c.lang} onTerm={openTerm} />
       ))}
+      {fill}
       {!past && !calm && <QuickCheck key={`${digest.section}:${digest.generatedAt}:${digest.language}`} stories={cards} seed={digest.generatedAt} quotes={quotes} />}
-      {calm ? <CalmEnd more={all.length - cards.length} /> : <CaughtUp digest={digest} />}
+      {calm ? <CalmEnd more={all.length - cards.length + (digest.plainStories?.length ?? 0) - plain} /> : <CaughtUp digest={digest} />}
       {termSheet}
     </section>
   );
@@ -324,7 +328,7 @@ function SoFar({ card, page }: { card: StoryCard; page?: string }) {
  */
 function CaughtUp({ digest }: { digest: Digest }) {
   const { t, timeAt } = usePrefs();
-  const cards = digest.stories ?? [];
+  const cards = [...(digest.stories ?? []), ...(digest.plainStories ?? [])];
   const outlets = new Set(cards.flatMap((c) => c.outlets)).size;
   const next = digest.noMemory ? null : nextBriefingRun(digest.section, Date.now()); // without the database the timetable rests
   return (

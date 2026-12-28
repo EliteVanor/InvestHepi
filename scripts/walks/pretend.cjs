@@ -4,7 +4,7 @@
  *   GROQ_API_KEY=pretend UPSTASH_REDIS_REST_URL=http://127.0.0.1:9 UPSTASH_REDIS_REST_TOKEN=x \
  *     PRETEND_LOG=/tmp/ai.log NODE_OPTIONS="--require $PWD/scripts/walks/pretend.cjs" npx next start -p 3116
  *
- * PRETEND_LOG gets one line for each request to the AI. PRETEND_AI=refuse makes the AI answer 503.
+ * PRETEND_LOG gets one line for each request to the AI. PRETEND_AI=refuse makes the AI answer 503. PRETEND_CARDS=1 makes it write one card (V_54).
  */
 const fs = require("node:fs");
 
@@ -46,7 +46,7 @@ function stories(user, vi) {
   }
   return {
     big_picture: ["Bank shares led the day in Vietnam.", "Traders waited for the next word on rates.", "Oil slipped."].map(say),
-    stories: list.map((s) => {
+    stories: list.slice(0, Number(process.env.PRETEND_CARDS) || undefined).map((s) => {
       const [, title, what, why] = CARDS.find(([re]) => re.test(s.title));
       return { story: s.n, title: say(title ?? s.title), what: say(what), why: say(why), importance: title ? 5 : 3, markets: [], world: "", past_id: null, different: "", concepts: [], source_ids: s.ids.slice(0, 1) };
     }),

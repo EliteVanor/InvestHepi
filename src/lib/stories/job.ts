@@ -20,7 +20,7 @@ import { linkSection } from "./link";
 import { indexKey, indexStories, loadCards, loadRun, runKey, saveCards, saveRun, type RunRecord } from "./store";
 import { signOfNews } from "./thread";
 import { keepThreads, loadThreads, threadsKey } from "./threads";
-import type { StoryCard, StoryScope } from "./types";
+import type { Made, StoryCard, StoryScope } from "./types";
 
 export interface StoryRun {
   /** Shown cards in rank order: kept (fresh) and newly explained ones. */
@@ -32,6 +32,7 @@ export interface StoryRun {
   provider: string;
   note?: string;
   leftOut: string[];
+  made: Made;
   /** The headlines the movers' `sourceIds` point into: the explained (or shown) stories' members, in story order. */
   news: NewsItem[];
   /** Every shown card's member headlines not already in `news` (kept cards' sources), in card order. */
@@ -132,7 +133,7 @@ export async function runStories(scope: StoryScope, o: RunOpts): Promise<StoryRu
   // readers never wait. Vietnam is written in Vietnamese and interest sets translate on read. Never throws.
   if (slugs.length && (scope === "world" || scope === "us")) await loadConcepts(slugs, "vi").catch(() => []);
   const sent = explain.filter((s) => !r.leftOut.includes(s.id));
-  const run = { bigPicture: r.bigPicture, movers: r.movers, watch: r.watch, provider: r.provider, note: r.note, leftOut: r.leftOut, news: members(sent) };
+  const run = { bigPicture: r.bigPicture, movers: r.movers, watch: r.watch, provider: r.provider, note: r.note, leftOut: r.leftOut, made: r.made, news: members(sent) };
 
   const byId = new Map([...Object.values(cards), ...keep, ...fresh].map((c) => [c.id, c] as const));
   // A candidate whose new card was dropped (or left out) keeps its previous card, if any; then the quota by importance.

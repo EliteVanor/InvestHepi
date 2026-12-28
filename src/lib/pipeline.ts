@@ -20,7 +20,7 @@ import { EMPTY_AGAIN_MS, fetchSectionItems, newsKey, saveHeadlines, storyScope }
 import { READER_FEED_MS } from "./news";
 import { clusterStories, toHeadlines } from "./stories/cluster";
 import { runStories } from "./stories/job";
-import { plainStories } from "./stories/plain";
+import { fillStories, plainStories } from "./stories/plain";
 import { loadHoldings, positionsAsText } from "./portfolio";
 import { getJSON, releaseLock, setJSON, takeLock } from "./store";
 import { waitUntil } from "./lock-wait";
@@ -154,7 +154,8 @@ async function buildDigest(o: BuildOptions): Promise<Digest> {
       watchNext: run.watch,
       movers: run.movers,
     };
-    return { ...base, provider: run.provider, providerNote: run.note, analysis, stories: run.cards, bigPicture: run.bigPicture, news: [...run.news, ...run.shownNews, ...news.filter((n) => !ids.has(n.id))], language: o.section === "vn" ? "vi" : o.lang };
+    const fill = fillStories(clusters, run.cards, quotes, macro, o.section === "interests");
+    return { ...base, provider: run.provider, providerNote: run.note, analysis, stories: run.cards, made: run.made, ...(fill.length ? { plainStories: fill } : {}), bigPicture: run.bigPicture, news: [...run.news, ...run.shownNews, ...news.filter((n) => !ids.has(n.id))], language: o.section === "vn" ? "vi" : o.lang };
   } catch (e) {
     // As before stories: the rule-based analysis of the headlines an AI would have seen (storeBriefing keeps the last AI briefing).
     const msg = (e as Error).message;
