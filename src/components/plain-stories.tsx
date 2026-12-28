@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { relTime } from "@/lib/i18n/core";
 import { isFraud } from "@/lib/guide/fraud";
 import { CALM_STORIES } from "@/lib/reading";
-import { storyDomId } from "@/lib/stories/view";
+import { fillOf, storyDomId } from "@/lib/stories/view";
 import { safeHttpUrl } from "@/lib/safe-url";
 import type { PlainStory } from "@/lib/stories/types";
 import type { TermFile, TermId } from "@/lib/terms/ids";
@@ -57,7 +57,25 @@ export function PlainStories({ digest, quotes, onTicker }: { digest: Digest; quo
   );
 }
 
-function Plain({ story, title, digest, quotes, onTicker, written, onTerm }: { story: PlainStory; title: string; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; written: string; onTerm: OpenTerm }) {
+/** V_54: below the AI cards when there are few. Each one says that AI did not write it. */
+export function PlainFill({ digest, quotes, onTicker }: { digest: Digest; quotes: Quote[]; onTicker: (s: string) => void }) {
+  const { t, reading } = usePrefs();
+  const [openTerm, termSheet] = useTermSheet();
+  const list = fillOf(digest, reading === "calm");
+  if (!list.length) return null;
+  const titles = new Map(digest.news.map((n) => [n.id, n.title]));
+  return (
+    <>
+      <p className="story-trust">{t("plain.trust")}</p>
+      {list.map((s) => (
+        <Plain key={s.id} story={s} title={titles.get(s.headId) ?? s.title} digest={digest} quotes={quotes} onTicker={onTicker} written={digest.section === "vn" ? "vi" : "en"} onTerm={openTerm} noAi />
+      ))}
+      {termSheet}
+    </>
+  );
+}
+
+function Plain({ story, title, digest, quotes, onTicker, written, onTerm, noAi }: { noAi?: boolean; story: PlainStory; title: string; digest: Digest; quotes: Quote[]; onTicker: (s: string) => void; written: string; onTerm: OpenTerm }) {
   const { t, lang } = usePrefs();
   const words = useWords([title, ...story.links.map((l) => l.title)].join("\n"), [lang, written], lang);
   const n = story.outlets.length;
@@ -66,6 +84,7 @@ function Plain({ story, title, digest, quotes, onTicker, written, onTerm }: { st
   return (
     <article className="card story plain" id={storyDomId(story.id)} data-place={story.id} tabIndex={-1}>
       <div className="story-tags">
+        {noAi && <span className="chip">{t("plain.noAi")}</span>}
         {story.kind === "interesting" && <span className="chip accent">{t("story.interesting")}</span>}
         <span className="chip" title={story.outlets.join(", ")}>
           {n === 1 ? t("story.outlet1") : t("story.outlets", { n })}

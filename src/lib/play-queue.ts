@@ -90,11 +90,9 @@ export function dayItems(o: PlaySource, t: T): PlayItem[] {
   const items: PlayItem[] = [
     // The home market stands above World's briefing, a tab's own numbers below theirs.
     ...(d.section === "world" ? [...day, hero] : [hero, ...day]),
-    ...(d.stories?.length
-      ? some(d.stories).map((c) => cardItem(c, d, t, lang))
-      : d.plainStories?.length
-        ? some(d.plainStories).map((s) => plainItem(s, d, t, lang))
-        : some(newsItemsOf(d)).map((e) => ({ id: e.key, title: e.title, say: [{ text: `${e.title}\n${e.detail}`, lang: textLang(d) }] }))),
+    ...(d.stories?.length || d.plainStories?.length
+      ? some([...(d.stories ?? []).map((c) => cardItem(c, d, t, lang)), ...(d.plainStories ?? []).map((s) => plainItem(s, d, t, lang))])
+      : some(newsItemsOf(d)).map((e) => ({ id: e.key, title: e.title, say: [{ text: `${e.title}\n${e.detail}`, lang: textLang(d) }] }))),
   ];
   items.at(-1)!.say.push({ text: t(calm ? "calm.end" : "story.done"), lang });
   return items;

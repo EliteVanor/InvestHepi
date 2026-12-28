@@ -98,7 +98,7 @@ module.exports = [
       await page.locator(".preds, .story").first().waitFor();
       await page.waitForTimeout(1500);
       const now = await page.locator(".long-offer").count();
-      const fall = (l) => l.map((q) => (q.symbol === "^GSPC" ? { ...q, changePct: -2.6, stale: false } : q));
+      const fall = (l) => l.map((q) => (q.symbol === "^GSPC" ? { ...q, changePct: -2.6, stale: false, session: new Date().toISOString().slice(0, 10) } : q));
       await page.route("**/api/quotes*", async (r) => {
         const res = await r.fetch();
         const j = await res.json();

@@ -74,7 +74,7 @@ function bigPictureSlots(d: Digest): Slot[] {
 
 /** Every translatable string of a digest (story cards included), before any per-card cache: sizes the translation lock. */
 export function digestSlots(d: Digest, lang: string): Slot[] {
-  return [...textSlots(d.analysis), ...bigPictureSlots(d), ...(d.stories ?? []).flatMap(cardSlots), ...headlineSlots(d.news ?? [], d.analysis, lang)];
+  return [...textSlots(d.analysis), ...bigPictureSlots(d), ...(d.stories ?? []).flatMap(cardSlots), ...headlineSlots(d.news ?? [], d.analysis, lang, new Set(d.stories ? d.plainStories?.map((s) => s.headId) : []))];
 }
 
 /** Identical strings sent once (the v18 headline and summary repeat the big picture). */
@@ -179,15 +179,15 @@ export function headlineLang(title: string): "vi" | "en" | "other" {
 }
 
 /**
- * Headlines worth translating for a reader of `lang`: cited by an event or in the top 20, and not
+ * Headlines worth translating for a reader of `lang`: cited by an event, in the top 20 or the title of a plain story (`titles`), and not
  * already in that language (Vietnamese headlines on the Vietnam tab cost nothing for Vietnamese
  * readers). Exported for tests.
  */
-export function headlineSlots(news: NewsItem[], a: Analysis, lang: string): Slot[] {
+export function headlineSlots(news: NewsItem[], a: Analysis, lang: string, titles: Set<string> = new Set()): Slot[] {
   const cited = new Set(a.events.flatMap((e) => e.sourceIds));
   return news
     .map((n, i) => ({ n, i }))
-    .filter(({ n, i }) => (i < TOP_HEADLINES || cited.has(i)) && n.title?.trim() && headlineLang(n.title) !== lang)
+    .filter(({ n, i }) => (i < TOP_HEADLINES || cited.has(i) || titles.has(n.id)) && n.title?.trim() && headlineLang(n.title) !== lang)
     .map(({ n }) => ({
       text: n.title,
       set: (v: string) => {

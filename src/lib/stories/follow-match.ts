@@ -17,8 +17,8 @@ interface Seen {
 /** The stories of a briefing with their headlines as the outlets wrote them. */
 function storiesOf(d: Digest): Seen[] {
   const written = new Map(d.news.map((n) => [n.id, n.titleOrig ?? n.title]));
-  if (d.stories?.length) return d.stories.map((c) => ({ id: c.id, title: c.title, at: c.explainedAt, titles: cardMembers(c, d.news).map((n) => n.titleOrig ?? n.title) }));
-  return (d.plainStories ?? []).map((s) => ({ id: s.id, title: d.news.find((n) => n.id === s.headId)?.title ?? s.title, at: s.at, titles: [...new Set([written.get(s.headId) ?? s.title, ...s.links.map((l) => l.title)])] }));
+  const cards = (d.stories ?? []).map((c) => ({ id: c.id, title: c.title, at: c.explainedAt, titles: cardMembers(c, d.news).map((n) => n.titleOrig ?? n.title) }));
+  return [...cards, ...(d.plainStories ?? []).map((s) => ({ id: s.id, title: d.news.find((n) => n.id === s.headId)?.title ?? s.title, at: s.at, titles: [...new Set([written.get(s.headId) ?? s.title, ...s.links.map((l) => l.title)])] }))];
 }
 
 /** What the reader starts to follow, from the briefing on the screen. */

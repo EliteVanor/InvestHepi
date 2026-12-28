@@ -65,6 +65,6 @@ async function find(section: LinkSection, id: string, lang: LangCode): Promise<T
   if (!d) return { kind: "down" };
   const cards = d.stories ?? [];
   if (id === TODAY_ID && cards[0]) return { kind: "ok", story: fromCard({ ...cards[0], lang: d.language ?? cards[0].lang }), page: true };
-  const plain = cards.length ? undefined : id === TODAY_ID ? d.plainStories?.[0] : d.plainStories?.find((s) => s.id === id);
+  const plain = id === TODAY_ID ? d.plainStories?.[0] : d.plainStories?.find((s) => s.id === id);
   return plain ? { kind: "ok", story: fromPlain(plain, d, section, lang), page: false } : { kind: "gone" };
 }

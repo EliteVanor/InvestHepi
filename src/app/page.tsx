@@ -23,7 +23,7 @@ import { StatusPill } from "@/components/sections/status-pill";
 import { bigFall } from "@/lib/long/big-fall";
 import { FollowBlock } from "@/components/follow-block";
 import { syncFollows } from "@/components/follows";
-import { PlainStories } from "@/components/plain-stories";
+import { PlainFill, PlainStories } from "@/components/plain-stories";
 import { NewHere } from "@/components/new-here";
 import { ReadingFoot, ReadingLine } from "@/components/reading-picker";
 import { StoryList } from "@/components/stories";
@@ -579,7 +579,7 @@ function App() {
               {/* A past briefing keeps its own day; these are today's numbers. */}
               {(tab === "vn" || tab === "us") && !oldDigest && !calm && <DayCard key={tab} market={tab} short={isMobile} onLines={onDayLines} />}
               {!oldDigest && <FollowBlock digest={shown} />}
-              {newsFirst && (plain ? <PlainStories digest={shown} quotes={storyQuotes} onTicker={openTicker} /> : <StoryList asked={asked} digest={shown} quotes={storyQuotes} onTicker={openTicker} past={!!oldDigest} onAsk={readOnly || oldDigest ? undefined : (q, c) => openAsk(q, { section: tab, id: c.id, title: c.title })} />)}
+              {newsFirst && (plain ? <PlainStories digest={shown} quotes={storyQuotes} onTicker={openTicker} /> : <StoryList fill={<PlainFill digest={shown} quotes={storyQuotes} onTicker={openTicker} />} asked={asked} digest={shown} quotes={storyQuotes} onTicker={openTicker} past={!!oldDigest} onAsk={readOnly || oldDigest ? undefined : (q, c) => openAsk(q, { section: tab, id: c.id, title: c.title })} />)}
               <Below
                 digest={shown}
                 section={tab}

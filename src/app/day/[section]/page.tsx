@@ -71,7 +71,7 @@ export default async function DayPage(props: Props) {
   const seen = new Set<TermId>();
   const linked = (text: string) => <LinkedText text={text} textLang={written} lang={lang} seen={seen} max={12} />;
   const cards = d?.stories ?? [];
-  const plain = cards.length ? [] : (d?.plainStories ?? []);
+  const plain = d?.plainStories ?? [];
   const titles = new Map((d?.news ?? []).map((n) => [n.id, n.title]));
   const full = [`${name}`, ...(numbers?.lines.map((l) => `• ${l.label}${l.value ? ` ${l.value}` : ""}: ${l.text.join(" ")}`) ?? []), ...(d?.bigPicture ?? []).map((l) => `• ${l}`), ...cards.flatMap((c) => ["", c.title, c.what, `${t("story.why")}: ${c.why}`]), ...plain.map((s) => `• ${titles.get(s.headId) ?? s.title} (${s.outlets.join(", ")})`)].join("\n");
   const list = d ? dayItems({ digest: d, reading: "quick", lang, top: cards.length ? (d.bigPicture ?? []) : [], topLang: written, day: numbers }, t) : [];

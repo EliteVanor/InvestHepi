@@ -23,6 +23,18 @@ export interface PlainStory {
   differ?: Differ;
 }
 
+/**
+ * V_54: one AI run counted. `offered` stories went to the model, it wrote about `written` of them; of those `noSource` named none of the
+ * story's own reports and `cut` lost "what happened" to the number check, over these `numbers`. What is still missing had no story or a second card.
+ */
+export interface Made {
+  offered: number;
+  written: number;
+  noSource: number;
+  cut: number;
+  numbers: string[];
+}
+
 /** V_47: the story goes on from an earlier day: its thread, how many steps came before this version, and when it began. */
 export interface ThreadMark {
   id: string;

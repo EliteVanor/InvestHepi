@@ -44,6 +44,20 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **What earns no place on the front page?** Nothing was removed. The lines above the news (lessons, reading mode) each close with one tap and stay closed. The week gets no block there: one line at the weekend, when no market is open.
 - **Question looked up:** is there proof that a digest that ends, or a weekly one, helps people who avoid the news? No study was found, only opinions from the trade. On looking at prices less often: early experiments found that people who look often take less risk, and later ones did not always repeat it ([review of failed repeats](https://www.cambridge.org/core/product/5DCAF0528D2344B78EC9A0BE83681384/core-reader), seen in a search summary). So the page says "this is the week, and here it ends". It does not say that reading weekly makes anybody a better investor.
 
+## V_54: a short briefing is filled, and says why it is short (Dec 28 2026)
+
+Asked by the owner after the second check of the live site.
+
+- **Seen on Dec 26, 08:25 UTC:** the new briefings came on time, but Vietnam had one card (three before) and the US two (seven before). Nothing said why.
+- **Now** a briefing with fewer than 4 AI cards also shows plain stories, up to 7 in all: the headline, who reported it, the links. A line says that AI did not explain them, and each has the label "No AI". None is about the same subject as a card. They are also on the day's page and in the voice, and can be saved, followed and explained to somebody.
+- **The count** `made` in `/api/digest`: how many stories went to the model, how many it wrote about, how many cards were dropped because they named no report of their own, how many the number check removed, and which numbers. Readers do not see it on the page.
+- **Three causes are possible, and the count tells them apart:** the model chose few stories (a quiet Saturday), the number check removed cards, or a small model could take only few stories (one Vietnamese story fitted the Groq fallback in the local test).
+- **Cost:** no AI request more. A translation has at most 7 titles more. First load 159.7 of 160 kB.
+- **The day's page:** a story explained in the morning keeps its explanation when a later briefing has only its headline.
+- **Checked:** `scripts/v19/fill.ts`, all suites, both builds, 51 walks, keyboard (0 findings), page states, 24 views with a pretend AI that writes one card. The walk about a 2.6% fall failed after the holidays because it kept the date of the last session: the walk is fixed, the page was right.
+- **Seen, not new:** when a stored briefing is over a day old, the front page moves by 0.31 while the headlines take its place on a slow phone (the same on V_53).
+- **Not solved:** wrong facts without a number. On Dec 26 a card called Finland "NATO-adjacent" (it has been a member since 2023), and one left out "allegedly".
+
 ## V_53: no card starts in the middle of a thought (Dec 26 2026)
 
 Asked by the owner after the live check of V_52.

@@ -4,6 +4,7 @@
  * concept chip's slug, and which call a folded market shows on phones.
  */
 import type { Digest, NewsItem } from "../types";
+import { CALM_STORIES } from "../reading";
 import type { StoryCard } from "./types";
 
 /** Lowercase, accents folded, anything else to "-": "Lãi suất" and "lai suat" share `lai-suat`. */
@@ -76,6 +77,9 @@ export function newsItemsOf(d: Pick<Digest, "stories" | "analysis"> | null | und
 
 /** A rule-based digest that carries the stories without AI: the page shows them where the explained cards would be. */
 export const isPlain = (d: Pick<Digest, "stories" | "bigPicture" | "plainStories"> | null | undefined): boolean => layoutOf(d) === "classic" && !!d?.plainStories?.length;
+
+/** V_54: the plain stories below the AI cards of a briefing that has few. Calm shows as many as it has room for. */
+export const fillOf = (d: Pick<Digest, "stories" | "plainStories">, calm: boolean) => (d.plainStories ?? []).slice(0, calm ? Math.max(0, CALM_STORIES - (d.stories?.length ?? 0)) : undefined);
 
 /** The element id a story card is rendered with (prediction rows link to it). */
 export const storyDomId = (id: string) => `story-${id.replace(/[^A-Za-z0-9_-]/g, "_")}`;

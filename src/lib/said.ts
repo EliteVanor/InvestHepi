@@ -56,7 +56,7 @@ export function saidFrom(d: Digest): SaidDay {
       return n && link ? [{ source: n.source, link }] : [];
     }).slice(0, MOST_LINKS);
   const cards = (d.stories ?? []).map((c): SaidStory => ({ id: c.id, title: c.title, what: cut(c.what, 420), why: cut(c.why, 320), ...(c.watch ? { watch: cut(c.watch, 180) } : {}), outlets: c.outlets.slice(0, 6), links: links(c.memberIds), symbols: c.markets.map((m) => m.symbol).slice(0, 6), at: c.explainedAt }));
-  const plain = cards.length ? [] : (d.plainStories ?? []).map((s): SaidStory => ({ id: s.id, title: news.get(s.headId)?.title ?? s.title, outlets: s.outlets.slice(0, 6), links: s.links.flatMap((l) => (safeHttpUrl(l.link) ? [{ source: l.source, link: l.link }] : [])).slice(0, MOST_LINKS), symbols: s.symbols.slice(0, 6), at: s.at }));
+  const plain = (d.plainStories ?? []).map((s): SaidStory => ({ id: s.id, title: news.get(s.headId)?.title ?? s.title, outlets: s.outlets.slice(0, 6), links: s.links.flatMap((l) => (safeHttpUrl(l.link) ? [{ source: l.source, link: l.link }] : [])).slice(0, MOST_LINKS), symbols: s.symbols.slice(0, 6), at: s.at }));
   const written = d.provider !== "rules";
   return { lang: d.language ?? "en", at: d.generatedAt, ...(written && d.analysis.headline ? { headline: d.analysis.headline } : {}), ...(written && d.bigPicture?.length ? { big: d.bigPicture } : {}), stories: [...cards, ...plain].slice(0, MOST_STORIES) };
 }
@@ -66,7 +66,9 @@ export function mergeSaid(had: SaidDay | null, now: SaidDay): SaidDay {
   if (!had || had.lang !== now.lang) return now;
   if (had.at > now.at) [had, now] = [now, had];
   const ids = new Set(now.stories.map((s) => s.id));
-  return { ...now, headline: now.headline ?? had.headline, big: now.big ?? had.big, stories: [...now.stories, ...had.stories.filter((s) => !ids.has(s.id))].slice(0, MOST_STORIES) };
+  // A story that was explained earlier in the day stays explained when a later briefing has only its headline (V_54).
+  const told = new Map(had.stories.filter((s) => s.what).map((s) => [s.id, s]));
+  return { ...now, headline: now.headline ?? had.headline, big: now.big ?? had.big, stories: [...now.stories.map((s) => (s.what ? s : (told.get(s.id) ?? s))), ...had.stories.filter((s) => !ids.has(s.id))].slice(0, MOST_STORIES) };
 }
 
 /** Which section a stored briefing's key belongs to ("digest:vn:en" → vn); an interest set's briefing is its readers' own and is not kept here. */

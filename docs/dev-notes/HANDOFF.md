@@ -1072,3 +1072,15 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Traps found.** A check that judges sentences one by one must also ask what is left.
 
 **Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
+
+## Dec 28 2026: short briefings are filled (branch `V_54-fuller-briefings`)
+
+**Asked.** The owner said "Ship V_54": plain cards for short briefings, and a count of why cards are missing.
+
+**What changed.** `fillStories` in `src/lib/stories/plain.ts` (`FEW_CARDS` 4, `FULL_BRIEFING` 7), `made` from `explain.ts` through `job.ts` into the digest, `PlainFill` on the page. A digest can now have `stories` and `plainStories` together: every place that took one or the other takes both.
+
+**Traps found.** First load is at 159.7 of 160 kB: the next thing on the front page needs something taken out.
+
+**Next step.** Read `made` in `/api/digest?section=vn|us|world` over some days before changing the number check or the prompt.
+
+**Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
