@@ -6,7 +6,7 @@
  * Stooq was dropped (it now serves a JavaScript bot check). Results are cached in memory per range.
  *
  * The freshness check (`upToDate`, Dec 17 2026): a source's answer is used only if it is current (a
- * 1-day line updated in the last 15 minutes while the session is open, else the latest finished
+ * 1-day line updated in the last 20 minutes while the session is open, else the latest finished
  * session; daily ranges may lag one session while daily rows are posted). An answer that isn't current
  * is kept aside and the next source is tried; only when none is current does the newest of them win.
  * Nasdaq refused cloud servers from about Dec 15 2026 and answered old saved data with no error, which
@@ -17,7 +17,7 @@ import { VN_INDEXES, dnseBars, isVnSymbol, resetVnSources, vietcapBars, vndirect
 import { getJSON, setJSON } from "./store";
 import { PROXIES, exchangeTz, symLabel } from "./symbols";
 import { SAME_HOURS_ETF, estimateFromEtf, hasWorldDaily, worldDaily } from "./worldmarket";
-import { yahooCooling, yahooJson } from "./yahoo";
+import { currencyDays, isCurrency, yahooCooling, yahooJson } from "./yahoo";
 import { dayIn, hanoiDay, NY } from "./dates";
 import { emSession, hasEastmoney } from "./eastmoney";
 import { SESSIONS as EXCHANGE_HOURS, addDays, calendarKey, closeMinsOn, isTradingDay, lastFinishedSession, localNow, sessionClosed } from "./markets";
@@ -97,6 +97,16 @@ export function parseYahooChart(j: unknown, symbol: string, range: ChartRange): 
     bars.push({ t, o: q.open?.[i] ?? c, h: q.high?.[i] ?? c, l: q.low?.[i] ?? c, c, v: q.volume?.[i] ?? 0 });
   });
   const m = r.meta ?? {};
+  if (isCurrency(symbol) && (range === "6mo" || range === "1y")) {
+    const by = new Map(bars.map((b) => [dayIn("Europe/London", b.t * 1000), b]));
+    const days = currencyDays(bars.map((b) => [b.t, b.c]), m.fulldayPrice, Number((m.fulldayPrice - m.fulldayChange).toFixed(6)));
+    // Too few are left when Yahoo missed days (the yuan): the next source has them.
+    if (days.length < bars.length / 2) throw new Error("yahoo: days missing");
+    bars.splice(0, bars.length, ...days.map(([t, c]) => {
+      const b = by.get(dayIn("Europe/London", t * 1000)) ?? { o: c, h: c, l: c };
+      return { t, o: b.o, h: Math.max(b.h, c), l: Math.min(b.l, c), c, v: 0 };
+    }));
+  }
   const price: number = m.regularMarketPrice ?? bars.at(-1)?.c ?? NaN;
   // For 1d the chart's previous close is yesterday's close; for longer ranges it's the close before the window.
   const prevClose: number = (range === "1d" ? m.chartPreviousClose ?? m.previousClose : m.previousClose ?? m.chartPreviousClose) ?? bars[0]?.o ?? price;
@@ -471,7 +481,7 @@ export function mergeFinnhub(d: ChartData, q: FinnhubQuote, now: Date | number):
 }
 
 /**
- * The freshness check: is this answer current? 1D and 5D lines: updated in the last 15 minutes while
+ * The freshness check: is this answer current? 1D and 5D lines: updated in the last 20 minutes while
  * the session is open, otherwise of the latest finished session (the same rule as a quote's stale flag,
  * `isStale`). Daily ranges: the last bar may be one session behind the latest finished one (daily rows
  * are posted hours after the close). Exported for tests.

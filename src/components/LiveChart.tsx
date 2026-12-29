@@ -15,11 +15,12 @@ import type { IChartApi, ISeriesApi, ISeriesMarkersPluginApi, IPriceLine, Series
 import type { ChartData, ChartRange } from "@/lib/chart";
 import type { MsgKey } from "@/lib/i18n/core";
 import { langInfo } from "@/lib/languages";
-import { headerQuote, levelLabel, liveHours, type CurrentQuote } from "@/lib/quote-view";
+import { headerQuote, levelLabel, LIVE_MS, liveHours, type CurrentQuote } from "@/lib/quote-view";
 import { exchangeTz, priceDigits, symLabel } from "@/lib/symbols";
 import type { Call } from "@/lib/types";
 import { lsGet, lsSet } from "./ls";
 import { usePrefs } from "./prefs";
+import { fmtChange } from "@/lib/format";
 import { fmtPct, fmtPrice } from "./primitives";
 import { dayIn } from "@/lib/dates";
 import { chartLabel, ownNumber, stepOf, type ChartSeries } from "@/lib/chart-words";
@@ -338,9 +339,9 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
   const rangeLabel: Record<ChartRange, string> = { "1d": "1D", "5d": "5D", "1mo": "1M", "6mo": "6M", "1y": "1Y" };
   const stale = !!q?.stale;
   const asOf = q?.asOf ?? 0;
-  // Daily-only data is never "live"; and the day change says which session it is when it isn't today's.
+  // Daily-only data is never "live", nor is a price many minutes old (the DAX comes 15 minutes late): then its time stands there; and the day change says which session it is when it isn't today's.
   // 5D/1M with no quote in the reply: live unless daily-only (the old rule); otherwise the quote's own flag.
-  const isLive = live && !stale && (!data?.quote && (data?.range === "5d" || data?.range === "1mo") ? !data.dailyOnly : !!q?.intraday);
+  const isLive = live && !stale && Date.now() - asOf * 1000 < LIVE_MS && (!data?.quote && (data?.range === "5d" || data?.range === "1mo") ? !data.dailyOnly : !!q?.intraday);
   const dayOf = (sec: number) => dayIn(tz, sec * 1000);
   const session = q?.session ?? dayOf(asOf);
   const viaText = (etf: string) => t("strip.viaShort", { etf });
@@ -380,7 +381,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
               <span className={flash}>{!q || shown == null ? "—" : levelLabel({ ...q, price: shown, ...(hover ? { basis: q.basis === "estimate" ? "level" : q.basis } : {}) }, { fmt: fmtPrice, via: viaText })}</span>
             </div>
             <div className={`chart-chg num ${chg >= 0 ? "up" : "down"}`}>
-              {data ? (proxyVia ? fmtPct(chgPct) : `${chg >= 0 ? "+" : ""}${fmtPrice(Math.abs(chg) < 1000 ? chg : Math.round(chg), Number.isInteger(chg) && shown != null && shown >= 1000 && Number.isInteger(shown) ? 0 : undefined)} (${fmtPct(chgPct)})`) : "\u00a0" /* holds the line: a plain space has no height, and the chart jumped (V_46) */}
+              {data ? (proxyVia ? fmtPct(chgPct) : `${fmtChange(chg, symbol, shown ?? 0)} (${fmtPct(chgPct)})`) : "\u00a0" /* holds the line: a plain space has no height, and the chart jumped (V_46) */}
               <span className="chart-when">{hover ? fmtTime(hover.time, range !== "1d" || !!data?.dailyOnly) : sessionLabel}</span>
               {rangeChg != null && (
                 <span className={`chart-range-chg ${rangeChg >= 0 ? "up" : "down"}`}>

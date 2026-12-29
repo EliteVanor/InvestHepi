@@ -85,7 +85,7 @@ const START = at("2026-12-30", "00:00"), END = at("2027-01-06", "00:00");
   }
   // Seoul's first hour of the year: nothing is stale and a call still starts from the last close.
   const seoul = { symbol: "^KS11", intraday: true, asOf: at("2026-12-30", "06:30") / 1000, session: "2026-12-30" };
-  assert.deepEqual(["00:30", "01:15", "01:16"].map((m) => isStale(seoul, at("2027-01-04", m))), [false, false, true]);
+  assert.deepEqual(["00:30", "01:20", "01:21"].map((m) => isStale(seoul, at("2027-01-04", m))), [false, false, true]);
 
   /* ---- futures and currencies: the evening belongs to the next day */
   const LIVE: [string, string, boolean][] = [

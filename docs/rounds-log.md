@@ -55,11 +55,32 @@ The owner asked for rounds of 2.5 hours until Dec 30, 03:56 UTC. The goal is rev
 | V_57 | 08:56 | The turn of the year: every date, session, holiday, release and week from Dec 30 to Jan 5 in all time zones (done, below) |
 | V_58 | 11:26 | The front end on a slow phone: the jump of the front page, the blocked time of company pages, room in the first load (done, below) |
 | V_59 | 13:56 | The back end: cold answers per route, database commands, AI tokens, what a full outage costs (done, below) |
-| V_60 | 16:26 | Are the numbers right? The same price on every screen, against a second source |
+| V_60 | 16:26 | Are the numbers right? The same price on every screen, against a second source (done, below) |
 | V_61 | 18:56 | Emails, share links and pictures in 8 languages |
 | V_62 | 21:26 | Security and privacy: sign-in, limits, headers, packages |
 | V_63 | 23:56 | What is redundant: styles, words, code, docs |
 | V_64 | Dec 30 02:26 | Everything once more, and one report (1.5 hours) |
+
+## V_60: are the numbers right? (Dec 29 2026)
+
+Nineteen addresses of the live site were read within 30 seconds at 16:27 UTC and every price, change and date in them compared by symbol. One live briefing per tab was read line by line.
+
+| Same moment, live site | Strip and chart | Briefing (and the AI's prompt) | True |
+|---|---|---|---|
+| USD/JPY today | 0.00% | +0.50% | flat: Dec 28 ended at 162.67, VNDirect says 162.73 |
+| USD/CNY today | -0.17% | -0.65% | -0.17%: the briefing measured from a price of Dec 18 |
+| EUR/USD today | -0.16% (16:26) | -0.18% (14:12) | +0.04% at 14:12: Dec 28 ended at 1.0675, not 1.0698 |
+| USD/VND today | -0.08% | -0.15% | 25,970 to 25,950 |
+
+- **Currencies.** Yahoo's daily "close" of a finished currency day is that day's first price. The strip was right, the briefing, the macro lines the AI reads, the 5-day and 1-month changes and the 6-month and one-year charts were a day off. In summer the rows also carry the date of the day before. The yuan's rows stood still for ten days. One function in `yahoo.ts` (`currencyDays`) now makes true closes, and VNDirect fills the days Yahoo missed. Against VNDirect the closes of Dec 21 to 28 now differ by 0.07% or less for the euro and the yen.
+- **"Old" every other minute.** Yahoo has the European indexes, the Russell 2000, the VIX and US yields exactly 15 minutes late, and a price counted as old from 15 minutes on. So they turned grey and back, other sources were asked for nothing, and a European mid-day call could be refused with "no live price". The limit is 20 minutes now. A chart says "Live" only about a price under 5 minutes old. An older one shows its time.
+- **A weekday from nowhere.** A card said oil rose "on Wednesday", from a headline of Monday Dec 28 that names no day. "What happened" may now name only a day that a report names (in any of our languages), today, or a report's own day and the one before it.
+- **Bitcoin had no 1-month change:** 30 closes were kept, and a coin needs 31 or 32. Now 33.
+- **Small:** a change that rounds to nothing has no sign ("-0.00%"), and the chart gives a currency's change four decimals ("-0.0031", it said "-0.00").
+
+**Right as they were:** S&P 500, VN-Index, Nikkei, Apple, Nvidia, gold and oil on every screen; the last closes of eight indexes (Yahoo against VNDirect, equal to the last digit); five Vietnamese shares (DNSE against VNDirect); the 10-year yield (Yahoo 5.036, Treasury 5.04); on `/week`, the count of markets that rose and the euro's week. "14.76 points" in the Vietnam briefing is the newspaper's figure and has its source; our closes give 14.72.
+
+**Not checked:** US shares against a second source. CNBC refuses programs, and Finnhub's key is only on the live site.
 
 ## V_59: the back end (Dec 29 2026)
 

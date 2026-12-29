@@ -41,11 +41,11 @@ for (const [sym, wo, wc, so, sc, lunch] of HOURS)
       const [from, to] = lunch.map((t) => Date.parse(`${day}T${t}:00Z`));
       assert.deepEqual([from - MIN, from, to - MIN, to].map((t) => sessionState(sym, t)), ["open", "break", "break", "open"], `${say}: lunch`);
       const morning = { symbol: sym, intraday: true, asOf: from / 1000 - 60, session: day };
-      assert.deepEqual([isStale(morning, to + 15 * MIN), isStale(morning, to + 16 * MIN)], [false, true], `${say}: the morning's price is old 15 minutes after lunch, not at once`);
+      assert.deepEqual([isStale(morning, to + 20 * MIN), isStale(morning, to + 21 * MIN)], [false, true], `${say}: the morning's price is old 20 minutes after lunch, not at once`);
     } else assert.equal(sessionState(sym, (o + c) / 2), "open", `${say}: no lunch break`);
-    // Stale after 15 minutes of an open session, counted from the open.
+    // Stale after 20 minutes of an open session, counted from the open.
     const early = { symbol: sym, intraday: true, asOf: o / 1000 - 3600, session: day };
-    assert.deepEqual([isStale(early, o + 15 * MIN), isStale(early, o + 16 * MIN)], [false, true], `${say}: stale`);
+    assert.deepEqual([isStale(early, o + 20 * MIN), isStale(early, o + 21 * MIN)], [false, true], `${say}: stale`);
   }
 
 /* ---- currencies and futures: Sunday evening to Friday 17:00 New York, futures with an hour's pause; when the page asks every minute */

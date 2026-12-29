@@ -13,6 +13,7 @@
  * email, under a daily cap so a bad day can't flood the inbox. The morning briefing, the weekly
  * recap and the test email are never queued.
  */
+import { fmtPct } from "./format";
 import { currentQuotes, type CurrentQuote } from "./quote";
 import { levelLabel } from "./quote-view";
 import { appUrl, emailProvider, sendEmail } from "./email";
@@ -237,7 +238,6 @@ export async function mailLang(): Promise<LangCode> {
   return isLang(s?.briefingLanguage) ? s!.briefingLanguage! : "en";
 }
 
-const fmtPct = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(2)}%`;
 const fmtPx = (n: number) => (n >= 1000 ? numFmt("en-US", { maximumFractionDigits: 0 }).format(n) : n.toFixed(2));
 /** An ETF stand-in's price is never written as the symbol's level. */
 const shownPx = (q: CurrentQuote) => levelLabel(q, { fmt: fmtPx });
