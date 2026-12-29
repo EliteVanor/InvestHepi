@@ -615,7 +615,8 @@ export async function scheduleReport(now = Date.now()) {
     /** The hourly grading pass: when it last finished cleanly, and the failure still being retried, if any. */
     grading: { lastOk: graded?.at ?? null, failing: failing ?? null },
     lastAlerts: alerts?.at ?? null,
-    late: slots.filter(isReportable).map((s) => s.slot),
+    /** Not while the database refuses: nothing ran then and nothing is recorded, which is its own line in the panel, not 20 late slots. */
+    late: storeDown() ? [] : slots.filter(isReportable).map((s) => s.slot),
     slots: slots.reverse(),
   };
 }

@@ -4,6 +4,8 @@
  * is the rule-based copy built from live headlines, the headline list is fetched live, status answers,
  * the tick spends nothing (no AI, no grading, no emails) and no model is called. When Redis answers
  * again, everything goes back to normal.
+ * V_55: while it refuses, no slot is called late. Nothing can be recorded, so every slot looked late, and from Dec 21 to 29 2026 the
+ * backup workflow failed after almost every slot with a reason that was not the real one.
  */
 import assert from "node:assert/strict";
 import { clock, fakeFetch, FAKE_URL, installClock, simEnv } from "../redis-sim";
@@ -140,6 +142,14 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   const tick = await S.runTick({ sleep: async () => {} });
   assert.ok(tick.storeDown, `the tick does nothing: ${JSON.stringify(tick)}`);
   assert.ok(!tick.unit && !tick.graded && !tick.headlines);
+  const T = await import("../../src/app/api/cron/tick/route");
+  process.env.CRON_SECRET = "cron";
+  const poke = () => T.GET(new Request("http://localhost/api/cron/tick?src=github", { headers: { authorization: "Bearer cron" } }));
+  clock.ms = Date.parse("2026-12-18T22:25:00Z"); // 65 minutes after the 21:20 briefing's time
+  const told = await poke();
+  const said = await told.json();
+  assert.deepEqual([told.status, said.ok, said.late, typeof said.storeDown], [200, false, [], "string"], "the tick names the database, not the slots");
+  assert.deepEqual((await S.scheduleReport(clock.ms)).late, [], "nor does the owner's panel");
   const def = M.modelDef("groq120")!;
   assert.equal((await M.available(def, "shared")).ok, false, "no model is offered");
   assert.equal(aiCalls, ai0, "no AI call while Redis refuses");
@@ -156,7 +166,12 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   const d2 = (await (await digestRoute.GET(req("digest?section=world&lang=en"))).json()) as { storeDown?: boolean };
   assert.equal(d2.storeDown, undefined, "the normal reply");
 
+  /* and a slot that did not run is late, as before */
+  const answers = await poke();
+  assert.deepEqual([answers.status, (await answers.json()).late.map((x: { slot: string }) => x.slot)], [503, ["b-2120"]]);
+
   console.log("STORE DOWN OK");
+  process.exit();
 })().catch((e) => {
   console.error(e);
   process.exit(1);
