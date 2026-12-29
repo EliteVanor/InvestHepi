@@ -65,7 +65,10 @@ export function keep<T>(key: string, now: number, read: () => Promise<T>): Promi
   return value;
 }
 /** Tests only. */
-export const resetStoryPages = () => kept.clear();
+export const resetStoryPages = () => {
+  kept.clear();
+  left = { n: LOOKUPS.most, at: 0 };
+};
 
 /** The section's stored briefing in `lang` (or as written, when no translation is cached). */
 export const sectionBriefing = (section: LinkSection, lang: string, now = Date.now()): Promise<Digest | null> => keep(`d:${section}:${lang}`, now, () => sectionNow(section, lang, now));
@@ -119,6 +122,20 @@ const numbered = (c: StoryCard, id: string) => {
   return n < 0 ? {} : { n: n + 1 };
 };
 
+/**
+ * V_62: ids that are not in today's briefing cost a read each, and anybody can make up ids. This instance looks up 60 at once and two more
+ * a minute, about 3,000 a day; past that the page says that the story cannot be read right now.
+ */
+const LOOKUPS = { most: 60, everyMs: 30_000 };
+let left = { n: LOOKUPS.most, at: 0 };
+function mayLookUp(now: number): boolean {
+  const more = Math.floor((now - left.at) / LOOKUPS.everyMs);
+  if (more > 0) left = left.n + more >= LOOKUPS.most ? { n: LOOKUPS.most, at: now } : { n: left.n + more, at: left.at + more * LOOKUPS.everyMs };
+  if (left.n < 1) return false;
+  left.n--;
+  return true;
+}
+
 export type CardRead = Exclude<StoryRead, { kind: "short" }>;
 /** The card alone. */
 export async function readStory(section: LinkSection, id: string, lang: string, now = Date.now()): Promise<CardRead> {
@@ -136,6 +153,7 @@ export async function readStory(section: LinkSection, id: string, lang: string, 
     // The translated briefing's cards keep the language they were written in as `lang`: the text is the briefing's.
     return { kind: "ok", view: { card: { ...cards[i], lang: d.language ?? cards[i].lang }, current: fresh, prev: fresh ? near(cards[i - 1]) : null, next: fresh ? near(cards[i + 1]) : null, sources, past: null, ...(sign ? { sign } : {}) } };
   }
+  if (!kept.has(`c:${section}:${id}:${lang}`) && !mayLookUp(now)) return { kind: "down" };
   const card = await keep(`c:${section}:${id}:${lang}`, now, async () => {
     // The card and what the owner corrected, in one MGET.
     await prefetch([cardKey(section, id), CORRECTIONS_KEY]);

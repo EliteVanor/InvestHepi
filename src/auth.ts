@@ -5,10 +5,12 @@
  */
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
+import { provenAddress } from "@/lib/caller";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [Google],
   session: { strategy: "jwt", maxAge: 60 * 60 * 24 * 90 },
   trustHost: true,
   pages: {},
+  callbacks: { signIn: ({ account, profile }) => provenAddress(account, profile) },
 });

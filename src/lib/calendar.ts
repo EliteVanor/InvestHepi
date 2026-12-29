@@ -159,7 +159,8 @@ export async function getCalendar(interests: Interest[], { force = false } = {})
     return { ...cached, events: cached.events.filter((e) => e.date >= today) };
   }
   const data = await buildCalendar(interests);
-  await setJSON(slot, { ...data, key });
+  // Gone when it is too old to use: the key is a list of tickers that somebody follows (V_62).
+  await setJSON(slot, { ...data, key }, CACHE_HOURS * 3600);
   return data;
 }
 

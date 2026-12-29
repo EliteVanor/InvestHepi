@@ -1,3 +1,4 @@
+import { role } from "@/lib/auth";
 import { loadPredictionInputs, loadPredictions } from "@/lib/predictions";
 import { multiUser } from "@/lib/mode";
 import { sameOrJson, sharedReply } from "@/lib/same-reply";
@@ -19,6 +20,8 @@ export async function GET(req: Request) {
     if (!SECTION_IDS.includes(section)) return Response.json({ error: "bad section" }, { status: 400 });
     if (section === "interests" && multiUser() && !user) return sameOrJson(req, p.get("inputs") ? { inputs: {} } : { sets: [] });
     // ?inputs=1: the market data each run was given (prices, macro, technicals, calendar), for audits.
+    // Where one owner has a password, they hold the owner's weights too: not for a guest (V_62).
+    if (p.get("inputs") && role(req) === "viewer") return Response.json({ error: "owner only" }, { status: 403 });
     if (p.get("inputs")) return Response.json({ inputs: await loadPredictionInputs(section) });
     const lang = p.get("lang") ?? undefined;
     // Without `lang` the answer follows the reader's own setting, so it is theirs alone.

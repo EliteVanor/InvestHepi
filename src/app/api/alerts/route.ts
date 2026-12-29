@@ -15,13 +15,13 @@ const PriceAlert = z.object({
   repeat: z.boolean(),
   active: z.boolean(),
   note: z.string().max(120).optional(),
-  createdAt: z.string(),
-  lastFiredAt: z.string().optional(),
+  createdAt: z.string().max(40),
+  lastFiredAt: z.string().max(40).optional(),
   pausedVia: z.string().max(12).optional(),
 });
 
 const Settings = z.object({
-  email: z.union([z.literal(""), z.string().email()]),
+  email: z.union([z.literal(""), z.string().max(254).email()]),
   enabled: z.boolean(),
   morningBriefing: z.boolean(),
   weeklyRecap: z.boolean(),

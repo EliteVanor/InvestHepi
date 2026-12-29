@@ -1,8 +1,7 @@
 import { after } from "next/server";
 import { role } from "@/lib/auth";
-import { BENCHMARKS } from "@/lib/config";
 import { aiFailedSince, isStaleBriefing, loadDigest } from "@/lib/briefings";
-import { loadInterests } from "@/lib/interests";
+import { withoutHoldings } from "@/lib/viewer";
 import { rulesVariant } from "@/lib/pipeline";
 import { hit, limits } from "@/lib/ratelimit";
 import { spareAllowed, spareBriefing } from "@/lib/spare";
@@ -58,13 +57,7 @@ export async function GET(req: Request) {
         return sharedReply(req, section, { digest: live, store: storeKind, aiFailedAt: null, paused: true, ...(down ? { storeDown: true } : {}) }, !!live?.news.length && !!lang);
       }
     }
-    if (digest && role(req) === "viewer") {
-      // Single-user guest password: hide tickers that are only there because the owner holds them.
-      const interests = await loadInterests();
-      const allowed = new Set([...BENCHMARKS, ...interests.flatMap((i) => i.tickers)]);
-      digest.quotes = digest.quotes.filter((q) => allowed.has(q.symbol));
-      if (digest.technicals) digest.technicals = Object.fromEntries(Object.entries(digest.technicals).filter(([s]) => allowed.has(s)));
-    }
+    if (digest && role(req) === "viewer") digest = await withoutHoldings(digest);
     // The last run couldn't use AI: readers keep this briefing and may switch to the rule-based copy.
     const aiFailedAt = at ? null : await aiFailedSince(section, digest).catch(() => null);
     // An old one (`at`) or one in the reader's own setting is theirs alone. One that waits for its translation is about to

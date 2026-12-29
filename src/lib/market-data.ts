@@ -73,6 +73,6 @@ export async function marketData(cov: Coverage): Promise<MarketData> {
     getTechnicals(cov.tech).catch(() => ({}) as Record<string, Technicals>),
   ]);
   const data: MarketData = { key, at: Date.now(), quotes, macro, sectors, technicals };
-  if (quotes.length) await setJSON(slot, data).catch(() => {});
+  if (quotes.length) await setJSON(slot, data, MARKET_TTL_MS / 1000).catch(() => {});
   return data;
 }

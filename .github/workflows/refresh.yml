@@ -9,6 +9,8 @@ on:
     - cron: "40 */3 * * *"  # every 3 hours, every day: briefings run on weekends too (~230 Action minutes a month)
   workflow_dispatch:
 
+permissions: {}  # it only calls the site: nothing in this repository is read or written
+
 jobs:
   tick:
     runs-on: ubuntu-latest

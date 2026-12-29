@@ -69,6 +69,15 @@ function run(cmd: unknown[]): unknown {
     db.set(a[0], { v: a[1], exp: ex > 0 ? clock.ms + Number(a[ex + 1]) * 1000 : undefined });
     return "OK";
   }
+  if (C === "SCAN") {
+    // In parts of `count` keys, as the real one: whoever stops after the first part misses keys.
+    const opt = (n: string) => a[a.findIndex((x) => x.toUpperCase() === n) + 1];
+    const all = [...db.keys()];
+    const from = Number(a[0]);
+    const to = from + Number(opt("COUNT"));
+    const glob = new RegExp(`^${opt("MATCH").replace(/\\?[.+^${}()|[\]\\]|\*/g, (x) => (x === "*" ? ".*" : `\\${x.at(-1)}`))}$`);
+    return [to >= all.length ? "0" : String(to), all.slice(from, to).filter((k) => live(k) && glob.test(k))];
+  }
   if (C === "DEL") return a.filter((k) => db.delete(k)).length;
   if (C === "INCR" || C === "INCRBY") {
     const n = Number(live(a[0])?.v ?? 0) + (C === "INCRBY" ? Number(a[1]) : 1);

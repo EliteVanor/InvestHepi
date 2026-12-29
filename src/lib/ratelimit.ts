@@ -1,4 +1,5 @@
-/** Per-day counters in the store. Not atomic, which is fine for a single-user app. */
+/** Limits per person and per address: daily counters in the store, and quick ones in this instance's memory (caller.ts). */
+import { ipKey, memHit } from "./caller";
 import { SYMBOL_LABELS } from "./symbols";
 import { ALIASES } from "./tickers";
 import { currentUid, OWNER, ukey } from "./context";
@@ -6,22 +7,31 @@ import { getJSON, incrWindow, setJSON } from "./store";
 import { dayIn, NY } from "./dates";
 import { userAiBusy } from "./llm/models";
 
+export { clientIp, ipKey, memHit } from "./caller";
 
+const dayKey = (name: string, now: Date) => ukey(`rl:${name}:${dayIn(NY, now)}`);
+/** Counters this instance has seen full, and at which limit: asking again costs no store command. */
+const full = new Map<string, number>();
+
+/**
+ * One use of `name` by the current person, if today's limit allows it. The store counts (one INCR), so requests sent at the same moment each
+ * get their own number: with a read and then a write, all of them read "none used yet" and passed (V_62).
+ */
 export async function hit(name: string, limitPerDay: number, now = new Date()): Promise<{ ok: boolean; used: number; limit: number }> {
-  const key = ukey(`rl:${name}`);
-  const day = dayIn(NY, now);
-  const cur = await getJSON<{ day: string; n: number }>(key);
-  const used = cur && cur.day === day ? cur.n : 0;
-  if (used >= limitPerDay) return { ok: false, used, limit: limitPerDay };
-  await setJSON(key, { day, n: used + 1 });
-  return { ok: true, used: used + 1, limit: limitPerDay };
+  const key = dayKey(name, now);
+  const no = { ok: false, used: limitPerDay, limit: limitPerDay };
+  if ((full.get(key) ?? 0) >= limitPerDay) return no;
+  const used = await incrWindow(key, 2 * 86400);
+  if (used <= limitPerDay) return { ok: true, used, limit: limitPerDay };
+  if (full.size > 5000) full.clear();
+  full.set(key, limitPerDay);
+  return no;
 }
 
 /** Today's count without spending one. */
 export async function peek(name: string, limitPerDay: number, now = new Date()): Promise<{ used: number; limit: number; left: number }> {
-  const cur = await getJSON<{ day: string; n: number }>(ukey(`rl:${name}`));
-  const used = cur && cur.day === dayIn(NY, now) ? cur.n : 0;
-  return { used, limit: limitPerDay, left: Math.max(0, limitPerDay - used) };
+  const used = Math.min(limitPerDay, Number(await getJSON<number>(dayKey(name, now))) || 0);
+  return { used, limit: limitPerDay, left: limitPerDay - used };
 }
 
 export const limits = {
@@ -64,45 +74,11 @@ export async function markUserRefresh(now = new Date()): Promise<void> {
 
 /* ------------------------------------------------------------ per IP */
 
-/** The caller's address as the platform reports it (Vercel sets these), or "unknown". */
-export function clientIp(req: Request): string {
-  const h = req.headers;
-  const ip = h.get("x-real-ip") || h.get("x-vercel-forwarded-for") || h.get("x-forwarded-for")?.split(",")[0] || "";
-  return ip.trim().slice(0, 64).replace(/[^0-9a-fA-F:.]/g, "") || "unknown";
-}
-
-/** The key a caller is limited by: an IPv4 address, or an IPv6 address's /64 (one household gets billions of addresses). */
-export function ipKey(req: Request): string {
-  const ip = clientIp(req);
-  if (!ip.includes(":")) return ip;
-  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
-  if (mapped) return mapped[1];
-  const [h, t] = ip.split("::");
-  const head = h ? h.split(":") : [];
-  const tail = t ? t.split(":") : [];
-  const fill = ip.includes("::") ? Array(Math.max(0, 8 - head.length - tail.length)).fill("0") : [];
-  const groups = [...head, ...fill, ...tail].map((x) => x.toLowerCase().replace(/^0+(?=.)/, ""));
-  return `${groups.slice(0, 4).join(":")}::/64`;
-}
-
 /** Per-address daily/other counter in the store: one pipeline (INCR + EXPIRE, one request) per call. For rare paid actions. */
 export async function ipHit(name: string, req: Request, limit: number, windowSec: number, now = new Date()): Promise<{ ok: boolean; used: number; retryAfterSec: number }> {
   const win = Math.floor(now.getTime() / (windowSec * 1000));
   const used = await incrWindow(`rl:ip:${name}:${ipKey(req)}:${win}`, windowSec + 5).catch(() => 0); // a store hiccup lets the request through
   return { ok: used <= limit, used, retryAfterSec: Math.max(1, Math.ceil(((win + 1) * windowSec * 1000 - now.getTime()) / 1000)) };
-}
-
-/** In-memory counters, per server instance: no store commands. Good enough to stop hammering of the price routes. */
-const mem = new Map<string, { win: number; n: number }>();
-export function memHit(name: string, req: Request, limit: number, windowSec: number, now = new Date()): { ok: boolean; retryAfterSec: number } {
-  const win = Math.floor(now.getTime() / (windowSec * 1000));
-  const key = `${name}:${ipKey(req)}`;
-  const cur = mem.get(key);
-  const e = cur && cur.win === win ? cur : { win, n: 0 };
-  e.n++;
-  mem.set(key, e);
-  if (mem.size > 5000) for (const [k, v] of mem) if (v.win !== win) mem.delete(k);
-  return { ok: e.n <= limit, retryAfterSec: Math.max(1, Math.ceil(((win + 1) * windowSec * 1000 - now.getTime()) / 1000)) };
 }
 
 /** Price routes (/api/quotes, /api/chart): requests per address per minute, counted in memory (no Redis commands). `name`: search counts on its own, so typing never uses up a reader's prices. */
