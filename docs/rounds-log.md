@@ -44,6 +44,23 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **What earns no place on the front page?** Nothing was removed. The lines above the news (lessons, reading mode) each close with one tap and stay closed. The week gets no block there: one line at the weekend, when no market is open.
 - **Question looked up:** is there proof that a digest that ends, or a weekly one, helps people who avoid the news? No study was found, only opinions from the trade. On looking at prices less often: early experiments found that people who look often take less risk, and later ones did not always repeat it ([review of failed repeats](https://www.cambridge.org/core/product/5DCAF0528D2344B78EC9A0BE83681384/core-reader), seen in a search summary). So the page says "this is the week, and here it ends". It does not say that reading weekly makes anybody a better investor.
 
+## Check rounds, Dec 29 to 30 2026 (V_55 to V_64)
+
+The owner asked for rounds of 2.5 hours until Dec 30, 03:56 UTC. The goal is review and inspection, better tests and speed. No new features. Each round takes one area, tries to break it, fixes what it finds with a test, runs every check and logs the result here. A round that finds nothing says so and ends early.
+
+| Round | Start (UTC) | Area |
+|---|---|---|
+| V_55 | Dec 29 03:56 | Links, the backup workflow, all tests, first speed pass (done, below) |
+| V_56 | 06:26 | Do the tests catch mistakes? Break the code on purpose in the parts that matter most; add what is missing, remove tests that repeat others |
+| V_57 | 08:56 | The turn of the year: every date, session, holiday, release and week from Dec 30 to Jan 5 in all time zones |
+| V_58 | 11:26 | The front end on a slow phone: the jump of the front page, the blocked time of company pages, room in the first load |
+| V_59 | 13:56 | The back end: cold answers per route, database commands, AI tokens, what a full outage costs |
+| V_60 | 16:26 | Are the numbers right? The same price on every screen, against a second source |
+| V_61 | 18:56 | Emails, share links and pictures in 8 languages |
+| V_62 | 21:26 | Security and privacy: sign-in, limits, headers, packages |
+| V_63 | 23:56 | What is redundant: styles, words, code, docs |
+| V_64 | Dec 30 02:26 | Everything once more, and one report (1.5 hours) |
+
 ## V_55: check and tune (Dec 29 2026)
 
 Asked by the owner: check every link, tailor and run all tests, look at speed and at what is redundant. No new features.
