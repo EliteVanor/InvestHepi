@@ -46,9 +46,9 @@ export async function GET(req: Request) {
     (
       <ShareFrame lang={lang} right={`${f.month(a)} – ${f.month(b)}`} foot={[w.advice, LONG[id].source]}>
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 60, letterSpacing: -1 }}>
-            <div style={{ display: "flex" }}>{w.name[id]}{other ? ` (${moneyName(other, lang)})` : ""}</div>
-            <div style={{ display: "flex", color: v.growth.pct < 0 ? "#ff6961" : "#5ddb7f" }}>{f.signed(v.growth.pct)}</div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 32, fontSize: 60, letterSpacing: -1 }}>
+            <div style={{ flex: 1 }}>{`${w.name[id]}${other ? ` (${moneyName(other, lang)})` : ""}`}</div>
+            <div style={{ flexShrink: 0, color: v.growth.pct < 0 ? "#ff6961" : "#5ddb7f" }}>{f.signed(v.growth.pct)}</div>
           </div>
           <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
             <path d={path} fill="none" stroke="#5e9bff" strokeWidth="4" strokeLinejoin="round" />

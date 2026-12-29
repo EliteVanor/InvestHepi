@@ -35,7 +35,7 @@ import { storyQuestions } from "@/lib/stories/questions";
 import type { StoryCard } from "@/lib/stories/types";
 import type { Tab as SettingsTab } from "@/components/sheets/settings";
 import { Ambient, Footer, Skeleton, TabBar, TopBar, sectionName, type FrameActions } from "@/components/shell/chrome";
-import { landingTab, mayBePersonal, refreshState, useNewHeadlines, useSavedTab, useShortcuts, useStoryLink, useTitleHidden, useViewport, useWideLayout, type RefreshUi } from "@/components/shell/hooks";
+import { landingTab, mayBePersonal, refreshState, useMailLink, useNewHeadlines, useSavedTab, useShortcuts, useStoryLink, useTitleHidden, useViewport, useWideLayout, type RefreshUi } from "@/components/shell/hooks";
 import { dotsFor, newsFor, useSectionData } from "@/components/shell/section-data";
 import { chartSymbols as chartSymbolsFor, planSymbols, stripPlan, stripRows as buildStripRows } from "@/components/shell/strip";
 import { ToastProvider, useToast } from "@/components/toast";
@@ -160,6 +160,9 @@ function App() {
     window.addEventListener("ih-signin", on);
     return () => window.removeEventListener("ih-signin", on);
   }, []);
+
+  // The link in our emails that leads to where they are turned off.
+  useMailLink({ known: accountKnown, mayEdit: account.mode === "multi" ? !!account.user : !readOnly, open: () => setSheet({ kind: "settings", tab: "alerts" }), signIn: () => account.mode === "multi" && setSignIn(true) });
 
   // The app opens offline (accounts mode: a password-protected page is never kept on the device).
   useEffect(() => (account.mode === "multi" && process.env.NODE_ENV === "production" ? startOffline() : undefined), [account.mode]);

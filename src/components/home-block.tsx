@@ -1,6 +1,7 @@
 "use client";
 
 /** V_38: the reader's own market, first on World: its index, currency, large companies and headlines. The market is a guess until they pick one. */
+import { inARow } from "@/lib/one-stop";
 import { useEffect, type ReactNode } from "react";
 import { HOME_IDS, isHomeId, type HomeChoice, type HomeId } from "@/lib/home-id";
 import { homeClock, homeDate, homeLines, homeMissing, sayWith, signed, tone, type HomeDay } from "@/lib/home-lines";
@@ -167,7 +168,7 @@ function HomeBody({ day, now, calm, full, short, onTab, onTicker }: { day: HomeD
               </p>
             }
           >
-            <p className="day-text">{l.text.join(" ")}</p>
+            <p className="day-text">{inARow(l.text)}</p>
             <p className="day-src">
               {l.day} · {l.source}
             </p>

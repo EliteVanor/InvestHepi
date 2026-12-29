@@ -6,7 +6,7 @@ import { makeT, type MsgKey } from "@/lib/i18n";
 import { addDays } from "@/lib/markets";
 import { pageLang } from "@/lib/page-lang";
 import { publicReading } from "@/lib/stories/page";
-import { clip } from "@/lib/stories/view";
+import { cutTo } from "@/lib/picture-text";
 import { weekPath } from "@/lib/week/path";
 import { weekData, weekOr } from "@/lib/week/read";
 import { weekFormat, weekMoves, weekShort } from "@/lib/week/view";
@@ -30,7 +30,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ date: st
     return new ImageResponse(
       (
         <ShareFrame lang={lang} right={w.title} foot={["", date]}>
-          <div style={{ display: "flex", fontSize: 54, lineHeight: 1.26 }}>{clip(short[0] ?? moves[0], 130)}</div>
+          <div style={{ display: "flex", fontSize: 54, lineHeight: 1.26 }}>{cutTo(short[0] ?? moves[0], 130)}</div>
         </ShareFrame>
       ),
       { width: 1200, height: 630, headers: PICTURE_CACHE },
@@ -43,7 +43,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ date: st
         lang={lang}
         right={date}
         title={w.title}
-        blocks={[{ lines: short }, ...(d.lines.length ? [{ lines: [w.byAi], quiet: true }] : []), { lines: [...new Set(told)].map((l) => clip(l, 170)) }, { label: w.numbers, lines: moves }]}
+        blocks={[{ lines: short }, ...(d.lines.length ? [{ lines: [w.byAi], quiet: true }] : []), { lines: [...new Set(told)].map((l) => cutTo(l, 170)) }, { label: w.numbers, lines: moves }]}
         path={weekPath(lang, monday).split("?")[0]}
         date=""
       />

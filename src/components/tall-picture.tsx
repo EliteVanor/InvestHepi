@@ -3,6 +3,7 @@
  * its own size: the largest that fits, never under what a phone shows legibly, and then the last lines go. Drawn by next/og.
  */
 import { appUrl } from "@/lib/app-url";
+import { heightOf as textHeight } from "@/lib/picture-text";
 import { ShareFrame } from "./share-frame";
 
 export interface PictureBlock {
@@ -19,10 +20,7 @@ const ROOM = TALL.height - 2 * 64 - 52 - 36 - 60;
 /** The body size on the picture; a phone shows it at about a third, so 34 reads like 12. */
 const SIZES = [46, 43, 40, 37, 34];
 
-/** Chinese, Japanese and Korean letters are as wide as they are high, the others about half. */
-const widthOf = (s: string, size: number) => [...s].reduce((a, c) => a + (/[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(c) ? 1 : 0.54), 0) * size;
-/** Words do not break, so a line is never full: 7% is lost. */
-const heightOf = (s: string, size: number, lead = 1.34, width = WIDTH) => Math.ceil((widthOf(s, size) * 1.07) / width) * size * lead;
+const heightOf = (s: string, size: number, lead = 1.34) => textHeight(s, size, lead, WIDTH);
 
 /** The largest size at which everything fits; at the smallest, lines go from the end of the longest list until it does. Pure. */
 export function fitPicture(title: string, blocks: PictureBlock[]): { size: number; blocks: PictureBlock[] } {

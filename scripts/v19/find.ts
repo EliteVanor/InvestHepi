@@ -122,6 +122,15 @@ const FIXED: Record<string, [string, string, string][]> = {
   await ask("", "vi");
   assert.ok(stories(await ask("tàu chở dầu", "vi")).includes("tanker"));
 
+  // A misspelled name still opens its company on a day when the news is full of it (V_61: Enter opened an article).
+  await setJSON(newsKey("vn"), { at: "2026-12-24T04:50:00Z", items: [{ id: "vnm", title: "Vinamilk names a new chair", link: "https://example.com/vnm", source: "VnExpress", publishedAt: "2026-12-24T04:40:00Z" }] });
+  clearCorpus();
+  await ask("", "en");
+  const famous = await ask("vinamik", "en");
+  assert.ok(famous.near && stories(famous).includes("vnm"), "the headline is found too");
+  assert.deepEqual([famous.groups[0].kind, famous.groups[0].rows[0].id], ["company", "VNM.VN"], "and stands below the company");
+  assert.equal((await ask("vinamilk", "en")).groups[0].kind, "company");
+
   /* ---------------- nothing stored: said plainly, the rest still works */
   for (const k of [...db.keys()]) if (k.startsWith("said:")) db.delete(k);
   clearCorpus();

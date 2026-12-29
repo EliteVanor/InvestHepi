@@ -11,6 +11,8 @@ export interface EmailMessage {
   subject: string;
   html: string;
   text: string;
+  /** Where these emails are turned off: mail apps show it as "Unsubscribe" beside the sender. */
+  off?: string;
 }
 
 export interface EmailResult {
@@ -41,19 +43,20 @@ export async function sendEmail(msg: EmailMessage): Promise<EmailResult> {
   const provider = emailProvider();
   if (provider === "none") return { ok: false, provider, error: "No email provider configured (set RESEND_API_KEY or SMTP_URL)." };
   if (!msg.to || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(msg.to)) return { ok: false, provider, error: "No valid recipient address." };
+  const headers = msg.off ? { "List-Unsubscribe": `<${msg.off}>` } : undefined;
   try {
     if (provider === "resend") {
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from: fromAddress(), to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text }),
+        body: JSON.stringify({ from: fromAddress(), to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text, ...(headers ? { headers } : {}) }),
       });
       const j = (await res.json().catch(() => ({}))) as { id?: string; message?: string; name?: string };
       if (!res.ok) return { ok: false, provider, error: `Resend ${res.status}: ${j.message ?? j.name ?? "error"}` };
       return { ok: true, provider, id: j.id };
     }
     const transport = nodemailer.createTransport(process.env.SMTP_URL!);
-    const info = await transport.sendMail({ from: fromAddress(), to: msg.to, subject: msg.subject, html: msg.html, text: msg.text });
+    const info = await transport.sendMail({ from: fromAddress(), to: msg.to, subject: msg.subject, html: msg.html, text: msg.text, ...(headers ? { headers } : {}) });
     return { ok: true, provider, id: info.messageId };
   } catch (e) {
     return { ok: false, provider, error: (e as Error).message.slice(0, 300) };

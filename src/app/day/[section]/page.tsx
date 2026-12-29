@@ -3,6 +3,7 @@
  * For paper, an old phone, a slow network, or slow reading. The stored briefing, or while there is none (or it is
  * over a day old) the grouped headlines the front page shows too (built at most every 15 minutes, no AI).
  */
+import { inARow } from "@/lib/one-stop";
 import { PageLangs, ReadIn } from "@/components/page-langs";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -74,7 +75,7 @@ export default async function DayPage(props: Props) {
   const cards = d?.stories ?? [];
   const plain = d?.plainStories ?? [];
   const titles = new Map((d?.news ?? []).map((n) => [n.id, n.title]));
-  const full = [`${name}`, ...(numbers?.lines.map((l) => `• ${l.label}${l.value ? ` ${l.value}` : ""}: ${l.text.join(" ")}`) ?? []), ...(d?.bigPicture ?? []).map((l) => `• ${l}`), ...cards.flatMap((c) => ["", c.title, c.what, `${t("story.why")}: ${c.why}`]), ...plain.map((s) => `• ${titles.get(s.headId) ?? s.title} (${s.outlets.join(", ")})`)].join("\n");
+  const full = [`${name}`, ...(numbers?.lines.map((l) => `• ${l.label}${l.value ? ` ${l.value}` : ""}: ${inARow(l.text)}`) ?? []), ...(d?.bigPicture ?? []).map((l) => `• ${l}`), ...cards.flatMap((c) => ["", c.title, c.what, `${t("story.why")}: ${c.why}`]), ...plain.map((s) => `• ${titles.get(s.headId) ?? s.title} (${s.outlets.join(", ")})`)].join("\n");
   const list = d ? dayItems({ digest: d, reading: "quick", lang, top: cards.length ? (d.bigPicture ?? []) : [], topLang: written, day: numbers }, t) : [];
   return (
     <main className="legal story-page day" lang={lang}>
@@ -125,7 +126,7 @@ export default async function DayPage(props: Props) {
                       {l.unit && ` ${l.unit}`}
                     </b>
                     <br />
-                    {l.text.join(" ")} <small>({[l.day, l.source].filter(Boolean).join(" · ")})</small>
+                    {inARow(l.text)} <small>({[l.day, l.source].filter(Boolean).join(" · ")})</small>
                   </li>
                 ))}
               </ul>

@@ -6,7 +6,7 @@ import { HOME_MARKETS, localName, marketName } from "../home-markets";
 import { makeT } from "../i18n";
 import { langInfo, type LangCode } from "../languages";
 import { addDays } from "../markets";
-import { fillIn as fill } from "../one-stop";
+import { fillIn as fill, inARow } from "../one-stop";
 import { SYMBOL_LABELS } from "../symbols";
 import { daysOf } from "./math";
 import type { MarketWeek, WeekData } from "./read";
@@ -44,7 +44,7 @@ export function weekShort(d: Pick<WeekData, "moves" | "home">, lang: LangCode): 
   const out: string[] = [];
   if (moved.length > 2) {
     const most = moved.reduce((a, b) => (Math.abs(b.pct) > Math.abs(a.pct) ? b : a));
-    out.push(`${fill(w.rose, { k: moved.filter((m) => m.pct >= FLAT).length, n: moved.length })} ${fill(w.most, { m: `${f.index(most.id)} (${f.market(most.id)})`, p: signed(most.pct, lang) })}`);
+    out.push(inARow([fill(w.rose, { k: moved.filter((m) => m.pct >= FLAT).length, n: moved.length }), fill(w.most, { m: `${f.index(most.id)} (${f.market(most.id)})`, p: signed(most.pct, lang) })]));
   }
   const own = moved.find((m) => m.id === d.home);
   if (own?.like) out.push(fill(own.like.k ? w.like : w.like0, { m: f.index(own.id), p: signed(own.pct, lang), k: own.like.k, n: own.like.n }));

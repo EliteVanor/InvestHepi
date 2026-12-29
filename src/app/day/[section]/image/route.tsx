@@ -4,7 +4,7 @@
  */
 import { ImageResponse } from "next/og";
 import { symName } from "@/components/labels";
-import { ShareFrame } from "@/components/share-frame";
+import { ShareFrame, WIDE_ROOM, WIDE_WIDTH } from "@/components/share-frame";
 import { PICTURE_CACHE, TALL, TallPicture } from "@/components/tall-picture";
 import { dayView } from "@/lib/day-view";
 import { makeT, type MsgKey } from "@/lib/i18n";
@@ -12,7 +12,7 @@ import { langInfo } from "@/lib/languages";
 import { pageLang } from "@/lib/page-lang";
 import { linkSection } from "@/lib/stories/link";
 import { publicReading } from "@/lib/stories/page";
-import { clip } from "@/lib/stories/view";
+import { cutTo, sizeFor } from "@/lib/picture-text";
 import { dayDigest } from "@/lib/tell/read";
 import { tellWords } from "@/lib/tell/words";
 import { dayWords } from "@/lib/vn-day-lines";
@@ -34,16 +34,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ section:
   const w = tellWords(lang);
   const titles = new Map(d.news.map((n) => [n.id, n.title]));
   const written = !!d.stories?.length;
-  const lines = written ? (d.bigPicture?.length ? d.bigPicture : d.stories!.slice(0, 3).map((s) => s.title)) : (d.plainStories ?? []).slice(0, 4).map((s) => `${clip(titles.get(s.headId) ?? s.title, 120)} (${s.outlets.slice(0, 2).join(", ")})`);
+  const lines = written ? (d.bigPicture?.length ? d.bigPicture : d.stories!.slice(0, 3).map((s) => s.title)) : (d.plainStories ?? []).slice(0, 4).map((s) => `${cutTo(titles.get(s.headId) ?? s.title, 120)} (${s.outlets.slice(0, 2).join(", ")})`);
   const name = t(`sec.${section}` as MsgKey);
   const date = dateFmt(langInfo(lang).locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(d.generatedAt));
   const title = `${w.dayTitle}: ${name}`;
   if (q.get("wide") === "1") {
-    const first = clip(lines[0] ?? "", 130);
+    const first = cutTo(lines[0] ?? "", 130);
     return new ImageResponse(
       (
         <ShareFrame lang={lang} right={title} foot={["", date]}>
-          <div style={{ display: "flex", fontSize: first.length > 90 ? 48 : 58, lineHeight: 1.24 }}>{first}</div>
+          <div style={{ display: "flex", fontSize: sizeFor(first, [58, 48], 1.24, WIDE_WIDTH, WIDE_ROOM * 0.7), lineHeight: 1.24 }}>{first}</div>
         </ShareFrame>
       ),
       { width: 1200, height: 630, headers: PICTURE_CACHE },
@@ -61,7 +61,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ section:
         right={name}
         title={w.dayTitle}
         blocks={[
-          { lines: lines.map((l) => clip(l, 170)) },
+          { lines: lines.map((l) => cutTo(l, 170)) },
           { label: w.numbers, lines: moves },
           { lines: [t(written ? "story.trust" : "plain.trust")], quiet: true },
         ]}

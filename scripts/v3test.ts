@@ -85,7 +85,7 @@ async function main() {
     { date: "2026-11-17", kind: "earnings", title: "NVDA earnings", ticker: "NVDA", importance: 2 },
     { date: "2026-11-17", kind: "earnings", title: "ZZZ earnings", ticker: "ZZZ", importance: 2 },
     { date: "2026-11-20", kind: "macro", title: "Jobs", importance: 3 },
-  ], ["NVDA", "SOXX"], "2026-11-16", "2026-11-17", t);
+  ], ["NVDA", "SOXX"], "2026-11-16", "2026-11-17", t, "en");
   const keys = ev.map((e) => e.key);
   assert.ok(keys.includes("call:2026-11-16:SOXX:SELL"), "call flip HOLD → SELL alerts");
   assert.ok(!keys.some((k) => k.startsWith("call:2026-11-16:QQQ")), "unchanged action does not alert");

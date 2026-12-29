@@ -12,7 +12,7 @@ import { homeClock, homeDate, homeLines, signed, tone, type HomeDay } from "@/li
 import { HOME_MARKETS, guessHome, localName, marketName } from "@/lib/home-markets";
 import { langInfo, type LangCode } from "@/lib/languages";
 import { addDays, closeUtc, localNow } from "@/lib/markets";
-import { fillIn as fill } from "@/lib/one-stop";
+import { fillIn as fill, inARow } from "@/lib/one-stop";
 import { listsEnding, RELEASES } from "@/lib/releases";
 import { stockPath } from "@/lib/stock/path";
 import { symLabel } from "@/lib/symbols";
@@ -97,7 +97,7 @@ function Today({ lang, market, w, dividend, terms, open, children }: TodayProps)
   const lastResult = (m: Mark) => {
     const want = m.release === "cpi" ? "inflation" : m.release === "jobs" ? "jobless" : null;
     const l = want && usDay ? usLines(usDay, t, lang).find((x) => x.id === want) : null;
-    return l ? [...l.text, ...(l.more ?? [])].join(" ") : "";
+    return l ? inARow([...l.text, ...(l.more ?? [])]) : "";
   };
   const about = (m: Mark) => {
     const what = aboutOf(m);
@@ -341,7 +341,7 @@ function Session({ id, at, tz, day, got, w, lang, mine, wait }: { id: HomeId; at
           </h2>
           {lines.map((l) => (
             <div key={l.id} className="td-said">
-              <p>{l.text.join(" ")}</p>
+              <p>{inARow(l.text)}</p>
               <p className="day-src">
                 {l.day} · {l.source}
               </p>

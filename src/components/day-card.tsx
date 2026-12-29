@@ -1,6 +1,7 @@
 "use client";
 
 /** V_35: "Today in Vietnam" and "Today in the US": the numbers that move a reader's own money, each as a sentence with its date and source. */
+import { inARow } from "@/lib/one-stop";
 import { useEffect } from "react";
 import { usLines, usMissing, type UsDay } from "@/lib/us-day-lines";
 import { dayLines, dayMissing, type DayLine, type VnDay } from "@/lib/vn-day-lines";
@@ -94,7 +95,7 @@ function Row({ line: l, onTerm, short = false }: { line: DayLine; onTerm: OpenTe
   const word = l.term ? <TermLink id={l.term} onTerm={onTerm}>{l.label}</TermLink> : l.label;
   const rest = (
     <>
-      <p className="day-text">{l.text.join(" ")}</p>
+      <p className="day-text">{inARow(l.text)}</p>
       {l.more.length > 0 || l.chart ? (
         <details className="day-more">
           <summary>

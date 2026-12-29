@@ -7,13 +7,13 @@
 import { isNewsItems, isString, isStringArray, isStringOrNull, oneOf } from "@/lib/ls-shape";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import type { MsgKey, T } from "@/lib/i18n/core";
+import type { T } from "@/lib/i18n/core";
 import { dictT, englishT, loadDict, restOfEnglish } from "@/lib/i18n/load";
 import { isLang, langInfo, type LangCode } from "@/lib/languages";
 import { HOME_KEY, isHomeChoice, type HomeChoice } from "@/lib/home-id";
 import { READING_KEY, isReading, type Reading } from "@/lib/reading";
 import type { NewsItem } from "@/lib/types";
-import { NAMED_ZONES, clockIn, dayClockIn, isZone, resolveZone, sameClock, zoneCity } from "@/lib/zones";
+import { clockIn, dayClockIn, isZone, resolveZone, sameClock, zoneName as nameOfZone } from "@/lib/zones";
 import { lsGet, lsSet } from "./ls";
 import { keepPlace } from "./keep-place";
 
@@ -221,7 +221,7 @@ export function PrefsProvider({ children, lang: pageLang }: { children: ReactNod
     });
   }, []);
   const tz = useMemo(() => resolveZone(tzSetting), [tzSetting]);
-  const zoneName = useCallback((z: string) => (NAMED_ZONES[z] ? t(`tz.${NAMED_ZONES[z]}` as MsgKey) : zoneCity(z)), [t]);
+  const zoneName = useCallback((z: string) => nameOfZone(t, z), [t]);
   const timeAt = useCallback(
     (at: string | number | Date, o: { tz?: string; day?: boolean; date?: boolean } = {}) => {
       const z = o.tz ?? tz;

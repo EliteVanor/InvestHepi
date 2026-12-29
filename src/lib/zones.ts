@@ -4,6 +4,8 @@
  * Charts and the open/closed pill stay in the exchange's own time; everything else follows the setting.
  */
 import { MARKET_CITY } from "./markets";
+import type { MsgKey, T } from "./i18n/core";
+import { HANOI, NY } from "./dates";
 import { dateFmt } from "./intl";
 
 /** Quick picks shown first in the setting (then the full list). */
@@ -29,6 +31,13 @@ export function deviceZone(): string {
 
 /** The zone a reader sees times in: the saved choice, or the device's for "auto". */
 export const resolveZone = (setting?: string | null) => (setting && setting !== "auto" && isZone(setting) ? setting : deviceZone());
+
+/** The zone of a reader's emails (07:00, and every hour written in one): the chosen one, else the device's (reported by the page), else by language. */
+export function mailZone(s: { timeZone?: string; deviceZone?: string; briefingLanguage?: string }): string {
+  if (s.timeZone && s.timeZone !== "auto" && isZone(s.timeZone)) return s.timeZone;
+  if (s.deviceZone && s.deviceZone !== "auto" && isZone(s.deviceZone)) return s.deviceZone;
+  return s.briefingLanguage === "vi" ? HANOI : NY;
+}
 
 /** Every zone the browser knows (for the full list), with UTC first. */
 export function allZones(): string[] {
@@ -63,6 +72,9 @@ export function zoneCity(tz: string): string {
   if (tz === "UTC" || tz === "Etc/UTC") return "UTC";
   return MARKET_CITY[tz] ?? tz.split("/").pop()!.replace(/_/g, " ");
 }
+
+/** The zone's name as the page and the emails write it: "Hà Nội". */
+export const zoneName = (t: T, tz: string) => (NAMED_ZONES[tz] ? t(`tz.${NAMED_ZONES[tz]}` as MsgKey) : zoneCity(tz));
 
 /** The zone's UTC offset at `at`, e.g. "UTC+7" (for the setting's list). */
 export function zoneOffset(tz: string, at: Date | number = Date.now()): string {

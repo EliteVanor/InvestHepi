@@ -5,7 +5,7 @@ import { makeT, type MsgKey } from "@/lib/i18n";
 import { pageLang } from "@/lib/page-lang";
 import { linkSection, STORY_ID_RE } from "@/lib/stories/link";
 import { publicReading } from "@/lib/stories/page";
-import { clip } from "@/lib/stories/view";
+import { cutTo } from "@/lib/picture-text";
 import { firstSentences, tell } from "@/lib/tell/make";
 import { readTell } from "@/lib/tell/read";
 import { tellWords } from "@/lib/tell/words";
@@ -27,9 +27,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ section:
       <TallPicture
         lang={lang}
         right={t(`sec.${section}` as MsgKey)}
-        title={clip(d.title, 150)}
+        title={cutTo(d.title, 150)}
         blocks={[
-          { label: w.happened, lines: d.explained ? [clip(firstSentences(d.what[0], d.written, 100), 260)] : [w.only] },
+          { label: w.happened, lines: d.explained ? [cutTo(firstSentences(d.what[0], d.written, 100), 260)] : [w.only] },
           { label: w.home, lines: d.home },
           { lines: [d.by, w.scam].filter(Boolean), quiet: true },
         ]}
