@@ -13,6 +13,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
+const { seeded } = require("./seeded.cjs");
 
 const [base = "http://localhost:3111", ...only] = process.argv.slice(2);
 const shots = process.env.WALK_SHOTS;
@@ -28,6 +29,7 @@ const walks = fs
 for (const w of walks) if (w.size && !["large", "largest"].includes(w.size)) throw new Error(`${w.who}: the app has no text size "${w.size}"`);
 
 (async () => {
+  if (process.env.WALK_PRETEND !== "1") await seeded(base); // the briefings of a pretend server are written during the walk
   const browser = await chromium.launch();
   let failed = 0;
   let skipped = 0;
@@ -81,4 +83,7 @@ for (const w of walks) if (w.size && !["large", "largest"].includes(w.size)) thr
   await browser.close();
   console.log(failed ? `${failed} of ${walks.length} walks failed` : `All ${walks.length - skipped} walks done${skipped ? `, ${skipped} skipped` : ""}`);
   process.exit(failed ? 1 : 0);
-})();
+})().catch((e) => {
+  console.error(e.message);
+  process.exit(1);
+});
