@@ -55,8 +55,8 @@ console.warn = () => {};
 
 (async () => {
   const store = await import("../../src/lib/store");
-  const { spareBriefing, sectionNow, SPARE_EVERY_MS } = await import("../../src/lib/spare");
-  const { writeSpare, spareIn, forgetSpare, spareClock, SPARE_REQUESTS } = await import("../../src/lib/spare-write");
+  const { spareBriefing, sectionNow, SPARE_EVERY_MS, forgetRead: forgetSpareReads } = await import("../../src/lib/spare");
+  const { writeSpare, spareIn, forgetSpare, spareClock, SPARE_REQUESTS, SPARE_TR_REQUESTS } = await import("../../src/lib/spare-write");
   const { readStoryPage, resetStoryPages } = await import("../../src/lib/stories/page");
   const digestRoute = await import("../../src/app/api/digest/route");
   spareClock.settleMs = 0;
@@ -138,6 +138,30 @@ console.warn = () => {};
   assert.equal(await writeSpare("world", clock.ms + 90 * 60_000), "spent");
   assert.equal(ai, twice);
   assert.ok(ai - tried <= SPARE_REQUESTS && tried - afterFr <= SPARE_REQUESTS);
+
+  /* V_56: every claim is lost each time (many servers, a shelf that forgets): one process still stops at its allowance, and has a new one next turn */
+  newProcess();
+  await down();
+  const all: number = ai;
+  const turns = async (at: number) => {
+    const said = new Set<string>();
+    for (let i = 0; i < 12; i++) for (const s of ["vn", "us", "world"] as const) shelf.clear(), said.add(await writeSpare(s, at));
+    return [...said];
+  };
+  assert.deepEqual(await turns(clock.ms), ["failed", "spent"]);
+  assert.equal(ai - all, SPARE_REQUESTS);
+  await turns(clock.ms + SPARE_EVERY_MS);
+  assert.equal(ai - all, 2 * SPARE_REQUESTS);
+  aiRefuses = false;
+  shelf.clear();
+  newProcess();
+  await down();
+  assert.equal(await writeSpare("us", clock.ms), "written");
+  const [text, value] = [...shelf].find(([k]) => !k.includes("claim"))!;
+  const beforeTr: number = ai;
+  aiRefuses = true;
+  for (let i = 0; i < 60; i++) shelf.clear(), shelf.set(text, value), forgetSpareReads(), await spareIn("us", "ko", spend, clock.ms).catch(() => null);
+  assert.ok(ai - beforeTr > 0 && ai - beforeTr <= SPARE_TR_REQUESTS, `${ai - beforeTr} requests for translations`);
   aiRefuses = false;
 
   /* the cache fails or forgets everything: no AI at all, and readers still get their headlines */

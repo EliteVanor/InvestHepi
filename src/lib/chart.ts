@@ -114,7 +114,7 @@ export function parseYahooChart(j: unknown, symbol: string, range: ChartRange): 
     volume: m.regularMarketVolume,
     fiftyTwoWeekHigh: m.fiftyTwoWeekHigh,
     fiftyTwoWeekLow: m.fiftyTwoWeekLow,
-    currency: m.currency,
+    currency: m.currency === "GBp" ? "GBX" : m.currency, // pence: as pounds a holding would be worth a hundred times too much
     name: m.longName ?? m.shortName,
     asOf: m.regularMarketTime ?? bars.at(-1)?.t ?? Math.floor(Date.now() / 1000),
     source: "yahoo",

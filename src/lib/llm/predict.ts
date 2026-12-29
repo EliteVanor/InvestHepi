@@ -35,6 +35,12 @@ export type RawPrediction = z.infer<typeof PredictionSchema>;
 export const PREDICT_HINT = `Return ONLY a JSON object with exactly this shape:
 { "calls": [{ "interest": string, "ticker": string, "horizon": "today"|"this week", "direction": "up"|"down"|"flat", "confidence": 0-100, "action": "BUY"|"ADD"|"HOLD"|"WAIT"|"TRIM"|"SELL"|"AVOID", "action_trigger": string, "rationale": string, "risks": string }] }`;
 
+/** "62%" is 62; nothing at all is a coin flip, not 0% (V_56: `Number(null)` is 0, and the record keeps this number). */
+const percentIn = (v: unknown): number => {
+  const m = /-?\d+(\.\d+)?/.exec(String(v ?? ""));
+  return m ? Number(m[0]) : 50;
+};
+
 /** Repair common free-model slips (string numbers, wrong case, a bare array) before validation. */
 export function normalizePrediction(input: unknown): unknown {
   const o = (Array.isArray(input) ? { calls: input } : (input ?? {})) as Record<string, unknown>;
@@ -49,7 +55,7 @@ export function normalizePrediction(input: unknown): unknown {
         ticker: str(x?.ticker).toUpperCase(),
         horizon: str(x?.horizon).toLowerCase().includes("week") ? "this week" : "today",
         direction: d.startsWith("up") || d === "bullish" ? "up" : d.startsWith("down") || d === "bearish" ? "down" : "flat",
-        confidence: Number.isFinite(Number(x?.confidence)) ? Number(x?.confidence) : 50,
+        confidence: percentIn(x?.confidence),
         action: actions.includes(str(x?.action).toUpperCase()) ? str(x?.action).toUpperCase() : "WAIT",
         action_trigger: str(x?.action_trigger),
         rationale: str(x?.rationale),

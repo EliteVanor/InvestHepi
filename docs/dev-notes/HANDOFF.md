@@ -1094,3 +1094,13 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Traps found.** A browser check on old test data fails where the app is right, or passes without having looked. A page that says "did not load" must also say to itself when to try again. VNDirect refuses some hand-made queries: test through the app's own code.
 
 **Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
+
+## Dec 29 2026: do the tests catch mistakes? (branch `V_56-tests-catch-mistakes`)
+
+**Asked.** Second of the check rounds: break the code on purpose, see whether a test fails, add what is missing.
+
+**What changed.** Ten new test parts and nine extended ones (list in `docs/rounds-log.md`). Four fixes: `analogs.ts` (a trade war or price war is no military war), `percentIn` in `llm/predict.ts` (a call without a confidence is 50, not 0), `currencyOf` in `quote-view.ts` and its use in `portfolioMath.ts` and `chart.ts` (pence, and exchanges we do not know).
+
+**Traps found.** A check inside `if` may never run. A list of made-up stories without one of a kind tests nothing about that kind. A regular expression for "war" needs the words before it.
+
+**For later rounds.** V_59: with DNSE and Vietcap silent, a list of 11 Vietnamese shares costs 78 requests, because `getChart` asks VNDirect and Yahoo per share before the batch in `quote.ts` is reached. V_63: `analyze` in `llm/index.ts` (the briefing call from before v19) and what only it uses run in tests only.

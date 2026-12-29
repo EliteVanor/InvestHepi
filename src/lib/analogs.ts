@@ -51,7 +51,7 @@ export const EVENT_KEYWORDS: Record<EventType, RegExp> = {
   chip_export_controls: /\b(export (controls?|curbs?|restrictions?|ban)|entity list|chip (ban|curbs))\b/i,
   ai_demand_strong: /\b(ai (spending|capex|demand|boom)|data ?center (spending|build|demand)|raises (guidance|outlook|forecast)|record revenue)\b/i,
   ai_disruption_scare: /\b(ai bubble|cheaper ai|deepseek|ai (spending|capex) (cut|doubts|concerns)|capex cuts?)\b/i,
-  geopolitical_shock: /\b(invasion|invades|missile|airstrikes?|war\b|military escalation|strait of hormuz|blockade|taiwan strait)\b/i,
+  geopolitical_shock: /\b(invasion|invades|missile|airstrikes?|(?<!(trade|tariff|price|bidding|currency)[ -])war\b|military escalation|strait of hormuz|blockade|taiwan strait)\b/i,
   financial_stress: /\b(bank (run|failure|collapse)|credit (crunch|crisis|stress)|default|liquidity crisis|margin calls?)\b|call margin|giải chấp|vỡ nợ trái phiếu|chậm trả trái phiếu/i,
   yields_spike: /\b(yields? (surge|spike|jump|soar|climb)|bond (selloff|rout)|10-year (yield )?(hits|tops))\b/i,
   earnings_beat: /\b(beats? (estimates|expectations)|tops (estimates|forecasts)|earnings beat|blowout quarter)\b/i,

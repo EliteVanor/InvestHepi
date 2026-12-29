@@ -28,11 +28,12 @@ process.env.GROQ_API_KEY = "g";
 process.env.GEMINI_API_KEY = "m";
 
 const fetched: { url: string; auth?: string }[] = [];
+let tickAnswers = 200;
 globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const url = String(input instanceof Request ? input.url : input);
   if (url.includes("/api/cron/tick")) {
     fetched.push({ url, auth: (init?.headers as Record<string, string> | undefined)?.authorization });
-    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    return new Response(JSON.stringify({ ok: true }), { status: tickAnswers });
   }
   return new Response("", { status: 404 }); // no prices, no feeds, no AI: everything falls back
 }) as typeof fetch;
@@ -104,6 +105,15 @@ const B = "bob@example.com";
   assert.equal(fetched.length, 1, "exactly one chained call");
   assert.equal(fetched[0].url, "https://app.example.test/api/cron/tick?src=chain", "through appUrl()");
   assert.equal(fetched[0].auth, "Bearer cron-secret", "with the cron secret");
+  // A 503 is the alarm for a late slot, sent by a tick that did start; any other answer is a chain that broke (V_56).
+  for (const [status, says] of [[503, true], [500, "HTTP 500"]] as const) {
+    tickAnswers = status;
+    t += 70_000;
+    const r = await S.runTick(opts);
+    assert.ok(r.unit, "another unit was due");
+    assert.equal(r.chained, says);
+  }
+  tickAnswers = 200;
   // Run everything that is due (chain off), then seed the rest as done: nothing left to run.
   for (let i = 0; i < 60; i++) {
     const r = await S.runTick({ ...opts, chain: false });
@@ -122,7 +132,8 @@ const B = "bob@example.com";
   for (const o of TT.occurrences(t, t + 86400_000)) await setJSON(TT.runKey(o), { items: {}, sets: {} });
   t += 3 * HOUR;
   const r3 = await S.runTick(opts);
-  if (r3.unit) assert.equal(r3.chained, false, "no secret: no call");
+  assert.ok(r3.unit, "a unit ran");
+  assert.equal(r3.chained, false, "no secret: no call");
   assert.equal(fetched.length, 0, "no call without a secret");
   process.env.CRON_SECRET = "cron-secret";
 

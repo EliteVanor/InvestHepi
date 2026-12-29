@@ -251,19 +251,18 @@ export function headerQuote(d: { symbol: string; price: number; prevClose: numbe
 export const moverChange = (m: { ticker: string; changePct: number }, quotes: { symbol: string; changePct: number }[]) =>
   quotes.find((q) => q.symbol === m.ticker)?.changePct ?? m.changePct;
 
-/** Trading currency by listing (indexes have none). */
+const LISTED_IN: Record<string, string> = {
+  VN: "VND", T: "JPY", HK: "HKD", KS: "KRW", KQ: "KRW", SS: "CNY", SZ: "CNY", TW: "TWD", TWO: "TWD", SI: "SGD", NS: "INR", BO: "INR", AX: "AUD", TO: "CAD", V: "CAD",
+  L: "GBX", DE: "EUR", F: "EUR", PA: "EUR", MC: "EUR", MI: "EUR", AS: "EUR", BR: "EUR", LS: "EUR", VI: "EUR", HE: "EUR", IR: "EUR", SW: "CHF", ST: "SEK", CO: "DKK", OL: "NOK",
+};
+const CODES = new Set(["USD", "GBP", ...Object.values(LISTED_IN)]);
+/** Trading currency by listing (London quotes in pence, GBX, V_56). None for an index, a future or a pair, and none (instead of dollars) for an exchange we do not know (V_56). */
 export function currencyOf(symbol: string): string | undefined {
-  if (symbol.startsWith("^") || /=F$/.test(symbol)) return undefined;
-  if (symbol.endsWith(".VN")) return "VND";
-  if (/=X$/.test(symbol)) return undefined;
-  if (symbol.endsWith(".T")) return "JPY";
-  if (symbol.endsWith(".HK")) return "HKD";
-  if (symbol.endsWith(".KS")) return "KRW";
-  if (symbol.endsWith(".SS") || symbol.endsWith(".SZ")) return "CNY";
-  if (symbol.endsWith(".L")) return "GBP";
-  if (symbol.endsWith(".DE") || symbol.endsWith(".PA")) return "EUR";
-  if (symbol.endsWith(".NS") || symbol.endsWith(".BO")) return "INR";
-  return "USD";
+  if (/^\^|=[FX]$/.test(symbol)) return undefined;
+  const listing = symbol.match(/\.([A-Z]+)$/)?.[1];
+  if (listing) return LISTED_IN[listing];
+  const coin = symbol.match(/-([A-Z]{3})$/)?.[1];
+  return coin && CODES.has(coin) ? coin : "USD";
 }
 
 /** How often the page polls a set of symbols: every minute while any of them trades, else every 5 minutes. */

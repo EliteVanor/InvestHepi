@@ -25,6 +25,8 @@ const other = [
   item("AP", "Senate passes budget bill after long night vote"),
   item("BBC", "Billion dollar merger approved by regulators in Brussels"),
   item("Reuters", "Scientists record new blue whale song in Indian Ocean"),
+  // From a science feed: worth reading, and it names no market, though crude oil moved (V_56: no story here was of this kind, so the check below never ran).
+  { ...item("Nature", "Bacteria that eat crude oil found in deep Arctic trench"), feedKind: "interesting" as const },
 ];
 const stories = clusterStories([...oil, oil[0], ...other], null, now);
 const macro = [quote("CL=F", "Crude oil", 3.9), quote("DX-Y.NYB", "US dollar", 0.4)];
@@ -38,7 +40,8 @@ for (const l of top.links) assert.ok(oil.some((o) => o.link === l.link && o.titl
 assert.deepEqual(top.symbols, ["CL=F"], "the market the headline names");
 for (const s of list) assert.ok(!s.symbols.includes("DX-Y.NYB"), "'billion dollar' never names the dollar index");
 assert.ok(list.filter((s) => s.kind === "important").length <= PLAIN_IMPORTANT && list.filter((s) => s.kind === "interesting").length <= PLAIN_INTERESTING);
-for (const s of list.filter((x) => x.kind === "interesting")) assert.deepEqual(s.symbols, []);
+assert.deepEqual(list.filter((x) => x.kind === "interesting").map((s) => s.symbols), [[]]);
+assert.equal(list.at(-1)!.kind, "interesting", "after the important ones");
 assert.deepEqual(plainStories([], [], []), [], "no news, no stories");
 
 const d = (o: Partial<Digest>) => o as Digest;
