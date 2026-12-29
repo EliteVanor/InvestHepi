@@ -325,6 +325,7 @@ export default async function StoryPage(props: Props) {
                   </a>
                 </>
               )}
+              {like.data && <span className="muted" lang={lang}> {t("story.source")}: {like.data}</span>}
             </p>
             {like.different && (
               <p>

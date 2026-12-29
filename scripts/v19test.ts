@@ -3,6 +3,7 @@
  * script using node:assert, printing "<TOPIC> OK"); this suite runs every part in its own process, a few
  * at a time (scripts/pool.ts), so parts can be written in parallel without sharing state or editing this file.
  * `npx tsx scripts/v19test.ts quiz d5-explain` runs only those parts.
+ * The longest part starts first, so that it does not run alone at the end.
  * A part that reads the clock calls pinClock from ../clock before importing src/.
  */
 import { readdirSync } from "node:fs";
@@ -11,7 +12,8 @@ import { runAll } from "./pool";
 
 const dir = path.join(__dirname, "v19");
 const only = process.argv.slice(2).map((a) => `${path.basename(a, ".ts")}.ts`);
-const all = readdirSync(dir).filter((f) => f.endsWith(".ts")).sort();
+const FIRST = ["redis-budget.ts"];
+const all = readdirSync(dir).filter((f) => f.endsWith(".ts")).sort((a, b) => FIRST.indexOf(b) - FIRST.indexOf(a) || (a < b ? -1 : 1));
 const unknown = only.filter((n) => !all.includes(n));
 if (unknown.length) {
   console.error(`v19: no such part: ${unknown.join(", ")}`);

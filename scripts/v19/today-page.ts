@@ -81,14 +81,14 @@ async function main() {
   assert.deepEqual(some.filter((r) => r.hour === "amc").map((r) => r.symbol), ["AAPL", "NVDA", "MSFT", "AMZN", "META"]);
   assert.deepEqual(some.filter((r) => r.hour === "bmo").map((r) => r.symbol), ["WMT"]);
   assert.deepEqual(R.dividendsIn({ nonsense: true }, "2026-12-23"), []);
-  const realFetch = globalThis.fetch;
+  // Mocked until the process ends: the read gives up on slow sources while they are still being asked.
   globalThis.fetch = (async () => new Response("no", { status: 503 })) as typeof fetch;
   R.clearToday();
   const none = await R.todayData(new Date("2026-12-23T19:00:00Z")).catch(() => null);
-  globalThis.fetch = realFetch;
   if (none) assert.deepEqual([...none.missing].sort(), ["dividends", "indexes", "levels", "results"], "all four said, none estimated");
   R.clearToday();
   console.log("TODAY PAGE OK");
+  process.exit();
 }
 main().catch((e) => {
   console.error(e);

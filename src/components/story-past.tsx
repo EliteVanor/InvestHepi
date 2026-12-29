@@ -28,6 +28,7 @@ export function Past({ past }: { past: StoryCard["past"] }) {
               </a>
             </>
           )}
+          {v.data && <span className="muted"> {t("story.source")}: {v.data}</span>}
           {v.different && (
             <p className="story-diff">
               <b>{t("story.different")}:</b> {v.different}
