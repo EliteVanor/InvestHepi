@@ -196,6 +196,7 @@ assert.deepEqual(playItems("day", src("us"), makeT("en")).map((i) => i.id), ["he
 
   /* ---------------- Yahoo's previous close, two sessions old for the DAX (recorded Dec 22 2026, 23:30 UTC) */
   const Q = await import("../../src/lib/quote");
+  (await import("../../src/lib/yahoo")).resetYahoo(); // it rests after the silence above
   const spark = { timestamp: [1797926400, 1797957000], previousClose: 25464.9, chartPreviousClose: 25464.9, fulldayChange: 152.959, fulldayPrice: 25939.93, close: [25800, 25939.93] };
   globalThis.fetch = (async (u: unknown) => (String(u).includes("/spark") ? Response.json({ "^GDAXI": spark, "BTC-USD": { ...spark, previousClose: 25900, chartPreviousClose: 25900 } }) : new Response("", { status: 404 }))) as typeof fetch;
   const [dax, btc] = await Q.currentQuotes(["^GDAXI", "BTC-USD"], { now: new Date("2026-12-22T23:30:00Z") });

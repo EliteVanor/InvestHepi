@@ -10,6 +10,7 @@
  * Everything here is normalized to full VND for stocks and points for indexes.
  */
 import type { Bar } from "./chart";
+import { refuses, SourceRest } from "./source-rest";
 import { USER_AGENT } from "./user-agent";
 import { VND } from "./vndirect";
 
@@ -36,19 +37,36 @@ export function vnCode(symbol: string): { code: string; index: boolean } {
 const num = (v: unknown) => (typeof v === "number" ? v : Number(v));
 const sane = (b: Bar) => Number.isFinite(b.c) && b.c > 0 && Number.isFinite(b.t);
 
-async function getJson(url: string, init: RequestInit = {}, ms = 8000): Promise<unknown> {
+/** The two sources that are asked share by share: with one of them away, a list of 11 shares waited for it 22 times (V_59). */
+const dnseRest = new SourceRest(60_000, 3);
+const vietcapRest = new SourceRest(60_000, 3);
+/** Tests only. */
+export const resetVnSources = () => (dnseRest.clear(), vietcapRest.clear());
+
+async function getJson(url: string, init: RequestInit = {}, ms = 8000, rest?: SourceRest): Promise<unknown> {
   const host = new URL(url).hostname;
-  const res = await fetch(url, {
-    ...init,
-    headers: { "User-Agent": USER_AGENT, Accept: "application/json", ...(init.headers ?? {}) },
-    cache: "no-store",
-    signal: AbortSignal.timeout(ms),
-  });
   const name = host.includes("entrade") ? "dnse" : host.includes("vietcap") ? "vietcap" : host.includes("vndirect") ? "vndirect" : host;
-  if (!res.ok) throw new Error(`${name} ${res.status}`);
-  const text = await res.text();
-  if (text.trimStart().startsWith("<")) throw new Error(`${name}: blocked (HTML)`);
-  return JSON.parse(text);
+  if (rest?.on) throw new Error(`${name}: resting`);
+  // Away until it says something of its own: also a 4xx about this one symbol is an answer.
+  let away = true;
+  try {
+    const res = await fetch(url, {
+      ...init,
+      headers: { "User-Agent": USER_AGENT, Accept: "application/json", ...(init.headers ?? {}) },
+      cache: "no-store",
+      signal: AbortSignal.timeout(ms),
+    });
+    away = refuses(res.status) || res.status >= 500;
+    if (!res.ok) throw new Error(`${name} ${res.status}`);
+    away = true; // the body can still stop halfway
+    const text = await res.text();
+    if (text.trimStart().startsWith("<")) throw new Error(`${name}: blocked (HTML)`);
+    away = false;
+    return JSON.parse(text);
+  } finally {
+    if (away) rest?.unanswered();
+    else rest?.answered();
+  }
 }
 
 /* ---------------------------------------------------------------- DNSE */
@@ -75,7 +93,7 @@ export async function dnseBars(symbol: string, res: DnseRes, days: number): Prom
   const to = Math.floor(Date.now() / 1000) + 3600;
   const from = to - Math.ceil(days * 86400);
   const url = `https://services.entrade.com.vn/chart-api/v2/ohlcs/${index ? "index" : "stock"}?from=${from}&to=${to}&symbol=${encodeURIComponent(code)}&resolution=${res}`;
-  const bars = parseDnse(await getJson(url), index);
+  const bars = parseDnse(await getJson(url, {}, 8000, dnseRest), index);
   if (bars.length < 2) throw new Error("dnse: no data");
   return bars;
 }
@@ -103,7 +121,7 @@ export async function vietcapBars(symbol: string, frame: VietcapFrame, count: nu
   const code = VN_INDEXES[s]?.vietcap ?? vnCode(s).code;
   const body = JSON.stringify({ timeFrame: frame, symbols: [code], to: Math.floor(Date.now() / 1000) + 3600, countBack: count });
   const bars = parseVietcap(
-    await getJson("https://trading.vietcap.com.vn/api/chart/OHLCChart/gap-chart", { method: "POST", body, headers: { "Content-Type": "application/json" } }),
+    await getJson("https://trading.vietcap.com.vn/api/chart/OHLCChart/gap-chart", { method: "POST", body, headers: { "Content-Type": "application/json" } }, 8000, vietcapRest),
   );
   if (bars.length < 2) throw new Error("vietcap: no data");
   return bars;

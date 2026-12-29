@@ -9,6 +9,11 @@ module.exports = [
     zone: "Europe/Berlin",
     tab: "world",
     async steps(page, { base, context, shot, fits, kept, assert }) {
+      // The DAX's day is set here: on a day that hardly moved (Dec 29 2026: +0.03%) the page rightly says nothing.
+      await page.route("**/api/home?market=de", async (route) => {
+        const day = await (await route.fetch()).json();
+        await route.fulfill({ json: { ...day, index: { ...day.index, changePct: 1.24, like: { k: 31, n: 252 } } } });
+      });
       await page.goto(base);
       // Said without a tap, a number of days out of a year.
       const line = page.locator(".day-text", { hasText: /Im Jahr davor (stieg|fiel) der Wert an \d+ von 2\d\d Handelstagen|An keinem der 2\d\d Handelstage/ }).first();

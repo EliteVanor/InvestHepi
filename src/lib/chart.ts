@@ -13,7 +13,7 @@
  * is why every source is checked, not just asked. Daily ranges of US stocks and ETFs that end before the
  * latest finished session get that session's close (and the one before) from Finnhub (`mergeFinnhub`).
  */
-import { VN_INDEXES, dnseBars, isVnSymbol, vietcapBars, vndirectDaily, type DnseRes, type VietcapFrame } from "./vnmarket";
+import { VN_INDEXES, dnseBars, isVnSymbol, resetVnSources, vietcapBars, vndirectDaily, type DnseRes, type VietcapFrame } from "./vnmarket";
 import { getJSON, setJSON } from "./store";
 import { PROXIES, exchangeTz, symLabel } from "./symbols";
 import { SAME_HOURS_ETF, estimateFromEtf, hasWorldDaily, worldDaily } from "./worldmarket";
@@ -24,7 +24,7 @@ import { SESSIONS as EXCHANGE_HOURS, addDays, calendarKey, closeMinsOn, isTradin
 import { emUsSeries, type EmSession } from "./eastmoney";
 import { finnhubQuote, isFinnhubSymbol, prevTradingDay, type FinnhubQuote } from "./finnhub";
 import { isStale } from "./quote-view";
-import { USER_AGENT } from "./user-agent";
+import { nasdaqGet, resetNasdaq } from "./nasdaq";
 import { dateFmt } from "./intl";
 
 
@@ -132,28 +132,12 @@ async function yahooChart(symbol: string, range: ChartRange): Promise<ChartData>
 
 /** Nasdaq's public quote API (US stocks, ETFs and the Nasdaq indexes, no key). Prices come as "$123.45". */
 const nasdaqNum = (v: unknown) => Number(String(v ?? "").replace(/[$,%]/g, ""));
-const NASDAQ_HEADERS = { Accept: "application/json, text/plain, */*" };
 const NASDAQ_INDEX: Record<string, string> = { "^NDX": "NDX", "^IXIC": "COMP" };
 
-/**
- * When Nasdaq doesn't answer at all (a reset or a timeout: how it refuses cloud servers since about
- * Dec 15 2026), it rests 5 minutes on this instance, so one chart doesn't wait 8 s per asset class
- * per symbol. It is tried again after that, so it serves as the fallback again once it answers.
- */
-let nasdaqRestUntil = 0;
-const NASDAQ_REST_MS = 5 * 60_000;
-
 async function nasdaqJson(path: string, classes: string[]): Promise<{ data: unknown; cls: string }> {
-  if (Date.now() < nasdaqRestUntil) throw new Error("nasdaq resting");
   let last = "";
   for (const cls of classes) {
-    let res: Response;
-    try {
-      res = await fetch(`https://api.nasdaq.com/api/quote/${path}${path.includes("?") ? "&" : "?"}assetclass=${cls}`, { headers: { "User-Agent": USER_AGENT, ...NASDAQ_HEADERS }, cache: "no-store", signal: AbortSignal.timeout(8000) });
-    } catch (e) {
-      nasdaqRestUntil = Date.now() + NASDAQ_REST_MS;
-      throw new Error(`nasdaq unreachable: ${(e as Error).message.slice(0, 40)}`);
-    }
+    const res = await nasdaqGet(`/api/quote/${path}${path.includes("?") ? "&" : "?"}assetclass=${cls}`);
     if (!res.ok) {
       last = String(res.status);
       continue;
@@ -582,6 +566,27 @@ export async function getChart(symbol: string, range: ChartRange): Promise<Chart
   throw new Error(errors.join(" · "));
 }
 
+/**
+ * The 1-day line of a Vietnamese share or index from the two sources that have its minutes, or null; `current` as in `upToDate`. Who reads many
+ * of them asks for the rest in one request each (quote.ts), instead of one per share as `getChart` has to (V_59: 78 requests for 11 shares).
+ */
+export async function vnMinutes(symbol: string): Promise<{ data: ChartData; current: boolean } | null> {
+  const key = `${symbol}|1d`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < TTL_MS["1d"]) return { data: hit.data, current: true };
+  let behind: ChartData | null = null;
+  for (const run of [dnseChart, vietcapChart]) {
+    const data = await run(symbol, "1d").catch(() => null);
+    if (!data?.bars.length) continue;
+    if (upToDate(data, Date.now())) {
+      cache.set(key, { at: Date.now(), data });
+      return { data, current: true };
+    }
+    if (!behind || data.asOf > behind.asOf) behind = data;
+  }
+  return behind && { data: behind, current: false };
+}
+
 /** A symbol no source and no saved copy could price rests this long: before V_41 every request for a made-up one asked all of them again. */
 const MISS_MS = 30_000;
 const misses = new Map<string, { at: number; why: string }>();
@@ -629,7 +634,8 @@ async function savedDaily(symbol: string, range: ChartRange): Promise<ChartData 
 export function clearPriceCaches() {
   cache.clear();
   misses.clear();
-  nasdaqRestUntil = 0;
+  resetNasdaq();
+  resetVnSources();
 }
 
 export { yahooCooling };

@@ -280,6 +280,7 @@ const text = (d: VnDay, lang: LangCode = "en") => Object.fromEntries(dayLines(d,
     // The route.
     dead = "";
     clearVnDay();
+    clearWorldCache(); // the request above never ends, and the next reader would wait with it
     process.env.APP_PASSWORD = "pw";
     const { GET } = await import("../../src/app/api/day/route");
     assert.equal((await GET(new Request("http://localhost/api/day?market=vn"))).status, 401);

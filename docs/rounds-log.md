@@ -54,12 +54,40 @@ The owner asked for rounds of 2.5 hours until Dec 30, 03:56 UTC. The goal is rev
 | V_56 | 06:26 | Do the tests catch mistakes? (done, below) |
 | V_57 | 08:56 | The turn of the year: every date, session, holiday, release and week from Dec 30 to Jan 5 in all time zones (done, below) |
 | V_58 | 11:26 | The front end on a slow phone: the jump of the front page, the blocked time of company pages, room in the first load (done, below) |
-| V_59 | 13:56 | The back end: cold answers per route, database commands, AI tokens, what a full outage costs |
+| V_59 | 13:56 | The back end: cold answers per route, database commands, AI tokens, what a full outage costs (done, below) |
 | V_60 | 16:26 | Are the numbers right? The same price on every screen, against a second source |
 | V_61 | 18:56 | Emails, share links and pictures in 8 languages |
 | V_62 | 21:26 | Security and privacy: sign-in, limits, headers, packages |
 | V_63 | 23:56 | What is redundant: styles, words, code, docs |
 | V_64 | Dec 30 02:26 | Everything once more, and one report (1.5 hours) |
+
+## V_59: the back end (Dec 29 2026)
+
+A fresh local server without any cache answered one address, and every request it sent was logged. Yahoo and Nasdaq refused with a 403, which is the bad case. The real sources answered the rest, so the times vary by a second or two.
+
+| From cold | V_58 | V_59 |
+|---|---|---|
+| World briefing, `/api/digest?section=world` | 157 requests, 16.2 s | 28 to 38 requests, 3.9 to 4.6 s |
+| Vietnam briefing | 48 requests, 1.9 s | 23 to 24 requests, 1.6 to 5.3 s (VNDirect took 5 s once) |
+| US earnings calendar | 16 requests to Nasdaq | 3 |
+| 11 Vietnamese shares, DNSE and Vietcap away | 78 requests | 27 |
+| The same 11 shares again, over an hour after the close | 22 requests or more, every time | 0 for 15 minutes |
+
+- **Why it was so much:** each source was asked again for each symbol, although it had just refused the whole server.
+  - `src/lib/source-rest.ts` is the one pause for a source that says no (403, 429) or does not answer. Yahoo rests 90 s, Nasdaq 5 minutes, DNSE and Vietcap 60 s after three silences in a row. An unknown symbol is an answer and starts no pause.
+  - `src/lib/nasdaq.ts` is the one door to Nasdaq. Prices, search and the earnings calendar now share its pause.
+  - Parts of one page that want the same VNDirect or Treasury table at the same moment wait for one answer. The same request went out three times before.
+  - Vietnamese shares without a line of minutes are asked for in one request to VNDirect, and one to Yahoo while the session is on. Before, each share asked both.
+  - The last price of a session that ended over an hour ago is kept 15 minutes, not 25 seconds. Not for currencies, futures and coins, and not when a price after hours is shown.
+- **Database:** 4,574 to 4,579 commands on a simulated weekday, of 5,000 we allow ourselves. `main` says 4,516. The app did not change: V_55 corrected the made-up headlines of the simulation, and more of them are different stories now.
+- **AI on the same simulated weekday:** 13 calls to gpt-oss-120b (about 78,000 of 200,000 free tokens, if a call costs 6,000), 11 to qwen, 20 of 500 to Gemini Flash-Lite. This is one reader and one second language. It is not a measurement of production.
+- **A full outage of the database for a day:** 341 refused commands, no AI call from the schedule, at most 12 spare briefings. Prices, headlines, `/today` and `/week` still come, because a cold answer asks the database once or twice (60 ms each) and goes on. Track record, saved lists and new predictions wait.
+- **Live, one GET each at 13:57 UTC, first answer without the shared cache:** status 1.3 s, today 2.5 s, World briefing 1.1 s, Vietnam briefing 1.9 s, World news 2.0 s. Yahoo answered there for ten of eleven home indexes.
+- **Looked at and left alone:** `/api/today` still takes its full 6 seconds from cold when Yahoo refuses, because Eastmoney is asked for one index after another on purpose. Then it shows yesterday's closes and asks again after a minute. Sharing the snapshot between servers would help only then, and an old copy could call a price live that is not.
+- **One walk depended on the market:** on a day the DAX moved by 0.03% the page says nothing about "days like this", and the walk waited for it. It now brings its own day.
+- **Test:** `few-requests.ts` counts requests. Each of 14 breaks made on purpose turned it red.
+- **Checked:** types, 20 of 20 suites, both builds, first load 157.6 kB, 57 walks (one skipped: it needs another server; one failed on the DAX and passed after its fix), every page in three states (normal, database away, AI away) with 0 problems, 3,137 requests to public addresses with 0 bad, saves while the database is away.
+- **Not checked:** how often Yahoo refuses the live servers, and the live times after this change, since nothing is merged.
 
 ## V_58: the front end on a slow phone (Dec 29 2026)
 

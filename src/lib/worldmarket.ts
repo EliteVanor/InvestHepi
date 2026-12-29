@@ -94,7 +94,7 @@ async function treasuryDaily(symbols: string[], days: number): Promise<Map<strin
   const now = new Date();
   const years = [now.getUTCFullYear()];
   if (now.getTime() - days * 86400_000 < Date.UTC(now.getUTCFullYear(), 0, 1)) years.unshift(now.getUTCFullYear() - 1);
-  const files = await Promise.all(years.map((y) => treasuryYear(y).catch(() => new Map<string, Bar[]>())));
+  const files = await Promise.all(years.map((y) => once(`treasury ${y}`, () => treasuryYear(y)).catch(() => new Map<string, Bar[]>())));
   const out = new Map<string, Bar[]>();
   for (const s of symbols) {
     const bars = files.flatMap((f) => f.get(TREASURY[s]) ?? []).filter((b) => b.t * 1000 >= now.getTime() - days * 86400_000);
@@ -159,6 +159,16 @@ const COLUMNS: Record<Table, string> = {
   commodities: "code,tradingDate,openPrice,highPrice,lowPrice,closePrice,volume",
 };
 
+/** Parts of one page ask for the same table at the same moment: they wait for one answer (V_59: the same request went out three times). */
+const flying = new Map<string, Promise<unknown>>();
+function once<T>(url: string, read: () => Promise<T>): Promise<T> {
+  const had = flying.get(url) as Promise<T> | undefined;
+  if (had) return had;
+  const mine = read().finally(() => flying.delete(url));
+  flying.set(url, mine);
+  return mine;
+}
+
 /**
  * Daily bars for the mapped symbols, oldest first, at most one request per table. Cached 30 minutes.
  * Symbols without data are absent from the map.
@@ -196,9 +206,11 @@ export async function worldDaily(symbols: string[], days = 400): Promise<Map<str
       const size = Math.min(9000, Math.ceil(days * 0.75) * syms.length * (table === "stock_prices" ? 1 : 2) + 50);
       const url = `${VND}/${table}?sort=${dateField}&q=code:${codes}~${dateField}:gte:${from}&size=${size}&page=1&fields=${COLUMNS[table]}`;
       try {
-        const res = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(12_000) });
-        if (!res.ok) return;
-        const parsed = parseWorld(await res.json(), table);
+        const parsed = await once(url, async () => {
+          const res = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(12_000) });
+          return res.ok ? parseWorld(await res.json(), table) : null;
+        });
+        if (!parsed) return;
         for (const s of syms) {
           const rows = parsed.get(VND_WORLD[s].code);
           const real = rows && withoutSlips(rows);
@@ -218,6 +230,7 @@ export async function worldDaily(symbols: string[], days = 400): Promise<Map<str
 /** Tests only. */
 export function clearWorldCache() {
   cache.clear();
+  flying.clear();
 }
 
 /**
