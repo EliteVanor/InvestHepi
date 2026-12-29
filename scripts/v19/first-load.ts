@@ -74,10 +74,16 @@ const LATER = [
   "components/setup.tsx",
   "components/calendar-labels.ts",
   "components/shell/sidebar.tsx",
+  "components/next-update.tsx",
+  "lib/timetable.ts",
   "components/sheets/sign-in.tsx",
   ...["strip", "headlines", "movers", "upnext", "events"].map((f) => `components/sections/${f}.tsx`),
 ];
 assert.deepEqual(LATER.filter((f) => first.has(f)), [], "these load on demand, never with the first screen");
+// V_58: notes for us are comments, not data: the web addresses behind the holiday tables were 1.5 kB of every page.
+const code = (f: string) => readFileSync(path.join(SRC, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "");
+const addresses = [...first].flatMap((f) => (code(f).match(/https?:\/\/[^"`\s]{3,}/g) ?? []).map((a) => `${f} ${a}`));
+assert.deepEqual(addresses, ["components/shell/chrome.tsx https://www.tradingview.com/"], "only addresses a reader can open");
 assert.deepEqual([...first].filter((f) => /^lib\/(store|llm|translate|pipeline)/.test(f)), [], "no server code in the browser");
 
 // The words of en-more.ts arrive later, so no first-screen file may use one (written out, or as the start of a built key).
@@ -86,6 +92,9 @@ const built = [...firstText.matchAll(/[`"']([a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]*)(?
 const tooEarly = Object.keys(enMore).filter((k) => ['"', "'", "`"].some((q) => firstText.includes(q + k + q)) || built.some((p) => k.startsWith(p)));
 assert.deepEqual(tooEarly, [], "move these keys from en-more.ts to en.ts");
 assert.deepEqual(Object.keys(enMore).filter((k) => k in en), [], "each key lives in one of the two files");
+const users = [...first].filter((f) => f !== "lib/i18n/en.ts").map((f) => readFileSync(path.join(SRC, f), "utf8")).join("\n");
+const tooLate = Object.keys(en).filter((k) => !['"', "'", "`"].some((q) => users.includes(q + k + q)) && !built.some((p) => k.startsWith(p)));
+assert.deepEqual(tooLate, [], "no part of the first screen uses these: move them to en-more.ts");
 
 (async () => {
   const { loadDict, dictT, englishT } = await import("../../src/lib/i18n/load");

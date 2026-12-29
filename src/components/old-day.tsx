@@ -21,6 +21,7 @@ import { SAID_KEEP_DAYS } from "@/lib/said";
 import { stockPath } from "@/lib/stock/path";
 import { SYMBOL_LABELS } from "@/lib/symbols";
 import type { TermId } from "@/lib/terms/ids";
+import { dateFmt, listFmt } from "@/lib/intl";
 
 export const dayPath = (date: string, lang: string) => `/day/${date}?lang=${lang}`;
 /** One story is followed for this long on this page; the links to the days around it end with what we keep. */
@@ -32,10 +33,10 @@ export function OldDayPage({ d, lang, now = new Date() }: { d: OldDay; lang: Lan
   const sw = STOCK_WORDS[lang];
   const { locale } = langInfo(lang);
   const at = (date: string) => new Date(`${date}T12:00:00Z`);
-  const full = (date: string) => new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(at(date));
-  const short = (date: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(at(date));
-  const brief = (date: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(at(date));
-  const names = (l: string[]) => new Intl.ListFormat(locale, { type: "conjunction" }).format(l);
+  const full = (date: string) => dateFmt(locale, { dateStyle: "full", timeZone: "UTC" }).format(at(date));
+  const short = (date: string) => dateFmt(locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(at(date));
+  const brief = (date: string) => dateFmt(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(at(date));
+  const names = (l: string[]) => listFmt(locale, { type: "conjunction" }).format(l);
   const today = dayIn("UTC", now);
   const seen = new Set<TermId>();
   const title = full(d.date);

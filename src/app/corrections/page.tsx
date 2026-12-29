@@ -14,6 +14,7 @@ import { storeDown } from "@/lib/store";
 import { linkSection, storyPath } from "@/lib/stories/link";
 import { allFixes, publicReading } from "@/lib/stories/page";
 import { CARD_TTL_SEC } from "@/lib/stories/store";
+import { dateFmt } from "@/lib/intl";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ export default async function CorrectionsPage(props: Props) {
   const now = Date.now();
   const list = await allFixes(now).catch(() => null);
   const down = !!storeDown();
-  const date = new Intl.DateTimeFormat(langInfo(lang).locale, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+  const date = dateFmt(langInfo(lang).locale, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
   return (
     <main className="legal story-page learn" lang={lang}>
       <nav className="sp-top" aria-label="InvestHepi">

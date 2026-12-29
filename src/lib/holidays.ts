@@ -4,9 +4,10 @@
  *
  * Each exchange has one table per year: `closed` (full-day closures on weekdays; weekends are never
  * listed), `early` (date -> local close "HH:MM"), `provisional` (dates not yet confirmed on the
- * exchange's own notice: still treated as closed, but flagged here so someone checks them) and `src`
- * (where the dates came from). A guard (`holidayGaps`, pinned by scripts/v19/row09-holidays.ts) fails
- * from Dec 1 of a year when next year's tables are missing: add the next year, with sources, first.
+ * exchange's own notice: still treated as closed, but flagged here so someone checks them). Where the dates came
+ * from stands under them as `// src:` lines: as data they went to every phone (V_58). A guard (`holidayGaps`,
+ * pinned by scripts/v19/row09-holidays.ts) fails from Dec 1 of a year when next year's tables are missing: add
+ * the next year, with sources, first.
  *
  * Which exchange each benchmark follows (SESSIONS time zones in markets.ts):
  *  - America/New_York: NYSE (Nasdaq keeps the same days; its early closes match). Oil and gold futures
@@ -37,8 +38,6 @@ export interface YearTable {
   late?: Record<string, string>;
   /** Dates (closures or early closes) not yet confirmed on an official exchange notice. */
   provisional?: string[];
-  /** Sources, one per line. */
-  src: string[];
 }
 
 /**
@@ -71,13 +70,15 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
       closed: ["2026-01-01", "2026-04-03", "2026-12-25"],
       early: { "2026-11-26": "13:00", "2026-11-27": "13:15", "2026-12-24": "13:00" },
       provisional: ["2026-11-26", "2026-11-27", "2026-12-24"],
-      src: ["https://www.cmegroup.com/tools-information/holiday-calendar.html", "https://www.cmegroup.com/trading-hours.html"],
+      // src: https://www.cmegroup.com/tools-information/holiday-calendar.html
+      // src: https://www.cmegroup.com/trading-hours.html
     },
     2027: {
       closed: ["2027-01-01", "2027-03-26", "2027-12-24"],
       early: { "2027-11-25": "13:00", "2027-11-26": "13:15" },
       provisional: ["2027-12-24", "2027-11-25", "2027-11-26"],
-      src: ["https://www.cmegroup.com/tools-information/holiday-calendar.html", "https://www.cmegroup.com/tools-information/holiday-calendar/files/2027/thanksgiving-holiday-settlement-times-2027.pdf"],
+      // src: https://www.cmegroup.com/tools-information/holiday-calendar.html
+      // src: https://www.cmegroup.com/tools-information/holiday-calendar/files/2027/thanksgiving-holiday-settlement-times-2027.pdf
     },
   },
 
@@ -89,21 +90,17 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
     2026: {
       closed: ["2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25"],
       early: { "2026-11-27": "13:00", "2026-12-24": "13:00" },
-      src: [
-        "https://www.nyse.com/trade/hours-calendars",
-        "https://ir.theice.com/press/news-details/2025/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar/default.aspx",
-        "https://www.businesswire.com/news/home/20251223981478/en/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar",
-      ],
+      // src: https://www.nyse.com/trade/hours-calendars
+      // src: https://ir.theice.com/press/news-details/2025/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar/default.aspx
+      // src: https://www.businesswire.com/news/home/20251223981478/en/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar
     },
     // 2027: Christmas (Sat) is observed on Fri Dec 24; Juneteenth (Sat) on Fri Jun 18; Independence Day (Sun) on Mon Jul 5.
     // Jan 1 2028 is a Saturday: NYSE is open Fri Dec 31 2027.
     2027: {
       closed: ["2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"],
       early: { "2027-11-26": "13:00" },
-      src: [
-        "https://www.nyse.com/trade/hours-calendars",
-        "https://ir.theice.com/press/news-details/2025/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar/default.aspx",
-      ],
+      // src: https://www.nyse.com/trade/hours-calendars
+      // src: https://ir.theice.com/press/news-details/2025/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar/default.aspx
     },
   },
 
@@ -117,12 +114,10 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
     2026: {
       closed: ["2026-01-01", "2026-01-02", "2026-02-16", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-04-27", "2026-04-30", "2026-05-01", "2026-08-31", "2026-09-01", "2026-09-02", "2026-11-24"],
       early: {},
-      src: [
-        "https://thuvienphapluat.vn/hoi-dap-phap-luat/san-hose-khi-nao-nghi-gio-to-hung-vuong-2026-138084516.html",
-        "https://doanhnhan.baophapluat.vn/hose-thong-bao-lich-nghi-le-quoc-khanh-2-9-khong-giao-dich-bu-vao-thu-bay-22-08.html",
-        "https://thitruongtaichinhtiente.vn/lich-nghi-giao-dich-chung-khoan-tet-nguyen-dan-binh-ngo-2026-77799.html",
-        "https://thitruongtaichinhtiente.vn/lich-nghi-giao-dich-chung-khoan-ngay-van-hoa-viet-nam-24-11-87209.html",
-      ],
+      // src: https://thuvienphapluat.vn/hoi-dap-phap-luat/san-hose-khi-nao-nghi-gio-to-hung-vuong-2026-138084516.html
+      // src: https://doanhnhan.baophapluat.vn/hose-thong-bao-lich-nghi-le-quoc-khanh-2-9-khong-giao-dich-bu-vao-thu-bay-22-08.html
+      // src: https://thitruongtaichinhtiente.vn/lich-nghi-giao-dich-chung-khoan-tet-nguyen-dan-binh-ngo-2026-77799.html
+      // src: https://thitruongtaichinhtiente.vn/lich-nghi-giao-dich-chung-khoan-ngay-van-hoa-viet-nam-24-11-87209.html
     },
     // 2027, all PROVISIONAL except Jan 1: HOSE/HNX had not published 2027 notices on Nov 20 2026. These
     // follow the public-sector holidays the government reported:
@@ -136,13 +131,11 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
       closed: ["2027-01-01", "2027-02-04", "2027-02-05", "2027-02-08", "2027-02-09", "2027-02-10", "2027-04-16", "2027-04-30", "2027-05-03", "2027-09-02", "2027-09-03", "2027-11-24"],
       early: {},
       provisional: ["2027-02-04", "2027-02-05", "2027-02-08", "2027-02-09", "2027-02-10", "2027-04-16", "2027-04-30", "2027-05-03", "2027-09-02", "2027-09-03", "2027-11-24"],
-      src: [
-        "https://nguoiquansat.vn/chinh-thuc-chinh-phu-chot-lich-nghi-7-ngay-tet-dinh-mui-2027-319864.html",
-        "https://cafef.vn/bo-noi-vu-thong-bao-lich-nghi-tet-nguyen-dan-dinh-mui-2027-188261010092338947.chn",
-        "https://cafef.vn/lich-nghi-tet-nghi-le-2027-188261117070446187.chn",
-        "https://www.hsx.vn (check for the 2027 holiday notices)",
-        "https://www.hnx.vn (check for the 2027 holiday notices)",
-      ],
+      // src: https://nguoiquansat.vn/chinh-thuc-chinh-phu-chot-lich-nghi-7-ngay-tet-dinh-mui-2027-319864.html
+      // src: https://cafef.vn/bo-noi-vu-thong-bao-lich-nghi-tet-nguyen-dan-dinh-mui-2027-188261010092338947.chn
+      // src: https://cafef.vn/lich-nghi-tet-nghi-le-2027-188261117070446187.chn
+      // src: https://www.hsx.vn (check for the 2027 holiday notices)
+      // src: https://www.hnx.vn (check for the 2027 holiday notices)
     },
   },
 
@@ -156,7 +149,7 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
         "2026-07-20", "2026-08-11", "2026-09-21", "2026-09-22", "2026-09-23", "2026-10-12", "2026-11-03", "2026-11-23", "2026-12-31",
       ],
       early: {},
-      src: ["https://www.jpx.co.jp/english/corporate/about-jpx/calendar/"],
+      // src: https://www.jpx.co.jp/english/corporate/about-jpx/calendar/
     },
     // 2027: Mar 21 (Sun) -> Mar 22 substitute; Sep 20 is also a JPX group-wide disaster-recovery test day
     // (https://www.jpx.co.jp/english/derivatives/rules/holidaytrading/). The JPX page showed only part of
@@ -169,7 +162,8 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
       ],
       early: {},
       provisional: ["2027-09-23"],
-      src: ["https://www.jpx.co.jp/english/corporate/about-jpx/calendar/", "https://www.jpx.co.jp/english/derivatives/rules/holidaytrading/"],
+      // src: https://www.jpx.co.jp/english/corporate/about-jpx/calendar/
+      // src: https://www.jpx.co.jp/english/derivatives/rules/holidaytrading/
     },
   },
 
@@ -187,11 +181,9 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
       ],
       early: { "2026-02-16": "12:00", "2026-12-24": "12:00", "2026-12-31": "12:00" },
       provisional: ["2026-02-16"],
-      src: [
-        "https://www.hkex.com.hk/Services/Circulars-and-Notices/Participant-and-Members-Circulars/SEHK/2025/SEHK_CT_075_2025?sc_lang=en",
-        "https://www.gov.hk/en/about/abouthk/holiday/2026.htm",
-        "https://www.hkex.com.hk/News/HKEX-Calendar",
-      ],
+      // src: https://www.hkex.com.hk/Services/Circulars-and-Notices/Participant-and-Members-Circulars/SEHK/2025/SEHK_CT_075_2025?sc_lang=en
+      // src: https://www.gov.hk/en/about/abouthk/holiday/2026.htm
+      // src: https://www.hkex.com.hk/News/HKEX-Calendar
     },
     // 2027: official circular lists the half days Feb 5, Dec 24 and Dec 31 and the closures Jan 1 and Feb 8; the remaining
     // closures are the Government's 2027 general holidays (Lunar New Year's 4th day Feb 9 substitutes for Sunday Feb 7;
@@ -202,11 +194,9 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
         "2027-09-16", "2027-10-01", "2027-10-08", "2027-12-27",
       ],
       early: { "2027-02-05": "12:00", "2027-12-24": "12:00", "2027-12-31": "12:00" },
-      src: [
-        "https://www.hkex.com.hk/Services/Circulars-and-Notices/Participant-and-Members-Circulars/SEHK/2026/SEHK_CT_077_2026Jun01162846?sc_lang=en",
-        "https://www.gov.hk/en/about/abouthk/holiday/2027.htm",
-        "https://www.hkex.com.hk/News/HKEX-Calendar",
-      ],
+      // src: https://www.hkex.com.hk/Services/Circulars-and-Notices/Participant-and-Members-Circulars/SEHK/2026/SEHK_CT_077_2026Jun01162846?sc_lang=en
+      // src: https://www.gov.hk/en/about/abouthk/holiday/2027.htm
+      // src: https://www.hkex.com.hk/News/HKEX-Calendar
     },
   },
 
@@ -217,13 +207,16 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
     2026: {
       closed: ["2026-01-01", "2026-04-03", "2026-04-06", "2026-05-04", "2026-05-25", "2026-08-31", "2026-12-25", "2026-12-28"],
       early: { "2026-12-24": "12:30", "2026-12-31": "12:30" },
-      src: ["https://www.londonstockexchange.com/en/resources/markets-products/business-days", "https://www.cboe.com/newsroom/hours/europe/", "https://www.gov.uk/bank-holidays"],
+      // src: https://www.londonstockexchange.com/en/resources/markets-products/business-days
+      // src: https://www.cboe.com/newsroom/hours/europe/
+      // src: https://www.gov.uk/bank-holidays
     },
     2027: {
       closed: ["2027-01-01", "2027-03-26", "2027-03-29", "2027-05-03", "2027-05-31", "2027-08-30", "2027-12-27", "2027-12-28"],
       early: { "2027-12-24": "12:30", "2027-12-31": "12:30" },
       provisional: ["2027-12-24", "2027-12-31"],
-      src: ["https://www.londonstockexchange.com/en/resources/markets-products/business-days", "https://www.gov.uk/bank-holidays"],
+      // src: https://www.londonstockexchange.com/en/resources/markets-products/business-days
+      // src: https://www.gov.uk/bank-holidays
     },
   },
 
@@ -235,12 +228,12 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
     2026: {
       closed: ["2026-01-01", "2026-04-03", "2026-04-06", "2026-05-01", "2026-12-24", "2026-12-25", "2026-12-31"],
       early: {},
-      src: ["https://www.cashmarket.deutsche-boerse.com/resource/blob/4481272/0b9e7b9077d51d574b42224af5f425c9/data/deutsche-Boerse-Handelskalender-2026.pdf"],
+      // src: https://www.cashmarket.deutsche-boerse.com/resource/blob/4481272/0b9e7b9077d51d574b42224af5f425c9/data/deutsche-Boerse-Handelskalender-2026.pdf
     },
     2027: {
       closed: ["2027-01-01", "2027-03-26", "2027-03-29", "2027-12-24", "2027-12-31"],
       early: {},
-      src: ["https://www.cashmarket.deutsche-boerse.com/resource/blob/5674438/fb6e22c77930acea97641cf7d65ef78a/data/deutsche-boerse-trading-calendar-2027.pdf"],
+      // src: https://www.cashmarket.deutsche-boerse.com/resource/blob/5674438/fb6e22c77930acea97641cf7d65ef78a/data/deutsche-boerse-trading-calendar-2027.pdf
     },
   },
 
@@ -253,13 +246,13 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
       closed: ["2026-01-01", "2026-04-03", "2026-04-06", "2026-05-01", "2026-12-25"],
       early: { "2026-12-24": "14:05", "2026-12-31": "14:05" },
       provisional: ["2026-12-24", "2026-12-31"],
-      src: ["https://live.euronext.com/en/resources/trading-hours-holidays"],
+      // src: https://live.euronext.com/en/resources/trading-hours-holidays
     },
     2027: {
       closed: ["2027-01-01", "2027-03-26", "2027-03-29"],
       early: { "2027-12-24": "14:05", "2027-12-31": "14:05" },
       provisional: ["2027-12-24", "2027-12-31"],
-      src: ["https://live.euronext.com/en/resources/trading-hours-holidays"],
+      // src: https://live.euronext.com/en/resources/trading-hours-holidays
     },
   },
 
@@ -274,7 +267,9 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
         "2026-07-17", "2026-08-17", "2026-09-24", "2026-09-25", "2026-10-05", "2026-10-09", "2026-12-25", "2026-12-31",
       ],
       early: {},
-      src: ["https://www.asiae.co.kr/en/article/2026052010280055447", "https://glasswallet.com/blog/stock-market-holiday-2026-guide/", "https://tools.mayalibrarywiki.com/2026-stock-market-calendar"],
+      // src: https://www.asiae.co.kr/en/article/2026052010280055447
+      // src: https://glasswallet.com/blog/stock-market-holiday-2026-guide/
+      // src: https://tools.mayalibrarywiki.com/2026-stock-market-calendar
     },
     2027: {
       closed: [
@@ -287,7 +282,9 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
         "2027-02-08", "2027-02-09", "2027-03-01", "2027-05-03", "2027-05-05", "2027-05-13", "2027-07-19", "2027-08-16",
         "2027-09-14", "2027-09-15", "2027-09-16", "2027-10-04", "2027-10-11", "2027-12-27",
       ],
-      src: ["https://tools.mayalibrarywiki.com/2027-stock-market-calendar", "https://krxviz.com/calendar", "https://kospi-daily.blogspot.com/2026/11/korean-stock-market-hours-and-holidays.html"],
+      // src: https://tools.mayalibrarywiki.com/2027-stock-market-calendar
+      // src: https://krxviz.com/calendar
+      // src: https://kospi-daily.blogspot.com/2026/11/korean-stock-market-hours-and-holidays.html
     },
   },
 
@@ -300,7 +297,8 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
         "2026-05-01", "2026-05-04", "2026-05-05", "2026-06-19", "2026-09-25", "2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06", "2026-10-07",
       ],
       early: {},
-      src: ["https://www.stcn.com/article/detail/3551896.html", "https://www.sse.com.cn/disclosure/dealinstruc/closed/list/"],
+      // src: https://www.stcn.com/article/detail/3551896.html
+      // src: https://www.sse.com.cn/disclosure/dealinstruc/closed/list/
     },
     2027: {
       closed: [
@@ -308,7 +306,8 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
         "2027-05-04", "2027-05-05", "2027-06-09", "2027-09-15", "2027-10-01", "2027-10-04", "2027-10-05", "2027-10-06", "2027-10-07",
       ],
       early: {},
-      src: ["https://www.sse.com.cn/disclosure/announcement/general/c/c_20261223_10841920.shtml", "https://www.nbd.com.cn/articles/2026-12-23/4685537.html"],
+      // src: https://www.sse.com.cn/disclosure/announcement/general/c/c_20261223_10841920.shtml
+      // src: https://www.nbd.com.cn/articles/2026-12-23/4685537.html
     },
   },
 
@@ -317,12 +316,13 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
     2026: {
       closed: ["2026-01-01", "2026-04-03", "2026-04-06", "2026-05-01", "2026-12-25"],
       early: { "2026-12-24": "14:00", "2026-12-31": "14:00" },
-      src: ["https://www.bankinter.com/blog/mercados/calendario-festivos-bolsa-espanola-bme"],
+      // src: https://www.bankinter.com/blog/mercados/calendario-festivos-bolsa-espanola-bme
     },
     2027: {
       closed: ["2027-01-01", "2027-03-26", "2027-03-29"],
       early: { "2027-12-24": "14:00", "2027-12-31": "14:00" },
-      src: ["https://www.infobae.com/espana/agencias/2026/11/25/la-bolsa-espanola-no-abrira-en-2027-en-3-festivos-dos-menos-que-en-2026/", "https://www.bankinter.com/blog/mercados/calendario-festivos-bolsa-espanola-bme"],
+      // src: https://www.infobae.com/espana/agencias/2026/11/25/la-bolsa-espanola-no-abrira-en-2027-en-3-festivos-dos-menos-que-en-2026/
+      // src: https://www.bankinter.com/blog/mercados/calendario-festivos-bolsa-espanola-bme
     },
   },
 
@@ -335,12 +335,16 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
         "2026-06-26", "2026-09-14", "2026-10-02", "2026-10-20", "2026-11-10", "2026-11-24", "2026-12-25",
       ],
       early: {},
-      src: ["https://zerodha.com/marketintel/holiday-calendar/", "https://www.indmoney.com/blog/stocks/stock-market-holidays-2026"],
+      // src: https://zerodha.com/marketintel/holiday-calendar/
+      // src: https://www.indmoney.com/blog/stocks/stock-market-holidays-2026
     },
     2027: {
       closed: ["2027-01-26", "2027-03-10", "2027-03-22", "2027-03-26", "2027-04-14", "2027-04-15", "2027-04-19", "2027-05-17", "2027-06-16", "2027-10-29"],
       early: {},
-      src: ["https://www.bseindia.com/downloads/UploadDocs/Notices/20261222-8/20261222-8.pdf", "https://nsearchives.nseindia.in/content/circulars/FAOP78112.pdf", "https://www.indmoney.com/blog/stocks/stock-market-holidays-2027-announced-by-nse-and-bse", "https://www.angelone.in/news/market-updates/bse-announces-trading-holiday-calendar-2027-for-equity-and-derivatives-segments"],
+      // src: https://www.bseindia.com/downloads/UploadDocs/Notices/20261222-8/20261222-8.pdf
+      // src: https://nsearchives.nseindia.in/content/circulars/FAOP78112.pdf
+      // src: https://www.indmoney.com/blog/stocks/stock-market-holidays-2027-announced-by-nse-and-bse
+      // src: https://www.angelone.in/news/market-updates/bse-announces-trading-holiday-calendar-2027-for-equity-and-derivatives-segments
     },
   },
 };

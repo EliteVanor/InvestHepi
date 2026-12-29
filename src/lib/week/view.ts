@@ -13,14 +13,15 @@ import type { MarketWeek, WeekData } from "./read";
 import { STOCK_WORDS } from "../stock/words";
 import { EARLY_CALLS } from "../track-view";
 import { WEEK_WORDS } from "./words";
+import { dateFmt, listFmt, numFmt } from "../intl";
 
 const at = (d: string) => new Date(`${d}T12:00:00Z`);
 export function weekFormat(lang: LangCode) {
   const { locale } = langInfo(lang);
-  const long = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  const brief = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
-  const day = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
-  const list = new Intl.ListFormat(locale, { type: "conjunction" });
+  const long = dateFmt(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const brief = dateFmt(locale, { day: "numeric", month: "short", timeZone: "UTC" });
+  const day = dateFmt(locale, { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
+  const list = listFmt(locale, { type: "conjunction" });
   return {
     range: (from: string, to: string) => long.formatRange(at(from), at(to)),
     brief: (d: string) => brief.format(at(d)),
@@ -80,7 +81,7 @@ export const weekEnds = (monday: string) => addDays(monday, 4);
 /** How our model's calls of the week ended, and how often they were right next to "always up". Empty without calls. */
 export function weekCalls({ calls }: Pick<WeekData, "calls">, lang: LangCode): string[] {
   const sw = STOCK_WORDS[lang];
-  const pct = (n: number) => new Intl.NumberFormat(langInfo(lang).locale, { style: "percent", maximumFractionDigits: 0 }).format(n);
+  const pct = (n: number) => numFmt(langInfo(lang).locale, { style: "percent", maximumFractionDigits: 0 }).format(n);
   const ends = (["right", "wrong", "small", "open"] as const).flatMap((e) => (calls.ends[e] ? [`${calls.ends[e]} ${sw[e]}`] : []));
   const r = calls.rate;
   return [

@@ -37,6 +37,7 @@ import { CARD_TTL_SEC } from "@/lib/stories/store";
 import { storyText } from "@/lib/stories/text";
 import { clip, storyDomId } from "@/lib/stories/view";
 import type { TermId } from "@/lib/terms/ids";
+import { dateFmt } from "@/lib/intl";
 
 export const dynamic = "force-dynamic";
 
@@ -165,7 +166,7 @@ export default async function StoryPage(props: Props) {
       </span>
     ) : null;
   const pairQuery = twin ? `&with=${second}` : "";
-  const when = new Intl.DateTimeFormat(langInfo(lang).locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(card.explainedAt));
+  const when = dateFmt(langInfo(lang).locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(card.explainedAt));
   return (
     <main className="legal story-page" lang={lang}>
       {top}
@@ -223,7 +224,7 @@ export default async function StoryPage(props: Props) {
         {beside(twin?.why)}
         {!!card.fixes?.length && (
           <div lang={lang}>
-            <Fixes fixes={card.fixes} t={t} when={(at) => new Intl.DateTimeFormat(langInfo(lang).locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(at))} lang={lang} />
+            <Fixes fixes={card.fixes} t={t} when={(at) => dateFmt(langInfo(lang).locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(at))} lang={lang} />
           </div>
         )}
         {card.differ && (

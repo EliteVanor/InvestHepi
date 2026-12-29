@@ -15,6 +15,7 @@ import { chartLabel, type ChartSeries } from "@/lib/chart-words";
 import { ChartMore } from "./chart-more";
 import { PrefsProvider, usePrefs } from "./prefs";
 import type { StockWho } from "./stock-page";
+import { dateFmt, numFmt } from "@/lib/intl";
 
 type Side = { chart: ChartData | null; day: StockDay | null; quote: CurrentQuote | null };
 interface Props {
@@ -64,8 +65,8 @@ function Both({ a, b, lang, w }: Props) {
     );
   const [x, y] = got;
   const lines = x.chart && y.chart && !x.chart.proxy && !y.chart.proxy ? sideBySide(x.chart.bars, exchangeTz(a.symbol), y.chart.bars, exchangeTz(b.symbol)) : null;
-  const move = (n?: number | null) => (n == null ? "–" : new Intl.NumberFormat(langInfo(lang).locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" }).format(n / 100));
-  const times = (n?: number) => (n == null ? "–" : new Intl.NumberFormat(langInfo(lang).locale, { maximumFractionDigits: 1 }).format(n));
+  const move = (n?: number | null) => (n == null ? "–" : numFmt(langInfo(lang).locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" }).format(n / 100));
+  const times = (n?: number) => (n == null ? "–" : numFmt(langInfo(lang).locale, { maximumFractionDigits: 1 }).format(n));
   const rows: [string, string, string][] = [
     [w.about, a.business ?? "–", b.business ?? "–"],
     [w.today, move(x.day?.price?.pct), move(y.day?.price?.pct)],
@@ -121,8 +122,8 @@ function Lines({ d, a, b, lang, w }: { d: Beside; a: string; b: string; lang: La
     const box = e.currentTarget.getBoundingClientRect();
     setAt(Math.max(0, Math.min(d.days.length - 1, Math.round(((e.clientX - box.left) / box.width) * (d.days.length - 1)))));
   };
-  const num = (n: number) => new Intl.NumberFormat(langInfo(lang).locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
-  const dayOf = (d: string) => new Intl.DateTimeFormat(langInfo(lang).locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(d + "T12:00:00Z"));
+  const num = (n: number) => numFmt(langInfo(lang).locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
+  const dayOf = (d: string) => dateFmt(langInfo(lang).locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(d + "T12:00:00Z"));
   const title = w.compareChart.replace("{n}", String(d.days.length));
   const told: ChartSeries[] = ([[a, d.a], [b, d.b]] as const).map(([name, v]) => ({ name, step: "day", percent: true, points: v.map((n, i) => ({ when: dayOf(d.days[i]), value: n, text: num(n) })) }));
   return (

@@ -22,6 +22,7 @@ import { pageMeta } from "@/lib/page-meta";
 import { pageLang } from "@/lib/page-lang";
 import { publicReading } from "@/lib/stories/page";
 import type { TermId } from "@/lib/terms/ids";
+import { numFmt } from "@/lib/intl";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export default async function StartPage(props: Props) {
   const t = makeT(lang);
   const w = guideIn(lang).start;
   const ex = feeExample();
-  const num = (x: number) => new Intl.NumberFormat(langInfo(lang).locale).format(x);
+  const num = (x: number) => numFmt(langInfo(lang).locale).format(x);
   const fill = (s: string) => s.replace("{low}", num(ex.low)).replace("{high}", num(ex.high)).replace("{gap}", num(ex.gap));
   const lessons = LESSONS.map((id) => {
     const l = w.lessons[id];

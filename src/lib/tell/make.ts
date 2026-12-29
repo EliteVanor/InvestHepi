@@ -14,6 +14,7 @@ import { markTerms } from "../terms/match";
 import { conceptSlug } from "../stories/view";
 import { dayWords } from "../vn-day-lines";
 import { TOPICS, tellWords, type Topic } from "./words";
+import { dateFmt, listFmt } from "../intl";
 
 export const TELL_TO = ["friend", "parents", "class"] as const;
 export type TellTo = (typeof TELL_TO)[number];
@@ -111,7 +112,7 @@ export function tell(s: TellStory, t: T, lang: LangCode, now = new Date()): Told
   const w = tellWords(lang);
   const f = dayWords(t, lang);
   const explained = !!s.what.trim();
-  const list = (l: string[]) => new Intl.ListFormat(langInfo(lang).locale, { type: "conjunction" }).format(l);
+  const list = (l: string[]) => listFmt(langInfo(lang).locale, { type: "conjunction" }).format(l);
   const topics = topicsOf(s);
   const seen = new Set<TermId>();
   markTerms([s.title, s.what, s.why, ...s.heads.map((h) => h.title)].join("\n"), finderIn(s.lang), seen, MOST_WORDS);
@@ -150,7 +151,7 @@ export function tell(s: TellStory, t: T, lang: LangCode, now = new Date()): Told
     words,
     questions: questions.slice(0, 2),
     by: outlets.length ? fillIn(w.by, { o: list(outlets) }) : "",
-    date: new Intl.DateTimeFormat(langInfo(lang).locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(Date.parse(s.at) || now.getTime())),
+    date: dateFmt(langInfo(lang).locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(Date.parse(s.at) || now.getTime())),
   };
 }
 

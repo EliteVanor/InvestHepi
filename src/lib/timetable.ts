@@ -117,19 +117,22 @@ export interface Occurrence {
 
 const MIN = 60_000;
 
-function startsOn(dayMs: number): Occurrence[] {
+/** `only`: leave the other items out before any clock is worked out (that is the slow part). */
+function startsOn(dayMs: number, only?: (i: SlotItem) => boolean): Occurrence[] {
   const date = new Date(dayMs).toISOString().slice(0, 10);
   const wd = new Date(dayMs).getUTCDay();
   const out: Occurrence[] = [];
   for (const slot of TIMETABLE) {
     if (!slot.days.includes(wd)) continue;
+    const planned = only ? slot.items.filter(only) : slot.items;
+    if (!planned.length) continue;
     const [h, m] = slot.at.split(":").map(Number);
     // A local slot happens on that local date; the UTC instant moves with summer time.
     const start = slot.tz ? zonedToUtc(date, h * 60 + m, slot.tz).getTime() : dayMs + (h * 60 + m) * MIN;
     // A prediction item doesn't exist on a day its market doesn't trade, or (mid-day) when the session ends less
     // than two hours later (holidays.ts): no run, no "unavailable" note, no late alarm. The occurrence carries
     // only the items that remain, so the scheduler needs no holiday logic.
-    const items = slot.items.filter((i) => {
+    const items = planned.filter((i) => {
       if (!isPred(i)) return true;
       const { market, phase } = predParts(i);
       return runPossible(market, phase, start);
@@ -214,21 +217,21 @@ export function briefingUnitsLeft(now: Date): number {
 }
 
 /**
+ * The first `n` runs after `now` of the items that `only` keeps, which must share one clock: then a later day never starts earlier.
+ * Day by day, and it stops at the answer: a phone worked out two weeks of every market's runs to say one time (V_58).
+ */
+function nextRuns(now: number, days: number, n: number, only: (i: SlotItem) => boolean): Occurrence[] {
+  const out: Occurrence[] = [];
+  for (let day = Math.floor(now / DAY_MS) * DAY_MS - DAY_MS; out.length < n && day <= now + days * DAY_MS; day += DAY_MS) out.push(...startsOn(day, only).filter((o) => o.start > now));
+  return out.slice(0, n);
+}
+
+/**
  * The next prediction runs for a market after `now` (for "next predictions at ..." on the page).
  * Pure, so the browser uses it too.
  */
 export function nextPredictionRuns(market: SlotMarket, now: number, n = 1): { at: number; phase: Phase; tz: string }[] {
-  const out: { at: number; phase: Phase; tz: string }[] = [];
-  for (const o of rawOccurrences(now, now + 8 * DAY_MS)) {
-    if (o.start <= now) continue;
-    for (const i of o.slot.items) {
-      if (!isPred(i)) continue;
-      const p = predParts(i);
-      if (p.market === market) out.push({ at: o.start, phase: p.phase, tz: MARKET_TZ[market] });
-    }
-    if (out.length >= n) break;
-  }
-  return out.slice(0, n);
+  return nextRuns(now, 15, n, (i) => isPred(i) && predParts(i).market === market).map((o) => ({ at: o.start, phase: predParts(o.slot.items[0] as PredItem).phase, tz: MARKET_TZ[market] }));
 }
 
 /**
@@ -237,6 +240,5 @@ export function nextPredictionRuns(market: SlotMarket, now: number, n = 1): { at
  */
 export function nextBriefingRun(section: "world" | "us" | "vn" | "interests", now: number): number | null {
   const item: BriefItem = section === "interests" ? "interests:all" : section;
-  for (const o of rawOccurrences(now, now + 2 * DAY_MS)) if (o.start > now && o.slot.items.includes(item)) return o.start;
-  return null;
+  return nextRuns(now, 2, 1, (i) => i === item)[0]?.start ?? null;
 }

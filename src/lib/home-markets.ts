@@ -1,5 +1,6 @@
 /** V_38: the eleven home markets: the index, the currency, five large companies, and the first guess. Pure and browser-safe. */
 import type { HomeId } from "./home-id";
+import { nameFmt } from "./intl";
 
 export interface HomeMarket {
   /** ISO region, for its name in every language (`marketName`). */
@@ -34,7 +35,7 @@ export const HOME_MARKETS: Record<HomeId, HomeMarket> = {
 export const TAB_OF: Partial<Record<HomeId, "vn" | "us">> = { vn: "vn", us: "us" };
 
 /** The market's name in a language. The browser knows them all; only Hong Kong's long form ("SAR China") is not what people say. */
-export const marketName = (id: HomeId, lang: string): string => new Intl.DisplayNames([lang], { type: "region", style: id === "hk" ? "short" : "long" }).of(HOME_MARKETS[id].region) ?? HOME_MARKETS[id].region;
+export const marketName = (id: HomeId, lang: string): string => nameFmt([lang], { type: "region", style: id === "hk" ? "short" : "long" }).of(HOME_MARKETS[id].region) ?? HOME_MARKETS[id].region;
 
 /** What people at home call them, where that is not the English name. */
 const LOCAL: Record<string, Record<string, string>> = {

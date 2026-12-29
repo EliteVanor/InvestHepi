@@ -10,7 +10,7 @@
  * - Re-themes itself when light/dark changes
  */
 import { isBooleanFlags } from "@/lib/ls-shape";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { IChartApi, ISeriesApi, ISeriesMarkersPluginApi, IPriceLine, SeriesMarker, Time, UTCTimestamp } from "lightweight-charts";
 import type { ChartData, ChartRange } from "@/lib/chart";
 import type { MsgKey } from "@/lib/i18n/core";
@@ -25,6 +25,7 @@ import { dayIn } from "@/lib/dates";
 import { chartLabel, ownNumber, stepOf, type ChartSeries } from "@/lib/chart-words";
 import { storyDots } from "@/lib/story-dots";
 import { ChartMore, ChartMoreWait } from "./chart-more";
+import { dateFmt } from "@/lib/intl";
 
 const RANGES: ChartRange[] = ["1d", "5d", "1mo", "6mo", "1y"];
 const OPTS_KEY = "ih-chart";
@@ -139,7 +140,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
   const tz = exchangeTz(symbol);
   const fmtTime = useCallback(
     (sec: number, withDate: boolean) =>
-      new Intl.DateTimeFormat(locale, {
+      dateFmt(locale, {
         timeZone: tz,
         ...(withDate ? { month: "short", day: "numeric" } : {}),
         ...(range === "6mo" || range === "1y" ? { year: "2-digit" } : { hour: "numeric", minute: "2-digit" }),
@@ -251,7 +252,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
             const date = new Date(time * 1000);
             const opts: Intl.DateTimeFormatOptions =
               type === 0 ? { year: "numeric" } : type === 1 ? { month: "short" } : type === 2 ? { month: "short", day: "numeric" } : { hour: "numeric", minute: "2-digit" };
-            return new Intl.DateTimeFormat(locale, { timeZone: tz, ...opts }).format(date);
+            return dateFmt(locale, { timeZone: tz, ...opts }).format(date);
           },
         },
       });
@@ -346,7 +347,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
   const sessionLabel = data
     ? session === dayOf(Date.now() / 1000)
       ? t("chart.today")
-      : new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(new Date(`${session}T12:00:00Z`))
+      : dateFmt(locale, { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(new Date(`${session}T12:00:00Z`))
     : "";
   const rangeChg = !hover && range !== "1d" && data?.rangeChangePct != null ? data.rangeChangePct : null;
   const ext = !hover ? q?.extended : undefined;
@@ -359,13 +360,15 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
         : data.shapeVia
           ? t("chart.shape", { etf: data.shapeVia })
           : (q?.dailyOnly ?? data.dailyOnly)
-            ? t("strip.closeOf", { date: new Intl.DateTimeFormat(locale, { timeZone: tz, day: "numeric", month: "short" }).format(new Date(asOf * 1000)) })
+            ? t("strip.closeOf", { date: dateFmt(locale, { timeZone: tz, day: "numeric", month: "short" }).format(new Date(asOf * 1000)) })
             : "";
 
   // The line for somebody who cannot see it (V_43). A stand-in's prices are never told as the symbol's own: only its change.
-  const told: ChartSeries | null = data && !proxyVia && data.bars.length > 1 ? { step: stepOf(data.bars.map((b) => b.t)), percent: true, points: data.bars.map((b) => ({ when: fmtTime(b.t, range !== "1d" || !!data.dailyOnly), value: b.c, text: ownNumber(lang, b.c, fmtPrice(b.c, priceDigits(symbol, b.c))) })) } : null;
+  // Every bar is written out, so only when the answer changes: not at each move of a finger over the chart (V_58).
+  const told = useMemo<ChartSeries | null>(() => (data && !proxyVia && data.bars.length > 1 ? { step: stepOf(data.bars.map((b) => b.t)), percent: true, points: data.bars.map((b) => ({ when: fmtTime(b.t, range !== "1d" || !!data.dailyOnly), value: b.c, text: ownNumber(lang, b.c, fmtPrice(b.c, priceDigits(symbol, b.c))) })) } : null), [data, proxyVia, symbol, lang, fmtTime]);
   const title = `${symLabel(symbol)}, ${rangeLabel[range]}`;
-  const inWords = told ? chartLabel(t, lang, title, [told]) : proxyVia ? `${title}: ${fmtPct(chgPct)}, ${viaText(proxyVia)}` : title;
+  const toldWords = useMemo(() => (told ? chartLabel(t, lang, title, [told]) : ""), [told, t, lang, title]);
+  const inWords = told ? toldWords : proxyVia ? `${title}: ${fmtPct(chgPct)}, ${viaText(proxyVia)}` : title;
 
   return (
     <div className="chart">
@@ -395,7 +398,7 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
           {data && (
             <span className="chart-live">
               <span className={`dot ${isLive ? "live" : ""}`} />
-              {isLive ? t("chart.live") : stale ? t("chart.delayed") : t("chart.asOf", { t: new Intl.DateTimeFormat(locale, { timeZone: tz, month: "short", day: "numeric", ...(data.dailyOnly ? {} : { hour: "numeric", minute: "2-digit" }) }).format(new Date(asOf * 1000)) })}
+              {isLive ? t("chart.live") : stale ? t("chart.delayed") : t("chart.asOf", { t: dateFmt(locale, { timeZone: tz, month: "short", day: "numeric", ...(data.dailyOnly ? {} : { hour: "numeric", minute: "2-digit" }) }).format(new Date(asOf * 1000)) })}
             </span>
           )}
         </div>

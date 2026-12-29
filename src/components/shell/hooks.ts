@@ -13,6 +13,7 @@ import type { T } from "@/lib/i18n/core";
 import { readStoryLink, type StoryLink } from "@/lib/stories/link";
 import type { StoryCard } from "@/lib/stories/types";
 import { SECTION_IDS, type Digest, type SectionId } from "@/lib/types";
+import { dateFmt } from "@/lib/intl";
 
 export type Api = <R = unknown>(url: string, init?: RequestInit) => Promise<R>;
 
@@ -245,7 +246,7 @@ export function refreshState(account: Account, tab: SectionId, t: T, lang: strin
   const quota = account.refresh ?? null;
   const waitUntil = !account.admin && quota?.nextAt && new Date(quota.nextAt) > now ? quota.nextAt : null;
   const blocked = !account.admin && !!quota && (quota.left <= 0 || !!waitUntil);
-  const clock = (iso: string) => new Intl.DateTimeFormat(lang, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: tz }).format(new Date(iso));
+  const clock = (iso: string) => dateFmt(lang, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: tz }).format(new Date(iso));
   const waitText = waitUntil ? t("refresh.waitUntil", { time: clock(waitUntil) }) : null;
   const limitText = t("refresh.limit", { limit: quota?.limit ?? 5 });
   const title = account.admin

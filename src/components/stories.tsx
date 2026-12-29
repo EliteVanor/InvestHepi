@@ -18,7 +18,6 @@ import { calmStories } from "@/lib/reading";
 import { cardMembers, conceptSlug, fillOf, marketChange, moveDay, storyDomId } from "@/lib/stories/view";
 import type { StoryCard } from "@/lib/stories/types";
 import type { Digest, Quote } from "@/lib/types";
-import { nextBriefingRun } from "@/lib/timetable";
 import { IconArrow, IconEye, IconGlobe, IconHistory, IconNews, IconSparkles } from "./Icons";
 import { useAccount } from "./account";
 import { symName } from "./labels";
@@ -34,9 +33,12 @@ import { focusStory } from "./story-links";
 import { StoryTools } from "./story-tools";
 import { useStoryMarks } from "./story-marks";
 import { cutPieces, Marked, useMarks, useTermSheet, type OpenTerm } from "./terms";
+import { dateFmt } from "@/lib/intl";
 
 const loadPast = () => import("./story-past").then((m) => m.Past);
 const Past = optionalPart(loadPast);
+/** One short sentence at the end of a paragraph; it is here long before a reader is. */
+const NextUpdate = optionalPart(() => import("./next-update").then((m) => m.NextUpdate));
 const ReportForm = optionalPart(() => import("./report-form").then((m) => m.ReportForm), undefined, PartMissing);
 /** Below every story, so it comes with its own file. */
 const QuickCheck = optionalPart(() => import("./quick-check").then((m) => m.QuickCheck));
@@ -113,7 +115,7 @@ function Story({ card, startOpen, mark, digest, quotes, onTicker, onAsk, canSimp
   );
   const days = card.markets.map((m) => moveDay(quotes.find((q) => q.symbol === m.symbol)) ?? card.explainedAt.slice(0, 10));
   const oneDay = new Set(days).size === 1 ? days[0] : null;
-  const day = (d: string) => new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(d));
+  const day = (d: string) => dateFmt(langInfo(lang).locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(d));
   return (
     <article className="card story" id={storyDomId(card.id)} data-place={card.id} tabIndex={-1} aria-labelledby={`${storyDomId(card.id)}-h`}>
       <div className="story-tags">
@@ -293,7 +295,7 @@ function Sources({ card, digest }: { card: StoryCard; digest: Digest }) {
 /** `page`: the story is older than this card, and its own page has every step. */
 function SoFar({ card, page }: { card: StoryCard; page?: string }) {
   const { t, timeAt, lang, tz } = usePrefs();
-  const day = (at: string) => new Intl.DateTimeFormat(langInfo(lang).locale, { month: "short", day: "numeric", timeZone: tz }).format(new Date(at));
+  const day = (at: string) => dateFmt(langInfo(lang).locale, { month: "short", day: "numeric", timeZone: tz }).format(new Date(at));
   const earlier = card.earlier ?? [];
   if (!earlier.length && !page) return null;
   return (
@@ -330,12 +332,11 @@ function CaughtUp({ digest }: { digest: Digest }) {
   const { t, timeAt } = usePrefs();
   const cards = [...(digest.stories ?? []), ...(digest.plainStories ?? [])];
   const outlets = new Set(cards.flatMap((c) => c.outlets)).size;
-  const next = digest.noMemory ? null : nextBriefingRun(digest.section, Date.now()); // without the database the timetable rests
   return (
     <p className="story-done" role="note" data-place="end">
       <b>{t("story.done")}</b> {t("story.doneCount", { n: cards.length, m: outlets })}{" "}
       {t("story.doneUpdated", { time: timeAt(digest.generatedAt, { date: Date.now() - Date.parse(digest.generatedAt) > 12 * 3600_000 }) })}
-      {next ? ` ${t("story.doneNext", { time: timeAt(next) })}` : ""}
+      {!digest.noMemory && <NextUpdate section={digest.section} />} {/* without the database the timetable rests */}
       <DayLink section={digest.section} />
     </p>
   );

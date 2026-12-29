@@ -10,6 +10,7 @@ import { isWeekend, localNow, nextTradingDay } from "../markets";
 import { moodAsText, type MoodGauge } from "../mood";
 import { technicalsAsText, type Technicals } from "../technicals";
 import type { CalendarEvent, Interest, NewsItem, Quote, SectionId } from "../types";
+import { dateFmt } from "../intl";
 
 export interface PromptInput {
   section: SectionId;
@@ -102,7 +103,7 @@ export function buildSystemPrompt(input: PromptInput, opts: PromptOptions): stri
 }
 
 function etParts(d: Date) {
-  return new Intl.DateTimeFormat("en-US", {
+  return dateFmt("en-US", {
     timeZone: "America/New_York",
     weekday: "long",
     year: "numeric",
@@ -117,7 +118,7 @@ function etParts(d: Date) {
 /** The next trading day by name and date: "tomorrow" is wrong on every Friday and before every holiday (V_57). */
 const nextSession = (date: string, tz: string) => {
   const day = nextTradingDay(date, tz);
-  return `next session ${new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`))} ${day}`;
+  return `next session ${dateFmt("en-US", { weekday: "long", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`))} ${day}`;
 };
 
 /** Ho Chi Minh City exchange (HOSE): 9:00-11:30 and 13:00-14:45 ICT (UTC+7), ATC auction 14:30-14:45. */
@@ -178,7 +179,7 @@ export function buildUserPrompt(p: PromptInput, opts: PromptOptions): string {
 
   const clock =
     p.section === "vn"
-      ? `Now: ${new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh", weekday: "long", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(p.now)} ICT (${vnMarketPhase(p.now)}). US: ${marketPhase(p.now)}.`
+      ? `Now: ${dateFmt("en-GB", { timeZone: "Asia/Ho_Chi_Minh", weekday: "long", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(p.now)} ICT (${vnMarketPhase(p.now)}). US: ${marketPhase(p.now)}.`
       : `Now: ${etParts(p.now)} ET (${marketPhase(p.now)}).`;
   return `${clock}
 Section: ${p.section.toUpperCase()}, covering ${SECTION_FOCUS[p.section]}.

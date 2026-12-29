@@ -5,6 +5,7 @@
 import type { T } from "./i18n";
 import { langInfo, type LangCode } from "./languages";
 import { oneStop } from "./one-stop";
+import { numFmt } from "./intl";
 
 /** One point as the reader sees it: when, and its value as written on the page. */
 export interface ChartPoint {
@@ -29,7 +30,7 @@ export interface ChartSeries {
 /** A price written as on the page (1,658.13), in the reader's own way (1.658,13): a sentence never mixes the two, and a voice reads it right. */
 export function ownNumber(lang: LangCode, value: number, shown: string): string {
   const digits = (shown.split(".")[1] ?? "").length;
-  return new Intl.NumberFormat(langInfo(lang).locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+  return numFmt(langInfo(lang).locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
 }
 
 /** Below this the start and the end are "about the same". */
@@ -49,7 +50,7 @@ export function chartWords(t: T, lang: LangCode, s: ChartSeries): string[] {
   const p = s.points;
   if (p.length < 2) return [];
   const { locale } = langInfo(lang);
-  const pct = (n: number, sign: boolean) => new Intl.NumberFormat(locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: sign ? "exceptZero" : "never" }).format(n / 100);
+  const pct = (n: number, sign: boolean) => numFmt(locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: sign ? "exceptZero" : "never" }).format(n / 100);
   const [first, last] = [p[0], p.at(-1)!];
   const { hi, lo } = ends(p);
   const at = (x: ChartPoint) => ({ v: x.text, d: x.when });

@@ -10,6 +10,7 @@ import { linkSection } from "@/lib/stories/link";
 import { pageLang } from "@/lib/page-lang";
 import { publicReading, readStory } from "@/lib/stories/page";
 import { clip } from "@/lib/stories/view";
+import { dateFmt } from "@/lib/intl";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ section:
   const { card } = r.view;
   const t = makeT(lang);
   const title = clip(card.title, 130);
-  const date = new Intl.DateTimeFormat(langInfo(lang).locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(card.explainedAt));
+  const date = dateFmt(langInfo(lang).locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(card.explainedAt));
   const n = card.outlets.length;
   return new ImageResponse(
     (

@@ -18,6 +18,7 @@ import { langInfo, type LangCode } from "@/lib/languages";
 import { pageMeta } from "@/lib/page-meta";
 import { pageLang } from "@/lib/page-lang";
 import { publicReading } from "@/lib/stories/page";
+import { dateFmt, nameFmt } from "@/lib/intl";
 
 export const dynamic = "force-dynamic";
 
@@ -70,8 +71,8 @@ export default async function SafePage(props: Props) {
   const t = makeT(lang);
   const w = guideIn(lang).safe;
   const { locale } = langInfo(lang);
-  const names = new Intl.DisplayNames([locale], { type: "region" });
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(LISTED_ON));
+  const names = nameFmt([locale], { type: "region" });
+  const date = dateFmt(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(LISTED_ON));
   const { first, rest } = officesFor(lang);
   const country = (o: Office) => <Country key={o.region} office={o} w={w} name={names.of(o.region) ?? o.region} />;
   return (

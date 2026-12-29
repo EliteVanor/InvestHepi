@@ -13,6 +13,7 @@ import type { LikeToday } from "./long/math";
 import { likeLine } from "./long/like-line";
 import type { TermId } from "./terms/ids";
 import { oneStop } from "./one-stop";
+import { dateFmt, numFmt } from "./intl";
 
 export type HomePart = "index" | "money" | "companies" | "news";
 /** How today's move compares with the days before it. `usual`: the size three in four of them stayed within, when this one did too. */
@@ -64,11 +65,11 @@ export function homeClock(id: HomeId, now: Date | number): HomeClock {
 
 /** Full stops that meet ("Dec. 22." at the end of a sentence). */
 export const sayWith = (t: T) => (key: MsgKey, vars?: Record<string, string | number>) => oneStop(t(key, vars));
-const pct = (n: number, locale: string, sign = false) => new Intl.NumberFormat(locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, ...(sign ? { signDisplay: "exceptZero" as const } : {}) }).format(n / 100);
+const pct = (n: number, locale: string, sign = false) => numFmt(locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, ...(sign ? { signDisplay: "exceptZero" as const } : {}) }).format(n / 100);
 /** "+1.2%", with the plus; 0.0% has no sign. */
 export const signed = (n: number, lang: LangCode) => pct(n, langInfo(lang).locale, true);
 export const tone = (n: number): "up" | "down" | "" => (Math.abs(n) < FLAT ? "" : n > 0 ? "up" : "down");
-export const homeDate = (date: string, lang: LangCode) => new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+export const homeDate = (date: string, lang: LangCode) => dateFmt(langInfo(lang).locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 
 export interface HomeLine {
   id: "index" | "money";
@@ -91,7 +92,7 @@ export function homeLines(d: HomeDay, t: T, lang: LangCode, now: number): HomeLi
     // A copy kept for days without a network is not "today" any more.
     const live = d.index.live && session === localNow(now, HOME_MARKETS[d.market].tz).date;
     const name = localName(symbol, symLabel(symbol), lang);
-    const level = new Intl.NumberFormat(locale, { maximumFractionDigits: price >= 1000 ? 0 : 2 }).format(price);
+    const level = numFmt(locale, { maximumFractionDigits: price >= 1000 ? 0 : 2 }).format(price);
     const text = [say(`home.${way(changePct)}${live ? "Now" : ""}` as MsgKey, { name, move: pct(Math.abs(changePct), locale), level, day: homeDate(session, lang) })];
     if (like) text.push(likeLine(like, changePct, t));
     else if (c) text.push(c.usual != null ? say("home.usual", { k: c.k, n: c.n, usual: pct(c.usual, locale) }) : say("home.big", { k: c.k, n: c.n }));
@@ -103,7 +104,7 @@ export function homeLines(d: HomeDay, t: T, lang: LangCode, now: number): HomeLi
   const money = HOME_MARKETS[d.market].money;
   if (d.money && money) {
     const { value, changePct, date, source } = d.money;
-    const cash = (n: number, currency: string, digits: number) => new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: "name", minimumFractionDigits: Math.min(digits, 2), maximumFractionDigits: digits }).format(n);
+    const cash = (n: number, currency: string, digits: number) => numFmt(locale, { style: "currency", currency, currencyDisplay: "name", minimumFractionDigits: Math.min(digits, 2), maximumFractionDigits: digits }).format(n);
     // Up to four digits where a hundredth is a big step (1.2772 dollars), and none the source does not have (1.07); dong and won need none.
     const digits = value >= 1000 ? 0 : value >= 50 ? 2 : value >= 2 ? 3 : 4;
     const v = cash(value, money.in, digits);

@@ -7,6 +7,7 @@ import type { Found, Group, Row } from "@/lib/find/types";
 import { langInfo } from "@/lib/languages";
 import type { SearchHit } from "@/lib/search";
 import { symLabel } from "@/lib/symbols";
+import { dateFmt } from "@/lib/intl";
 
 export const flatRows = (f: Found | null): Row[] => (f ? [...f.groups.flatMap((g) => g.rows), ...f.closest] : []);
 export const goTo = (r: Row) => (r.away ? window.open(r.href, "_blank", "noopener,noreferrer") : window.location.assign(r.href));
@@ -115,12 +116,12 @@ function Line({ r, on, hover, p, locale }: { r: Row; on: boolean; hover: () => v
 
 /** "14:05" today, "Dec 22" before. */
 function when(iso: string, locale: string, timeZone: string) {
-  const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone }).format(d);
+  const day = (d: Date) => dateFmt("en-CA", { timeZone }).format(d);
   const d = new Date(iso);
-  return new Intl.DateTimeFormat(locale, day(d) === day(new Date()) ? { timeZone, hour: "2-digit", minute: "2-digit" } : { timeZone, day: "numeric", month: "short" }).format(d);
+  return dateFmt(locale, day(d) === day(new Date()) ? { timeZone, hour: "2-digit", minute: "2-digit" } : { timeZone, day: "numeric", month: "short" }).format(d);
 }
 /** A calendar row says its date; a day says what its page holds. */
 function dayLine(r: Row, p: Props, locale: string) {
-  if (r.id === r.date) return r.date! > new Intl.DateTimeFormat("en-CA", { timeZone: p.tz }).format(new Date()) ? p.w.dayNext : p.w.dayPast;
-  return new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(new Date(`${r.date}T12:00:00Z`));
+  if (r.id === r.date) return r.date! > dateFmt("en-CA", { timeZone: p.tz }).format(new Date()) ? p.w.dayNext : p.w.dayPast;
+  return dateFmt(locale, { dateStyle: "full", timeZone: "UTC" }).format(new Date(`${r.date}T12:00:00Z`));
 }

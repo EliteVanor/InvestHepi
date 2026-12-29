@@ -25,6 +25,7 @@ import { LocalTime } from "./story-page";
 import { ThreadSteps, type ThreadWords } from "./thread-steps";
 import { fillIn as fill } from "@/lib/one-stop";
 import { dataOf, useAsk } from "./use-ask";
+import { dateFmt, numFmt } from "@/lib/intl";
 
 /** What the server tells the browser about the company. */
 export interface StockWho {
@@ -49,8 +50,8 @@ interface Props {
 const AGAIN_MS = 60_000;
 /** A sentence that may already end in a short date's full stop ("22. Dez."). */
 const end = (s: string, lang: LangCode) => (s.endsWith(".") ? s : lang === "ja" || lang === "zh" ? `${s}。` : `${s}.`);
-const plainDay = (d: string, lang: LangCode, year = false) => new Intl.DateTimeFormat(langInfo(lang).locale, { ...(year ? {} : { weekday: "short" as const }), day: "numeric", month: "short", ...(year ? { year: "numeric" as const } : {}), timeZone: "UTC" }).format(new Date(d + "T12:00:00Z"));
-const pctOf = (x: number, lang: LangCode) => new Intl.NumberFormat(langInfo(lang).locale, { style: "percent", maximumFractionDigits: 0 }).format(x);
+const plainDay = (d: string, lang: LangCode, year = false) => dateFmt(langInfo(lang).locale, { ...(year ? {} : { weekday: "short" as const }), day: "numeric", month: "short", ...(year ? { year: "numeric" as const } : {}), timeZone: "UTC" }).format(new Date(d + "T12:00:00Z"));
+const pctOf = (x: number, lang: LangCode) => numFmt(langInfo(lang).locale, { style: "percent", maximumFractionDigits: 0 }).format(x);
 const tone = (n: number) => (Math.abs(n) < 0.005 ? "flat" : n > 0 ? "up" : "down");
 const legName = (t: T, l: Leg) => ((SECTOR_INDEXES as readonly string[]).includes(l.symbol) ? sectorName(t, l.symbol as SectorId) : symLabel(l.symbol));
 
@@ -180,7 +181,7 @@ function LegRow({ name, note, pct, own, lang }: { name: string; note?: string; p
     </li>
   );
 }
-const movePct = (n: number, lang: LangCode) => new Intl.NumberFormat(langInfo(lang).locale, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" }).format(n / 100).replace(/^-/, "−");
+const movePct = (n: number, lang: LangCode) => numFmt(langInfo(lang).locale, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" }).format(n / 100).replace(/^-/, "−");
 
 type Fmt = ReturnType<typeof dayWords>;
 /** Under a hundredth of what changed hands, "bought more" says nothing. */
@@ -192,7 +193,7 @@ function flowLine(flow: NonNullable<StockDay["flow"]>, w: StockWords, f: Fmt): s
   return `${fill(line, { n: flow.days.length, v: f.dong(flow.net) })}${gaps ? ` ${gaps === 1 ? w.gap1 : fill(w.gaps, { n: gaps })}` : ""}`;
 }
 /** "100%" only when it is: 99.6% of the limit still leaves room. */
-const roomText = (p: number, lang: LangCode) => new Intl.NumberFormat(langInfo(lang).locale, { style: "percent", maximumFractionDigits: p > 99 && p < 100 ? 1 : 0, roundingMode: "floor" } as Intl.NumberFormatOptions).format(p / 100);
+const roomText = (p: number, lang: LangCode) => numFmt(langInfo(lang).locale, { style: "percent", maximumFractionDigits: p > 99 && p < 100 ? 1 : 0, roundingMode: "floor" } as Intl.NumberFormatOptions).format(p / 100);
 
 /* ------------------------------------------------------------- news */
 
@@ -306,7 +307,7 @@ function Dates({ day, today, lang, w, t }: { day: StockDay; today: string; lang:
   const f = dayWords(t, lang);
   const ahead = (d: StockDate) => d.date >= today || (!!d.to && d.to >= today);
   const rows = [...day.dates.filter(ahead).sort((a, b) => a.date.localeCompare(b.date)), ...day.dates.filter((d) => !ahead(d))];
-  const n = (x?: number) => new Intl.NumberFormat(langInfo(lang).locale, { maximumFractionDigits: 2 }).format(x ?? 0);
+  const n = (x?: number) => numFmt(langInfo(lang).locale, { maximumFractionDigits: 2 }).format(x ?? 0);
   const text = (d: StockDate): [string, string] => {
     const buy = d.date > today;
     const paid = d.kind === "cash" && d.to ? fill(w.paid, { d: plainDay(d.to, lang, true) }) : "";
@@ -343,7 +344,7 @@ function Dates({ day, today, lang, w, t }: { day: StockDay; today: string; lang:
 
 function Ratios({ r, lang, w, t }: { r: NonNullable<StockDay["ratios"]>; lang: LangCode; w: StockWords; t: T }) {
   const f = dayWords(t, lang);
-  const x = (n: number) => new Intl.NumberFormat(langInfo(lang).locale, { maximumFractionDigits: 1 }).format(n);
+  const x = (n: number) => numFmt(langInfo(lang).locale, { maximumFractionDigits: 1 }).format(n);
   const rows: [string, string, string][] = [];
   if (r.cap != null) rows.push([w.cap, f.dong(r.cap), w.capIs]);
   if (r.pe != null) rows.push([w.pe, x(r.pe), fill(w.peIs, { n: x(r.pe) })]);

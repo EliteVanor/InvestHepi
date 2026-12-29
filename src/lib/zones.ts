@@ -4,25 +4,19 @@
  * Charts and the open/closed pill stay in the exchange's own time; everything else follows the setting.
  */
 import { MARKET_CITY } from "./markets";
+import { dateFmt } from "./intl";
 
 /** Quick picks shown first in the setting (then the full list). */
 export const QUICK_ZONES = ["Asia/Ho_Chi_Minh", "America/New_York", "UTC"] as const;
 
-const valid = new Map<string, boolean>();
 export function isZone(v: unknown): v is string {
   if (typeof v !== "string" || !v || v.length > 64) return false;
   if (v === "auto") return true;
-  let ok = valid.get(v);
-  if (ok === undefined) {
-    try {
-      new Intl.DateTimeFormat("en-US", { timeZone: v });
-      ok = true;
-    } catch {
-      ok = false;
-    }
-    valid.set(v, ok);
+  try {
+    return !!dateFmt("en-US", { timeZone: v });
+  } catch {
+    return false;
   }
-  return ok;
 }
 
 export function deviceZone(): string {
@@ -73,7 +67,7 @@ export function zoneCity(tz: string): string {
 /** The zone's UTC offset at `at`, e.g. "UTC+7" (for the setting's list). */
 export function zoneOffset(tz: string, at: Date | number = Date.now()): string {
   try {
-    const p = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "shortOffset" }).formatToParts(at);
+    const p = dateFmt("en-US", { timeZone: tz, timeZoneName: "shortOffset" }).formatToParts(at);
     const v = p.find((x) => x.type === "timeZoneName")?.value ?? "GMT";
     return v.replace("GMT", "UTC").replace(/^UTC$/, "UTC±0");
   } catch {
@@ -84,18 +78,18 @@ export function zoneOffset(tz: string, at: Date | number = Date.now()): string {
 /** Same local wall clock in two zones right now (Hanoi vs your time)? Then one label is enough. */
 export function sameClock(a: string, b: string, at: Date | number = Date.now()): boolean {
   if (a === b) return true;
-  const f = (tz: string) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(at);
+  const f = (tz: string) => dateFmt("en-GB", { timeZone: tz, day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(at);
   return f(a) === f(b);
 }
 
 /** "08:15" in `tz` (24-hour clock is clearer across the 8 languages). */
 export function clockIn(at: Date | number | string, tz: string, locale = "en-GB"): string {
-  return new Intl.DateTimeFormat(locale, { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(at));
+  return dateFmt(locale, { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(at));
 }
 
 /** "Mon 14:45" (or "Mon, Nov 23 14:45" with `date`) in `tz`. */
 export function dayClockIn(at: Date | number | string, tz: string, locale: string, date = false): string {
   const d = new Date(at);
-  const day = new Intl.DateTimeFormat(locale, { timeZone: tz, weekday: "short", ...(date ? { month: "short", day: "numeric" } : {}) }).format(d);
+  const day = dateFmt(locale, { timeZone: tz, weekday: "short", ...(date ? { month: "short", day: "numeric" } : {}) }).format(d);
   return `${day} ${clockIn(d, tz)}`;
 }

@@ -26,6 +26,7 @@ import { STOCK_WORDS } from "@/lib/stock/words";
 import { pageLang } from "@/lib/page-lang";
 import { publicReading } from "@/lib/stories/page";
 import { exchangeTz } from "@/lib/symbols";
+import { dateFmt } from "@/lib/intl";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -104,7 +105,7 @@ export default async function CompanyPage(props: Props) {
     );
   const it = r.who;
   const what = industryOf(it, lang);
-  const day = (d: string) => new Intl.DateTimeFormat(langInfo(lang).locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(d + "T12:00:00Z"));
+  const day = (d: string) => dateFmt(langInfo(lang).locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(d + "T12:00:00Z"));
   const now = new Date();
   const brief = (x: Who) => ({ symbol: x.symbol, name: x.name, company: x.kind === "company", vn: x.symbol.endsWith(".VN"), us: exchangeTz(x.symbol) === "America/New_York", business: industryOf(x, lang)?.[0] });
   return (

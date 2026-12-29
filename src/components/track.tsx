@@ -22,12 +22,13 @@ import { useToast } from "./toast";
 import { langInfo } from "@/lib/languages";
 import { chartLabel, type ChartSeries } from "@/lib/chart-words";
 import { ChartMore } from "./chart-more";
+import { dateFmt } from "@/lib/intl";
 
 const pctOf = (x: number | null | undefined) => (x == null ? "–" : `${Math.round(x * 100)}%`);
 
 /** When a call was made: "Before market", "Mid-day" or, for weekly calls, "Week from Wed". Calls before v18 count as before market. */
 function madeLabel(t: ReturnType<typeof usePrefs>["t"], lang: string, c: { id: string; phase?: string; date: string }) {
-  if (c.id.endsWith(":w")) return t("track.weekFrom", { day: new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(new Date(c.date + "T12:00:00Z")) });
+  if (c.id.endsWith(":w")) return t("track.weekFrom", { day: dateFmt(lang, { weekday: "short", timeZone: "UTC" }).format(new Date(c.date + "T12:00:00Z")) });
   return t((c.phase ?? (c.id.endsWith(":m") ? "mid" : "pre")) === "mid" ? "pred.mid" : "pred.pre");
 }
 
@@ -66,7 +67,7 @@ export function TrackSheet({ onClose, section = "interests" }: { onClose: () => 
   }, [api, sec, market]);
   const v: CategoryStats | null = s ? (view === "all" ? s : s.categories?.[view] ?? s) : null;
   const viewLabel = (x: View) => (x === "pre" ? t("pred.pre") : x === "mid" ? t("pred.mid") : x === "week" ? t("track.cat.week") : t("track.cat.all"));
-  const fmtDate = (iso: string) => new Intl.DateTimeFormat(lang, { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
+  const fmtDate = (iso: string) => dateFmt(lang, { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
   const callLabel = (c: Pick<Call, "direction" | "action">) => (
     <span className={c.direction}>
       {arrow(c.direction)} {t(`act.${c.action}` as MsgKey)}
@@ -161,7 +162,7 @@ export function TrackSheet({ onClose, section = "interests" }: { onClose: () => 
                     </div>
                     <div className="tr-sub">
                       <span className="tr-made">{madeLabel(t, lang, c)}</span> · {marketTime(c.madeAt, exchangeTz(c.ticker), { day: c.id.endsWith(":w") })}
-                      {!c.closed && !c.expired && <> · {t("track.gradedClose", { when: new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date((c.gradedOn ?? c.endDate ?? c.date) + "T12:00:00Z")) })}</>}
+                      {!c.closed && !c.expired && <> · {t("track.gradedClose", { when: dateFmt(lang, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date((c.gradedOn ?? c.endDate ?? c.date) + "T12:00:00Z")) })}</>}
                       {c.closed && <> · {t("track.closedHint")}</>}
                       {c.expired && <> · {t("track.expiredHint")}</>}
                       {c.noLiveBase && !c.closed && !c.expired && <> · {t("track.uncountedOne")}</>}
@@ -334,7 +335,7 @@ function EquityChart({ equity }: { equity: CategoryStats["equity"] }) {
   const path = (key: "ai" | "hold") => equity.map((e, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(e[key]).toFixed(1)}`).join(" ");
   const lastP = equity.at(-1)!;
   const locale = langInfo(lang).locale;
-  const day = (d: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${d.slice(0, 10)}T12:00:00Z`));
+  const day = (d: string) => dateFmt(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${d.slice(0, 10)}T12:00:00Z`));
   const title = t("track.followed");
   const told: ChartSeries[] = (["ai", "hold"] as const).map((k) => ({ name: t(`track.${k}`), step: "point", points: equity.map((e) => ({ when: day(e.date), value: e[k], text: fmtPct(e[k], 1) })) }));
   return (

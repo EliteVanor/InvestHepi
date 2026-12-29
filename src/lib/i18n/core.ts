@@ -5,6 +5,7 @@
  */
 import { langInfo, type LangCode } from "../languages";
 import type { Dict, MsgKey } from "./en";
+import { relFmt } from "../intl";
 
 export type { Dict, MsgKey };
 
@@ -21,7 +22,7 @@ export function translator(d: Dict, en: Dict): T {
 
 export function relTime(iso: string, lang: LangCode): string {
   const diff = (new Date(iso).getTime() - Date.now()) / 1000;
-  const rtf = new Intl.RelativeTimeFormat(langInfo(lang).locale, { numeric: "auto", style: "short" });
+  const rtf = relFmt(langInfo(lang).locale, { numeric: "auto", style: "short" });
   const abs = Math.abs(diff);
   if (abs < 60) return rtf.format(0, "second");
   if (abs < 3600) return rtf.format(Math.round(diff / 60), "minute");

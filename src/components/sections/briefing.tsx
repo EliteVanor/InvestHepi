@@ -12,6 +12,7 @@ import { symName } from "../labels";
 import { usePrefs } from "../prefs";
 import { shareText } from "../share";
 import { ListeningCtx } from "../story-tools";
+import { numFmt } from "@/lib/intl";
 
 
 /* -------------------------------------------------------------- Briefing */
@@ -47,7 +48,7 @@ export function steadyText(d: Digest, quotes: Quote[], t: ReturnType<typeof useP
   const q = CALM_INDEX[d.section].flatMap((s) => quotes.filter((x) => x.symbol === s)).at(0);
   const s = steadyMove(q);
   if (!q || !s) return null;
-  const pct = (n: number) => new Intl.NumberFormat(lang, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n / 100);
+  const pct = (n: number) => numFmt(lang, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n / 100);
   const name = `${symName(t, q.symbol)}${q.proxy ? ` (${t("strip.viaShort", { etf: q.proxy })})` : ""}`;
   return t("calm.steady", { name, move: pct(s.move), usual: pct(s.usual), k: s.within, n: s.days });
 }

@@ -13,12 +13,13 @@ import { langInfo } from "@/lib/languages";
 import { calTitle, calWhen } from "./calendar-labels";
 import { groupName } from "./labels";
 import { ScenarioCases } from "./cards";
+import { dateFmt } from "@/lib/intl";
 
 /** Full-screen, one-idea-per-card walk through the briefing. Tap, swipe or use the arrow keys. */
 export function CatchUp({ digest, calls: outlook = [], calendar, quotes = [], onClose, onAsk }: { digest: Digest; calls?: Outlook[]; calendar: CalendarEvent[]; quotes?: Quote[]; onClose: () => void; onAsk: () => void }) {
   const { t, lang } = usePrefs();
   const a = digest.analysis;
-  const fmtDay = useMemo(() => new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }), [lang]);
+  const fmtDay = useMemo(() => dateFmt(langInfo(lang).locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }), [lang]);
 
   const cards = useMemo(() => {
     const list: { key: string; kicker: string; body: ReactNode }[] = [];

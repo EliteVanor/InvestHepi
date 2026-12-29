@@ -4,6 +4,7 @@
  * nobody says what they read, such as the preview a chat app makes. `lang` in an address is a choice: it always wins.
  */
 import { isLang, type LangCode } from "./languages";
+import { nameFmt } from "./intl";
 
 export type LangQuery = { lang?: string | string[]; hl?: string | string[] };
 
@@ -29,4 +30,4 @@ export function linkToSend(address: string, lang: string): string {
   return u.origin === "http://x" ? path : `${u.origin}${path}`;
 }
 /** A language's name in another: "Vietnamese" for an English reader. */
-export const langName = (lang: string, inLang: string): string => new Intl.DisplayNames([inLang], { type: "language" }).of(lang) ?? lang;
+export const langName = (lang: string, inLang: string): string => nameFmt([inLang], { type: "language" }).of(lang) ?? lang;
