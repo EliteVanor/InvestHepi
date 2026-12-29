@@ -52,6 +52,7 @@ export interface OldDay {
   planned: CalendarEvent[];
   shut: ReturnType<typeof shutOn>["shut"];
   early: ReturnType<typeof shutOn>["early"];
+  late: ReturnType<typeof shutOn>["late"];
 }
 
 /** The date in an address, or null when it is no day we could know anything about. */
@@ -93,8 +94,8 @@ export function oldDay(date: string, lang: string, now = new Date()): Promise<Ol
   return held.get(`${date}:${lang}`, now.getTime(), KEEP_MS, async () => {
     // Tokyo is the first of our markets to reach a new day.
     const ahead = date > dayIn("Asia/Tokyo", now);
-    const { shut, early } = shutOn(date);
-    const out: OldDay = { date, ahead, said: [], down: false, moves: [], calls: [], planned: plannedBetween(date, date), shut, early };
+    const { shut, early, late } = shutOn(date);
+    const out: OldDay = { date, ahead, said: [], down: false, moves: [], calls: [], planned: plannedBetween(date, date), shut, early, late };
     if (ahead) return out;
     const days = Array.from({ length: AFTER + 1 }, (_, i) => addDays(date, i));
     const keys = LINK_SECTIONS.flatMap((s) => days.flatMap((d) => [saidKey(s, d), saidKey(s, d, lang)]));

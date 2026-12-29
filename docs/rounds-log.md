@@ -52,7 +52,7 @@ The owner asked for rounds of 2.5 hours until Dec 30, 03:56 UTC. The goal is rev
 |---|---|---|
 | V_55 | Dec 29 03:56 | Links, the backup workflow, all tests, first speed pass (done, below) |
 | V_56 | 06:26 | Do the tests catch mistakes? (done, below) |
-| V_57 | 08:56 | The turn of the year: every date, session, holiday, release and week from Dec 30 to Jan 5 in all time zones |
+| V_57 | 08:56 | The turn of the year: every date, session, holiday, release and week from Dec 30 to Jan 5 in all time zones (done, below) |
 | V_58 | 11:26 | The front end on a slow phone: the jump of the front page, the blocked time of company pages, room in the first load |
 | V_59 | 13:56 | The back end: cold answers per route, database commands, AI tokens, what a full outage costs |
 | V_60 | 16:26 | Are the numbers right? The same price on every screen, against a second source |
@@ -60,6 +60,22 @@ The owner asked for rounds of 2.5 hours until Dec 30, 03:56 UTC. The goal is rev
 | V_62 | 21:26 | Security and privacy: sign-in, limits, headers, packages |
 | V_63 | 23:56 | What is redundant: styles, words, code, docs |
 | V_64 | Dec 30 02:26 | Everything once more, and one report (1.5 hours) |
+
+## V_57: the turn of the year (Dec 29 2026)
+
+Every exchange was walked through Dec 30 to Jan 5 in steps of five minutes, against a table written by hand from the exchanges' notices. Then the pages were read on a local server whose clock said Jan 1 and Jan 4: `/today` in 8 languages, the week, the days, the front page.
+
+- **Held up:** the closing days, the half days, the schedule of the predictions, the days on which calls are graded, the hours of the 07:00 emails, the week of Dec 28 to Jan 3, dates typed without a year, and the US Treasury's yields while its file for 2027 is still empty.
+- **Fixed:**
+  - Seoul opens at 10:00 on Jan 4. Prices were called live, and then stale, from 09:00. A call made in that hour counted as made while the exchange was open.
+  - The day page and the week page did not name that late opening. They do now, in 8 languages.
+  - Oil, gold and currencies were asked every minute on the evening of Dec 31, when nothing trades. The evening belongs to the next day, so they rest from 17:00 New York on the eve of a closed day. They also start again on the evening of a holiday in midweek.
+  - The model was told "next session tomorrow" after every close, also on Fridays and before holidays. It now gets the day and the date.
+  - After a holiday the followed stories in the 07:00 email went back one day (three on a Monday). They now go back to the last email: nine days after Tet.
+  - The long view called a year finished from Dec 28 on. It is "so far" until the year ends.
+- **The 2027 dates against the exchanges:** Shanghai (notice of Dec 23), Mumbai (notices of Dec 22) and Frankfurt (its calendar for 2027) match our table on every day and are no longer marked as expected. The same for the half days of Hong Kong and London on Dec 31. The notices were read in search results that quote them, since their sites are not open to this machine.
+- **Still expected, not confirmed:** Vietnam's Tet and later holidays, Seoul after Jan 4, London's half days in 2027, Tokyo on Sep 23, and the time (14:05) at which Paris closes on Dec 31.
+- **Test:** `turn-of-year`. Eight of the fixes were taken out again one at a time, and it failed each time.
 
 ## V_56: do the tests catch mistakes? (Dec 29 2026)
 

@@ -230,6 +230,7 @@ export function WeekPage({ d, lang, oldest, other }: { d: WeekData; lang: LangCo
                 ))}
                 {x.shut.length > 0 && <dd>{fill(dw.shut, { l: f.list(x.shut.map((s) => (s.expected ? fill(dw.expected, { m: f.market(s.id) }) : f.market(s.id)))) })}</dd>}
                 {x.early.length > 0 && <dd>{fill(dw.early, { l: f.list(x.early.map((s) => `${f.market(s.id)} ${s.at}`)) })}</dd>}
+                {x.late.length > 0 && <dd>{fill(dw.late, { l: f.list(x.late.map((s) => `${f.market(s.id)} ${s.at}`)) })}</dd>}
               </div>
             ))}
           </dl>

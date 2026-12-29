@@ -32,12 +32,14 @@ const sessionOf = (tz: string) => SESSIONS[tz] ?? SESSIONS["America/New_York"];
 export const zoneOf = (key: string) => (key === "CME" ? "America/New_York" : key);
 /** The calendar key of a ticker's own exchange; an ETF stand-in (`proxy`) follows New York's NYSE. */
 export const calendarKey = (symbol: string, proxy?: string) => (proxy ? "America/New_York" : /=F$/.test(symbol) ? "CME" : exchangeTz(symbol));
+/** Opening minute of the session on `date` (a late opening, such as Seoul's first day of the year, starts it later). */
+export const openMinsOn = (tz: string, date: string): number => lateOpenMins(tz, date) ?? sessionOf(tz).open;
 /** Closing minute of the session on `date` (an early close ends it sooner). */
 export const closeMinsOn = (tz: string, date: string): number => earlyCloseMins(tz, date) ?? sessionOf(tz).close;
 /** The date `now` falls on in the zone behind a calendar key. */
 export const localDate = (key: string, now: Date | number): string => localNow(now, zoneOf(key)).date;
 /** Regular session hours in minutes after local midnight, for the day `date` when given. */
-export const sessionHours = (tz: string, date?: string) => ({ open: sessionOf(tz).open, close: date ? closeMinsOn(tz, date) : sessionOf(tz).close });
+export const sessionHours = (tz: string, date?: string) => ({ open: date ? openMinsOn(tz, date) : sessionOf(tz).open, close: date ? closeMinsOn(tz, date) : sessionOf(tz).close });
 
 /** Closing prints settle a few minutes after the bell. */
 export const SETTLE_MINS = 15;
@@ -93,7 +95,7 @@ export function zonedToUtc(date: string, mins: number, tz: string): Date {
   return new Date(first + (guess - shown2));
 }
 
-export const openUtc = (date: string, tz: string) => zonedToUtc(date, lateOpenMins(tz, date) ?? sessionOf(tz).open, zoneOf(tz));
+export const openUtc = (date: string, tz: string) => zonedToUtc(date, openMinsOn(tz, date), zoneOf(tz));
 export const closeUtc = (date: string, tz: string) => zonedToUtc(date, closeMinsOn(tz, date), zoneOf(tz));
 
 /**
@@ -114,8 +116,7 @@ export function sessionClosed(date: string, tz: string, now: Date | number): boo
 export function dailyTarget(now: Date | number, ticker: string): { date: string; opened: boolean; tz: string } {
   const tz = calendarKey(ticker);
   const { date, mins } = localNow(now, zoneOf(tz));
-  const s = sessionOf(tz);
-  if (isTradingDay(date, tz) && mins < closeMinsOn(tz, date)) return { date, opened: mins >= s.open, tz };
+  if (isTradingDay(date, tz) && mins < closeMinsOn(tz, date)) return { date, opened: mins >= openMinsOn(tz, date), tz };
   return { date: nextTradingDay(date, tz), opened: false, tz };
 }
 

@@ -224,6 +224,7 @@ export function OldDayPage({ d, lang, now = new Date() }: { d: OldDay; lang: Lan
         )}
         {d.shut.length > 0 && <p>{fill(w.shut, { l: names(d.shut.map((x) => (x.expected ? fill(w.expected, { m: marketName(x.id, lang) }) : marketName(x.id, lang)))) })}</p>}
         {d.early.length > 0 && <p>{fill(w.early, { l: names(d.early.map((x) => `${marketName(x.id, lang)} ${x.at}`)) })}</p>}
+        {d.late.length > 0 && <p>{fill(w.late, { l: names(d.late.map((x) => `${marketName(x.id, lang)} ${x.at}`)) })}</p>}
       </section>
       <p>
         <a href={`/search?lang=${lang}`}>{t("search.title")}</a>

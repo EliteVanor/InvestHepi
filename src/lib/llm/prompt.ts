@@ -3,8 +3,10 @@ import { calendarAsText } from "../calendar";
 import { earlyCloseMins, isHoliday } from "../holidays";
 import { MAX_ITEMS_TO_LLM, MAX_ITEMS_TO_LLM_COMPACT, SECTION_MACRO } from "../config";
 import { sectorsAsText } from "../chart";
+import { HANOI, NY } from "../dates";
 import { langInfo } from "../languages";
 import { macroAsText, quotesAsText } from "../market";
+import { isWeekend, localNow, nextTradingDay } from "../markets";
 import { moodAsText, type MoodGauge } from "../mood";
 import { technicalsAsText, type Technicals } from "../technicals";
 import type { CalendarEvent, Interest, NewsItem, Quote, SectionId } from "../types";
@@ -112,18 +114,22 @@ function etParts(d: Date) {
   }).format(d);
 }
 
+/** The next trading day by name and date: "tomorrow" is wrong on every Friday and before every holiday (V_57). */
+const nextSession = (date: string, tz: string) => {
+  const day = nextTradingDay(date, tz);
+  return `next session ${new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`))} ${day}`;
+};
+
 /** Ho Chi Minh City exchange (HOSE): 9:00-11:30 and 13:00-14:45 ICT (UTC+7), ATC auction 14:30-14:45. */
 export function vnMarketPhase(d: Date): string {
-  const ict = new Date(d.getTime() + 7 * 3600_000);
-  const wd = ict.getUTCDay();
-  const mins = ict.getUTCHours() * 60 + ict.getUTCMinutes();
-  if (wd === 0 || wd === 6) return "weekend, HOSE closed (next session Monday)";
-  if (isHoliday("Asia/Ho_Chi_Minh", ict.toISOString().slice(0, 10))) return "market holiday, HOSE closed";
+  const { date, mins } = localNow(d, HANOI);
+  if (isWeekend(date)) return `weekend, HOSE closed (${nextSession(date, HANOI)})`;
+  if (isHoliday(HANOI, date)) return `market holiday, HOSE closed (${nextSession(date, HANOI)})`;
   if (mins < 540) return "before the HOSE open (9:00 ICT)";
   if (mins < 690) return "HOSE morning session in progress";
   if (mins < 780) return "HOSE lunch break (reopens 13:00 ICT)";
   if (mins < 885) return "HOSE afternoon session in progress";
-  return "after the HOSE close (next session tomorrow)";
+  return `after the HOSE close (${nextSession(date, HANOI)})`;
 }
 
 export const VN_RULES = `
@@ -135,18 +141,13 @@ VIETNAM SECTION:
 - "today" means the next HOSE session; "week" means the next 5 HOSE sessions.`;
 
 export function marketPhase(d: Date): string {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short", hour: "numeric", minute: "numeric", hour12: false })
-      .formatToParts(d)
-      .map((p) => [p.type, p.value]),
-  );
-  const mins = (Number(parts.hour) % 24) * 60 + Number(parts.minute);
-  if (parts.weekday === "Sat" || parts.weekday === "Sun") return "weekend, market closed (next session Monday)";
-  if (isHoliday("America/New_York", `${parts.year}-${parts.month}-${parts.day}`)) return "market holiday, US exchanges closed";
-  const early = earlyCloseMins("America/New_York", `${parts.year}-${parts.month}-${parts.day}`);
+  const { date, mins } = localNow(d, NY);
+  if (isWeekend(date)) return `weekend, market closed (${nextSession(date, NY)})`;
+  if (isHoliday(NY, date)) return `market holiday, US exchanges closed (${nextSession(date, NY)})`;
+  const early = earlyCloseMins(NY, date);
   if (mins < 570) return "pre-market (regular session opens 9:30 ET)";
   if (mins < (early ?? 960)) return early ? `regular session in progress (early close at ${Math.floor(early / 60)}:${String(early % 60).padStart(2, "0")} ET)` : "regular session in progress";
-  return "after the close (next session tomorrow)";
+  return `after the close (${nextSession(date, NY)})`;
 }
 
 /** Free tiers only get technicals for each interest's benchmark ticker (plus SPY) to save tokens. */

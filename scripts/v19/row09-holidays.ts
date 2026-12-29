@@ -223,9 +223,9 @@ globalThis.fetch = (async (input: string | URL | Request) => {
   assert.ok(H.isProvisional("Europe/Paris", "2026-12-31") && H.isProvisional("Europe/Paris", "2027-12-31"));
   const PR = await import("../../src/lib/llm/prompt");
   assert.match(PR.marketPhase(at("2026-11-27T17:30:00Z")), /regular session in progress \(early close at 13:00 ET\)/);
-  assert.equal(PR.marketPhase(at("2026-11-27T18:30:00Z")), "after the close (next session tomorrow)", "13:30 ET on the early-close day");
+  assert.equal(PR.marketPhase(at("2026-11-27T18:30:00Z")), "after the close (next session Monday 2026-11-30)", "13:30 ET on the early-close day");
   assert.equal(PR.marketPhase(at("2026-11-25T18:30:00Z")), "regular session in progress");
-  assert.equal(PR.marketPhase(at("2026-11-26T15:00:00Z")), "market holiday, US exchanges closed");
+  assert.equal(PR.marketPhase(at("2026-11-26T15:00:00Z")), "market holiday, US exchanges closed (next session Friday 2026-11-27)");
   const AL = await import("../../src/lib/alerts");
   assert.equal(AL.nextWeekday("2026-11-25"), "2026-11-27", "catalyst reminders skip Thanksgiving");
   assert.equal(AL.nextWeekday("2026-11-27"), "2026-11-30");

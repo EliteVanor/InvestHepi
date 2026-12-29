@@ -1104,3 +1104,12 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Traps found.** A check inside `if` may never run. A list of made-up stories without one of a kind tests nothing about that kind. A regular expression for "war" needs the words before it.
 
 **For later rounds.** V_59: with DNSE and Vietcap silent, a list of 11 Vietnamese shares costs 78 requests, because `getChart` asks VNDirect and Yahoo per share before the batch in `quote.ts` is reached. V_63: `analyze` in `llm/index.ts` (the briefing call from before v19) and what only it uses run in tests only.
+
+## Dec 29 2026: the turn of the year (branch `V_57-turn-of-the-year`)
+
+- One function per question now: `openMinsOn(key, date)` next to `closeMinsOn` (late openings), used by `sessionState`, `isStale` and `dailyTarget`. Do not read `SESSIONS[tz].open` for a given day.
+- `liveHours` for futures and currencies looks at the trading day an evening belongs to (from 17:00 New York it is the next day). Currencies rest on Jan 1 and Dec 25.
+- `marketPhase` and `vnMarketPhase` name the next session with its date.
+- `mailBefore` (`morning-mail.ts`) is the moment of the email before, over weekends and the holidays on which that email is skipped.
+- `holidays.ts`: Shanghai, Mumbai and Frankfurt 2027 are confirmed. When HOSE publishes Tet 2027 and KRX its 2027 list, compare the dates and take them out of `provisional`.
+- To see the pages on another day, start a local server with a small preload that replaces `Date`. Next.js copies the class's own functions, so `parse` and `UTC` must be defined on it and not only inherited.

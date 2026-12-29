@@ -2,7 +2,7 @@
 import type { LangCode } from "../languages";
 
 export type DayWords = Record<
-  "said" | "saidNote" | "none" | "noneWhy" | "down" | "live" | "next" | "moves" | "thatDay" | "since" | "sinceNote" | "closed" | "wait" | "noMoves" | "others" | "later" | "calls" | "callsNone" | "planned" | "plannedNone" | "plannedPast" | "shut" | "expected" | "early" | "ahead" | "clock" | "before" | "after" | "meta",
+  "said" | "saidNote" | "none" | "noneWhy" | "down" | "live" | "next" | "moves" | "thatDay" | "since" | "sinceNote" | "closed" | "wait" | "noMoves" | "others" | "later" | "calls" | "callsNone" | "planned" | "plannedNone" | "plannedPast" | "shut" | "expected" | "early" | "late" | "ahead" | "clock" | "before" | "after" | "meta",
   string
 >;
 
@@ -32,6 +32,7 @@ export const DAY_WORDS: Record<LangCode, DayWords> = {
     shut: "Exchanges closed: {l}.",
     expected: "{m} (expected, not confirmed yet)",
     early: "Closing early: {l}.",
+    late: "Opening late: {l}.",
     ahead: "This day is still to come. This is what is planned.",
     clock: "The day is counted in Hanoi for Vietnam, in New York for the US and in UTC for the world.",
     before: "The day before",
@@ -63,6 +64,7 @@ export const DAY_WORDS: Record<LangCode, DayWords> = {
     shut: "Các sàn nghỉ: {l}.",
     expected: "{m} (dự kiến, chưa xác nhận)",
     early: "Đóng cửa sớm: {l}.",
+    late: "Mở cửa muộn: {l}.",
     ahead: "Ngày này chưa đến. Đây là những việc đã lên lịch.",
     clock: "Ngày được tính theo Hà Nội với Việt Nam, theo New York với Mỹ và theo giờ UTC với thế giới.",
     before: "Ngày trước đó",
@@ -94,6 +96,7 @@ export const DAY_WORDS: Record<LangCode, DayWords> = {
     shut: "休市的交易所：{l}。",
     expected: "{m}（预计，尚未确认）",
     early: "提前收盘：{l}。",
+    late: "推迟开盘：{l}。",
     ahead: "这一天还没到。以下是计划中的事项。",
     clock: "越南按河内时间算一天，美国按纽约时间，世界按 UTC。",
     before: "前一天",
@@ -125,6 +128,7 @@ export const DAY_WORDS: Record<LangCode, DayWords> = {
     shut: "休場の取引所：{l}。",
     expected: "{m}（見込み、未確定）",
     early: "早く閉まる取引所：{l}。",
+    late: "遅く始まる取引所：{l}。",
     ahead: "この日はまだ来ていません。予定されていることは次のとおりです。",
     clock: "1日の区切りは、ベトナムはハノイ、米国はニューヨーク、世界はUTCの時刻です。",
     before: "前の日",
@@ -156,6 +160,7 @@ export const DAY_WORDS: Record<LangCode, DayWords> = {
     shut: "휴장한 거래소: {l}.",
     expected: "{m} (예상, 아직 확정되지 않음)",
     early: "일찍 닫는 거래소: {l}.",
+    late: "늦게 여는 거래소: {l}.",
     ahead: "아직 오지 않은 날입니다. 예정된 일은 다음과 같습니다.",
     clock: "하루는 베트남은 하노이, 미국은 뉴욕, 세계는 UTC 기준입니다.",
     before: "전날",
@@ -187,6 +192,7 @@ export const DAY_WORDS: Record<LangCode, DayWords> = {
     shut: "Bolsas cerradas: {l}.",
     expected: "{m} (previsto, sin confirmar)",
     early: "Cierran antes: {l}.",
+    late: "Abren más tarde: {l}.",
     ahead: "Este día aún no ha llegado. Esto es lo que está previsto.",
     clock: "El día se cuenta en Hanói para Vietnam, en Nueva York para EE. UU. y en UTC para el mundo.",
     before: "El día anterior",
@@ -218,6 +224,7 @@ export const DAY_WORDS: Record<LangCode, DayWords> = {
     shut: "Bourses fermées : {l}.",
     expected: "{m} (prévu, pas encore confirmé)",
     early: "Fermeture anticipée : {l}.",
+    late: "Ouverture retardée : {l}.",
     ahead: "Ce jour n'est pas encore arrivé. Voici ce qui est prévu.",
     clock: "Le jour est compté à Hanoï pour le Vietnam, à New York pour les États-Unis et en UTC pour le monde.",
     before: "La veille",
@@ -249,6 +256,7 @@ export const DAY_WORDS: Record<LangCode, DayWords> = {
     shut: "Geschlossene Börsen: {l}.",
     expected: "{m} (erwartet, noch nicht bestätigt)",
     early: "Früher Schluss: {l}.",
+    late: "Spätere Öffnung: {l}.",
     ahead: "Dieser Tag kommt erst noch. Das ist geplant.",
     clock: "Der Tag zählt für Vietnam nach der Uhr in Hanoi, für die USA nach New York und für die Welt nach UTC.",
     before: "Der Tag davor",
