@@ -9,6 +9,7 @@ import { keeper } from "../day-parts";
 import { dayIn } from "../dates";
 import { HOME_IDS, type HomeId } from "../home-id";
 import { HOME_MARKETS } from "../home-markets";
+import { shared } from "../keep-outside";
 import { langInfo } from "../languages";
 import type { Row } from "../long/math";
 import { addDays, isTradingDay, lastFinishedSession } from "../markets";
@@ -113,10 +114,10 @@ export const clearWeeks = () => (held.clear(), prices.clear());
 
 const daily = (symbol: string, now: Date): Promise<Row[] | null> =>
   prices.get(symbol, now.getTime(), HOUR, async () => {
-    const bars = (await worldDaily([symbol])).get(symbol);
-    if (!bars) throw new Error("no closes");
+    const rows = await shared<Row[]>(`closes:${symbol}`, 3 * HOUR, now.getTime(), async () => ((await worldDaily([symbol])).get(symbol) ?? []).map((b): Row => [dayIn("UTC", b.t * 1000), b.c]), (l) => l.length > 0);
+    if (!rows.length) throw new Error("no closes");
     const today = dayIn("UTC", now);
-    return bars.map((b): Row => [dayIn("UTC", b.t * 1000), b.c]).filter(([d]) => d < today);
+    return rows.filter(([d]) => d < today);
   });
 
 interface Stored {

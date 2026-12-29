@@ -152,6 +152,12 @@ export const withoutSlips = (bars: Bar[]): Bar[] =>
 
 const cache = new Map<string, { at: number; bars: Bar[] }>();
 const TTL_MS = 30 * 60_000; // posted once a day
+/** Only what `parseWorld` reads: whole rows made the home indexes' year several times larger, and the first reader of /week waited for it (V_55). */
+const COLUMNS: Record<Table, string> = {
+  stock_prices: "code,date,open,high,low,close,nmVolume",
+  currencies: "code,tradingDate,openPrice,highPrice,lowPrice,closePrice,volume",
+  commodities: "code,tradingDate,openPrice,highPrice,lowPrice,closePrice,volume",
+};
 
 /**
  * Daily bars for the mapped symbols, oldest first, at most one request per table. Cached 30 minutes.
@@ -188,7 +194,7 @@ export async function worldDaily(symbols: string[], days = 400): Promise<Map<str
       const dateField = table === "stock_prices" ? "date" : "tradingDate";
       // Two rows per day (Vietnamese and English labels) for currencies and commodities.
       const size = Math.min(9000, Math.ceil(days * 0.75) * syms.length * (table === "stock_prices" ? 1 : 2) + 50);
-      const url = `${VND}/${table}?sort=${dateField}&q=code:${codes}~${dateField}:gte:${from}&size=${size}&page=1`;
+      const url = `${VND}/${table}?sort=${dateField}&q=code:${codes}~${dateField}:gte:${from}&size=${size}&page=1&fields=${COLUMNS[table]}`;
       try {
         const res = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(12_000) });
         if (!res.ok) return;

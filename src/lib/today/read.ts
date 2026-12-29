@@ -17,7 +17,8 @@ import { US_COMPANIES } from "../stock/us-companies";
 import { rowsOf, VND } from "../vndirect";
 import { BIG_VN, bigVnName } from "../vnlist";
 import { vndirectDaily } from "../vnmarket";
-import { worldDaily } from "../worldmarket";
+import { shared } from "../keep-outside";
+import { hasWorldDaily, worldDaily } from "../worldmarket";
 import { levelsOf, type Levels } from "./levels";
 import type { DividendDay, ResultsDay } from "./line";
 
@@ -73,8 +74,19 @@ const ends = keeper(1);
 /** A year of daily closes of the 11 home indexes, read once an hour. */
 const indexCloses = (now: Date): Promise<Map<string, Row[]> | null> =>
   slow.get("closes", now.getTime(), HOUR, async () => {
-    const [world, vn] = await Promise.all([worldDaily(HOME_IDS.filter((id) => id !== "vn").map((id) => HOME_MARKETS[id].index), DAYS), vndirectDaily([HOME_MARKETS.vn.index], DAYS)]);
-    const rows = new Map([...world, ...vn].map(([s, bars]) => [s, bars.map((b): Row => [dayIn("UTC", b.t * 1000), b.c])]));
+    const world = HOME_IDS.filter((id) => id !== "vn").map(symbol);
+    const rows = new Map(
+      await shared<[string, Row[]][]>(
+        "closes",
+        3 * HOUR,
+        now.getTime(),
+        async () => {
+          const got = await Promise.all([worldDaily(world, DAYS), vndirectDaily([HOME_MARKETS.vn.index], DAYS)]);
+          return got.flatMap((m) => [...m].map(([s, bars]): [string, Row[]] => [s, bars.map((b): Row => [dayIn("UTC", b.t * 1000), b.c])]));
+        },
+        (l) => l.length > world.filter(hasWorldDaily).length, // all of them, and Vietnam's
+      ),
+    );
     if (!rows.size) throw new Error("no closes");
     return rows;
   });

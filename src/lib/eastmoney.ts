@@ -9,7 +9,8 @@
  * at ~27,944), Shanghai (1.000001) and KOSPI timed out every time, gold was unreliable. The service is
  * flaky from abroad (timeouts, 502s), so requests go one at a time, a network error or 5xx is tried
  * once more after a pause (never a 429: that's a rate limit to respect), answers are cached a minute
- * and failures 15 seconds, and a failure falls through to the next source.
+ * and failures 15 seconds, and a failure falls through to the next source. After 4 requests in a row without an answer nobody asks
+ * for 30 seconds, and only the first of them is worth the pause (V_55: 9 symbols, one after another, cost a reader 12 s and more).
  */
 import { exchangeTz } from "./symbols";
 import { dayIn } from "./dates";
@@ -85,14 +86,35 @@ const FAIL_TTL_MS = 15_000;
 /** One request at a time: parallel bursts were what timed out. */
 let queue: Promise<unknown> = Promise.resolve();
 
+/** Requests in a row that got no answer (a network error or a 5xx; a 429 or "no data" is an answer). */
+let silent = 0;
+let quietUntil = 0;
+const SILENT_MAX = 4;
+const QUIET_MS = 30_000;
+
+/** One request, and a second one after a pause when the service was answering until now. */
+async function askTrends(secid: string, symbol: string, ndays = 1): Promise<EmSession | null> {
+  const before = silent;
+  const r = await fetchTrends(secid, symbol, ndays);
+  if (r.v || !r.retry || before) return r.v;
+  await new Promise((ok) => setTimeout(ok, 1500));
+  return (await fetchTrends(secid, symbol, ndays)).v;
+}
+
 async function fetchTrends(secid: string, symbol: string, ndays = 1): Promise<{ v: EmSession | null; retry: boolean }> {
+  if (Date.now() < quietUntil) return { v: null, retry: true };
+  const unanswered = () => {
+    if (++silent >= SILENT_MAX) quietUntil = Date.now() + QUIET_MS;
+    return { v: null, retry: true };
+  };
   try {
     const r = await fetch(`https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=${secid}&fields1=f1,f2,f8&fields2=f51,f53&ndays=${ndays}&iscr=0`, { signal: AbortSignal.timeout(8000), cache: "no-store" });
-    if (r.status === 429) return { v: null, retry: false };
-    if (!r.ok) return { v: null, retry: r.status >= 500 };
+    if (r.status >= 500) return unanswered();
+    silent = 0;
+    if (!r.ok) return { v: null, retry: false };
     return { v: parseTrends(await r.json().catch(() => null), symbol), retry: false };
   } catch {
-    return { v: null, retry: true };
+    return unanswered();
   }
 }
 
@@ -103,14 +125,9 @@ export async function emSession(symbol: string): Promise<EmSession | null> {
   const hit = cache.get(symbol);
   if (hit && Date.now() - hit.at < (hit.v ? TTL_MS : FAIL_TTL_MS)) return hit.v;
   const job = queue.then(async () => {
-    let r = await fetchTrends(secid, symbol);
-    if (!r.v && r.retry) {
-      await new Promise((ok) => setTimeout(ok, 1500));
-      r = await fetchTrends(secid, symbol);
-    }
     // A good answer is saved; when a request fails, the saved one from the same session still gives the
     // previous close (callers decide whether it's fresh enough to count as live: see `savedAt`).
-    let v = r.v;
+    let v = await askTrends(secid, symbol);
     if (v) await keepCopy(symbol, v);
     else {
       const saved = kept.get(symbol)?.latest ?? (await getJSON<Kept>(`em:${symbol}`).catch(() => null));
@@ -173,14 +190,7 @@ export async function emUsSeries(symbol: string, ndays: 1 | 5 = 1): Promise<EmSe
     const found = await findUsMarket(symbol);
     let v: EmSession | null = null;
     if (found?.first && ndays === 1) v = found.first;
-    else if (found) {
-      let r = await fetchTrends(`${found.market}.${symbol.replace("-", "_")}`, symbol, ndays);
-      if (!r.v && r.retry) {
-        await new Promise((ok) => setTimeout(ok, 1500));
-        r = await fetchTrends(`${found.market}.${symbol.replace("-", "_")}`, symbol, ndays);
-      }
-      v = r.v;
-    }
+    else if (found) v = await askTrends(`${found.market}.${symbol.replace("-", "_")}`, symbol, ndays);
     usCache.set(k, { at: Date.now(), v });
     if (usCache.size > 300) usCache.delete(usCache.keys().next().value!);
     return v;
@@ -195,4 +205,5 @@ export const clearEmCache = () => {
   kept.clear();
   usCache.clear();
   usMarket.clear();
+  silent = quietUntil = 0;
 };
