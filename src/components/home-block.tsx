@@ -1,15 +1,13 @@
 "use client";
 
 /** V_38: the reader's own market, first on World: its index, currency, large companies and headlines. The market is a guess until they pick one. */
-import { useEffect, useState, type ReactNode } from "react";
-import { slower } from "@/lib/saver";
+import { useEffect, type ReactNode } from "react";
 import { HOME_IDS, isHomeId, type HomeChoice, type HomeId } from "@/lib/home-id";
 import { homeClock, homeDate, homeLines, homeMissing, sayWith, signed, tone, type HomeDay } from "@/lib/home-lines";
 import { HOME_MARKETS, TAB_OF, guessHome, localName, marketName } from "@/lib/home-markets";
 import { relTime } from "@/lib/i18n/core";
 import { langInfo } from "@/lib/languages";
 import { localNow } from "@/lib/markets";
-import { noAnswer, saveDay, savedDay } from "@/lib/offline";
 import type { DayWords } from "@/lib/play-queue";
 import { storyDomId } from "@/lib/stories/view";
 import { todayPath } from "@/lib/today/path";
@@ -20,6 +18,7 @@ import { usePrefs } from "./prefs";
 import { StockLink } from "./stock-link";
 import { Closures } from "./sections/closures";
 import { TermLink, useTermSheet } from "./terms";
+import { dataOf, useAsk } from "./use-ask";
 import { useMinute } from "./use-minute";
 
 const AGAIN_MS = 5 * 60_000;
@@ -62,34 +61,12 @@ export function HomeSelect({ value, onPick, labelledBy, auto }: { value: string;
 }
 
 export function HomeBlock({ short, onLines, onTab, onTicker }: { short?: boolean; onLines?: (d: DayWords | null) => void; onTab: (s: SectionId) => void; onTicker: (symbol: string) => void }) {
-  const { t, lang, api, reading } = usePrefs();
+  const { t, lang, reading } = usePrefs();
   const { home, guess, pick } = useHome();
   const id: HomeId = isHomeId(home) ? home : guess;
-  const [day, setDay] = useState<HomeDay | "failed" | null>(null);
+  const asked = useAsk<HomeDay>(`/api/home?market=${id}`, `home-${id}`, AGAIN_MS);
+  const day = asked === "failed" ? asked : dataOf(asked);
   const now = useMinute();
-  useEffect(() => {
-    let live = true;
-    setDay(null);
-    const load = () =>
-      api<HomeDay>(`/api/home?market=${id}`).then(
-        (d) => {
-          if (!live) return;
-          setDay(d);
-          void saveDay(`home-${id}`, d);
-        },
-        async (e) => {
-          // No network: what this device got last, with the time it was checked.
-          const saved = noAnswer(e) ? await savedDay<HomeDay>(`home-${id}`) : null;
-          if (live) setDay((had) => (had && had !== "failed" ? had : (saved ?? "failed")));
-        },
-      );
-    void load();
-    const timer = setInterval(() => document.visibilityState === "visible" && void load(), slower(AGAIN_MS));
-    return () => {
-      live = false;
-      clearInterval(timer);
-    };
-  }, [api, id]);
   const got = day && day !== "failed" && day.market === id ? day : null;
   // The player reads these lines too.
   useEffect(() => {

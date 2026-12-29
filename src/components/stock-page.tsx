@@ -5,7 +5,6 @@
  * so that a crawler starts no price request) and what depends on them. The server passes the words and what it holds itself.
  */
 import { Suspense, use, useEffect, useState, type ReactNode } from "react";
-import { slower } from "@/lib/saver";
 import { dayIn } from "@/lib/dates";
 import { langInfo, type LangCode } from "@/lib/languages";
 import { exchangeTz, symLabel } from "@/lib/symbols";
@@ -25,6 +24,7 @@ import { SmallChart } from "./small-chart";
 import { LocalTime } from "./story-page";
 import { ThreadSteps, type ThreadWords } from "./thread-steps";
 import { fillIn as fill } from "@/lib/one-stop";
+import { dataOf, useAsk } from "./use-ask";
 
 /** What the server tells the browser about the company. */
 export interface StockWho {
@@ -62,30 +62,10 @@ export function StockPage(p: Props) {
   );
 }
 
-/** The numbers, read again every minute while the page is looked at. */
-function useDay(symbol: string): StockDay | "failed" | null {
-  const { api } = usePrefs();
-  const [day, setDay] = useState<StockDay | "failed" | null>(null);
-  useEffect(() => {
-    let live = true;
-    const load = () =>
-      api<StockDay>(`/api/stock?symbol=${encodeURIComponent(symbol)}`).then(
-        (d) => live && setDay(d),
-        () => live && setDay((had) => (had && had !== "failed" ? had : "failed")),
-      );
-    void load();
-    const timer = setInterval(() => document.visibilityState === "visible" && void load(), slower(AGAIN_MS));
-    return () => {
-      live = false;
-      clearInterval(timer);
-    };
-  }, [api, symbol]);
-  return day;
-}
-
 function Numbers({ who, lang, w, news, calls, long, children }: Props) {
   const { t, ready } = usePrefs();
-  const got = useDay(who.symbol);
+  const asked = useAsk<StockDay>(`/api/stock?symbol=${encodeURIComponent(who.symbol)}`, null, AGAIN_MS);
+  const got = asked === "failed" ? asked : dataOf(asked);
   // The words of numbers and dates are in the reader's language file: nothing is shown in English before it is here.
   const day = ready && got && got !== "failed" ? got : null;
   const f = dayWords(t, lang);
