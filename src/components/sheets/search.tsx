@@ -17,7 +17,7 @@ import { symName } from "../labels";
 import { useLiveQuotes } from "../live";
 import { usePrefs } from "../prefs";
 import { useFind } from "../use-search";
-import { Sheet, fmtPct, fmtPrice } from "../primitives";
+import { Sheet, fmtPct, moveTone, fmtPrice } from "../primitives";
 import { FollowButton, type useFollow } from "../search";
 import { useOpenStock, useStockPages } from "../stock-link";
 
@@ -128,7 +128,7 @@ export function StockSearchSheet({ onClose, onOpen, follow, readOnly }: { onClos
               l && (
                 <span className="ss-px">
                   <span className="num">{levelLabel(l, { fmt: fmtPrice, via: (etf) => t("strip.viaShort", { etf }) })}</span>
-                  <span className={`ss-chg num ${Math.abs(l.changePct) < 0.005 ? "flat-bg" : l.changePct > 0 ? "up-bg" : "down-bg"}`}>{fmtPct(l.changePct)}</span>
+                  <span className={`ss-chg num ${{ up: "up-bg", down: "down-bg", still: "flat-bg" }[moveTone(l.changePct)]}`}>{fmtPct(l.changePct)}</span>
                 </span>
               )
             );

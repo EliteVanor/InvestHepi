@@ -85,11 +85,12 @@ const until = async (cond: () => Promise<boolean>, ms = 8000) => {
   /* ---------------- every env var the code reads is documented in .env.example */
   const envDoc = readFileSync(path.join(ROOT, ".env.example"), "utf8");
   const read = new Set<string>();
+  const named = new Set<string>(); // read through a name in quotes: process.env[name]
   const scan = async (dir: string) => {
     for (const e of await fs.readdir(dir, { withFileTypes: true })) {
       const p = path.join(dir, e.name);
       if (e.isDirectory()) await scan(p);
-      else if (/\.tsx?$/.test(e.name)) for (const m of readFileSync(p, "utf8").matchAll(/process\.env\.([A-Z0-9_]+)/g)) read.add(m[1]);
+      else if (/\.tsx?$/.test(e.name)) for (const m of readFileSync(p, "utf8").matchAll(/process\.env\.([A-Z0-9_]+)|"([A-Z]+(?:_[A-Z0-9]+)+)"/g)) (m[1] ? read : named).add(m[1] ?? m[2]);
     }
   };
   await scan(path.join(ROOT, "src"));
@@ -97,6 +98,10 @@ const until = async (cond: () => Promise<boolean>, ms = 8000) => {
   const undocumented = [...read].filter((v) => v !== "NODE_ENV" && !new RegExp(`\\b${v}\\b`).test(envDoc));
   assert.deepEqual(undocumented, [], "add these to .env.example");
   assert.ok(read.size > 30, "the scan found the env reads");
+  // And the other way (V_63: two settings stood in the file that no code read any more, so setting them did nothing).
+  const offered = [...envDoc.matchAll(/^(?:# )?([A-Z][A-Z0-9_]+)=/gm)].map((m) => m[1]);
+  assert.ok(offered.length > 30, "the scan found the offered settings");
+  assert.deepEqual(offered.filter((v) => !read.has(v) && !named.has(v)), [], ".env.example offers settings that no code reads");
 
   /* ---------------- one date helper (dates.ts) replaces 8 copies */
   const { dayIn, NY } = await import("../src/lib/dates");

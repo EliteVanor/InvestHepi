@@ -1,4 +1,5 @@
 /** V_42: which explanation a row gets, and an index's levels in sentences. Pure and browser-safe. */
+import { hardlyMoved } from "../hardly-moved";
 import { langInfo, type LangCode } from "../languages";
 import { fillIn } from "../one-stop";
 import type { TermId } from "../terms/ids";
@@ -21,8 +22,6 @@ export function aboutOf(m: Mark): AboutId | null {
   return m.title === "VN30 futures expiry" ? "vn30f" : m.title?.startsWith("FTSE index step") ? "ftse" : null;
 }
 
-/** Below this the two are the same in the number shown. */
-const SAME = 0.05;
 export function levelLines(l: Levels, w: TodayWords, lang: LangCode): string[] {
   const { locale } = langInfo(lang);
   const v = (n: number) => numFmt(locale, { maximumFractionDigits: n >= 1000 ? 0 : 2 }).format(n);
@@ -33,6 +32,6 @@ export function levelLines(l: Levels, w: TodayWords, lang: LangCode): string[] {
   if (l.high) out.push(l.high.date === l.date ? w.top : fillIn(w.below, { p: p(l.high.value), v: v(l.high.value), d: day(l.high.date) }));
   if (l.low) out.push(l.low.date === l.date ? w.bottom : fillIn(w.above, { p: p(l.low.value), v: v(l.low.value), d: day(l.low.date) }));
   for (const [avg, over, under, at] of [[l.avg50, w.over50, w.under50, w.at50], [l.avg200, w.over200, w.under200, w.at200]] as const)
-    if (avg) out.push(fillIn(Math.abs(off(avg)) < SAME ? at : off(avg) > 0 ? over : under, { p: p(avg), v: v(avg) }));
+    if (avg) out.push(fillIn(hardlyMoved(off(avg)) ? at : off(avg) > 0 ? over : under, { p: p(avg), v: v(avg) }));
   return out;
 }

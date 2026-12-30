@@ -103,7 +103,6 @@ export interface StockWords {
   compare: string;
   compareWith: string;
   compareGo: string;
-  compareStop: string;
   /** {n}: days. Both lines start at 100. */
   compareChart: string;
   compareNone: string;
@@ -129,7 +128,7 @@ export const STOCK_WORDS: Record<LangCode, StockWords> = {
     noEarnings: "We found no free source for the date of its next results.", noDividends: "We found no free source for its dividend dates.", noRatios: "We found no free source we could check for its P/E and other ratios.", missing: "No answer right now: {l}.",
     part: { results: "date of the next results", news: "company news", price: "price", beside: "market comparison", flow: "foreign investors", room: "foreign limit", dates: "dates", notices: "company notices", filings: "SEC filings", ratios: "size and price" }, source: "Source: {s}", advice: "This is information, not advice to buy or sell.",
     unsure: "We cannot check this symbol right now", unsureBody: "Our sources do not answer for it. Try again in a few minutes.", gone: "We know no company under this symbol", goneBody: "Check the letters. Vietnamese shares end in .VN, for example PNJ.VN.", full: "Full page", find: "Open", share: "Share this page", today: "Last session", week5: "5 days", month1: "1 month",
-    meta: "{n}: the price, what moved with it, the news that names it, and the next dates. Sources shown.", compare: "Put another company next to it", compareWith: "Symbol, for example {s}", compareGo: "Compare", compareStop: "Show one company", compareChart: "The last {n} trading days. Both start at 100.", compareNone: "There is not enough price history to compare them.",
+    meta: "{n}: the price, what moved with it, the news that names it, and the next dates. Sources shown.", compare: "Put another company next to it", compareWith: "Symbol, for example {s}", compareGo: "Compare", compareChart: "The last {n} trading days. Both start at 100.", compareNone: "There is not enough price history to compare them.",
   },
   vi: {
     back: "Tin tức", market: "Đây là giá của cả một thị trường, không phải một công ty.", fund: "Quỹ: một chứng chỉ nắm giữ nhiều khoản đầu tư.", left: "Cổ phiếu này rời sàn ngày {d}. Không còn giá trên sàn nữa.", about: "Công ty làm gì",
@@ -150,7 +149,7 @@ export const STOCK_WORDS: Record<LangCode, StockWords> = {
     noEarnings: "Chúng tôi chưa tìm được nguồn miễn phí cho ngày công bố kết quả tiếp theo.", noDividends: "Chúng tôi chưa tìm được nguồn miễn phí cho ngày chia cổ tức.", noRatios: "Chúng tôi chưa tìm được nguồn miễn phí kiểm tra được cho P/E và các chỉ số khác.", missing: "Hiện chưa có trả lời: {l}.",
     part: { results: "ngày công bố kết quả", news: "tin về công ty", price: "giá", beside: "so với thị trường", flow: "khối ngoại", room: "giới hạn sở hữu nước ngoài", dates: "các ngày cần biết", notices: "thông báo của công ty", filings: "hồ sơ SEC", ratios: "quy mô và giá" }, source: "Nguồn: {s}", advice: "Đây là thông tin, không phải lời khuyên mua hay bán.",
     unsure: "Hiện chưa kiểm tra được mã này", unsureBody: "Các nguồn của chúng tôi chưa trả lời. Hãy thử lại sau vài phút.", gone: "Chúng tôi không biết công ty nào có mã này", goneBody: "Hãy kiểm tra lại các chữ cái. Cổ phiếu Việt Nam kết thúc bằng .VN, ví dụ PNJ.VN.", full: "Trang đầy đủ", find: "Mở", share: "Chia sẻ trang này", today: "Phiên gần nhất", week5: "5 phiên", month1: "1 tháng",
-    meta: "{n}: giá, những gì cùng tăng giảm, tin nhắc đến công ty và các ngày sắp tới. Có ghi nguồn.", compare: "Đặt một công ty khác bên cạnh", compareWith: "Mã, ví dụ {s}", compareGo: "So sánh", compareStop: "Chỉ xem một công ty", compareChart: "{n} phiên gần nhất. Cả hai bắt đầu từ 100.", compareNone: "Không đủ dữ liệu giá để so sánh.",
+    meta: "{n}: giá, những gì cùng tăng giảm, tin nhắc đến công ty và các ngày sắp tới. Có ghi nguồn.", compare: "Đặt một công ty khác bên cạnh", compareWith: "Mã, ví dụ {s}", compareGo: "So sánh", compareChart: "{n} phiên gần nhất. Cả hai bắt đầu từ 100.", compareNone: "Không đủ dữ liệu giá để so sánh.",
   },
   zh: {
     back: "新闻", market: "这是一个市场的价格，不是一家公司。", fund: "基金：一份基金持有许多投资。", left: "这家公司的股票已于{d}离开交易所，那里不再有价格。", about: "公司做什么",
@@ -171,7 +170,7 @@ export const STOCK_WORDS: Record<LangCode, StockWords> = {
     noEarnings: "我们没有找到免费提供下次业绩日期的来源。", noDividends: "我们没有找到免费提供分红日期的来源。", noRatios: "我们没有找到可以核对的免费市盈率等数据来源。", missing: "现在没有回应：{l}。",
     part: { results: "下次业绩日期", news: "公司新闻", price: "价格", beside: "与市场比较", flow: "外国投资者", room: "外资上限", dates: "日期", notices: "公司公告", filings: "SEC 文件", ratios: "规模与价格" }, source: "来源：{s}", advice: "这是信息，不是买卖建议。",
     unsure: "现在无法查到这个代码", unsureBody: "我们的来源没有回应。请过几分钟再试。", gone: "我们不知道这个代码是哪家公司", goneBody: "请检查字母。越南股票以 .VN 结尾，例如 PNJ.VN。", full: "完整页面", find: "打开", share: "分享这个页面", today: "最近一个交易日", week5: "5 天", month1: "1 个月",
-    meta: "{n}：价格、一起涨跌的有哪些、提到它的新闻和接下来的日期。注明来源。", compare: "与另一家公司放在一起看", compareWith: "代码，例如 {s}", compareGo: "比较", compareStop: "只看一家公司", compareChart: "最近 {n} 个交易日。两条线都从 100 开始。", compareNone: "价格历史不够，无法比较。",
+    meta: "{n}：价格、一起涨跌的有哪些、提到它的新闻和接下来的日期。注明来源。", compare: "与另一家公司放在一起看", compareWith: "代码，例如 {s}", compareGo: "比较", compareChart: "最近 {n} 个交易日。两条线都从 100 开始。", compareNone: "价格历史不够，无法比较。",
   },
   ja: {
     back: "ニュース", market: "1つの会社ではなく、市場全体の値段です。", fund: "ファンド：1口で多くの投資先を持ちます。", left: "この会社の株は{d}に取引所からなくなりました。今は値段がありません。", about: "何をする会社か",
@@ -192,7 +191,7 @@ export const STOCK_WORDS: Record<LangCode, StockWords> = {
     noEarnings: "次の決算日を無料で知らせる情報源は見つかりませんでした。", noDividends: "配当の日程を無料で知らせる情報源は見つかりませんでした。", noRatios: "PERなどを確認できる無料の情報源は見つかりませんでした。", missing: "今は返事がないもの：{l}。",
     part: { results: "次の決算日", news: "会社のニュース", price: "株価", beside: "市場との比較", flow: "外国人投資家", room: "外国人の上限", dates: "日程", notices: "会社の知らせ", filings: "SECの書類", ratios: "規模と株価" }, source: "出典：{s}", advice: "これは情報であり、売買の助言ではありません。",
     unsure: "今はこの銘柄を確認できません", unsureBody: "情報源から返事がありません。数分後にお試しください。", gone: "この記号の会社は見つかりません", goneBody: "文字をお確かめください。ベトナム株は PNJ.VN のように .VN で終わります。", full: "くわしいページ", find: "開く", share: "このページを共有", today: "直近の取引日", week5: "5日", month1: "1か月",
-    meta: "{n}：株価、一緒に動いたもの、名前が出たニュース、これからの日程。出典つき。", compare: "別の会社と並べて見る", compareWith: "記号（例：{s}）", compareGo: "比べる", compareStop: "1社だけ見る", compareChart: "直近{n}取引日。どちらも100から始めています。", compareNone: "比べるための株価の記録が足りません。",
+    meta: "{n}：株価、一緒に動いたもの、名前が出たニュース、これからの日程。出典つき。", compare: "別の会社と並べて見る", compareWith: "記号（例：{s}）", compareGo: "比べる", compareChart: "直近{n}取引日。どちらも100から始めています。", compareNone: "比べるための株価の記録が足りません。",
   },
   ko: {
     back: "뉴스", market: "한 회사가 아니라 시장의 가격입니다.", fund: "펀드: 한 주로 여러 투자 대상을 가집니다.", left: "이 회사의 주식은 {d}에 거래소를 떠났습니다. 이제 가격이 없습니다.", about: "무엇을 하는 회사인가",
@@ -213,7 +212,7 @@ export const STOCK_WORDS: Record<LangCode, StockWords> = {
     noEarnings: "다음 실적 날짜를 무료로 알려 주는 곳을 찾지 못했습니다.", noDividends: "배당 날짜를 무료로 알려 주는 곳을 찾지 못했습니다.", noRatios: "PER 등을 확인할 수 있는 무료 출처를 찾지 못했습니다.", missing: "지금 답이 없는 항목: {l}.",
     part: { results: "다음 실적 날짜", news: "회사 뉴스", price: "가격", beside: "시장 비교", flow: "외국인 투자자", room: "외국인 한도", dates: "일정", notices: "회사 공시", filings: "SEC 서류", ratios: "규모와 가격" }, source: "출처: {s}", advice: "정보일 뿐 사거나 팔라는 조언이 아닙니다.",
     unsure: "지금은 이 기호를 확인할 수 없습니다", unsureBody: "출처가 답하지 않습니다. 몇 분 뒤에 다시 시도하세요.", gone: "이 기호의 회사를 찾을 수 없습니다", goneBody: "글자를 확인하세요. 베트남 주식은 PNJ.VN처럼 .VN으로 끝납니다.", full: "전체 페이지", find: "열기", share: "이 페이지 공유", today: "최근 거래일", week5: "5일", month1: "1개월",
-    meta: "{n}: 가격, 함께 움직인 것, 이 회사를 언급한 뉴스, 다가오는 일정. 출처 표시.", compare: "다른 회사와 나란히 보기", compareWith: "기호, 예: {s}", compareGo: "비교", compareStop: "한 회사만 보기", compareChart: "최근 {n}거래일. 둘 다 100에서 시작합니다.", compareNone: "비교할 가격 기록이 부족합니다.",
+    meta: "{n}: 가격, 함께 움직인 것, 이 회사를 언급한 뉴스, 다가오는 일정. 출처 표시.", compare: "다른 회사와 나란히 보기", compareWith: "기호, 예: {s}", compareGo: "비교", compareChart: "최근 {n}거래일. 둘 다 100에서 시작합니다.", compareNone: "비교할 가격 기록이 부족합니다.",
   },
   es: {
     back: "Noticias", market: "Es el precio de un mercado, no de una empresa.", fund: "Un fondo: una participación que reúne muchas inversiones.", left: "Las acciones de esta empresa salieron de la bolsa el {d}. Ya no tienen precio allí.", about: "Qué hace",
@@ -234,7 +233,7 @@ export const STOCK_WORDS: Record<LangCode, StockWords> = {
     noEarnings: "No encontramos una fuente gratuita con la fecha de sus próximos resultados.", noDividends: "No encontramos una fuente gratuita con las fechas de sus dividendos.", noRatios: "No encontramos una fuente gratuita que podamos comprobar para su PER y otros datos.", missing: "Sin respuesta ahora: {l}.",
     part: { results: "fecha de los próximos resultados", news: "noticias de la empresa", price: "precio", beside: "comparación con el mercado", flow: "inversores extranjeros", room: "límite extranjero", dates: "fechas", notices: "avisos de la empresa", filings: "documentos de la SEC", ratios: "tamaño y precio" }, source: "Fuente: {s}", advice: "Es información, no un consejo para comprar o vender.",
     unsure: "Ahora no podemos comprobar este símbolo", unsureBody: "Nuestras fuentes no responden. Inténtalo en unos minutos.", gone: "No conocemos ninguna empresa con este símbolo", goneBody: "Revisa las letras. Las acciones vietnamitas acaban en .VN, por ejemplo PNJ.VN.", full: "Página completa", find: "Abrir", share: "Compartir esta página", today: "Última sesión", week5: "5 días", month1: "1 mes",
-    meta: "{n}: el precio, qué se movió con ella, las noticias que la nombran y las próximas fechas. Con fuentes.", compare: "Pon otra empresa al lado", compareWith: "Símbolo, por ejemplo {s}", compareGo: "Comparar", compareStop: "Ver solo una empresa", compareChart: "Los últimos {n} días de bolsa. Ambas empiezan en 100.", compareNone: "No hay bastantes precios para compararlas.",
+    meta: "{n}: el precio, qué se movió con ella, las noticias que la nombran y las próximas fechas. Con fuentes.", compare: "Pon otra empresa al lado", compareWith: "Símbolo, por ejemplo {s}", compareGo: "Comparar", compareChart: "Los últimos {n} días de bolsa. Ambas empiezan en 100.", compareNone: "No hay bastantes precios para compararlas.",
   },
   fr: {
     back: "Actualités", market: "C'est le prix d'un marché, pas d'une entreprise.", fund: "Un fonds : une part qui réunit de nombreux placements.", left: "Les actions de cette entreprise ont quitté la bourse le {d}. Elles n'y ont plus de prix.", about: "Ce qu'elle fait",
@@ -255,7 +254,7 @@ export const STOCK_WORDS: Record<LangCode, StockWords> = {
     noEarnings: "Nous n'avons trouvé aucune source gratuite pour la date de ses prochains résultats.", noDividends: "Nous n'avons trouvé aucune source gratuite pour les dates de ses dividendes.", noRatios: "Nous n'avons trouvé aucune source gratuite vérifiable pour son PER et les autres ratios.", missing: "Pas de réponse pour le moment : {l}.",
     part: { results: "date des prochains résultats", news: "actualités de l'entreprise", price: "prix", beside: "comparaison avec le marché", flow: "investisseurs étrangers", room: "limite étrangère", dates: "dates", notices: "annonces de l'entreprise", filings: "documents SEC", ratios: "taille et prix" }, source: "Source : {s}", advice: "Ceci est une information, pas un conseil d'achat ou de vente.",
     unsure: "Impossible de vérifier ce symbole pour le moment", unsureBody: "Nos sources ne répondent pas. Réessayez dans quelques minutes.", gone: "Nous ne connaissons aucune entreprise sous ce symbole", goneBody: "Vérifiez les lettres. Les actions vietnamiennes finissent par .VN, par exemple PNJ.VN.", full: "Page complète", find: "Ouvrir", share: "Partager cette page", today: "Dernière séance", week5: "5 jours", month1: "1 mois",
-    meta: "{n} : le prix, ce qui a bougé avec, les actualités qui la citent et les prochaines dates. Sources indiquées.", compare: "Mettre une autre entreprise à côté", compareWith: "Symbole, par exemple {s}", compareGo: "Comparer", compareStop: "Voir une seule entreprise", compareChart: "Les {n} derniers jours de bourse. Les deux partent de 100.", compareNone: "Il n'y a pas assez de prix passés pour les comparer.",
+    meta: "{n} : le prix, ce qui a bougé avec, les actualités qui la citent et les prochaines dates. Sources indiquées.", compare: "Mettre une autre entreprise à côté", compareWith: "Symbole, par exemple {s}", compareGo: "Comparer", compareChart: "Les {n} derniers jours de bourse. Les deux partent de 100.", compareNone: "Il n'y a pas assez de prix passés pour les comparer.",
   },
   de: {
     back: "Nachrichten", market: "Das ist der Preis eines Marktes, nicht einer Firma.", fund: "Ein Fonds: ein Anteil, der viele Anlagen enthält.", left: "Die Aktien dieser Firma haben die Börse am {d} verlassen. Dort gibt es keinen Kurs mehr.", about: "Was sie macht",
@@ -276,6 +275,6 @@ export const STOCK_WORDS: Record<LangCode, StockWords> = {
     noEarnings: "Wir haben keine freie Quelle für den Termin der nächsten Zahlen gefunden.", noDividends: "Wir haben keine freie Quelle für ihre Dividendentermine gefunden.", noRatios: "Wir haben keine freie, prüfbare Quelle für ihr KGV und andere Kennzahlen gefunden.", missing: "Gerade keine Antwort: {l}.",
     part: { results: "Termin der nächsten Zahlen", news: "Nachrichten zur Firma", price: "Kurs", beside: "Vergleich mit dem Markt", flow: "ausländische Anleger", room: "Grenze für Ausländer", dates: "Termine", notices: "Meldungen der Firma", filings: "SEC-Unterlagen", ratios: "Größe und Preis" }, source: "Quelle: {s}", advice: "Das ist Information, kein Rat zum Kaufen oder Verkaufen.",
     unsure: "Wir können dieses Kürzel gerade nicht prüfen", unsureBody: "Unsere Quellen antworten nicht. Versuch es in ein paar Minuten noch einmal.", gone: "Wir kennen keine Firma mit diesem Kürzel", goneBody: "Prüf die Buchstaben. Vietnamesische Aktien enden auf .VN, zum Beispiel PNJ.VN.", full: "Ganze Seite", find: "Öffnen", share: "Seite teilen", today: "Letzter Börsentag", week5: "5 Tage", month1: "1 Monat",
-    meta: "{n}: der Kurs, was sich mitbewegt hat, die Nachrichten dazu und die nächsten Termine. Mit Quellen.", compare: "Eine andere Firma daneben stellen", compareWith: "Kürzel, zum Beispiel {s}", compareGo: "Vergleichen", compareStop: "Nur eine Firma zeigen", compareChart: "Die letzten {n} Börsentage. Beide beginnen bei 100.", compareNone: "Es gibt zu wenige alte Kurse für einen Vergleich.",
+    meta: "{n}: der Kurs, was sich mitbewegt hat, die Nachrichten dazu und die nächsten Termine. Mit Quellen.", compare: "Eine andere Firma daneben stellen", compareWith: "Kürzel, zum Beispiel {s}", compareGo: "Vergleichen", compareChart: "Die letzten {n} Börsentage. Beide beginnen bei 100.", compareNone: "Es gibt zu wenige alte Kurse für einen Vergleich.",
   },
 };

@@ -12,6 +12,7 @@ import { symLabel } from "../symbols";
 import { technicalsAsText, type Technicals } from "../technicals";
 import type { CalendarEvent, Interest, NewsItem, Quote } from "../types";
 import { HEADLINES_ARE_DATA, VN_RULES } from "./prompt";
+import { directionOf } from "./reply";
 import { dateFmt } from "../intl";
 
 const Direction = z.enum(["up", "down", "flat"]);
@@ -50,12 +51,11 @@ export function normalizePrediction(input: unknown): unknown {
   const actions = ["BUY", "ADD", "HOLD", "WAIT", "TRIM", "SELL", "AVOID"];
   return {
     calls: list.map((x: Record<string, unknown>) => {
-      const d = str(x?.direction).toLowerCase();
       return {
         interest: str(x?.interest),
         ticker: str(x?.ticker).toUpperCase(),
         horizon: str(x?.horizon).toLowerCase().includes("week") ? "this week" : "today",
-        direction: d.startsWith("up") || d === "bullish" ? "up" : d.startsWith("down") || d === "bearish" ? "down" : "flat",
+        direction: directionOf(x?.direction),
         confidence: percentIn(x?.confidence),
         action: actions.includes(str(x?.action).toUpperCase()) ? str(x?.action).toUpperCase() : "WAIT",
         action_trigger: str(x?.action_trigger),
@@ -69,6 +69,7 @@ export function normalizePrediction(input: unknown): unknown {
 export function parsePrediction(raw: unknown): RawPrediction {
   const p = PredictionSchema.safeParse(normalizePrediction(raw));
   if (!p.success) throw new Error(`prediction JSON doesn't match the schema: ${p.error.issues[0]?.message}`);
+  if (!p.data.calls.length) throw new Error("model reply had no calls"); // so the next model is asked
   return p.data;
 }
 

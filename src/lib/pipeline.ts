@@ -1,6 +1,6 @@
 /**
  * Briefing pipeline: gather news, prices and the calendar for a section or interest set, have the
- * AI (or the rule-based fallback) write the briefing (summary, trend, events, movers, scenarios),
+ * AI (or the rule-based fallback) write the briefing (the big picture, story cards, movers),
  * then store it. Briefings make no buy/hold/wait calls: those are the prediction job (predictions.ts).
  *
  * Two kinds of briefings:
@@ -21,14 +21,13 @@ import { READER_FEED_MS } from "./news";
 import { clusterStories, toHeadlines } from "./stories/cluster";
 import { runStories } from "./stories/job";
 import { fillStories, plainStories } from "./stories/plain";
-import { loadHoldings, positionsAsText } from "./portfolio";
-import { getJSON, releaseLock, setJSON, takeLock } from "./store";
+import { loadHoldings } from "./portfolio";
+import { releaseLock, setJSON, takeLock } from "./store";
 import { waitUntil } from "./lock-wait";
-import { SHARED_CALLS } from "./track";
 import { callsOf, loadPredictions } from "./predictions";
 import { multiUser } from "./users";
 import type { Analysis, Digest, Interest, SectionId } from "./types";
-import { callsKeyFor, currentInterestSet, interestHash, loadInterests, withHoldings } from "./interests";
+import { currentInterestSet, interestHash, loadInterests, withHoldings } from "./interests";
 import { basePrefix, interestBriefingStale, loadDigest, pretranslateSet, loadRules, prefixFor, RULES_TTL_MS, storeBriefing } from "./briefings";
 
 /** A returning user's briefing older than this is refreshed when they open the app. */
@@ -82,19 +81,17 @@ const rulesBuilds = new Map<string, Promise<Digest>>();
 
 async function buildRules(section: SectionId, now: Date): Promise<Digest> {
   if (section === "interests") {
-    const { interests, hash } = await currentInterestSet();
-    return buildDigest({ section, interests, lang: "en", callsKey: `calls:${hash}`, now, rulesOnly: true });
+    const { interests } = await currentInterestSet();
+    return buildDigest({ section, interests, lang: "en", now, rulesOnly: true });
   }
   const shared = section as SharedSection;
-  return buildDigest({ section, interests: SECTION_GROUPS[shared], lang: "en", callsKey: SHARED_CALLS[shared], now, rulesOnly: true });
+  return buildDigest({ section, interests: SECTION_GROUPS[shared], lang: "en", now, rulesOnly: true });
 }
 
 interface BuildOptions {
   section: SectionId;
   interests: Interest[];
   lang: string;
-  callsKey: string;
-  positions?: string;
   extraSymbols?: string[];
   now: Date;
   /** Which models to use (models.ts routes). */
@@ -171,15 +168,14 @@ export const moodOf = (score?: number): Analysis["mood"] => (score == null ? "mi
 export type Refreshed = Digest & { keptAi?: boolean };
 
 /** V_50: a shared section's briefing with nothing stored (lib/spare.ts decides when, and keeps it outside the database). */
-export const buildAlone = (section: SharedSection, now: Date): Promise<Digest> => buildDigest({ section, interests: SECTION_GROUPS[section], lang: "en", callsKey: SHARED_CALLS[section], now, route: "shared" });
+export const buildAlone = (section: SharedSection, now: Date): Promise<Digest> => buildDigest({ section, interests: SECTION_GROUPS[section], lang: "en", now, route: "shared" });
 
 /** Refresh one shared section in one language. */
 export async function refreshShared(section: SectionId, lang: string, now = new Date(), route: Route = "shared", only?: string[]): Promise<Refreshed> {
   const shared = section as SharedSection;
   // Each shared section covers its own market groups and keeps its own track record.
   const interests = SECTION_GROUPS[shared];
-  const callsKey = SHARED_CALLS[shared];
-  const d = await buildDigest({ section, interests, lang, callsKey, now, route, only });
+  const d = await buildDigest({ section, interests, lang, now, route, only });
   const prefix = prefixFor(section, lang);
   const { keptAi } = await storeBriefing(prefix, d);
   // A big-story run isn't a slot's briefing: it must not make the next slot skip as "fresh".
@@ -194,23 +190,18 @@ export async function refreshShared(section: SectionId, lang: string, now = new 
  */
 export async function refreshInterestSet(interests: Interest[], lang: string, uids: string[], now = new Date(), route: Route = uids.includes(OWNER) ? "adminAuto" : "userAuto"): Promise<Refreshed> {
   const hash = interestHash(interests, lang);
-  const callsKey = await callsKeyFor(hash);
-  const prev = (await getJSON<Digest>(`ib:${hash}`)) ?? (uids.includes(OWNER) ? await getJSON<Digest>("digest:interests") : null);
   const holdings = !multiUser() ? await loadHoldings().catch(() => []) : [];
   const d = await buildDigest({
     section: "interests",
     interests,
     lang,
-    callsKey,
-    // Same coverage (and cache slot) as the digest below, so this costs no extra price requests.
-    positions: holdings.length ? positionsAsText(holdings, (await marketData(coverage("interests", interests, holdings.map((h) => h.symbol)))).quotes) : undefined,
     extraSymbols: holdings.map((h) => h.symbol),
     now,
     route,
   });
   const { keptAi } = await storeBriefing(`ib:${hash}`, d);
   await setJSON(`ib:${hash}:last`, { at: d.generatedAt, provider: d.provider, ok: !keptAi });
-  for (const uid of uids) await withUser(uid, () => runAlerts(prev)).catch(() => {});
+  for (const uid of uids) await withUser(uid, () => runAlerts()).catch(() => {});
   return keptAi ? { ...d, keptAi } : d;
 }
 
@@ -236,7 +227,7 @@ export async function refreshAll(sections: SectionId[] = ["interests", "world", 
 }
 
 /** Email alerts that depend on fresh briefings, for the current user. */
-async function runAlerts(prevInterests: Digest | null | undefined) {
+async function runAlerts() {
   const interests = await loadInterests();
   const [i, w, u, cal] = await Promise.all([
     loadDigest("interests"),
@@ -250,7 +241,6 @@ async function runAlerts(prevInterests: Digest | null | undefined) {
     interests: withHoldings(interests, held.map((h) => h.symbol)),
     calls: callsOf(preds),
     digests: { interests: i, world: w, us: u },
-    prevInterests,
     calendar: cal.events,
   });
 }

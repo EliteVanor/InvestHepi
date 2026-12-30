@@ -126,23 +126,24 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
 
   /* ---------------- row 26b: two concurrent headline translations -> one translator call */
   const HL = await import("../../src/lib/headline-translate");
+  const translated = async (items: Parameters<typeof HL.localizeHeadlines>[0], lang: string) => (await HL.localizeHeadlines(items, lang, async () => true)).items;
   const mk = () => ["h1", "h2", "h3"].map((id) => ({ id, title: `Oil falls on supply news ${id}`, link: "https://e.com/" + id, source: "S", publishedAt: "2026-11-24T08:00:00Z" }));
   translatorCalls = 0;
-  const [a, b] = await Promise.all([HL.translateHeadlines(mk(), "vi"), HL.translateHeadlines(mk(), "vi")]);
+  const [a, b] = await Promise.all([translated(mk(), "vi"), translated(mk(), "vi")]);
   assert.equal(translatorCalls, 1, "one translator call for two concurrent batches");
   // Either request can win the lock (whichever store write lands first): exactly one comes back translated,
   // the loser at once and untranslated (no polling).
   const done = (xs: typeof a) => xs.every((n) => n.title.startsWith("vi:"));
   const none = (xs: typeof a) => xs.every((n) => !n.title.startsWith("vi:"));
   assert.ok((done(a) && none(b)) || (done(b) && none(a)), "one winner translated, the loser returned untranslated");
-  const again = await HL.translateHeadlines(mk(), "vi");
+  const again = await translated(mk(), "vi");
   assert.ok(again.every((n) => n.title.startsWith("vi:")), "the next poll gets the winner's cached translations");
   assert.equal(translatorCalls, 1, "...without a second translator call");
   // A loser with nothing cached after the wait (winner failed) returns the list as it was
   const stuck = await takeLock(`tr:hl:lock:vi:${createHash("sha1").update("z1").digest("hex").slice(0, 16)}`, 30);
   assert.ok(stuck);
   lockWait.waitMs = 200;
-  const left = await HL.translateHeadlines([{ id: "z1", title: "Gold edges higher today", link: "https://e.com/z1", source: "S", publishedAt: "2026-11-24T08:00:00Z" }], "vi");
+  const left = await translated([{ id: "z1", title: "Gold edges higher today", link: "https://e.com/z1", source: "S", publishedAt: "2026-11-24T08:00:00Z" }], "vi");
   assert.equal(left[0].title, "Gold edges higher today");
   assert.equal(translatorCalls, 1);
   lockWait.waitMs = 10_000;

@@ -79,11 +79,6 @@ export async function localizeHeadlines(
   }
 }
 
-/** The waiting form (tests, scripts): translate what's missing, then return the list. */
-export async function translateHeadlines(items: NewsItem[], lang: string, mayStart: () => Promise<boolean> = async () => true): Promise<NewsItem[]> {
-  return (await localizeHeadlines(items, lang, mayStart)).items;
-}
-
 /**
  * One translation per batch across instances: the loser doesn't wait (polling would cost Redis reads);
  * the reader's next ask gets the winner's result. Results are kept per headline (`tr:hl:<id>:<lang>`).

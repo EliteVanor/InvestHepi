@@ -54,7 +54,6 @@
   --glow-b: rgba(175, 82, 222, 0.06);
   /* Materials: translucent surfaces over the ambient field, with a 1px top sheen. */
   --material: rgba(255, 255, 255, 0.78);
-  --material-strong: rgba(255, 255, 255, 0.9);
   --sheen: rgba(255, 255, 255, 0.85);
   --dot: rgba(60, 60, 67, 0.16);
   --amb-alpha: 0.12;
@@ -94,7 +93,6 @@
     --glow-a: rgba(10, 132, 255, 0.1);
     --glow-b: rgba(191, 90, 242, 0.08);
     --material: rgba(28, 28, 30, 0.66);
-    --material-strong: rgba(28, 28, 30, 0.82);
     --sheen: rgba(255, 255, 255, 0.07);
     --dot: rgba(235, 235, 245, 0.1);
     --amb-alpha: 0.17;
@@ -130,7 +128,6 @@
   --glow-a: rgba(10, 132, 255, 0.1);
   --glow-b: rgba(191, 90, 242, 0.08);
   --material: rgba(28, 28, 30, 0.66);
-  --material-strong: rgba(28, 28, 30, 0.82);
   --sheen: rgba(255, 255, 255, 0.07);
   --dot: rgba(235, 235, 245, 0.1);
   --amb-alpha: 0.17;
@@ -151,7 +148,6 @@
   --purple: #683381;
   --sep: #77777c;
   --material: #ffffff;
-  --material-strong: #ffffff;
   --glass: #ffffff;
   --glass-border: #77777c;
   --amb-alpha: 0;
@@ -177,7 +173,6 @@
     --glow-a: transparent;
     --glow-b: transparent;
     --material: #1c1c1e;
-    --material-strong: #1c1c1e;
     --glass: #161618;
     --glass-border: #8e8e93;
    }
@@ -198,7 +193,6 @@
     --glow-a: transparent;
     --glow-b: transparent;
     --material: #1c1c1e;
-    --material-strong: #1c1c1e;
     --glass: #161618;
     --glass-border: #8e8e93;
    }
@@ -256,6 +250,8 @@ input, select, textarea { font: inherit; color: inherit; }
 .up { color: var(--up); }
 .down { color: var(--down); }
 .flat { color: var(--flat); }
+/* A number that did not move (moveTone). */
+.still { color: var(--label-2); }
 
 /* ---------- Ambient light field ----------
    A fixed layer behind everything: three very soft color fields drifting slowly, a faint dot
@@ -429,7 +425,6 @@ td.num.stale { color: var(--label-3); text-decoration: underline dotted; }
 .calls { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 12px; }
 .call { padding: 16px; border-radius: 16px; background: var(--surface-2); border: 0.5px solid var(--sep); display: grid; gap: 10px; align-content: start; }
 .call-head { display: flex; align-items: center; gap: 12px; }
-.call-name { font-weight: 600; font-size: 16px; letter-spacing: -0.015em; }
 .call-sub { font-size: 13px; color: var(--label-2); }
 .action { margin-left: auto; flex: none; white-space: nowrap; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; letter-spacing: 0.01em; }
 .action.BUY, .action.ADD { background: var(--up-tint); color: var(--up); }
@@ -479,7 +474,7 @@ td.num.stale { color: var(--label-3); text-decoration: underline dotted; }
 /* ---------- v19 story cards (news first: big picture, stories, markets, predictions) ---------- */
 .section-label { display: flex; align-items: center; gap: 8px; margin: 28px 4px 0; font-size: 13px; font-weight: 600; color: var(--label-2); letter-spacing: 0.02em; text-transform: uppercase; }
 .section-label svg { width: 15px; height: 15px; }
-.section-label + .card, .section-label + .strip-wrap { margin-top: 12px; }
+.section-label + .strip-wrap { margin-top: 12px; }
 .story { scroll-margin-top: calc(var(--safe-top) + var(--topbar-h) + 16px); }
 .story:focus:not(:focus-visible), #main:focus { outline: none; }
 .story.flash { animation: story-flash 2.2s ease-out; }
@@ -548,7 +543,7 @@ td.num.stale { color: var(--label-3); text-decoration: underline dotted; }
 .report-label .story-report, .report-label .story-report-form { display: grid; gap: 8px; width: 100%; justify-items: start; }
 .outlets { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: calc(16px * var(--read)); }
 .outlets th, .outlets td { padding: 10px 8px 10px 0; border-bottom: .5px solid var(--sep); text-align: right; font-variant-numeric: tabular-nums; vertical-align: top; }
-.outlets th:first-child, .outlets td:first-child { text-align: left; overflow-wrap: anywhere; }
+.outlets th:first-child { text-align: left; overflow-wrap: anywhere; }
 .outlets thead th { color: var(--label-2); font-size: calc(13px * var(--read)); font-weight: 600; }
 .outlets tbody th { font-weight: 400; }
 .outlets small { display: block; color: var(--label-2); font-size: calc(13px * var(--read)); }
@@ -808,7 +803,6 @@ footer.foot { text-align: center; font-size: 12px; color: var(--label-3); margin
 .quiz-q:focus { outline: none; }
 .quiz-text { margin: 0 0 14px; padding: 2px 0 2px 12px; border-left: 3px solid var(--sep); font-size: calc(15px * var(--read)); line-height: 1.5; color: var(--label); }
 .quiz-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); gap: 8px; }
-.quiz-opts.q-market { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .quiz-opts.q-why { grid-template-columns: 1fr; }
 .quiz-opt { min-width: 0; overflow-wrap: anywhere; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 10px 14px; border-radius: 12px; background: var(--fill-2); font-size: calc(15px * var(--read)); line-height: 1.35; text-align: left; }
 .quiz-opt:not([aria-disabled="true"]):hover { background: var(--fill); }

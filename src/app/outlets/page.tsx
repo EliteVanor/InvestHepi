@@ -1,15 +1,14 @@
 /** V_48: the outlets in our stories, and one outlet's stories (`?o=`). Counts, no ratings (lib/outlets.ts). */
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { GuideFoot } from "@/components/guide-foot";
 import { ReadIn } from "@/components/page-langs";
 import { HOW } from "@/lib/how/words";
 import { makeT, type MsgKey } from "@/lib/i18n";
-import { langInfo, type LangCode } from "@/lib/languages";
+import { langInfo } from "@/lib/languages";
 import { fillIn } from "@/lib/one-stop";
 import { loadOutlets, OUTLET_DAYS } from "@/lib/outlets";
-import { pageLang } from "@/lib/page-lang";
+import { askedLang } from "@/lib/page-ask";
 import { pageMeta } from "@/lib/page-meta";
 import { publicReading } from "@/lib/stories/page";
 import { dateFmt } from "@/lib/intl";
@@ -17,19 +16,18 @@ import { dateFmt } from "@/lib/intl";
 export const dynamic = "force-dynamic";
 
 type Props = { searchParams: Promise<{ lang?: string | string[]; hl?: string | string[]; o?: string | string[] }> };
-const langOf = async ({ searchParams }: Props): Promise<LangCode> => pageLang(await searchParams, (await headers()).get("accept-language"));
 /** Most rows with a name; the outlets with one story beyond them are only counted. */
 const MOST = 40;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const lang = await langOf(props);
+  const lang = await askedLang(props.searchParams);
   const one = !!(await props.searchParams).o;
   return { ...pageMeta({ lang, at: (l) => `/outlets?lang=${l}`, title: HOW[lang].outlets, description: fillIn(HOW[lang].outletsIntro, { n: OUTLET_DAYS }) }), ...(one ? { robots: { index: false } } : {}) };
 }
 
 export default async function OutletsPage(props: Props) {
   if (!publicReading()) notFound();
-  const lang = await langOf(props);
+  const lang = await askedLang(props.searchParams);
   const t = makeT(lang);
   const w = HOW[lang];
   const o = (await props.searchParams).o;

@@ -6,7 +6,6 @@
 import { inARow } from "@/lib/one-stop";
 import { PageLangs, ReadIn } from "@/components/page-langs";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { LinkedText } from "@/components/linked-text";
@@ -24,7 +23,7 @@ import { dayDigest } from "@/lib/tell/read";
 import { safeHttpUrl } from "@/lib/safe-url";
 import { LINK_SECTIONS, linkSection, storyPath } from "@/lib/stories/link";
 import { pageMeta } from "@/lib/page-meta";
-import { pageLang } from "@/lib/page-lang";
+import { askedLang } from "@/lib/page-ask";
 import { publicReading } from "@/lib/stories/page";
 import { dayPath, OldDayPage } from "@/components/old-day";
 import { PagePlayer } from "@/components/page-player";
@@ -47,7 +46,7 @@ async function open({ params, searchParams }: Props) {
   const section = linkSection(asked);
   const date = section ? null : dayAsked(asked);
   if ((!section && !date) || !publicReading()) notFound();
-  const lang = pageLang(await searchParams, (await headers()).get("accept-language"));
+  const lang = await askedLang(searchParams);
   return { section, date, lang };
 }
 

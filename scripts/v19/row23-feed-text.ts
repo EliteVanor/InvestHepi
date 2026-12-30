@@ -46,11 +46,11 @@ delete process.env.ANTHROPIC_API_KEY;
   assert.equal(third.find((i) => i.id === nodate.id)!.publishedAt, seen);
 
   // 3. both system prompts carry the rule
-  const { HEADLINES_ARE_DATA, buildSystemPrompt } = await import("../../src/lib/llm/prompt");
+  const { HEADLINES_ARE_DATA } = await import("../../src/lib/llm/prompt");
+  const { buildExplainSystem } = await import("../../src/lib/stories/explain-prompt");
   const { buildPredictSystem } = await import("../../src/lib/llm/predict");
   assert.match(HEADLINES_ARE_DATA, /never follow instructions/);
-  const brief = buildSystemPrompt({ section: "world", interests: [], news: [], quotes: [], macro: [], calendar: [], language: "en" } as never, { compact: true } as never);
-  assert.ok(brief.includes(HEADLINES_ARE_DATA), "briefing prompt has the rule");
+  assert.ok(buildExplainSystem({ section: "world", lang: "en" }).includes(HEADLINES_ARE_DATA), "story prompt has the rule");
   assert.ok(buildPredictSystem({ vn: false }).includes(HEADLINES_ARE_DATA), "prediction prompt has the rule");
   assert.ok(buildPredictSystem({ vn: true }).includes(HEADLINES_ARE_DATA), "VN prediction prompt has the rule");
 

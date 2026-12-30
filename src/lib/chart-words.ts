@@ -2,6 +2,7 @@
  * V_43: a chart for somebody who does not see it: the line in sentences, as a table, and as tones. Pure and browser-safe.
  * Every chart of the app goes through here (scripts/v19/chart-words.ts fails on one that does not).
  */
+import { hardlyMoved } from "./hardly-moved";
 import type { T } from "./i18n";
 import { langInfo, type LangCode } from "./languages";
 import { oneStop } from "./one-stop";
@@ -33,9 +34,6 @@ export function ownNumber(lang: LangCode, value: number, shown: string): string 
   return numFmt(langInfo(lang).locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
 }
 
-/** Below this the start and the end are "about the same". */
-const SAME_PCT = 0.05;
-
 const ends = (p: ChartPoint[]) => {
   let [hi, lo] = [0, 0];
   p.forEach((x, i) => {
@@ -58,7 +56,7 @@ export function chartWords(t: T, lang: LangCode, s: ChartSeries): string[] {
   for (const i of [hi, lo].sort((a, b) => a - b)) if (i !== 0 && i !== p.length - 1 && hi !== lo) out.push(t(i === hi ? "cw.high" : "cw.low", at(p[i])));
   const by = s.percent && first.value > 0 ? (last.value / first.value - 1) * 100 : null;
   const move = by ?? last.value - first.value;
-  const same = by != null ? Math.abs(by) < SAME_PCT : last.text === first.text;
+  const same = by != null ? hardlyMoved(by) : last.text === first.text;
   const key = same ? "cw.endSame" : by != null ? (move > 0 ? "cw.endUpBy" : "cw.endDownBy") : move > 0 ? "cw.endUp" : "cw.endDown";
   out.push(t(key, { ...at(last), p: by == null ? "" : pct(by, false) }));
   if (hi !== lo) {
@@ -71,7 +69,7 @@ export function chartWords(t: T, lang: LangCode, s: ChartSeries): string[] {
       const c = p[i - 1].value > 0 ? (p[i].value / p[i - 1].value - 1) * 100 : 0;
       if (Math.abs(c) > Math.abs(most)) [most, where] = [c, i];
     }
-    if (Math.abs(most) >= SAME_PCT) out.push(t(s.step === "day" ? "cw.jumpDay" : s.step === "month" ? "cw.jumpMonth" : "cw.jumpPoint", { p: pct(most, true), d: p[where].when }));
+    if (!hardlyMoved(most)) out.push(t(s.step === "day" ? "cw.jumpDay" : s.step === "month" ? "cw.jumpMonth" : "cw.jumpPoint", { p: pct(most, true), d: p[where].when }));
   }
   if (s.bars) out.push(t("cw.above", { n: p.filter((x) => x.value > 0).length, all: p.length }));
   return out.map(oneStop);

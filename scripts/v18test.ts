@@ -69,9 +69,11 @@ const T = (iso: string) => Date.parse(iso);
   type Call = import("../src/lib/types").Call;
 
   /* ---------------- briefings: every day, US 5 a day */
-  const sat = TT.briefingsPerDay(at("2026-11-21T12:00:00Z"));
-  assert.deepEqual(sat, TT.briefingsPerDay(at("2026-11-17T12:00:00Z")), "Saturday and Sunday at the weekday rate");
-  assert.deepEqual(sat, { vn: 5, world: 4, us: 5, interests: 6 }, "World 4, US 5, Vietnam 5, the admin's set 6");
+  const briefings = TT.TIMETABLE.filter((s) => s.items.some((i) => !i.startsWith("p:")));
+  assert.ok(briefings.every((s) => s.days.length === 7), "Saturday and Sunday at the weekday rate");
+  const perDay = (start: string) => briefings.flatMap((s) => s.items).filter((i) => i.startsWith(start)).length;
+  assert.deepEqual(["world", "us", "vn", "interests"].map(perDay), [4, 5, 5, 6], "World 4, US 5, Vietnam 5, the admin's set 6");
+  for (const day of ["2026-11-17", "2026-11-21", "2026-11-22"]) assert.equal(TT.briefingUnitsLeft(at(`${day}T00:00:00Z`)), 20, day);
   const usTimes = TT.TIMETABLE.filter((s) => s.items.includes("us")).map((s) => s.at).sort();
   assert.deepEqual(usTimes, ["02:15", "12:30", "15:30", "17:00", "21:20"], "US briefings at the planned UTC times");
   assert.equal(TT.TIMETABLE.filter((s) => s.items.includes("interests:all")).length, 5, "everyone else's set 5 a day (owner decision v19, fix-plan item 4: 04:35 UTC added)");
@@ -184,9 +186,8 @@ const T = (iso: string) => Date.parse(iso);
   assert.ok(!/this week" \(graded/.test(mid), "no weekly calls at mid-day");
   assert.match(LP.buildPredictUser({ ...input, phase: "pre", now: at("2026-11-18T12:30:00Z") }), /"this week" \(graded at the close on Tue, Nov 24/);
   assert.match(LP.buildPredictSystem({ vn: false }), /graded at TODAY'S CLOSE/);
-  const P = await import("../src/lib/llm/prompt");
-  const brief = P.buildSystemPrompt({ section: "us", news: [], language: "en" } as never, { compact: true });
-  assert.ok(!/action_trigger|Be decisive/.test(brief) && /do NOT make buy\/hold\/sell calls/.test(brief), "briefings make no calls");
+  const { buildExplainSystem, EXPLAIN_HINT } = await import("../src/lib/stories/explain-prompt");
+  assert.ok(!/action_trigger|confidence|BUY|forecast/i.test(buildExplainSystem({ section: "us", lang: "en" }) + EXPLAIN_HINT), "briefings make no calls");
   const parsed = LP.parsePrediction({ outlook: [{ ticker: "spy", direction: "Bearish", horizon: "This Week", confidence: "55", action: "sell" }] });
   assert.deepEqual([parsed.calls[0].ticker, parsed.calls[0].direction, parsed.calls[0].horizon, parsed.calls[0].confidence, parsed.calls[0].action], ["SPY", "down", "this week", 55, "SELL"], "free-model slips repaired");
 

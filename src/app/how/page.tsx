@@ -1,15 +1,14 @@
 /** V_48: how this site is made: what AI writes, what code checks, what people do, and the record so far (words in lib/how/words.ts). */
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { GuideFoot } from "@/components/guide-foot";
 import { KeepPage } from "@/components/keep-page";
-import { ReadIn } from "@/components/page-langs";
+import { PageTop } from "@/components/page-langs";
 import { callRecord } from "@/lib/how/read";
 import { HOW, JOINS_READ } from "@/lib/how/words";
 import { makeT, type MsgKey } from "@/lib/i18n";
-import { langInfo, type LangCode } from "@/lib/languages";
+import { langInfo } from "@/lib/languages";
 import { fillIn } from "@/lib/one-stop";
-import { pageLang } from "@/lib/page-lang";
+import { askedLang, type LangProps } from "@/lib/page-ask";
 import { pageMeta } from "@/lib/page-meta";
 import { storeDown } from "@/lib/store";
 import { allFixes, publicReading } from "@/lib/stories/page";
@@ -19,16 +18,13 @@ import { dateFmt, numFmt } from "@/lib/intl";
 
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ lang?: string | string[]; hl?: string | string[] }> };
-const langOf = async ({ searchParams }: Props): Promise<LangCode> => pageLang(await searchParams, (await headers()).get("accept-language"));
-
-export async function generateMetadata(props: Props): Promise<Metadata> {
-  const lang = await langOf(props);
+export async function generateMetadata(props: LangProps): Promise<Metadata> {
+  const lang = await askedLang(props.searchParams);
   return pageMeta({ lang, at: (l) => `/how?lang=${l}`, title: HOW[lang].title, description: HOW[lang].intro });
 }
 
-export default async function HowPage(props: Props) {
-  const lang = await langOf(props);
+export default async function HowPage(props: LangProps) {
+  const lang = await askedLang(props.searchParams);
   const t = makeT(lang);
   const w = HOW[lang];
   const { locale } = langInfo(lang);
@@ -43,12 +39,7 @@ export default async function HowPage(props: Props) {
   return (
     <main className="legal story-page learn" lang={lang}>
       {open && <KeepPage />}
-      <nav className="sp-top" aria-label="InvestHepi">
-        <a href="/" className="legal-back">
-          ← {t("sp.back")}
-        </a>
-        <ReadIn lang={lang} />
-      </nav>
+      <PageTop lang={lang} />
       <h1>{w.title}</h1>
       <p>{w.intro}</p>
       <h2>{w.way}</h2>

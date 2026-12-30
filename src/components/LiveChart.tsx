@@ -21,7 +21,7 @@ import type { Call } from "@/lib/types";
 import { lsGet, lsSet } from "./ls";
 import { usePrefs } from "./prefs";
 import { fmtChange } from "@/lib/format";
-import { fmtPct, fmtPrice } from "./primitives";
+import { fmtPct, moveTone, fmtPrice } from "./primitives";
 import { dayIn } from "@/lib/dates";
 import { chartLabel, ownNumber, stepOf, type ChartSeries } from "@/lib/chart-words";
 import { storyDots } from "@/lib/story-dots";
@@ -380,18 +380,18 @@ export function LiveChart({ symbol, height = 280, initialRange = "1d", showHeade
               {/* An ETF stand-in's price is never shown as the symbol's level (only its %, "via <ETF>"). */}
               <span className={flash}>{!q || shown == null ? "—" : levelLabel({ ...q, price: shown, ...(hover ? { basis: q.basis === "estimate" ? "level" : q.basis } : {}) }, { fmt: fmtPrice, via: viaText })}</span>
             </div>
-            <div className={`chart-chg num ${chg >= 0 ? "up" : "down"}`}>
+            <div className={`chart-chg num ${moveTone(chgPct)}`}>
               {data ? (proxyVia ? fmtPct(chgPct) : `${fmtChange(chg, symbol, shown ?? 0)} (${fmtPct(chgPct)})`) : "\u00a0" /* holds the line: a plain space has no height, and the chart jumped (V_46) */}
               <span className="chart-when">{hover ? fmtTime(hover.time, range !== "1d" || !!data?.dailyOnly) : sessionLabel}</span>
               {rangeChg != null && (
-                <span className={`chart-range-chg ${rangeChg >= 0 ? "up" : "down"}`}>
+                <span className={`chart-range-chg ${moveTone(rangeChg)}`}>
                   {t(`chart.range.${range}` as MsgKey)} {fmtPct(rangeChg)}
                 </span>
               )}
             </div>
             {ext && (
               <div className="chart-ext num">
-                {t(ext.kind === "after" ? "quote.after" : "quote.pre")} {proxyVia ? "" : fmtPrice(ext.price, priceDigits(symbol, ext.price))} <span className={ext.changePct >= 0 ? "up" : "down"}>({fmtPct(ext.changePct)})</span>
+                {t(ext.kind === "after" ? "quote.after" : "quote.pre")} {proxyVia ? "" : fmtPrice(ext.price, priceDigits(symbol, ext.price))} <span className={moveTone(ext.changePct)}>({fmtPct(ext.changePct)})</span>
               </div>
             )}
           </div>

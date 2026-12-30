@@ -302,9 +302,9 @@ export async function translatePredictions(section: SectionId, lang: string, onS
     if (onSpend && !(await onSpend())) return sets;
     const slots = todo.flatMap(({ copy }) => outlookSlots([...(copy.daily?.items ?? []), ...(copy.weekly?.items ?? [])]));
     try {
-      const provider = await translateSlots(slots, lang, "stock-market prediction notes (triggers, reasons, risks)");
+      await translateSlots(slots, lang, "stock-market prediction notes (triggers, reasons, risks)");
       for (const { orig, copy } of todo) {
-        const t = { ...copy, language: lang, translatedFrom: "en", v: version(orig), translatedBy: provider.split(":")[0] };
+        const t = { ...copy, language: lang, translatedFrom: "en", v: version(orig) };
         await setJSON(trKey(orig.scope, lang), t);
         out.push(t);
       }

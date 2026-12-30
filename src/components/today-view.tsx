@@ -289,7 +289,7 @@ function Today({ lang, market, w, dividend, terms, open, children }: TodayProps)
       )}
       {kept && kept !== "failed" && <p className="sp-note">{fill(w.saved, { t: dateFmt(locale, { dateStyle: "medium", timeStyle: "short", timeZone: tz }).format(new Date(kept.d.at)) })}</p>}
       {(today === "failed" || day === "failed") && <p className="sp-note" role="status">{w.failed}</p>}
-      <Session id={id} at={at} tz={tz} day={dataOf(day)} got={got} w={w} lang={lang} mine={mine} wait={!day || !today} />
+      <Session id={id} at={at} day={dataOf(day)} got={got} w={w} lang={lang} mine={mine} wait={!day || !today} />
       {got && (
         <section aria-labelledby="td-levels">
           <h2 id="td-levels">
@@ -316,7 +316,7 @@ function Today({ lang, market, w, dividend, terms, open, children }: TodayProps)
 }
 
 /** The chosen market's session, and what happened elsewhere while it was shut. */
-function Session({ id, at, tz, day, got, w, lang, mine, wait }: { id: HomeId; at: Date; tz: string; day: HomeDay | null; got: TodayData | null; w: TodayWords; lang: LangCode; mine: (d: Date) => string; wait: boolean }) {
+function Session({ id, at, day, got, w, lang, mine, wait }: { id: HomeId; at: Date; day: HomeDay | null; got: TodayData | null; w: TodayWords; lang: LangCode; mine: (d: Date) => string; wait: boolean }) {
   const { t } = usePrefs();
   const s = shutTime(id, at);
   const end = s.to ?? at;

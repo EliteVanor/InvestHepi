@@ -8,11 +8,10 @@ import { moverChange } from "@/lib/quote-view";
 import { IconAlert, IconHistory, IconSparkles, IconX } from "./Icons";
 import { usePrefs } from "./prefs";
 import { openOverlay } from "./overlay";
-import { arrow, fmtPct, Ring } from "./primitives";
+import { arrow, fmtPct, moveTone, Ring } from "./primitives";
 import { langInfo } from "@/lib/languages";
 import { calTitle, calWhen } from "./calendar-labels";
 import { groupName } from "./labels";
-import { ScenarioCases } from "./cards";
 import { dateFmt } from "@/lib/intl";
 
 /** Full-screen, one-idea-per-card walk through the briefing. Tap, swipe or use the arrow keys. */
@@ -74,7 +73,7 @@ export function CatchUp({ digest, calls: outlook = [], calendar, quotes = [], on
                 <div>
                   <b>{m.ticker}</b>
                   {/* Today's move from the current quote, not the number stored with the briefing. */}
-                  <span className={`num ${moverChange(m, quotes) >= 0 ? "up" : "down"}`}>{fmtPct(moverChange(m, quotes))}</span>
+                  <span className={`num ${moveTone(moverChange(m, quotes))}`}>{fmtPct(moverChange(m, quotes))}</span>
                 </div>
                 <p>{m.why}</p>
               </div>
@@ -131,19 +130,6 @@ export function CatchUp({ digest, calls: outlook = [], calendar, quotes = [], on
         ),
       }),
     );
-    const sc = a.scenarios?.[0];
-    if (sc)
-      list.push({
-        key: "scen",
-        kicker: t("scen.title"),
-        body: (
-          <>
-            <h2 className="cu-title sm">{sc.catalyst}</h2>
-            <p className="cu-text muted">{sc.when}</p>
-            <ScenarioCases cases={sc.cases} />
-          </>
-        ),
-      });
     const cal = calendar.slice(0, 5);
     if (cal.length || a.watchNext.length)
       list.push({

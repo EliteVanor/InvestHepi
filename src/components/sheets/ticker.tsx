@@ -17,7 +17,7 @@ import type { StockDay } from "@/lib/stock/lines";
 import { stockPath } from "@/lib/stock/path";
 import { LiveChart, type ChartReply } from "../LiveChart";
 import { showsLevel, windowChange, type CurrentQuote } from "@/lib/quote-view";
-import { Ring, Sheet, arrow, fmtPct, fmtPrice, symLabel } from "../primitives";
+import { Ring, Sheet, arrow, fmtPct, moveTone, fmtPrice, symLabel } from "../primitives";
 import { safeHttpUrl } from "@/lib/safe-url";
 import { numFmt } from "@/lib/intl";
 
@@ -97,8 +97,8 @@ export function TickerSheet({ symbol, quote, digests, calls = [], onClose, onAle
         }}
       />
       <div className="stats stats-5" style={{ marginTop: 14 }}>
-        <div className="stat"><small>{t("tk.5d")}</small><b className={`num ${(chg5 ?? 0) >= 0 ? "up" : "down"}`}>{chg5 == null ? "–" : fmtPct(chg5, 1)}</b></div>
-        <div className="stat"><small>{t("tk.1m")}</small><b className={`num ${(chg1m ?? 0) >= 0 ? "up" : "down"}`}>{chg1m == null ? "–" : fmtPct(chg1m, 1)}</b></div>
+        <div className="stat"><small>{t("tk.5d")}</small><b className={`num ${moveTone(chg5, 1)}`}>{chg5 == null ? "–" : fmtPct(chg5, 1)}</b></div>
+        <div className="stat"><small>{t("tk.1m")}</small><b className={`num ${moveTone(chg1m, 1)}`}>{chg1m == null ? "–" : fmtPct(chg1m, 1)}</b></div>
         <div className="stat"><small>{t("tk.dayRange")}</small><b className="num range" style={{ fontSize: 15 }}>{levels && cd?.dayLow != null && cd.dayHigh != null ? `${fmtPrice(cd.dayLow)} – ${fmtPrice(cd.dayHigh)}` : "–"}</b></div>
         <div className="stat"><small>{t("tk.52w")}</small><b className="num range" style={{ fontSize: 15 }}>{!levels ? "–" : cd?.fiftyTwoWeekLow != null && cd.fiftyTwoWeekHigh != null ? `${fmtPrice(cd.fiftyTwoWeekLow)} – ${fmtPrice(cd.fiftyTwoWeekHigh)}` : tech?.low52 != null && tech.high52 != null ? `${fmtPrice(tech.low52)} – ${fmtPrice(tech.high52)}` : "–"}</b></div>
         <div className="stat"><small>{t("tk.volume")}</small><b className="num">{fmtVol(cd?.volume)}</b></div>
@@ -124,7 +124,7 @@ export function TickerSheet({ symbol, quote, digests, calls = [], onClose, onAle
                 <div className="level" key={k}>
                   <span>{t(k)}</span>
                   <b className="num">{fmtPrice(v!)}</b>
-                  <small className={`num ${price != null && price >= v! ? "up" : "down"}`}>{price != null ? fmtPct(((price - v!) / v!) * 100, 1) : ""}</small>
+                  <small className={`num ${moveTone(price == null ? null : ((price - v!) / v!) * 100, 1)}`}>{price != null ? fmtPct(((price - v!) / v!) * 100, 1) : ""}</small>
                 </div>
               ))}
             {tech.rsi14 != null && (

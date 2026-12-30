@@ -5,27 +5,13 @@
  * show it or keep the last AI briefing).
  * LLM_PROVIDER=claude|groq|gemini|rules forces one provider family to the front.
  */
-import { MAX_ITEMS_TO_LLM, MAX_ITEMS_TO_LLM_COMPACT } from "../config";
-import type { Analysis } from "../types";
 import { asideOf, storeDown } from "../store";
-import { CLAUDE_MODEL, analyzeWithClaude, completeWithClaude } from "./claude";
-import { analyzeWithCompat, completeWithCompat, estimateTokens, jsonWithCompat, outputTokens, tokenBudget, ProviderError, type CompatProvider } from "./openai-compat";
-import { extractJSON } from "./schema";
+import { CLAUDE_MODEL, completeWithClaude } from "./claude";
+import { completeWithCompat, estimateTokens, jsonWithCompat, tokenBudget, ProviderError, type CompatProvider } from "./openai-compat";
 import { available, chainFor, recordRefusal, recordUsage, type ModelDef, type Route } from "./models";
-import { SCHEMA_HINT } from "./schema";
-import { buildSystemPrompt, buildUserPrompt, type PromptInput } from "./prompt";
-import { analyzeWithRules } from "./rules";
-import { toAnalysis } from "./schema";
+import { extractJSON } from "./reply";
 
 export type { Route } from "./models";
-
-interface Step {
-  id: string;
-  compact: boolean;
-  provider?: CompatProvider;
-  def?: ModelDef;
-  run: (system: string, user: string, headlines?: number) => Promise<{ analysis: Analysis; tokens: number }>;
-}
 
 function forcedOrder<T extends { id: string }>(steps: T[]): T[] {
   const forced = process.env.LLM_PROVIDER?.toLowerCase();
@@ -34,31 +20,9 @@ function forcedOrder<T extends { id: string }>(steps: T[]): T[] {
   return [...steps].sort((a, b) => Number(b.id.startsWith(forced)) - Number(a.id.startsWith(forced)));
 }
 
-export function providerChain(route: Route = "shared"): Step[] {
-  const steps: Step[] = [];
-  if (process.env.ANTHROPIC_API_KEY) {
-    steps.push({ id: `claude:${CLAUDE_MODEL}`, compact: false, run: async (s, u, n) => ({ analysis: toAnalysis(await analyzeWithClaude(s, u), n), tokens: 0 }) });
-  }
-  for (const def of chainFor(route)) {
-    const p = def.provider;
-    steps.push({
-      id: `${p.id}:${p.model}`,
-      compact: true,
-      provider: p,
-      def,
-      run: async (s, u, n) => {
-        const r = await analyzeWithCompat(p, s, u);
-        try {
-          return { analysis: toAnalysis(r.raw, n), tokens: r.usage.tokens };
-        } catch (e) {
-          // An empty reply still cost tokens.
-          throw Object.assign(e as Error, { usage: r.usage });
-        }
-      },
-    });
-  }
-  return forcedOrder(steps);
-}
+/** The models a job would ask, in order (the status page). */
+export const providerIds = (route: Route = "shared"): string[] =>
+  forcedOrder([...(process.env.ANTHROPIC_API_KEY ? [{ id: `claude:${CLAUDE_MODEL}` }] : []), ...chainFor(route).map((d) => ({ id: `${d.provider.id}:${d.provider.model}` }))]).map((s) => s.id);
 
 /** Run one model step with budget checks and bookkeeping. Throws with a short reason on skip/failure. */
 async function guarded<T>(def: ModelDef | undefined, route: Route, run: () => Promise<{ value: T; tokens: number }>): Promise<T> {
@@ -85,51 +49,6 @@ async function guarded<T>(def: ModelDef | undefined, route: Route, run: () => Pr
     }
     throw e;
   }
-}
-
-/**
- * Build the prompt, and for providers with a hard request-size limit (Groq free tier) drop
- * headlines until input + reserved output fits, with ~6% headroom for estimate error.
- */
-export function fitPrompt(input: PromptInput, step: { compact: boolean; provider?: CompatProvider }) {
-  const budget = step.provider ? tokenBudget(step.provider) : undefined;
-  const build = (maxHeadlines?: number) => {
-    const opts = { compact: step.compact, maxHeadlines };
-    return { system: buildSystemPrompt(input, opts), user: buildUserPrompt(input, opts), maxHeadlines };
-  };
-  if (!budget || !step.provider) return build();
-  const limit = budget * 0.94 - outputTokens(step.provider);
-  // The schema hint is appended to the system prompt by the compat client, so count it too.
-  const size = (p: { system: string; user: string }) => estimateTokens(p.system + SCHEMA_HINT + p.user);
-  for (const n of [30, 24, 18, 14, 10, 6]) {
-    const p = build(n);
-    if (size(p) <= limit) return p;
-  }
-  return build(4);
-}
-
-export async function analyze(input: PromptInput, route: Route = "shared"): Promise<{ analysis: Analysis; provider: string; note?: string }> {
-  const failures: string[] = [];
-  for (const step of providerChain(route)) {
-    try {
-      const { system, user, maxHeadlines } = fitPrompt(input, step);
-      const shown = Math.min(input.news.length, maxHeadlines ?? (step.compact ? MAX_ITEMS_TO_LLM_COMPACT : MAX_ITEMS_TO_LLM));
-      const analysis = await guarded(step.def, route, async () => {
-        const r = await step.run(system, user, shown);
-        return { value: r.analysis, tokens: r.tokens };
-      });
-      return { analysis, provider: step.id, note: failures.length ? `Fell back after: ${failures.join("; ")}` : undefined };
-    } catch (e) {
-      failures.push(`${step.id}: ${(e as Error).message.slice(0, 200)}`);
-    }
-  }
-  return {
-    analysis: analyzeWithRules(input.news, input.interests, input.quotes),
-    provider: "rules",
-    note: failures.length
-      ? `All AI providers failed: ${failures.join("; ")}`
-      : "No AI key configured. Add a free GROQ_API_KEY or GEMINI_API_KEY for real analysis.",
-  };
 }
 
 export interface JsonJob<T> {

@@ -2,6 +2,7 @@
  * V_40: the sums behind "The long view": falls and how long they lasted, the same amount every month, and how common a day's move is.
  * Pure and browser-safe. A row is [day, value], oldest first, the day as "YYYY-MM-DD" (a monthly series stands on the 1st).
  */
+import { hardlyMoved } from "../hardly-moved";
 import { DAY_MS } from "../dates";
 export type Row = readonly [date: string, value: number];
 
@@ -188,7 +189,7 @@ export interface LikeToday {
 const YEAR_LEAST = 200;
 /** How often in the year before `session` a day moved as much as `pct` in the same direction. Null with too few days to call it a year, or for a day that hardly moved. */
 export function likeToday(closes: Row[], session: string, pct: number): LikeToday | null {
-  if (!Number.isFinite(pct) || Math.abs(pct) < 0.05) return null;
+  if (!Number.isFinite(pct) || hardlyMoved(pct)) return null;
   const from = shift(session, -12);
   const before = closes.filter(([d, v]) => d < session && v > 0);
   const moves = before.flatMap(([d, v], i) => (i && d >= from ? [(v / before[i - 1][1] - 1) * 100] : []));

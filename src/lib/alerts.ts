@@ -13,7 +13,7 @@
  * email, under a daily cap so a bad day can't flood the inbox. The morning briefing, the weekly
  * recap and the test email are never queued.
  */
-import { fmtPct } from "./format";
+import { fmtPct, moveTone } from "./format";
 import { currentQuotes, type CurrentQuote } from "./quote";
 import { levelLabel } from "./quote-view";
 import { appUrl, emailProvider, sendEmail } from "./email";
@@ -247,6 +247,8 @@ export async function mailPrefs(): Promise<{ lang: LangCode; zone: string }> {
 const fmtPx = (n: number, digits = 2) => (n >= 1000 ? numFmt("en-US", { maximumFractionDigits: 0 }).format(n) : n.toFixed(digits));
 const levelOf = (a: PriceAlert) => fmtPx(a.value, priceDigits(a.symbol, a.value));
 /** The size of a move, for a sentence that says its direction ("is down 3.21%"). */
+/** Green, red, or for a move shown as 0.00% no color. */
+const mailTone = (pct: number) => { const x = moveTone(pct); return x === "still" ? undefined : x; };
 const sizeOf = (pct: number) => fmtPct(Math.abs(pct)).replace("+", "");
 /** An ETF stand-in's price is never written as the symbol's level. */
 const shownPx = (q: CurrentQuote) => levelLabel(q, { fmt: fmtPx });
@@ -300,7 +302,7 @@ export function evaluatePriceRules(
       symbol: a.symbol,
       title,
       detail: `${shownPx(quote)} (${fmtPct(quote.changePct)})${a.note ? ` · ${a.note}` : ""}`,
-      tone: quote.changePct >= 0 ? "up" : "down",
+      tone: mailTone(quote.changePct),
     });
     fired.push(a.id);
   }
@@ -318,7 +320,7 @@ export function evaluatePriceRules(
         symbol: sym,
         title: t("alert.move", { symbol: symName(t, sym), chg: fmtPct(quote.changePct) }),
         detail: shownPx(quote),
-        tone: quote.changePct >= 0 ? "up" : "down",
+        tone: mailTone(quote.changePct),
       });
     }
   }
@@ -441,7 +443,6 @@ export interface RefreshContext {
   /** The latest predictions of the user's interest set (the morning email's calls). */
   calls?: Outlook[];
   digests: Partial<Record<"interests" | "world" | "us", Digest | null>>;
-  prevInterests?: Digest | null;
   calendar: CalendarEvent[];
 }
 
@@ -701,7 +702,7 @@ interface BriefingMailOpts {
   why?: string;
 }
 
-/** A briefing as an email: big picture, calls, scenario, movers, stories, other sections, calendar. Dates in `zone`. */
+/** A briefing as an email: big picture, calls, movers, stories, other sections, calendar. Dates in `zone`. */
 function briefingMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now: Date, zone: string) {
   if (o.calm) return calmMail(d, o, t, lang, now, zone);
   const a = d.analysis;
@@ -718,14 +719,10 @@ function briefingMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now:
       )
       .join(""),
   );
-  const movers = a.movers?.length ? section(t("movers.title"), table(a.movers.map((m) => row(`<b style="font-weight:600">${escapeHtml(symLabel(m.ticker))}</b> <span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(m.why)}</span>`, fmtPct(m.changePct), m.changePct >= 0 ? "up" : "down")).join(""))) : "";
+  const movers = a.movers?.length ? section(t("movers.title"), table(a.movers.map((m) => row(`<b style="font-weight:600">${escapeHtml(symLabel(m.ticker))}</b> <span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(m.why)}</span>`, fmtPct(m.changePct), mailTone(m.changePct))).join(""))) : "";
   const items = newsItemsOf(d).slice(0, 3);
   const events = items.length ? section(t(d.stories?.length ? "story.heading" : "events.title"), table(items.map((e) => row(`<b style="font-weight:600">${escapeHtml(e.title)}</b><br><span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(e.why)}</span>`)).join(""))) : "";
   const others = (o.others ?? []).map((x) => row(`<span class="mu" style="color:#6e6e73;font-size:13px">${escapeHtml(t(`sec.${x.section}` as MsgKey))}</span><br>${escapeHtml(x.analysis.headline)}`)).join("");
-  const sc = a.scenarios?.[0];
-  const scenarios = sc
-    ? section(`${t("scen.title")}: ${sc.catalyst} · ${sc.when}`, table(sc.cases.map((c) => row(`<b style="font-weight:600">${escapeHtml(c.label)}</b> <span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(c.reaction)}</span><br><span style="font-size:14px">${escapeHtml(c.action)}</span>`, `${c.probability}%`)).join("")))
-    : "";
   const mood = d.gauge ? ` · ${escapeHtml(t("mood.title"))} ${d.gauge.score}/100 (${escapeHtml(t(`mood.${d.gauge.label}` as MsgKey))})` : "";
   const cal = (o.calendar ?? []).slice(0, 5).map((e) => ({ what: calTitle(t, e), when: [fmtDay(e.date, lang), e.time && calWhen(t, e.time)].filter(Boolean).join(" · ") }));
   const id = wordOfDay(dayIn(zone, now), [a.headline, ...a.summary, ...items.flatMap((e) => [e.title, e.why])], d.language ?? "en");
@@ -749,7 +746,7 @@ function briefingMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now:
     : "";
   const body = `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 14px">${escapeHtml(dateStr)} · ${escapeHtml(t(`mood.${a.mood}` as MsgKey))}${mood}</div>
 ${followedBox(o.followed, t)}<div class="tx" style="font-size:18px;line-height:1.4;font-weight:600;margin:0 0 14px">${escapeHtml(a.headline)}</div>
-${summary}${day}${o.calls?.length ? section(t("pred.title"), calls) : ""}${scenarios}${movers}${events}${others ? section(t("mail.worldUs"), table(others)) : ""}${cal.length ? section(t("cal.title"), table(cal.map((e) => dated(e.what, e.when)).join(""))) : ""}${wordBox}`;
+${summary}${day}${o.calls?.length ? section(t("pred.title"), calls) : ""}${movers}${events}${others ? section(t("mail.worldUs"), table(others)) : ""}${cal.length ? section(t("cal.title"), table(cal.map((e) => dated(e.what, e.when)).join(""))) : ""}${wordBox}`;
   const text = plain([...followedText(o.followed, t), a.headline, "", ...a.summary.map((s) => `• ${s}`), "", ...(o.day ? [o.day.title, ...o.day.lines.map((l) => `• ${l.label}${l.value ? ` ${l.value}` : ""}: ${inARow(l.text)} (${[l.day, l.source].filter(Boolean).join(", ")})`), ""] : []), ...(o.calls ?? []).map((c) => `${groupName(t, c.interest)} (${nameBeside(t, c)}): ${t(`act.${c.action}` as MsgKey)} ${c.confidence}%: ${c.actionTrigger}`), "", ...(items.length ? [t(d.stories?.length ? "story.heading" : "events.title"), ...items.map((e) => `• ${e.title}. ${e.why}`), ""] : []), ...(cal.length ? [t("cal.title"), ...cal.map((e) => `• ${e.when}: ${e.what}`), ""] : []), `${t("mail.word")}: ${word.name}. ${word.plain}`], t, { why: o.why });
   return { subject: o.subject, html: shell({ lang, preheader: a.summary[0] ?? a.headline, title: o.title, body, t, why: o.why }), text };
 }

@@ -264,9 +264,6 @@ export function currencyOf(symbol: string): string | undefined {
   return coin && CODES.has(coin) ? coin : "USD";
 }
 
-/** How often the page polls a set of symbols: every minute while any of them trades, else every 5 minutes. */
-export const pollInterval = (symbols: string[], now: Date | number = Date.now()) => (symbols.some((s) => liveHours(s, now)) ? 60_000 : 300_000);
-
 const FULL_MS = 5 * 60_000;
 /**
  * Which symbols one poll asks for (Q8 follows each symbol's hours without polling more): the whole set

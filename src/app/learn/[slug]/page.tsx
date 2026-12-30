@@ -5,7 +5,6 @@
  */
 import { PageLangs, ReadIn } from "@/components/page-langs";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
 import { LearnRead } from "@/components/learn";
 import { Listen } from "@/components/listen";
@@ -14,7 +13,7 @@ import { StoryActions } from "@/components/story-page";
 import { makeT } from "@/lib/i18n";
 import { type LangCode } from "@/lib/languages";
 import { pageMeta } from "@/lib/page-meta";
-import { pageLang } from "@/lib/page-lang";
+import { askedLang } from "@/lib/page-ask";
 import { SLUG_MAX, SLUG_RE } from "@/lib/stories/view";
 import { TERMS, termsIn } from "@/lib/terms/all";
 import { isTermId, termForSlug, termMeta, type TermId } from "@/lib/terms/ids";
@@ -36,7 +35,7 @@ interface Word {
 
 async function open({ params, searchParams }: Props): Promise<{ slug: string; lang: LangCode; word: Word | null }> {
   const { slug } = await params;
-  const lang = pageLang(await searchParams, (await headers()).get("accept-language"));
+  const lang = await askedLang(searchParams);
   if (slug.length > SLUG_MAX || !SLUG_RE.test(slug)) notFound();
   const id = termForSlug(slug);
   if (id && id !== slug) permanentRedirect(`/learn/${id}?lang=${lang}`);

@@ -2,7 +2,7 @@
  * Free-tier providers that speak the OpenAI chat-completions format (Groq, Gemini).
  * Plain fetch keeps the dependency list short.
  */
-import { AnalysisSchema, SCHEMA_HINT, extractJSON, normalizeRaw, type RawAnalysis } from "./schema";
+import { extractJSON } from "./reply";
 
 export interface CompatProvider {
   id: string;
@@ -18,10 +18,6 @@ export interface CompatProvider {
 export function tokenBudget(p: CompatProvider): number | undefined {
   if (p.id !== "groq") return undefined;
   return Number(process.env.GROQ_TPM) || 8000;
-}
-
-export function outputTokens(p: CompatProvider): number {
-  return Number(process.env.LLM_MAX_TOKENS) || (p.id === "groq" ? 3000 : 8192);
 }
 
 /** Conservative token estimate (~3 chars per token for English + JSON; real counts are usually lower). */
@@ -93,31 +89,6 @@ async function post(p: CompatProvider, body: Record<string, unknown>, timeoutMs:
   } finally {
     clearTimeout(t);
   }
-}
-
-export async function analyzeWithCompat(p: CompatProvider, system: string, user: string): Promise<{ raw: RawAnalysis; usage: Usage }> {
-  const sys = `${system}\n\n${SCHEMA_HINT}`;
-  const res = await post(
-    p,
-    {
-      model: p.model,
-      messages: [
-        { role: "system", content: sys },
-        { role: "user", content: user },
-      ],
-      response_format: { type: "json_object" },
-      // Free tiers count max_tokens against tokens-per-minute, so keep it tight.
-      max_tokens: outputTokens(p),
-      ...reasoning(p, false),
-    },
-    120_000,
-  );
-  const j = await res.json();
-  const content: string = j?.choices?.[0]?.message?.content ?? "";
-  const usage = usageOf(j, sys + user, content);
-  const parsed = AnalysisSchema.safeParse(normalizeRaw(extractJSON(content)));
-  if (!parsed.success) throw Object.assign(new Error(`${p.id} returned JSON that doesn't match the schema: ${parsed.error.issues[0]?.message}`), { usage });
-  return { raw: parsed.data, usage };
 }
 
 /** Any JSON job (predictions): the hint is appended to the system prompt, `parse` validates the reply. */

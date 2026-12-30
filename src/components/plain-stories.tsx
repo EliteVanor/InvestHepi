@@ -18,7 +18,7 @@ import { IconNews } from "./Icons";
 import { symName } from "./labels";
 import { usePrefs } from "./prefs";
 import { optionalPart } from "./on-demand";
-import { fmtPct } from "@/lib/format";
+import { fmtPct, moveTone } from "@/lib/format";
 import { Differ } from "./differ";
 import { QuickChip, StockLink } from "./stock-link";
 import { CalmEnd, DayLink } from "./stories";
@@ -107,7 +107,7 @@ function Plain({ story, title, digest, quotes, onTicker, written, onTerm, noAi }
               <StockLink className="story-mkt-name" symbol={q.symbol} onQuick={onTicker}>
                 {symName(t, q.symbol)}
               </StockLink>
-              <QuickChip symbol={q.symbol} name={symName(t, q.symbol)} onQuick={onTicker} className={`chip num ${q.changePct >= 0 ? "up" : "down"}`}>
+              <QuickChip symbol={q.symbol} name={symName(t, q.symbol)} onQuick={onTicker} className={`chip num ${moveTone(q.changePct)}`}>
                 {fmtPct(q.changePct)}
               </QuickChip>
               {q.proxy && <span className="via" title={t("strip.via", { etf: q.proxy })}>{t("strip.viaShort", { etf: q.proxy })}</span>}

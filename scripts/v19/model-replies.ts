@@ -20,7 +20,7 @@ assert.deepEqual(["This Week", "weekly", "today", null].map((horizon) => one({ h
 assert.equal(one({ action: "SHORT" }).action, "WAIT", "an action we do not know is none");
 assert.equal(parsePrediction([{ ticker: "A" }]).calls.length, 1, "a bare list");
 assert.equal(parsePrediction({ outlook: [{ ticker: "A" }] }).calls.length, 1);
-for (const x of [null, {}, "text", { calls: "none" }]) assert.equal(parsePrediction(x).calls.length, 0);
+for (const x of [null, {}, "text", { calls: "none" }]) assert.throws(() => parsePrediction(x), /no calls/);
 assert.deepEqual([predictOutputTokens(1, "pre"), predictOutputTokens(6, "mid"), predictOutputTokens(9, "pre")], [740, 1420, 3000]);
 
 /* ---- story cards */

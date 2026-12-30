@@ -1156,4 +1156,11 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 - `hit()` is one INCR on a key per day. A limit that is reached is remembered by the instance and costs nothing.
 - Limits per address: `CALLER_PER_MIN` (600) and `CALLER_PER_DAY` (10,000). A tab that is open for a whole weekday asks these routes about 800 times (`redis-budget`), so 10,000 is about 12 such tabs or a class of 30 reading for a while. Raise them if a school or an office is refused.
 - `keysWith` in `store.ts` walks all keys. Never call it from a page or a tick.
-- For V_63: `positions` in `buildDigest` (`pipeline.ts`) is worked out and passed, and nothing reads it.
+
+## Dec 30 2026: less to carry (branch `V_63-less-to-carry`)
+
+- `llm/schema.ts` is `llm/reply.ts` now: `extractJSON`, `saidText`, `directionOf`. A new kind of model reply goes through them.
+- `scripts/v19/nothing-unused.ts` fails on what nobody uses. A word whose key is put together at run time goes into its `BUILT` table, an export only tests may use into `FOR_TESTS`.
+- A public page on the server gets its language from `askedLang` (`lib/page-ask.ts`) and its top from `PageTop` (`page-langs.tsx`).
+- `hardlyMoved` (`lib/hardly-moved.ts`) is the one rule for a move that would round to 0.0%.
+- The color of a move is `moveTone(pct, digits)` with the digits that `fmtPct` shows. Never `pct >= 0 ? "up" : "down"`.

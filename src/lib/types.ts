@@ -121,26 +121,9 @@ export interface Analysis {
   mood: "risk-on" | "risk-off" | "mixed";
   summary: string[];
   events: KeyEvent[];
-  /** Calls inside briefings before v18; predictions are a separate job now (predictions.ts). Read nothing from it. */
-  outlook?: Outlook[];
   watchNext: string[];
   /** sourceIds: the headlines (indexes into Digest.news) that explain the move; empty = no clear news. */
   movers: { ticker: string; changePct: number; why: string; sourceIds?: number[] }[];
-  /** "If hot / in line / cool" playbook for the next major catalyst (may be empty or missing on old digests). */
-  scenarios?: Scenario[];
-}
-
-export interface ScenarioCase {
-  label: string;
-  probability: number; // 0-100, an estimate
-  reaction: string;
-  action: string;
-}
-
-export interface Scenario {
-  catalyst: string;
-  when: string;
-  cases: ScenarioCase[];
 }
 
 export interface Holding {
@@ -151,9 +134,8 @@ export interface Holding {
 }
 
 export interface Digest {
-  /** Set on translated copies: the language it was written in, and which AI translated it. */
+  /** Set on translated copies: the language it was written in. */
   translatedFrom?: string;
-  translatedBy?: string;
   /** Shared sections: labeled groups for the price strip (World/US/Vietnam). */
   strip?: { key: string; symbols: string[] }[];
   section: SectionId;

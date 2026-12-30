@@ -194,16 +194,6 @@ export function plannedPerDay(now: Date): { shared: number; admin: number } {
   return { shared: items.length - admin, admin };
 }
 
-/** Briefings the timetable writes on this UTC day, per section ("interests" counts the admin's set). */
-export function briefingsPerDay(now: Date): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const i of utcDay(now).flatMap((o) => o.slot.items).filter((x) => !isPred(x))) {
-    const k = i.startsWith("interests") ? "interests" : i;
-    out[k] = (out[k] ?? 0) + 1;
-  }
-  return out;
-}
-
 /**
  * Briefing units the timetable still starts on this UTC day (slots at or after `now`): the shared
  * sections and the admin's interest set ("interests:all" and "interests:admin" are one unit for the

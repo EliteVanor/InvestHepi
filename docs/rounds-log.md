@@ -58,8 +58,32 @@ The owner asked for rounds of 2.5 hours until Dec 30, 03:56 UTC. The goal is rev
 | V_60 | 16:26 | Are the numbers right? The same price on every screen, against a second source (done, below) |
 | V_61 | 18:56 | Emails, share links and pictures in 8 languages (done, below) |
 | V_62 | 21:26 | Security and privacy: sign-in, limits, headers, packages (done, below) |
-| V_63 | 23:56 | What is redundant: styles, words, code, docs |
+| V_63 | 23:56 | What is redundant: styles, words, code, docs (done, below) |
 | V_64 | Dec 30 02:26 | Everything once more, and one report (1.5 hours) |
+
+## V_63: less to carry (Dec 30 2026)
+
+About 900 lines of the app are gone (net), and no page looks different. One thing did change for readers: checks that sat in the dead code now guard the live one.
+
+| What was carried | Why it was dead | Now |
+|---|---|---|
+| The old briefing call: its prompt, its reply schema, its model loop | Stories replaced it in v19b. Only tests still called it | Removed. Its useful checks moved to the story call |
+| The bull, base and bear card | No briefing has written one since v19b | Removed from the page, catch-up, the email, Ask AI and the translation |
+| 23 words in 8 languages | No code asks for them | Removed |
+| Styles of cards that are gone | No page has the class | Removed |
+| `CLAUDE_EFFORT`, `LLM_MAX_TOKENS` | No code reads them, so setting them did nothing | Out of `.env.example` |
+| Holdings, a call record and the last briefing, read before each My Interests briefing | Worked out, passed on, never used | Not read any more |
+| Six functions that only tests called | The app uses others | Removed, the tests now try what the app uses |
+
+- **Fixed on the way (live since v19b):** a model that wrote "Bullish" for a direction had it read as "flat". A model that filled a card with "N/A" or "TBD" had that printed. A prediction reply with no calls in it was accepted and not sent to the next model. The old call handled the first two, and the new call never got the checks.
+- **Fixed on the way, a second one:** a price that did not move was green. "Zero or more is up" stood in 24 places, so "0.00%" looked like a rise on every price card, chip, table and in the emails. `moveTone` (`lib/format.ts`) now decides from the digits shown, a still number is gray, and `same-number.ts` fails on a new copy. The scan of V_43 found it, on a morning when one of the large Vietnamese companies had closed exactly where it started.
+- **Repeated rules now have one home:** which language a public page opens in (`askedLang`, was in 19 files), the top of a public page (`PageTop`, was in 9), "hardly moved" under 0.05% (`hardlyMoved`, was in 7), "still ahead" for a company's dates (`stillAhead`, was in 2).
+- **Docs:** `CLAUDE.md` described the old call, its schema and its playbook. It now says what the code does. Every name that the public docs put in code marks was looked up in the code.
+- **New checks:** `nothing-unused.ts` fails on a word no code asks for, a style no page uses, a page-table word nobody reads and an export nothing uses. `v14test` fails on a setting in `.env.example` that no code reads (it only looked the other way before). `i18ntest` checks the `{places}` of every key, where it had looked at four.
+- **Proof that nothing looks different:** each page was loaded once and drawn with the new styles and with the old ones. 72 of 72 pictures of 18 public pages were the same to the last pixel (phone and wide, light and dark, normal and largest text). The front page (12 pictures) was the same but for about ten pixels behind the blurred button "Subscribe", which also change between two pictures with the same styles. The served HTML of 22 addresses in 6 language settings was the same but for prices and times. Styles of screens that no walk opens (account menu, holdings, alerts, chats) were checked by reading the code.
+- **Tests removed, and why.** All of them tried code that is gone: in `llmtest`, `row11-schema` and `row23-feed-text`, the old schema and its reply shapes (written anew for the story call and the predictions). In `v4test`, technicals, mood, positions and scenarios in the old prompt, and the size of that prompt on Groq (`d5-explain` holds the size of the live one). In `v9test`, `relevantPlaybook` and `analogEventName` (written anew for the rule-based analysis). In `d6-stories`, `row04-quote`, `row25-26`, `v18test` and `guide`, the functions only tests called: the same facts are now tried on what the app uses.
+- **Left on purpose:** "key events" and the past patterns with their moves. A site without any AI key still writes its briefing with them. `CLAUDE.md` is 113 kB, which each session reads in full. Its long history could move to a file that is read when needed. That is the owner's call.
+- **Cost:** no new AI call, no new store command. First load 157.9 kB of 160, as before. Styles 1.1 kB smaller before compression.
 
 ## V_62: locks and privacy (Dec 29 2026)
 

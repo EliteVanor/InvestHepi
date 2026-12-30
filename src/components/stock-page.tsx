@@ -9,7 +9,7 @@ import { dayIn } from "@/lib/dates";
 import { langInfo, type LangCode } from "@/lib/languages";
 import { exchangeTz, symLabel } from "@/lib/symbols";
 import { speaksOfMove } from "@/lib/stock/headline";
-import { roomUsed, verdict, type Leg, type StockDate, type StockDay } from "@/lib/stock/lines";
+import { roomUsed, stillAhead, verdict, type Leg, type StockDate, type StockDay } from "@/lib/stock/lines";
 import type { StockWords } from "@/lib/stock/words";
 import type { CallEnd, NamedCard, NamedNews, StockCalls, StockNews } from "@/lib/stock/page";
 import { signed } from "@/lib/home-lines";
@@ -25,6 +25,7 @@ import { LocalTime } from "./story-page";
 import { ThreadSteps, type ThreadWords } from "./thread-steps";
 import { fillIn as fill } from "@/lib/one-stop";
 import { dataOf, useAsk } from "./use-ask";
+import { moveTone } from "@/lib/format";
 import { dateFmt, numFmt } from "@/lib/intl";
 
 /** What the server tells the browser about the company. */
@@ -52,7 +53,6 @@ const AGAIN_MS = 60_000;
 const end = (s: string, lang: LangCode) => (s.endsWith(".") ? s : lang === "ja" || lang === "zh" ? `${s}。` : `${s}.`);
 const plainDay = (d: string, lang: LangCode, year = false) => dateFmt(langInfo(lang).locale, { ...(year ? {} : { weekday: "short" as const }), day: "numeric", month: "short", ...(year ? { year: "numeric" as const } : {}), timeZone: "UTC" }).format(new Date(d + "T12:00:00Z"));
 const pctOf = (x: number, lang: LangCode) => numFmt(langInfo(lang).locale, { style: "percent", maximumFractionDigits: 0 }).format(x);
-const tone = (n: number) => (Math.abs(n) < 0.005 ? "flat" : n > 0 ? "up" : "down");
 const legName = (t: T, l: Leg) => ((SECTOR_INDEXES as readonly string[]).includes(l.symbol) ? sectorName(t, l.symbol as SectorId) : symLabel(l.symbol));
 
 export function StockPage(p: Props) {
@@ -90,7 +90,7 @@ function Numbers({ who, lang, w, news, calls, long, children }: Props) {
       )}
       {day?.price && day.like && (
         <p>
-          <b className={`num ${tone(day.price.pct)}`}>{signed(day.price.pct, lang)}</b> ({plainDay(day.price.session, lang)}). {likeLine(day.like, day.price.pct, t)}{" "}
+          <b className={`num ${moveTone(day.price.pct, 1)}`}>{signed(day.price.pct, lang)}</b> ({plainDay(day.price.session, lang)}). {likeLine(day.like, day.price.pct, t)}{" "}
           {longOf(who.symbol) && <a href={longPath({ i: longOf(who.symbol)!, lang })}>{t("long.title")} ›</a>}
         </p>
       )}
@@ -177,7 +177,7 @@ function LegRow({ name, note, pct, own, lang }: { name: string; note?: string; p
         {name}
         {note && <small> {note}</small>}
       </span>
-      <b className={`chip num ${tone(pct)}`}>{movePct(pct, lang)}</b>
+      <b className={`chip num ${moveTone(pct)}`}>{movePct(pct, lang)}</b>
     </li>
   );
 }
@@ -305,7 +305,7 @@ function NewsList({ list, lang, first }: { list: NamedNews[]; lang: LangCode; fi
 function Dates({ day, today, lang, w, t }: { day: StockDay; today: string; lang: LangCode; w: StockWords; t: T }) {
   if (!day.dates.length) return null;
   const f = dayWords(t, lang);
-  const ahead = (d: StockDate) => d.date >= today || (!!d.to && d.to >= today);
+  const ahead = (d: StockDate) => stillAhead(d, today);
   const rows = [...day.dates.filter(ahead).sort((a, b) => a.date.localeCompare(b.date)), ...day.dates.filter((d) => !ahead(d))];
   const n = (x?: number) => numFmt(langInfo(lang).locale, { maximumFractionDigits: 2 }).format(x ?? 0);
   const text = (d: StockDate): [string, string] => {

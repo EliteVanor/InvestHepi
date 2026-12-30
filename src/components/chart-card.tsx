@@ -6,7 +6,7 @@ import { type Quote } from "@/lib/types";
 import { IconChart } from "./Icons";
 import { LiveChart } from "./LiveChart";
 import { usePrefs } from "./prefs";
-import { fmtPct } from "./primitives";
+import { fmtPct, moveTone } from "./primitives";
 
 export function ChartCard({ symbols, quotes, onOpen }: { symbols: string[]; quotes: Quote[]; onOpen: (s: string) => void }) {
   const { t } = usePrefs();
@@ -30,7 +30,7 @@ export function ChartCard({ symbols, quotes, onOpen }: { symbols: string[]; quot
           return (
             <button key={s} className="sym-chip" aria-pressed={s === sym} onClick={() => setSym(s)}>
               {s}
-              {q && <small className={q.changePct >= 0 ? "up" : "down"}>{fmtPct(q.changePct, 1)}</small>}
+              {q && <small className={moveTone(q.changePct, 1)}>{fmtPct(q.changePct, 1)}</small>}
             </button>
           );
         })}

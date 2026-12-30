@@ -14,7 +14,7 @@ import { SECTION_IDS, type Call, type Direction, type SectionId } from "@/lib/ty
 import { loadOwnCalls } from "./own-calls";
 import { lsGet } from "./ls";
 import { usePrefs } from "./prefs";
-import { Sheet, arrow, fmtPct } from "./primitives";
+import { Sheet, arrow, fmtPct, moveTone } from "./primitives";
 import { linkSection } from "@/lib/stories/link";
 import { useAccount } from "./account";
 import { sharePicture } from "./share";
@@ -311,7 +311,7 @@ function ByAction({ s }: { s: CategoryStats }) {
         {s.byAction.map((a) => (
           <div className="tr-row" key={a.action}>
             <span className={`action ${a.action}`}>{t(`act.${a.action}` as MsgKey)}</span>
-            <span className={`num ${a.avgReturn >= 0 ? "ok" : "bad"}`}>{fmtPct(a.avgReturn)}</span>
+            <span className={`num ${{ up: "ok", down: "bad", still: "" }[moveTone(a.avgReturn)]}`}>{fmtPct(a.avgReturn)}</span>
             <span className="num muted">n={a.n}</span>
           </div>
         ))}
@@ -342,10 +342,10 @@ function EquityChart({ equity }: { equity: CategoryStats["equity"] }) {
     <div>
       <div className="eq-legend">
         <span>
-          <i className="eq-dot ai" /> {t("track.ai")} <b className={`num ${lastP.ai >= 0 ? "up" : "down"}`}>{fmtPct(lastP.ai, 1)}</b>
+          <i className="eq-dot ai" /> {t("track.ai")} <b className={`num ${moveTone(lastP.ai, 1)}`}>{fmtPct(lastP.ai, 1)}</b>
         </span>
         <span>
-          <i className="eq-dot hold" /> {t("track.hold")} <b className={`num ${lastP.hold >= 0 ? "up" : "down"}`}>{fmtPct(lastP.hold, 1)}</b>
+          <i className="eq-dot hold" /> {t("track.hold")} <b className={`num ${moveTone(lastP.hold, 1)}`}>{fmtPct(lastP.hold, 1)}</b>
         </span>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="eq-chart" preserveAspectRatio="none" role="img" aria-label={chartLabel(t, lang, title, told)}>
@@ -421,7 +421,7 @@ export function TrackExtras({ stats, section = "interests", picture = null }: { 
                     <td style={{ fontWeight: 600 }}>{b.ticker}</td>
                     <td className="num">{b.n}</td>
                     <td className="num">{Math.round((b.hits / b.n) * 100)}%</td>
-                    <td className={`num ${b.avgReturn >= 0 ? "up" : "down"}`}>{fmtPct(b.avgReturn)}</td>
+                    <td className={`num ${moveTone(b.avgReturn)}`}>{fmtPct(b.avgReturn)}</td>
                   </tr>
                 ))}
               </tbody>

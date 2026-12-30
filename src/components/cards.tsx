@@ -1,12 +1,12 @@
 "use client";
 
-/** Side cards beside a briefing: the US sector heatmap, scenarios and the mood gauge. */
+/** Side cards beside a briefing: the US sector heatmap and the mood gauge. */
 import { useState } from "react";
 import { type MsgKey } from "@/lib/i18n/core";
-import { type Quote, type Scenario } from "@/lib/types";
-import { IconBolt, IconCalendar, IconEye } from "./Icons";
+import { type Quote } from "@/lib/types";
+import { IconBolt, IconEye } from "./Icons";
 import { usePrefs } from "./prefs";
-import { fmtPct } from "./primitives";
+import { fmtPct, moveTone } from "./primitives";
 import { type MoodGauge } from "@/lib/mood";
 import { moodDetail } from "./calendar-labels";
 import { useLiveQuotes } from "./live";
@@ -24,7 +24,7 @@ export const useSectorQuotes = (on: boolean) => useLiveQuotes(on ? [...SECTOR_SY
 
 function heatColor(pct: number): { background: string; color: string } {
   const a = Math.min(1, Math.abs(pct) / 2.5); // ±2.5% = full intensity
-  const base = pct >= 0 ? "52, 199, 89" : "255, 59, 48";
+  const base = { up: "52, 199, 89", down: "255, 59, 48", still: "142, 142, 147" }[moveTone(pct)];
   return { background: `rgba(${base}, ${0.1 + a * 0.42})`, color: "var(--label)" }; // the label color reads on every step, in both themes
 }
 
@@ -48,47 +48,6 @@ export function SectorHeatmap({ sectors, live, onOpen }: { sectors?: Quote[]; li
           </button>
         ))}
       </div>
-    </section>
-  );
-}
-
-export function ScenarioCases({ cases }: { cases: Scenario["cases"] }) {
-  const { t } = usePrefs();
-  return (
-    <div className="scen-cases">
-      {cases.map((c, i) => (
-        <div className="scen-case" key={i}>
-          <div className="scen-head">
-            <b>{c.label}</b>
-            <span className="num">{c.probability}%</span>
-          </div>
-          <div className="scen-bar">
-            <i style={{ width: `${c.probability}%` }} />
-          </div>
-          <p>{c.reaction}</p>
-          <p className="scen-do">
-            <b>{t("scen.do")}:</b> {c.action}
-          </p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export function ScenariosCard({ scenarios }: { scenarios?: Scenario[] }) {
-  const { t } = usePrefs();
-  const sc = scenarios?.[0];
-  if (!sc) return null;
-  return (
-    <section className="card" aria-labelledby="scen-h">
-      <h2 className="card-title" id="scen-h">
-        <IconCalendar /> {t("scen.title")}
-        <span className="spacer" />
-        <span className="scen-when">{sc.when}</span>
-      </h2>
-      <h3 className="scen-title">{sc.catalyst}</h3>
-      <ScenarioCases cases={sc.cases} />
-      <p className="note">{t("scen.estimate")}</p>
     </section>
   );
 }
@@ -134,7 +93,7 @@ export function MoodGaugeCard({ gauge }: { gauge?: MoodGauge }) {
             <div key={p.key} className="gauge-part">
               <span>{t(`mood.part.${p.key}` as MsgKey)}</span>
               <span className="muted num">{moodDetail(t, p.detail)}</span>
-              <div className="scen-bar">
+              <div className="part-bar">
                 <i style={{ width: `${p.score}%`, background: p.score < 45 ? "var(--down)" : p.score > 55 ? "var(--up)" : "var(--flat)" }} />
               </div>
             </div>

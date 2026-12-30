@@ -28,7 +28,6 @@ export interface Technicals {
   atrPct?: number;
   chg5d?: number;
   chg1m?: number;
-  chg3m?: number;
   trend: "up" | "down" | "sideways";
   /** Computed from this tracking ETF's prices (Yahoo unavailable): levels are the ETF's, not the index's. */
   proxy?: string;
@@ -73,8 +72,6 @@ export function atrPct(bars: Bar[], n = 14): number | undefined {
   return last ? (mean(trs) / last) * 100 : undefined;
 }
 
-const pctFrom = (closes: number[], back: number) => (closes.length > back ? ((closes.at(-1)! - closes.at(-1 - back)!) / closes.at(-1 - back)!) * 100 : undefined);
-
 export function computeTechnicals(symbol: string, bars: Bar[], livePrice?: number): Technicals | null {
   if (bars.length < 15) return null;
   const closes = bars.map((b) => b.c);
@@ -110,7 +107,6 @@ export function computeTechnicals(symbol: string, bars: Bar[], livePrice?: numbe
     atrPct: atrPct(bars),
     chg5d: windowChange(dated, price, "5d", session) ?? undefined,
     chg1m: windowChange(dated, price, "1mo", session) ?? undefined,
-    chg3m: pctFrom(closes, 63),
     trend,
   };
 }

@@ -1,10 +1,9 @@
-import { headers } from "next/headers";
 import { makeT } from "@/lib/i18n";
-import { pageLang } from "@/lib/page-lang";
+import { askedLang } from "@/lib/page-ask";
 
 /** A story link with no card behind it: older than 3 days, mistyped, or never one. Answered with a real 404. */
 export default async function StoryGone() {
-  const lang = pageLang({}, (await headers()).get("accept-language"));
+  const lang = await askedLang();
   const t = makeT(lang);
   return (
     <main className="legal story-page" lang={lang}>

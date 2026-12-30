@@ -1,13 +1,12 @@
 /** V_48: cards that changed what they had said, 30 days (lib/stories/fixes.ts). One read in 5 minutes, no AI. */
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { GuideFoot } from "@/components/guide-foot";
-import { ReadIn } from "@/components/page-langs";
+import { PageTop } from "@/components/page-langs";
 import { HOW } from "@/lib/how/words";
 import { makeT, type MsgKey } from "@/lib/i18n";
-import { langInfo, type LangCode } from "@/lib/languages";
-import { pageLang } from "@/lib/page-lang";
+import { langInfo } from "@/lib/languages";
+import { askedLang, type LangProps } from "@/lib/page-ask";
 import { pageMeta } from "@/lib/page-meta";
 import { saidDate } from "@/lib/said";
 import { storeDown } from "@/lib/store";
@@ -18,17 +17,14 @@ import { dateFmt } from "@/lib/intl";
 
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ lang?: string | string[]; hl?: string | string[] }> };
-const langOf = async ({ searchParams }: Props): Promise<LangCode> => pageLang(await searchParams, (await headers()).get("accept-language"));
-
-export async function generateMetadata(props: Props): Promise<Metadata> {
-  const lang = await langOf(props);
+export async function generateMetadata(props: LangProps): Promise<Metadata> {
+  const lang = await askedLang(props.searchParams);
   return pageMeta({ lang, at: (l) => `/corrections?lang=${l}`, title: HOW[lang].fixes, description: HOW[lang].fixesIntro });
 }
 
-export default async function CorrectionsPage(props: Props) {
+export default async function CorrectionsPage(props: LangProps) {
   if (!publicReading()) notFound();
-  const lang = await langOf(props);
+  const lang = await askedLang(props.searchParams);
   const t = makeT(lang);
   const w = HOW[lang];
   const now = Date.now();
@@ -37,12 +33,7 @@ export default async function CorrectionsPage(props: Props) {
   const date = dateFmt(langInfo(lang).locale, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
   return (
     <main className="legal story-page learn" lang={lang}>
-      <nav className="sp-top" aria-label="InvestHepi">
-        <a href="/" className="legal-back">
-          ← {t("sp.back")}
-        </a>
-        <ReadIn lang={lang} />
-      </nav>
+      <PageTop lang={lang} />
       <h1>{w.fixes}</h1>
       <p>{w.fixesIntro}</p>
       {down ? (

@@ -9,7 +9,7 @@ import { IconEye, IconPlus, IconSearch, IconTarget, IconX } from "./Icons";
 import { lsGet, lsSet } from "./ls";
 import { usePrefs } from "./prefs";
 import { useSearch } from "./use-search";
-import { fmtPct, fmtPrice } from "./primitives";
+import { fmtPct, moveTone, fmtPrice } from "./primitives";
 import { langInfo } from "@/lib/languages";
 import { summarize } from "@/lib/portfolioMath";
 import { levelLabel, overlayQuote, quoteFromCurrent, type QuoteWindow } from "@/lib/quote-view";
@@ -78,7 +78,7 @@ export function Watchlist({ symbols, quotes, technicals, outlook, onOpen }: { sy
       </button>
     </th>
   );
-  const pct = (n: number | undefined, d = 1) => (n == null ? <span className="muted">–</span> : <span className={`num ${n >= 0 ? "up" : "down"}`}>{fmtPct(n, d)}</span>);
+  const pct = (n: number | undefined, d = 1) => (n == null ? <span className="muted">–</span> : <span className={`num ${moveTone(n, d)}`}>{fmtPct(n, d)}</span>);
 
   return (
     <section className="card" aria-labelledby="wl-h">
@@ -190,11 +190,11 @@ export function PortfolioCard({ holdings, onEdit, onOpen }: { holdings: Holding[
             <div className="pf-group" key={g.currency}>
               <div className="pf-total num">{amt(g.value, g.currency)}</div>
               <div className="pf-sub">
-                <span className={`num ${g.dayPnl >= 0 ? "up" : "down"}`}>
+                <span className={`num ${moveTone(g.dayPct)}`}>
                   {amt(g.dayPnl, g.currency, true)} ({fmtPct(g.dayPct)})
                 </span>
                 <span className="muted">{t("pf.today")}</span>
-                <span className={`num ${g.totalPnl >= 0 ? "up" : "down"}`}>{fmtPct(g.totalPct, 1)}</span>
+                <span className={`num ${moveTone(g.totalPct, 1)}`}>{fmtPct(g.totalPct, 1)}</span>
                 <span className="muted">{t("pf.total")}</span>
               </div>
               <div className="pf-rows">
@@ -204,7 +204,7 @@ export function PortfolioCard({ holdings, onEdit, onOpen }: { holdings: Holding[
                     <span className="pf-weight" title={`${p.weight.toFixed(0)}%`}>
                       <i style={{ width: `${p.weight}%` }} />
                     </span>
-                    <span className={`num ${p.dayPct >= 0 ? "up" : "down"}`}>{fmtPct(p.dayPct)}</span>
+                    <span className={`num ${moveTone(p.dayPct)}`}>{fmtPct(p.dayPct)}</span>
                     <button className="num pf-val" aria-label={`${p.symbol}: ${t("chart.title")}`}>{p.via ? t("strip.viaShort", { etf: p.via }) : amt(p.value, p.currency)}</button>
                   </div>
                 ))}

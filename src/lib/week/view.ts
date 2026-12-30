@@ -1,4 +1,5 @@
 /** V_49: a week in sentences, for the page, the picture, the voice and the Sunday email: one source for all four. Pure. */
+import { hardlyMoved } from "../hardly-moved";
 import { symName } from "@/components/labels";
 import { signed } from "../home-lines";
 import { HOME_IDS, type HomeId } from "../home-id";
@@ -32,8 +33,6 @@ export function weekFormat(lang: LangCode) {
   };
 }
 
-/** Under this a market did not move. The same limit as the color of a number. */
-const FLAT = 0.05;
 
 /** The week in two or three sentences made by code. Empty when no close is known. */
 export function weekShort(d: Pick<WeekData, "moves" | "home">, lang: LangCode): string[] {
@@ -44,7 +43,7 @@ export function weekShort(d: Pick<WeekData, "moves" | "home">, lang: LangCode): 
   const out: string[] = [];
   if (moved.length > 2) {
     const most = moved.reduce((a, b) => (Math.abs(b.pct) > Math.abs(a.pct) ? b : a));
-    out.push(inARow([fill(w.rose, { k: moved.filter((m) => m.pct >= FLAT).length, n: moved.length }), fill(w.most, { m: `${f.index(most.id)} (${f.market(most.id)})`, p: signed(most.pct, lang) })]));
+    out.push(inARow([fill(w.rose, { k: moved.filter((m) => m.pct > 0 && !hardlyMoved(m.pct)).length, n: moved.length }), fill(w.most, { m: `${f.index(most.id)} (${f.market(most.id)})`, p: signed(most.pct, lang) })]));
   }
   const own = moved.find((m) => m.id === d.home);
   if (own?.like) out.push(fill(own.like.k ? w.like : w.like0, { m: f.index(own.id), p: signed(own.pct, lang), k: own.like.k, n: own.like.n }));

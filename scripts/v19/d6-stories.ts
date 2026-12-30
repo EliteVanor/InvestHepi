@@ -197,9 +197,8 @@ const explainReply = (bigPicture: string[], movers: (user: string) => { ticker: 
   const shown = await Pl.loadDigest("world", undefined, "en");
   assert.equal(shown!.generatedAt, d2b.generatedAt, "readers keep the last AI briefing");
   assert.equal(shown!.stories!.length, 3, "with its stories");
-  const J = await import("../../src/lib/stories/job");
-  const read = await J.readStories("world", "en");
-  assert.deepEqual(read!.cards.map((c) => c.id), d2b.stories!.map((c) => c.id), "readStories: the last run's cards, in order");
+  const { loadRun } = await import("../../src/lib/stories/store");
+  assert.deepEqual((await loadRun("world"))!.cardIds, d2b.stories!.map((c) => c.id), "and the run's record has them, in order");
 
   const worldFeed = feed;
   // ---- 6. Vietnam: written in Vietnamese, not pre-translated into Vietnamese, translated on read
@@ -255,9 +254,8 @@ const explainReply = (bigPicture: string[], movers: (user: string) => { ticker: 
   assert.ok(!sent2.some((t) => before.stories!.some((c) => c.what === t)), "no kept card's text is sent");
   for (const c of newCards) assert.ok(sent2.includes(c.what), `new card ${c.id} is sent`);
   for (const c of t2!.stories!) assert.equal(c.what, `vi:${next.stories!.find((x) => x.id === c.id)!.what}`, "every card translated (kept ones from the cache)");
-  const rs = await J.readStories("world", "vi");
-  assert.ok(rs!.cards.every((c) => c.what.startsWith("vi:")), "readStories applies the cached card translations");
-  assert.ok((await J.readStories("world", "en"))!.cards.every((c) => !c.what.startsWith("vi:")), "and the originals for English");
+  assert.ok((await Pl.loadDigest("world", undefined, "vi"))!.stories!.every((c) => c.what.startsWith("vi:")), "a Vietnamese reader gets the cards from the cache");
+  assert.ok((await Pl.loadDigest("world", undefined, "en"))!.stories!.every((c) => !c.what.startsWith("vi:")), "and an English reader the originals");
 
   console.log("D6 STORIES OK");
 })();
