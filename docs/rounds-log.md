@@ -59,7 +59,17 @@ The owner asked for rounds of 2.5 hours until Dec 30, 03:56 UTC. The goal is rev
 | V_61 | 18:56 | Emails, share links and pictures in 8 languages (done, below) |
 | V_62 | 21:26 | Security and privacy: sign-in, limits, headers, packages (done, below) |
 | V_63 | 23:56 | What is redundant: styles, words, code, docs (done, below) |
-| V_64 | Dec 30 02:26 | Everything once more, and one report (1.5 hours) |
+| V_64 | Dec 30 02:26 | Everything once more, and one report (1.5 hours) (done, below) |
+
+## V_64: everything once more (Dec 30 2026)
+
+All checks ran again on the newest state, V_55 to V_63 together. **Nothing was broken, so no code changed.**
+
+- 20 of 20 suites, types, both builds, first load 157.9 of 160 kB.
+- 57 walks (1 skipped), every page in every state, the keyboard, 8 languages at 320 px and wide: 0 problems. The scan: 188 views, 0 findings. Text over pictures: 1,357 texts, none too pale. The crawl: no bad link. 3,137 odd addresses: 0 bad answers.
+- On a slow phone: first words after 0.6 s on every page, blocked 54 to 189 ms, the page moves by 0.032 at most.
+- The nine branches merge in order without a conflict, and each step gives exactly the state that its pull request tested.
+- **Not checked:** the live site and the backup workflow's warning. Both need the merge first.
 
 ## V_63: less to carry (Dec 30 2026)
 

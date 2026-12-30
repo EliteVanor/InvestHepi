@@ -1165,3 +1165,12 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 - `hardlyMoved` (`lib/hardly-moved.ts`) is the one rule for a move that would round to 0.0%.
 - A price source also calls `waitedOut(since)` when `timedOut(e)`: a request that ran out while the source answered nobody. Its limit is `PRICE_WAIT_MS`. `hanging-source.ts` has one line per source, so a new one is added there.
 - The color of a move is `moveTone(pct, digits)` with the digits that `fmtPct` shows. Never `pct >= 0 ? "up" : "down"`.
+
+## Dec 30 2026: state after the check rounds (V_55 to V_64)
+
+- **Goal:** review, inspection, tests and speed. No new features. All ten rounds are done.
+- **State when this was written:** V_55 to V_63 are pull requests #60 to #68, stacked in that order, all green. V_64 changed no code.
+- **To merge:** only after the owner's yes. Locally, one after another with `--no-ff`, then check that the tree equals the tested commit, then push `main`.
+- **After the merge, read only:** `/week`, `/today`, the source under a past event as plain text, and that the next "Scheduler backup" run warns and does not fail.
+- **Once the database answers again:** do stored briefings return, the first story links by hand, corrections, opening lines, the Sunday email, and `forget-reader.ts` as a list.
+- **Open:** without a Finnhub key a silent Yahoo still costs about 34 s. Emails were not seen in real mail programs. The 2027 dates marked as expected (V_57). `CLAUDE.md` is 113 kB, and its history could move out.
