@@ -5,11 +5,11 @@
  *   - prefer the batch "spark" endpoint (up to 20 symbols per request, closes only);
  *   - at most YAHOO_CONCURRENCY requests in flight per server instance;
  *   - after a 429 or a 403, or two requests in a row that no host answered, skip Yahoo entirely for a
- *     cooldown so callers go straight to fallbacks.
+ *     cooldown so callers go straight to fallbacks. The same for half a minute after a whole wait in which it answered nobody.
  */
 import { dayIn } from "./dates";
 import { prevWeekday } from "./markets";
-import { refuses, SourceRest } from "./source-rest";
+import { PRICE_WAIT_MS, refuses, SourceRest, timedOut } from "./source-rest";
 import { USER_AGENT } from "./user-agent";
 
 const HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"];
@@ -39,11 +39,12 @@ async function slot<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 /** GET a Yahoo path (e.g. "/v8/finance/chart/SPY?range=1d"), trying both hosts. */
-export async function yahooJson(path: string, ms = 8000): Promise<unknown> {
+export async function yahooJson(path: string, ms = PRICE_WAIT_MS): Promise<unknown> {
   if (yahooCooling()) throw new Error("yahoo: rate-limited, cooling down");
   return slot(async () => {
     let last = "";
     let answered = false;
+    const since = Date.now();
     for (const host of HOSTS) {
       if (yahooCooling()) break;
       try {
@@ -63,6 +64,10 @@ export async function yahooJson(path: string, ms = 8000): Promise<unknown> {
         if (res.status === 404) break; // unknown symbol: the other host says the same
       } catch (e) {
         last = `${host.split(".")[0]} ${(e as Error).message}`;
+        if (timedOut(e)) {
+          rest.waitedOut(since);
+          throw new Error(`yahoo: ${last}`); // the other host is the same service: a second wait would tell nothing new
+        }
       }
     }
     if (answered) rest.answered();
@@ -153,7 +158,7 @@ export async function yahooSpark(symbols: string[], range: "1d" | "5d" | "1mo" |
   await Promise.all(
     batches.map(async (b) => {
       try {
-        const j = await yahooJson(`/v8/finance/spark?symbols=${b.map(encodeURIComponent).join(",")}&range=${range}&interval=${interval}`, 10_000);
+        const j = await yahooJson(`/v8/finance/spark?symbols=${b.map(encodeURIComponent).join(",")}&range=${range}&interval=${interval}`);
         for (const [k, v] of parseSpark(j, interval === "1d")) out.set(k, v);
       } catch {}
     }),

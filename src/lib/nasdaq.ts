@@ -3,13 +3,13 @@
  * by silence or with a 403. Then it rests 5 minutes on this instance, and is tried again after that, so it serves as the fallback once it answers.
  * What it does not know (a wrong asset class) comes as a 200 without data, so that never starts the pause.
  */
-import { refuses, SourceRest } from "./source-rest";
+import { PRICE_WAIT_MS, refuses, SourceRest } from "./source-rest";
 import { USER_AGENT } from "./user-agent";
 
 const rest = new SourceRest(5 * 60_000);
 
 /** GET a path of api.nasdaq.com. Throws while it rests and when it does not answer. */
-export async function nasdaqGet(path: string, ms = 8000): Promise<Response> {
+export async function nasdaqGet(path: string, ms = PRICE_WAIT_MS): Promise<Response> {
   if (rest.on) throw new Error("nasdaq resting");
   let res: Response;
   try {

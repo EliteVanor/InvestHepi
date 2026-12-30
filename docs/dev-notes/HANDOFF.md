@@ -1163,4 +1163,5 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 - `scripts/v19/nothing-unused.ts` fails on what nobody uses. A word whose key is put together at run time goes into its `BUILT` table, an export only tests may use into `FOR_TESTS`.
 - A public page on the server gets its language from `askedLang` (`lib/page-ask.ts`) and its top from `PageTop` (`page-langs.tsx`).
 - `hardlyMoved` (`lib/hardly-moved.ts`) is the one rule for a move that would round to 0.0%.
+- A price source also calls `waitedOut(since)` when `timedOut(e)`: a request that ran out while the source answered nobody. Its limit is `PRICE_WAIT_MS`. `hanging-source.ts` has one line per source, so a new one is added there.
 - The color of a move is `moveTone(pct, digits)` with the digits that `fmtPct` shows. Never `pct >= 0 ? "up" : "down"`.

@@ -77,6 +77,17 @@ About 900 lines of the app are gone (net), and no page looks different. One thin
 
 - **Fixed on the way (live since v19b):** a model that wrote "Bullish" for a direction had it read as "flat". A model that filled a card with "N/A" or "TBD" had that printed. A prediction reply with no calls in it was accepted and not sent to the next model. The old call handled the first two, and the new call never got the checks.
 - **Fixed on the way, a second one:** a price that did not move was green. "Zero or more is up" stood in 24 places, so "0.00%" looked like a rise on every price card, chip, table and in the emails. `moveTone` (`lib/format.ts`) now decides from the digits shown, a still number is gray, and `same-number.ts` fails on a new copy. The scan of V_43 found it, on a morning when one of the large Vietnamese companies had closed exactly where it started.
+- **Found by the last browser run: one silent price source held up a whole page.** Every request waited its whole time, and the callers ask one symbol or batch after another. A source that lets a request run out while it answers nobody else now rests for half a minute (`waitedOut` in `source-rest.ts`). The longest wait is 6 seconds, VNDirect 8. Yahoo, Nasdaq, Eastmoney, DNSE, Vietcap, VNDirect and Finnhub follow the same rule, and `hanging-source.ts` tries each. The time of a World briefing on a server that has just started, without a database:
+
+  | Silent source | Before | Now |
+  |---|---|---|
+  | None | 3 s | 3 s |
+  | Eastmoney | 34 s | 6.5 s |
+  | Yahoo | over 40 s | 10.7 s |
+  | VNDirect | 12.4 s | 8.4 s |
+
+  Yahoo's 10.7 s is with a stand-in for Finnhub's prices, as production has a key. Without a key it is still 34 s, because Eastmoney is then asked for 36 lines one after another. The time before had no stand-in, so the two are not one to one: the wait for Yahoo itself went from three times 10 s to once 6 s.
+- **And the reason that run was slow at all:** Eastmoney sometimes says "busy" (503), but only after about 3 seconds. The app then paused and asked the same index again, about 8 seconds for each, one index after another. Two such indexes made a World briefing take 14.8 and 17.1 seconds. Only a failure that came within 1.5 seconds is tried again at once now.
 - **Repeated rules now have one home:** which language a public page opens in (`askedLang`, was in 19 files), the top of a public page (`PageTop`, was in 9), "hardly moved" under 0.05% (`hardlyMoved`, was in 7), "still ahead" for a company's dates (`stillAhead`, was in 2).
 - **Docs:** `CLAUDE.md` described the old call, its schema and its playbook. It now says what the code does. Every name that the public docs put in code marks was looked up in the code.
 - **New checks:** `nothing-unused.ts` fails on a word no code asks for, a style no page uses, a page-table word nobody reads and an export nothing uses. `v14test` fails on a setting in `.env.example` that no code reads (it only looked the other way before). `i18ntest` checks the `{places}` of every key, where it had looked at four.
