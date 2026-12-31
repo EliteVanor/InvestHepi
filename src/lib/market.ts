@@ -11,19 +11,22 @@ import type { Quote } from "./types";
 import { getJSON, setJSON } from "./store";
 import { isVnSymbol, pool, vnDaily, vndirectDaily } from "./vnmarket";
 import { hasWorldDaily, worldDaily } from "./worldmarket";
-import { yahooSpark } from "./yahoo";
+import { isCurrency, yahooSpark } from "./yahoo";
 import { emSession, hasEastmoney } from "./eastmoney";
 import { calendarKey, lastFinishedSession, localNow, prevWeekday, sessionHours, zoneOf } from "./markets";
 import { windowBase, windowChange } from "./quote-view";
 
 const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 
+/** Days of closes a quote keeps: a coin trades every day, and with 30 its month back was never there (V_60). */
+const HISTORY_DAYS = 33;
+
 /** Quote from daily bars (oldest first): last close vs the one before. Exported for tests. */
 export function quoteFromCloses(symbol: string, points: [number, number][], source: Quote["source"]): Quote | null {
   // One close per calendar day (Yahoo can append today's live point with an intraday timestamp).
   const byDay = new Map<string, number>();
   for (const [t, c] of points) byDay.set(day(t), c);
-  const history = [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-30) as [string, number][]; // enough for 1M across a long holiday
+  const history = [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-HISTORY_DAYS) as [string, number][];
   if (history.length < 2) return null;
   const price = history.at(-1)![1];
   const prior = history.at(-2)![1];
@@ -116,6 +119,15 @@ export async function getQuotes(symbols: string[], opts: { allowStale?: boolean;
       }
     })(),
   ]);
+  // A currency Yahoo missed days of (the yuan) keeps its own two latest closes; the days before them come from VNDirect.
+  const short = [...got.values()].filter((q) => isCurrency(q.symbol) && q.source === "yahoo" && q.history.length < 6 && hasWorldDaily(q.symbol));
+  if (short.length) {
+    const world = await worldDaily(short.map((q) => q.symbol)).catch(() => new Map<string, Bar[]>());
+    for (const q of short) {
+      const before = (world.get(q.symbol) ?? []).map((b): [string, number] => [day(b.t), b.c]).filter(([d]) => d < q.history[0][0]);
+      got.set(q.symbol, { ...q, history: [...before, ...q.history].slice(-HISTORY_DAYS) });
+    }
+  }
   const missing = uniq.filter((s) => !got.has(s));
   // Real world levels (VNDirect daily) for Yahoo-only indexes, futures and FX: one request per table,
   // which the per-symbol fallbacks below then read from cache.
@@ -156,7 +168,7 @@ export async function freshenQuotes(quotes: Quote[], now = new Date()): Promise<
     if (close.prev != null && last[0] === prevWeekday(want, tz) && Math.abs(close.prev / last[1] - 1) > 0.003) return;
     if (Math.abs(close.value / last[1] - 1) > 0.25) return;
     const prevClose = last[0] === prevWeekday(want, tz) ? last[1] : (close.prev ?? last[1]);
-    fixed.set(q.symbol, { ...q, price: close.value, prevClose, changePct: ((close.value - prevClose) / prevClose) * 100, history: [...q.history, [want, close.value] as [string, number]].slice(-30), closeVia: close.via });
+    fixed.set(q.symbol, { ...q, price: close.value, prevClose, changePct: ((close.value - prevClose) / prevClose) * 100, history: [...q.history, [want, close.value] as [string, number]].slice(-HISTORY_DAYS), closeVia: close.via });
   });
   return quotes.map((q) => fixed.get(q.symbol) ?? q);
 }

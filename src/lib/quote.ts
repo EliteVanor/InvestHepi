@@ -22,7 +22,7 @@ import { currencyOf, isNear24h, isStale, quoteTz, sessionState, windowChange, ty
 import { exchangeTz, SYMBOL_RE } from "./symbols";
 import type { Quote } from "./types";
 import { isVnSymbol, pool, VN_INDEXES, vndirectDaily } from "./vnmarket";
-import { yahooSpark } from "./yahoo";
+import { isCurrency, yahooSpark } from "./yahoo";
 import { finnhubQuotes, isFinnhubSymbol } from "./finnhub";
 
 export type { CurrentQuote } from "./quote-view";
@@ -53,7 +53,8 @@ const thin = (xs: number[], n = 48) => {
   return xs.filter((_, i) => i % step === 0 || i === xs.length - 1);
 };
 /** Exchange-local date of a timestamp; an ETF-priced index trades on the ETF's exchange (New York). */
-const sessionDate = (symbol: string, t: number) => dayIn(exchangeTz(symbol), t * 1000);
+/** A currency's day is London's and a coin's is UTC's, as in their daily rows: by New York's or Tokyo's clock "5 days" was a day off for hours (V_60). */
+const sessionDate = (symbol: string, t: number) => dayIn(isCurrency(symbol) ? "Europe/London" : symbol.endsWith("-USD") ? "UTC" : exchangeTz(symbol), t * 1000);
 
 /** Reading from a 1-day chart: the same numbers as the chart sheet, by construction. */
 function fromChart(s: string, d: ChartData): Reading {
@@ -106,7 +107,7 @@ async function read(uniq: string[]): Promise<Map<string, Reading>> {
       if (!v || !v.points.length || !better(s, v.points.at(-1)![0])) continue;
       const [asOf, price] = v.points.at(-1)!;
       // An index's "previous close" can be two sessions old here (DAX, FTSE, CAC, IBEX and Hang Seng on Dec 22 2026: +1.9% instead of +0.6%); the day's change in the same reply is right, or a day behind (yahoo.ts).
-      const prevClose = (s.startsWith("^") ? v.changeFrom : undefined) ?? v.chartPreviousClose ?? v.points[0][1];
+      const prevClose = (s.startsWith("^") || isCurrency(s) ? v.changeFrom : undefined) ?? v.chartPreviousClose ?? v.points[0][1];
       put({ symbol: s, price, prevClose, asOf, spark: thin(v.points.map((p) => p[1])), session: sessionDate(s, asOf), intraday: true, source: "yahoo" });
     }
   };

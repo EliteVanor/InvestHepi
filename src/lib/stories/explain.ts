@@ -19,6 +19,7 @@ import { candidates, type PastEvent } from "./past";
 import type { Made, StoryCard, StoryScope } from "./types";
 import { FIX_TEXT_MAX } from "./fix-size";
 import { clip, conceptTerm } from "./view";
+import { strayWeekdays } from "./weekday";
 
 export interface ExplainInput {
   scope: StoryScope;
@@ -192,8 +193,8 @@ export function untraceableNumbers(text: string, haystack: string): string[] {
  * d. The sentences before the first one with an untraceable number. What comes after it goes too (V_53): it leans on the sentence that is
  * gone. On Dec 26 2026 a card began with "At the same time, the central rate was also lowered", and nothing said what the same time was.
  */
-function upToFirstCut<T>(sentences: T[], textOf: (s: T) => string, haystack: string): T[] {
-  const cut = sentences.findIndex((s) => untraceableNumbers(textOf(s), haystack).length);
+function upToFirstCut<T>(sentences: T[], textOf: (s: T) => string, haystack: string, stray: (text: string) => string[] = () => []): T[] {
+  const cut = sentences.findIndex((s) => untraceableNumbers(textOf(s), haystack).length || stray(textOf(s)).length);
   return cut < 0 ? sentences : sentences.slice(0, cut);
 }
 export const dropUntraceable = (text: string, haystack: string): string =>
@@ -207,8 +208,8 @@ const figures = (text: string) => (text.match(NUM) ?? []).filter((tok) => !ignor
  * e. V_48: a text of the card and where each of its sentences comes from. Marks leave the text; an id that is not a report of this story is
  * dropped; a figure points to a report that has it, also when the model named another report or none (a figure from the price data has none).
  */
-export function citedText(text: string, haystack: string, story: Story, known: Set<string>): { text: string; ids: string[][] } {
-  const kept = upToFirstCut(readMarks(text, known), (s) => s.text, haystack);
+export function citedText(text: string, haystack: string, story: Story, known: Set<string>, stray?: (text: string) => string[]): { text: string; ids: string[][] } {
+  const kept = upToFirstCut(readMarks(text, known), (s) => s.text, haystack, stray);
   const has = (m: NewsItem, tok: string) => !untraceableNumbers(tok, `${m.title} ${m.summary ?? ""}`).length;
   return {
     text: kept.map((s) => s.text).join(" "),
@@ -286,13 +287,16 @@ export async function explainStories(input: ExplainInput, route: Route): Promise
     const clean = (t: string) => dropUntraceable(withoutMarks(t, known), hay);
     const past = pastFor(c.past_id, cands[i]);
     const watch = c.watch ? clean(c.watch) : "";
-    const what = citedText(c.what, hay, s, known);
+    // Only what happened: "watch" and "why" may name a day of the calendar.
+    const stray = (t: string) => strayWeekdays(t, s.members.map((m) => ({ text: `${m.title} ${m.summary ?? ""}`, at: m.undated ? undefined : m.publishedAt })), input.now);
+    const what = citedText(c.what, hay, s, known, stray);
     const why = citedText(c.why, hay, s, known);
     const cites = citesOf(what.ids, why.ids, s);
-    // "What happened" failed the number guard at its first sentence: no card beats one that starts in the middle.
+    // "What happened" failed the guard (a figure or a weekday from nowhere) at its first sentence: no card beats one that starts in the middle.
     if (!what.text) {
       made.cut++;
-      made.numbers.push(...untraceableNumbers(readMarks(c.what, known)[0]?.text ?? "", hay));
+      const first = readMarks(c.what, known)[0]?.text ?? "";
+      made.numbers.push(...untraceableNumbers(first, hay), ...stray(first));
       continue;
     }
     // Only about a card that readers had, and its figures may also be the old card's: it says what was wrong.

@@ -45,7 +45,7 @@ export interface CurrentQuote {
   /** Daily closes only for this market. */
   dailyOnly?: boolean;
   currency?: string;
-  /** Live and not updated for 15 min during its session, or a daily close older than the latest finished session. */
+  /** Live and not updated for 20 min during its session, or a daily close older than the latest finished session. */
   stale: boolean;
   /** The close comes from a daily row that may carry the after-hours print (no 1-day series to confirm it). */
   provisional?: boolean;
@@ -70,7 +70,10 @@ export const SESSION_BREAKS: Record<string, { from: number; to: number }> = {
   "Asia/Shanghai": { from: 690, to: 780 }, // 11:30-13:00
   "Asia/Ho_Chi_Minh": { from: 690, to: 780 }, // 11:30-13:00
 };
-const STALE_MS = 15 * 60_000;
+/** Yahoo has the European indexes, the Russell 2000, the VIX and US yields exactly 15 minutes late: with 15 here they were "old" every other minute (V_60). */
+const STALE_MS = 20 * 60_000;
+/** A chart says "Live" only about a price this new; an older one says its time. */
+export const LIVE_MS = 5 * 60_000;
 
 /** The exchange clock a quote runs on: an ETF stand-in trades in New York. */
 export const quoteTz = (symbol: string, via?: string) => (via ? NY : exchangeTz(symbol));
@@ -126,7 +129,7 @@ export function liveHours(symbol: string, now: Date | number): boolean {
 }
 
 /**
- * Stale (Q4): a live price with no update for 15 minutes while its session is open (counted from the
+ * Stale (Q4): a live price with no update for 20 minutes while its session is open (counted from the
  * open, or from the restart after a lunch break, so the first minutes aren't stale), or a daily close
  * older than the latest finished session. During a lunch break the morning's last print is live (it is
  * the mid-day base). A source's own stale flag (last good copy) always wins.

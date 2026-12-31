@@ -7,6 +7,8 @@
  *   - after a 429 or a 403, or two requests in a row that no host answered, skip Yahoo entirely for a
  *     cooldown so callers go straight to fallbacks.
  */
+import { dayIn } from "./dates";
+import { prevWeekday } from "./markets";
 import { refuses, SourceRest } from "./source-rest";
 import { USER_AGENT } from "./user-agent";
 
@@ -83,8 +85,40 @@ export interface SparkSeries {
   changeFrom?: number;
 }
 
-/** Parse a spark response; handles both the flat and the {spark:{result}} shapes. Exported for tests. */
-export function parseSpark(j: unknown): Map<string, SparkSeries> {
+export const isCurrency = (symbol: string) => /=X$/.test(symbol);
+
+const DAY_S = 86_400;
+/** A currency trades every weekday: with more days than this between two rows, days are missing. */
+const HOLE_S = 5 * DAY_S;
+/**
+ * The closes of a currency's daily rows, oldest first (V_60). Yahoo's "close" of a finished currency day is that day's first price: on Dec 28
+ * 2026 it said 161.91 yen, the day ended at 162.67, and the briefing had the dollar 0.50% up on a flat day. So a day's close is the next
+ * row's price, and yesterday's is the one today's change is measured from. The rows stand at midnight in London, 23:00 UTC of the day
+ * before in summer: here at noon. A price that stands still for days (the yuan from Dec 18 to 28) is a row nobody filled, and nothing
+ * before a hole is kept: "5 days" would be counted across it.
+ */
+export function currencyDays(rows: [number, number][], last: number, before: number): [number, number][] {
+  if (!rows.length || !(last > 0) || !(before > 0)) return [];
+  const date = (t: number) => dayIn("Europe/London", t * 1000);
+  const noon = (d: string) => Date.parse(`${d}T12:00:00Z`) / 1000;
+  const today = date(rows[rows.length - 1][0]);
+  const yesterday = prevWeekday(today);
+  let since = 0; // when the price that stands now was seen first
+  const moving = rows.filter(([t, c], i) => {
+    if (!i || c !== rows[i - 1][1]) since = t;
+    const until = rows.slice(i).find(([, x]) => x !== c)?.[0] ?? rows[rows.length - 1][0];
+    return (t === since || until - since <= HOLE_S) && (!i || date(t) !== date(rows[i - 1][0]));
+  });
+  // The row before today's has no price after it but today's latest: yesterday's close is known better, an older day's is not known.
+  const days = moving.slice(0, -2).map(([t], i): [number, number] => [noon(date(t)), moving[i + 1][1]]);
+  const all: [number, number][] = [...days, [noon(yesterday), before], [noon(today), last]];
+  let from = all.length - 1;
+  while (from > 0 && all[from][0] - all[from - 1][0] <= HOLE_S) from--;
+  return all.slice(from);
+}
+
+/** Parse a spark response; handles both the flat and the {spark:{result}} shapes. `daily`: rows of one day each. Exported for tests. */
+export function parseSpark(j: unknown, daily = false): Map<string, SparkSeries> {
   const out = new Map<string, SparkSeries>();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const any = j as any;
@@ -101,9 +135,11 @@ export function parseSpark(j: unknown): Map<string, SparkSeries> {
       const c = cs[i];
       if (c != null && Number.isFinite(c)) points.push([t, c]);
     });
-    const sameDay = points.length > 0 && Math.abs(v.fulldayPrice / points[points.length - 1][1] - 1) < 0.0015;
+    // A currency's last daily row can be its first price: its two full-day fields always belong together.
+    const currency = isCurrency(symbol.toUpperCase());
+    const sameDay = points.length > 0 && (currency || Math.abs(v.fulldayPrice / points[points.length - 1][1] - 1) < 0.0015);
     const from = sameDay ? v.fulldayPrice - v.fulldayChange : v.fulldayPrice;
-    if (points.length) out.set(symbol.toUpperCase(), { symbol: symbol.toUpperCase(), points, chartPreviousClose: v.chartPreviousClose ?? v.previousClose ?? undefined, ...(from > 0 ? { changeFrom: Number(from.toFixed(4)) } : {}) });
+    if (points.length) out.set(symbol.toUpperCase(), { symbol: symbol.toUpperCase(), points: daily && currency ? currencyDays(points, v.fulldayPrice, Number(from.toFixed(6))) : points, chartPreviousClose: v.chartPreviousClose ?? v.previousClose ?? undefined, ...(from > 0 ? { changeFrom: Number(from.toFixed(currency ? 6 : 4)) } : {}) });
   }
   return out;
 }
@@ -118,7 +154,7 @@ export async function yahooSpark(symbols: string[], range: "1d" | "5d" | "1mo" |
     batches.map(async (b) => {
       try {
         const j = await yahooJson(`/v8/finance/spark?symbols=${b.map(encodeURIComponent).join(",")}&range=${range}&interval=${interval}`, 10_000);
-        for (const [k, v] of parseSpark(j)) out.set(k, v);
+        for (const [k, v] of parseSpark(j, interval === "1d")) out.set(k, v);
       } catch {}
     }),
   );

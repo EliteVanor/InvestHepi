@@ -208,12 +208,12 @@ globalThis.fetch = (async (input: string | URL | Request) => {
   assert.equal(brk("^N225", "2026-11-20T02:30:00Z", "2026-11-20T03:10:00Z"), false, "Nikkei at 12:10 JST, last print 11:30: not stale");
   assert.equal(brk("^HSI", "2026-11-20T04:00:00Z", "2026-11-20T04:40:00Z"), false, "Hang Seng at 12:40 HKT, last print 12:00: not stale");
   assert.equal(brk("FPT.VN", "2026-11-20T04:30:00Z", "2026-11-20T06:05:00Z"), false, "Hanoi 13:05, last print 11:30: not stale (counted from 13:00)");
-  assert.equal(brk("FPT.VN", "2026-11-20T04:30:00Z", "2026-11-20T06:20:00Z"), true, "Hanoi 13:20 with nothing since 11:30: stale");
+  assert.equal(brk("FPT.VN", "2026-11-20T04:30:00Z", "2026-11-20T06:25:00Z"), true, "Hanoi 13:25 with nothing since 11:30: stale");
   assert.equal(V.sessionState("000001.SS", Date.parse("2026-11-20T04:00:00Z")), "break", "Shanghai 12:00: lunch break");
 
   /* ---------------- stale rule (pure) */
-  const base = { symbol: "AAPL", intraday: true, session: "2026-11-20", asOf: Date.parse("2026-11-20T17:44:00Z") / 1000 };
-  assert.equal(V.isStale(base, Date.parse("2026-11-20T18:00:00Z")), true, "live, 16 min old in session: stale");
+  const base = { symbol: "AAPL", intraday: true, session: "2026-11-20", asOf: Date.parse("2026-11-20T17:39:00Z") / 1000 };
+  assert.equal(V.isStale(base, Date.parse("2026-11-20T18:00:00Z")), true, "live, 21 min old in session: stale");
   assert.equal(V.isStale({ ...base, asOf: Date.parse("2026-11-20T17:50:00Z") / 1000 }, Date.parse("2026-11-20T18:00:00Z")), false, "10 min old: live");
   assert.equal(V.isStale({ ...base, session: "2026-11-19", asOf: Date.parse("2026-11-19T21:00:00Z") / 1000 }, Date.parse("2026-11-20T14:40:00Z")), false, "10 min after the open with no print yet: not stale");
   const daily = { symbol: "^N225", intraday: false, asOf: 0 };

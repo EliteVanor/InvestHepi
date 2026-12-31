@@ -1130,3 +1130,12 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 - `vnMinutes` in `chart.ts` is for readers of many shares (`quote.ts`). `getChart` stays the full chain for one chart.
 - `settled` in `quote.ts` decides which prices are kept 15 minutes. A price of the session that is on, or that ended less than an hour ago, never is.
 - A test whose fake request never ends must call `clearWorldCache()` after it: the next reader of the same table waits with the first one. Real requests end after 12 s.
+
+## Dec 29 2026: are the numbers right (branch `V_60-numbers-right`)
+
+- A currency's daily rows from Yahoo are never read as they come: `currencyDays` in `yahoo.ts` makes closes of them. A new reader of daily rows goes through `yahooSpark(…, "1d")` or `getChart`, which both do it.
+- A currency's day is London's and a coin's is UTC's (`sessionDate` in `quote.ts`), not the clock its chart is drawn in.
+- `STALE_MS` is 20 minutes because Yahoo is exactly 15 late for the European indexes, the Russell 2000, the VIX and US yields. "Live" on a chart has its own limit (`LIVE_MS`, 5 minutes).
+- `strayWeekdays` checks "what happened" only. "Why" and "watch" may name a day of the calendar.
+- `fmtPct` and `fmtChange` in `format.ts` are the two ways to write a move. The alert emails had their own copy of the first.
+- CNBC's quote address refuses programs. Do not use it as a second source.
