@@ -62,7 +62,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function DayPage(props: Props) {
   const { section, date, lang } = await open(props);
-  if (!section) return <OldDayPage d={(await oldDay(date!, lang)) ?? { date: date!, ahead: false, said: [], down: true, moves: [], calls: [], planned: [], shut: [], early: [] }} lang={lang} />;
+  if (!section) return <OldDayPage d={(await oldDay(date!, lang)) ?? { date: date!, ahead: false, said: [], down: true, moves: [], calls: [], planned: [], shut: [], early: [], late: [] }} lang={lang} />;
   const t = makeT(lang);
   const w = PAGE_WORDS[lang];
   const [d, numbers] = await Promise.all([read(section, lang), dayView(section, t, lang)]);

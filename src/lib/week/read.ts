@@ -57,6 +57,7 @@ export interface PlannedDay {
   events: CalendarEvent[];
   shut: ReturnType<typeof shutOn>["shut"];
   early: ReturnType<typeof shutOn>["early"];
+  late: ReturnType<typeof shutOn>["late"];
 }
 export interface WeekData {
   monday: string;
@@ -102,7 +103,7 @@ export function plannedDays(from: string, to: string): PlannedDay[] {
   const out: PlannedDay[] = [];
   for (let d = from; d <= to; d = addDays(d, 1)) {
     const day = { date: d, events: events.filter((e) => e.date === d), ...shutOn(d) };
-    if (day.events.length || day.shut.length || day.early.length) out.push(day);
+    if (day.events.length || day.shut.length || day.early.length || day.late.length) out.push(day);
   }
   return out;
 }

@@ -140,6 +140,12 @@ export function together(a: Row[], b: Row[]): [Row[], Row[]] | null {
   return [from100(ma), from100(mb)];
 }
 
+/** The year of the last value while it is not over (its last days have no value yet, or it still runs), else "". `today`: the UTC date. */
+export const runningYear = (rows: Row[], today: string): string => {
+  const last = rows.at(-1)![0];
+  return last.slice(0, 4) === today.slice(0, 4) || last.slice(5) < "12-28" ? last.slice(0, 4) : "";
+};
+
 /** Each calendar year against the end of the year before; the last one may still be running. */
 export function byYear(rows: Row[]): { year: string; pct: number; value: number }[] {
   const ends = new Map<string, number>();

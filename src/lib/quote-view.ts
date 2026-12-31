@@ -6,7 +6,7 @@
  * `sessionState` is the one place that answers "is this symbol's market open now": holidays and early
  * closes come from the exchange calendars (holidays.ts via markets.ts isTradingDay / closeMinsOn).
  */
-import { SESSIONS, calendarKey, closeMinsOn, isTradingDay, lastFinishedSession, localNow, zonedToUtc } from "./markets";
+import { addDays, calendarKey, closeMinsOn, isTradingDay, lastFinishedSession, localNow, openMinsOn, zonedToUtc } from "./markets";
 import { exchangeTz, priceDigits } from "./symbols";
 import type { Quote } from "./types";
 import { NY } from "./dates";
@@ -87,8 +87,7 @@ export function sessionState(symbol: string, now: Date | number, via?: string): 
   const tz = quoteTz(symbol, via);
   const { date, mins } = localNow(now, tz);
   if (!isTradingDay(date, calendarKey(symbol, via))) return "closed";
-  const s = SESSIONS[tz] ?? SESSIONS[NY];
-  if (mins < s.open) return "pre";
+  if (mins < openMinsOn(tz, date)) return "pre";
   if (mins >= closeMinsOn(tz, date)) return "after";
   const br = SESSION_BREAKS[tz];
   if (br && mins >= br.from && mins < br.to) return "break";
@@ -113,18 +112,15 @@ export function staleDayTag(q: { symbol: string; session?: string; history: [str
 /**
  * Whether a symbol's price moves now, so the page polls it every minute (Q8): crypto always; FX from
  * Sunday 17:00 to Friday 17:00 New York; futures the same with their 17:00-18:00 daily pause; everything
- * else during its own exchange's regular session.
+ * else during its own exchange's regular session. The evening belongs to the next day's trading, so both
+ * stop at 17:00 on the eve of a day without any (V_57): CME's closures, and Christmas and New Year for FX.
  */
 export function liveHours(symbol: string, now: Date | number): boolean {
   if (/-USD$/.test(symbol)) return true;
   if (/=X$|=F$/.test(symbol)) {
-    const { date, mins, wd } = localNow(now, NY);
-    if (wd === 6) return false;
-    // CME holidays (Thanksgiving, Christmas...) for futures; FX has no exchange calendar.
-    if (symbol.endsWith("=F") && wd !== 0 && !isTradingDay(date, "CME")) return false;
-    if (wd === 0) return mins >= (symbol.endsWith("=F") ? 1080 : 1020);
-    if (wd === 5 && mins >= 1020) return false;
-    return !(symbol.endsWith("=F") && mins >= 1020 && mins < 1080);
+    const { date, mins } = localNow(now, NY);
+    const day = mins >= 1020 ? addDays(date, 1) : date;
+    return symbol.endsWith("=F") ? isTradingDay(day, "CME") && !(mins >= 1020 && mins < 1080) : isTradingDay(day) && !/-(01-01|12-25)$/.test(day);
   }
   return sessionState(symbol, now) === "open";
 }
@@ -142,7 +138,7 @@ export function isStale(q: Pick<CurrentQuote, "symbol" | "intraday" | "asOf" | "
     const tz = quoteTz(q.symbol, q.via);
     const { date, mins } = localNow(t, tz);
     const br = SESSION_BREAKS[tz];
-    const restart = br && mins >= br.to ? br.to : (SESSIONS[tz] ?? SESSIONS[NY]).open;
+    const restart = br && mins >= br.to ? br.to : openMinsOn(tz, date);
     const open = isNear24h(q.symbol) ? 0 : zonedToUtc(date, restart, tz).getTime();
     return t - Math.max(q.asOf * 1000, open) > STALE_MS;
   }

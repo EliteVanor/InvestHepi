@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { SOON_MS } from "@/lib/ask-again";
 import { langInfo, type LangCode } from "@/lib/languages";
-import { belowPeak, byYear, falls, growth, plan, savings, since, stay, thin, together, type Fall, type Row } from "@/lib/long/math";
+import { belowPeak, byYear, falls, growth, plan, runningYear, savings, since, stay, thin, together, type Fall, type Row } from "@/lib/long/math";
 import { longAsk, type LongAsk, FIRST_AMOUNT, isMoney, LONG, LONG_IDS, longPath, MONEYS, type LongId, type LongReply, type Money, type Period, type RateId } from "@/lib/long/series";
 import { longFormat, longView, moneyName, rowsOf, type LongFormat } from "@/lib/long/view";
 import { fill, type LongWords } from "@/lib/long/words";
@@ -423,7 +423,7 @@ function Stays({ rows, f, w }: { rows: Row[]; f: LongFormat; w: LongWords }) {
 function Years({ rows, from, f, w }: { rows: Row[]; from: string; f: LongFormat; w: LongWords }) {
   const list = byYear(rows).filter((y) => y.year >= from.slice(0, 4)).reverse();
   if (!list.length) return null;
-  const running = rows.at(-1)![0].slice(5) < "12-28" ? rows.at(-1)![0].slice(0, 4) : "";
+  const running = runningYear(rows, new Date().toISOString().slice(0, 10));
   return (
     <details className="day-fold lg-years">
       <summary>

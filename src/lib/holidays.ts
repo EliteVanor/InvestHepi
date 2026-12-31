@@ -179,15 +179,14 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
     // 2026: Lunar New Year Feb 17-19, Ching Ming Apr 5 (Sun) -> Tue Apr 7, Easter Monday Apr 6, Buddha's Birthday
     // (Sun May 24) -> Mon May 25, Chung Yeung (Sun Oct 18) -> Mon Oct 19. Dec 26 is a Saturday (no weekday substitute).
     // The official circular text seen listed Apr 3, 6, 7, May 1, May 25, Dec 25; the other closures come from the
-    // Government's gazette. The half days (Feb 16, Dec 24, Dec 31 2026) are the usual HKEX pattern, seen only on
-    // third-party calendars: provisional.
+    // Government's gazette. The half days Dec 24 and Dec 31 2026 are in the circular; Feb 16 is the usual pattern: provisional.
     2026: {
       closed: [
         "2026-01-01", "2026-02-17", "2026-02-18", "2026-02-19", "2026-04-03", "2026-04-06", "2026-04-07", "2026-05-01", "2026-05-25",
         "2026-06-19", "2026-07-01", "2026-10-01", "2026-10-19", "2026-12-25",
       ],
       early: { "2026-02-16": "12:00", "2026-12-24": "12:00", "2026-12-31": "12:00" },
-      provisional: ["2026-02-16", "2026-12-24", "2026-12-31"],
+      provisional: ["2026-02-16"],
       src: [
         "https://www.hkex.com.hk/Services/Circulars-and-Notices/Participant-and-Members-Circulars/SEHK/2025/SEHK_CT_075_2025?sc_lang=en",
         "https://www.gov.hk/en/about/abouthk/holiday/2026.htm",
@@ -213,13 +212,11 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
 
   LSE: {
     // London Stock Exchange business days: https://www.londonstockexchange.com/en/resources/markets-products/business-days
-    // The LSE page was not readable (it showed 2028 only); these dates are the UK bank holidays plus the usual
-    // Christmas Eve and New Year's Eve 12:30 early closes, which two calendar sites and Cboe Europe's schedule agree on.
-    // All early closes are provisional until the LSE notice is read.
+    // 2026: the exchange's own page lists both half days (closing from 12:30). 2027: the UK bank holidays plus the same
+    // two half days, provisional until that page shows them.
     2026: {
       closed: ["2026-01-01", "2026-04-03", "2026-04-06", "2026-05-04", "2026-05-25", "2026-08-31", "2026-12-25", "2026-12-28"],
       early: { "2026-12-24": "12:30", "2026-12-31": "12:30" },
-      provisional: ["2026-12-24", "2026-12-31"],
       src: ["https://www.londonstockexchange.com/en/resources/markets-products/business-days", "https://www.cboe.com/newsroom/hours/europe/", "https://www.gov.uk/bank-holidays"],
     },
     2027: {
@@ -233,8 +230,8 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
   XETRA: {
     // Deutsche Boerse trading calendar: https://www.cashmarket.deutsche-boerse.com/cash-en/trading/trading-calendar-and-trading-hours
     // 2026 (the exchange's own calendar): no trading on Jan 1, Apr 3, Apr 6, May 1, Dec 24, 25, 31 (Ascension, Whit Monday and
-    // Corpus Christi trade). 2027 follows the same standing rule (Jan 1, Good Friday, Easter Monday, May 1, Dec 24, 25, 26, 31);
-    // May 1 and Dec 25-26 fall on weekends. The 2027 PDF was not seen: provisional.
+    // Corpus Christi trade). 2027, also from the exchange's calendar: Jan 1, Mar 26, Mar 29, Dec 24 and 31 (May 1 and Dec 25-26
+    // fall on weekends).
     2026: {
       closed: ["2026-01-01", "2026-04-03", "2026-04-06", "2026-05-01", "2026-12-24", "2026-12-25", "2026-12-31"],
       early: {},
@@ -243,8 +240,7 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
     2027: {
       closed: ["2027-01-01", "2027-03-26", "2027-03-29", "2027-12-24", "2027-12-31"],
       early: {},
-      provisional: ["2027-01-01", "2027-03-26", "2027-03-29", "2027-12-24", "2027-12-31"],
-      src: ["https://www.cashmarket.deutsche-boerse.com/cash-en/trading/trading-calendar-and-trading-hours"],
+      src: ["https://www.cashmarket.deutsche-boerse.com/resource/blob/5674438/fb6e22c77930acea97641cf7d65ef78a/data/deutsche-boerse-trading-calendar-2027.pdf"],
     },
   },
 
@@ -252,7 +248,7 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
     // Euronext Paris: https://live.euronext.com/en/resources/trading-hours-holidays (2026 and 2027 holiday calendars).
     // Closed Jan 1, Good Friday, Easter Monday, May 1, Dec 25 (Dec 26 2026 is a Saturday; May 1 and Dec 25 2027 are weekends).
     // Christmas Eve is a half trading day on most venues; the closing time (14:05 Paris) is the usual one, not read from the
-    // calendar: provisional. Dec 31 is also a half day (same time, provisional; source: the Euronext page above).
+    // calendar: provisional. Dec 31 is also a half day (same time). The exchange's 2026 notice confirms both days, not the time: provisional.
     2026: {
       closed: ["2026-01-01", "2026-04-03", "2026-04-06", "2026-05-01", "2026-12-25"],
       early: { "2026-12-24": "14:05", "2026-12-31": "14:05" },
@@ -297,8 +293,7 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
 
   SSE: {
     // 2026: the exchange's notice of Dec 22 2025 as the press printed it; VNDirect's Shanghai series repeats the old close on these days.
-    // 2027: the stock exchanges had not published theirs by Dec 22 2026. These are the weekdays of the futures exchanges' official
-    // notice of Dec 18 2026, which follows the securities regulator's schedule for all of them: provisional.
+    // 2027: the exchange's notice of Dec 23 2026 (No. 4229; Shenzhen and Beijing the same), each period read in search results that quote it.
     2026: {
       closed: [
         "2026-01-01", "2026-01-02", "2026-02-16", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-04-06",
@@ -313,11 +308,7 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
         "2027-05-04", "2027-05-05", "2027-06-09", "2027-09-15", "2027-10-01", "2027-10-04", "2027-10-05", "2027-10-06", "2027-10-07",
       ],
       early: {},
-      provisional: [
-        "2027-01-01", "2027-02-05", "2027-02-08", "2027-02-09", "2027-02-10", "2027-02-11", "2027-02-12", "2027-04-05", "2027-05-03",
-        "2027-05-04", "2027-05-05", "2027-06-09", "2027-09-15", "2027-10-01", "2027-10-04", "2027-10-05", "2027-10-06", "2027-10-07",
-      ],
-      src: ["https://www.shfe.com.cn/publicnotice/notice/202612/t20261218_834543.html", "https://marketsopen.today/zh/sse/holidays/2027"],
+      src: ["https://www.sse.com.cn/disclosure/announcement/general/c/c_20261223_10841920.shtml", "https://www.nbd.com.cn/articles/2026-12-23/4685537.html"],
     },
   },
 
@@ -337,7 +328,7 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
 
   NSE: {
     // Equity segment, weekdays. 2026: brokers' copies of the NSE and BSE circulars (16 days with the Jan 15 election day).
-    // 2027: ten days, as reported when both exchanges published them on Dec 22 2026; one list left out Mar 10 (Eid): provisional.
+    // 2027: the ten days of both exchanges' notices of Dec 22 2026 (NSE 179/2026, BSE 20261222-8), as search results quote them.
     2026: {
       closed: [
         "2026-01-15", "2026-01-26", "2026-03-03", "2026-03-26", "2026-03-31", "2026-04-03", "2026-04-14", "2026-05-01", "2026-05-28",
@@ -349,8 +340,7 @@ export const HOLIDAYS: Record<CalendarId, Record<number, YearTable>> = {
     2027: {
       closed: ["2027-01-26", "2027-03-10", "2027-03-22", "2027-03-26", "2027-04-14", "2027-04-15", "2027-04-19", "2027-05-17", "2027-06-16", "2027-10-29"],
       early: {},
-      provisional: ["2027-03-10"],
-      src: ["https://www.indmoney.com/blog/stocks/stock-market-holidays-2027-announced-by-nse-and-bse", "https://www.angelone.in/news/market-updates/bse-announces-trading-holiday-calendar-2027-for-equity-and-derivatives-segments"],
+      src: ["https://www.bseindia.com/downloads/UploadDocs/Notices/20261222-8/20261222-8.pdf", "https://nsearchives.nseindia.in/content/circulars/FAOP78112.pdf", "https://www.indmoney.com/blog/stocks/stock-market-holidays-2027-announced-by-nse-and-bse", "https://www.angelone.in/news/market-updates/bse-announces-trading-holiday-calendar-2027-for-equity-and-derivatives-segments"],
     },
   },
 };
@@ -369,9 +359,11 @@ export function earlyCloseMins(tz: string, date: string): number | undefined {
   return e ? minsOf(e) : undefined;
 }
 
-/** Local opening time in minutes after midnight when the exchange opens late that day. */
+/** Local opening time ("HH:MM") when the exchange opens late that day. */
+export const lateOpenAt = (tz: string, date: string): string | undefined => tableOf(tz, date)?.late?.[date];
+/** The same in minutes after midnight. */
 export function lateOpenMins(tz: string, date: string): number | undefined {
-  const l = tableOf(tz, date)?.late?.[date];
+  const l = lateOpenAt(tz, date);
   return l ? minsOf(l) : undefined;
 }
 
