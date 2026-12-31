@@ -175,7 +175,6 @@ export const ko: Dict = {
   "alert.move": "{symbol} 오늘 {chg}",
   "alert.call": "{symbol}: AI 판단 변경 {from} → {to}",
   "alert.conf": "{symbol}: {action} (신뢰도 {conf}%)",
-  "alert.catalyst": "내일: {title}",
   "mail.open": "InvestHepi 열기",
   "mail.footer": "이메일 알림이 켜져 있어 발송되었습니다. 설정 → 알림에서 변경하세요.",
   "mail.testTitle": "InvestHepi 테스트 메일",

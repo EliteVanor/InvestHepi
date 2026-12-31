@@ -56,10 +56,37 @@ The owner asked for rounds of 2.5 hours until Dec 30, 03:56 UTC. The goal is rev
 | V_58 | 11:26 | The front end on a slow phone: the jump of the front page, the blocked time of company pages, room in the first load (done, below) |
 | V_59 | 13:56 | The back end: cold answers per route, database commands, AI tokens, what a full outage costs (done, below) |
 | V_60 | 16:26 | Are the numbers right? The same price on every screen, against a second source (done, below) |
-| V_61 | 18:56 | Emails, share links and pictures in 8 languages |
+| V_61 | 18:56 | Emails, share links and pictures in 8 languages (done, below) |
 | V_62 | 21:26 | Security and privacy: sign-in, limits, headers, packages |
 | V_63 | 23:56 | What is redundant: styles, words, code, docs |
 | V_64 | Dec 30 02:26 | Everything once more, and one report (1.5 hours) |
+
+## V_61: emails, share links and pictures (Dec 29 2026)
+
+Every email was made on this machine in 8 languages with real numbers (208 files, none sent), read as text, and looked at on a phone's width, light and dark. Every address in them was opened. Every kind of share picture was drawn in 8 languages.
+
+| What a reader got | Before | Now |
+|---|---|---|
+| A price alert | "EURUSD=X rose above 1.06" for a level of 1.065 | "EUR/USD rose above 1.0650" |
+| A fall | "NVDA is down -3.21%" | "NVDA is down 3.21%" |
+| An alert's hour | always New York's | the reader's own, with its city |
+| A dated event | English in all languages, "Tomorrow" for Monday on a Friday | the reader's language, with the day |
+| The end of an email | words that say where to turn it off | a link to that switch, and the same address in the email's header |
+| A picture with "＝", "≥", "₫" or "▲" | an empty box | a sign that the letters have |
+
+- **Turning emails off.** Nothing in an email led to the switch. The link now opens Settings at Alerts. Somebody who is signed out signs in first and then stands there (walk `v61`). The emails of one section gave the wrong reason ("alerts are on") to people who only subscribed to that section.
+- **Pictures.** Signs outside the picture's letters go through one function (`drawn`), and an emoji can no longer stop a picture. Chinese and Japanese letters are counted as wide as they are. The Japanese gold picture printed its note over the name of the source. The first repair of that did not work and only looking at the picture showed it.
+- **Text versions** of the emails had no addresses at all for stories, and left out the calendar and the followed stories.
+- **Phones.** Names in the calendar rows had 115 px. The date stands below them now. The link color was too pale in dark mode.
+- **Sunday email without closes** left its numbers out without a word. It says so now.
+- **Chinese** said both "您" and "你". It says "你" everywhere, and `one-tone.ts` watches it.
+- **Search, found by a walk.** "vinamik" plus Enter opened a newspaper article on a day when Vinamilk is in the news. A name that is one letter off now stands above the news about it.
+
+**Right as they were:** all addresses in the emails, the tags and pictures of 23 pages in 8 languages, and the language in every address that somebody sends on.
+
+**How it was checked:** 20 of 20 suites, 19 mistakes put into the new code (the first runs missed two, so the test now also counts letters by hand), 57 walks, `states.cjs` 0 problems, 3,137 strange requests, keyboard 0 findings, first load 158.0 kB of 160.
+
+**Not done:** turning an email off with one press and without signing in. It needs a signed address and a new route, which is a feature. The reason inside an AI-call alert is still English in every language. How real mail programs show the emails was not seen, only a browser.
 
 ## V_60: are the numbers right? (Dec 29 2026)
 

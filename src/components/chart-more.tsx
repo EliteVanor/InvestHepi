@@ -1,6 +1,7 @@
 "use client";
 
 /** V_43: under every large chart: the line in words, as a table and as tones. The words are made by code (lib/chart-words.ts), never by AI. */
+import { inARow } from "@/lib/one-stop";
 import { useEffect, useId, useRef, useState } from "react";
 import { chartWords, tableAt, tones, type ChartSeries } from "@/lib/chart-words";
 import { canPlay, playTones } from "./chart-sound";
@@ -70,7 +71,7 @@ export function ChartMore({ title, series }: { title: string; series: ChartSerie
           list.map((s, i) => (
             <p key={s.name ?? i}>
               {s.name && <b>{s.name}: </b>}
-              {chartWords(t, lang, s).join(" ")}
+              {inARow(chartWords(t, lang, s))}
             </p>
           ))}
       </div>

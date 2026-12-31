@@ -175,7 +175,6 @@ export const ja: Dict = {
   "alert.move": "{symbol} 本日 {chg}",
   "alert.call": "{symbol}: AI の判断が {from} → {to} に変更",
   "alert.conf": "{symbol}: {action}（確信度 {conf}%）",
-  "alert.catalyst": "明日: {title}",
   "mail.open": "InvestHepi を開く",
   "mail.footer": "メール通知がオンのため送信しています。設定 → アラートで変更できます。",
   "mail.testTitle": "InvestHepi からのテストメール",

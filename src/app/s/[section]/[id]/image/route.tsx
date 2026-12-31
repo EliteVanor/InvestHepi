@@ -3,13 +3,13 @@
  * the store like the page. `v` in the address is the card's version, so a preview can be cached for a day.
  */
 import { ImageResponse } from "next/og";
-import { ShareFrame } from "@/components/share-frame";
+import { ShareFrame, WIDE_ROOM, WIDE_WIDTH } from "@/components/share-frame";
 import { makeT, type MsgKey } from "@/lib/i18n";
 import { langInfo } from "@/lib/languages";
 import { linkSection } from "@/lib/stories/link";
 import { pageLang } from "@/lib/page-lang";
 import { publicReading, readStory } from "@/lib/stories/page";
-import { clip } from "@/lib/stories/view";
+import { cutTo, sizeFor } from "@/lib/picture-text";
 import { dateFmt } from "@/lib/intl";
 
 export const dynamic = "force-dynamic";
@@ -23,13 +23,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ section:
   if (!section || r.kind !== "ok") return Response.redirect(new URL("/opengraph-image", req.url), 302);
   const { card } = r.view;
   const t = makeT(lang);
-  const title = clip(card.title, 130);
+  const title = cutTo(card.title, 130);
   const date = dateFmt(langInfo(lang).locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(card.explainedAt));
   const n = card.outlets.length;
   return new ImageResponse(
     (
       <ShareFrame lang={card.lang} right={t(`sec.${section}` as MsgKey)} foot={[n === 1 ? t("story.outlet1") : t("story.outlets", { n }), date]}>
-        <div style={{ display: "flex", fontSize: title.length > 90 ? 52 : title.length > 55 ? 60 : 70, lineHeight: 1.22, letterSpacing: -1 }}>{title}</div>
+        <div style={{ display: "flex", fontSize: sizeFor(title, [70, 60, 52], 1.22, WIDE_WIDTH, WIDE_ROOM * 0.7), lineHeight: 1.22, letterSpacing: -1 }}>{title}</div>
       </ShareFrame>
     ),
     { width: 1200, height: 630, headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } },

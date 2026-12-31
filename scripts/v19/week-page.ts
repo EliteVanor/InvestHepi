@@ -181,8 +181,11 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
     const d = await weekData(FROM, code);
     const mail = renderWeekly(d, makeT(code), code);
     for (const part of [...weekShort(d, code), ...weekMoves(d, code), ...weekCalls(d, code), WEEK_WORDS[code].end]) assert.ok(mail.text.includes(part), `${code}: ${part}`);
-    assert.ok(!/undefined|NaN|\{\w+\}|mail\./.test(mail.text) && mail.html.includes(WEEK_WORDS[code].read) === false, `${code}: no button without an address of ours`);
+    assert.ok(!/undefined|NaN|\{\w+\}|\bmail\.\w/.test(mail.text) && mail.html.includes(WEEK_WORDS[code].read) === false, `${code}: no button without an address of ours`);
     assert.ok(mail.text.split(/\s+/).length < 330, `${code}: short`);
+    const bare = renderWeekly({ ...d, moves: [], prices: [] }, makeT(code), code);
+    const lost = WEEK_WORDS[code].noNumbers.split(/(?<=[.。])/)[0];
+    assert.ok(lost.length >= 8 && bare.text.includes(lost) && bare.html.includes(lost) && !mail.text.includes(lost) && !/minute|Minute|phút|分|분|minuto/.test(bare.text.split(WEEK_WORDS[code].numbers)[1].split("\n")[1]), `${code}: no prices, and the email says so`);
     assert.ok(!renderWeekly(d, makeT(code), code, true).text.includes(WEEK_WORDS[code].calls), `${code}: a calm reader gets no calls`);
   }
   const yen = renderWeekly(await weekData(FROM, "en", new Date(), "jp"), makeT("en"), "en").text;
@@ -272,7 +275,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   assert.ok(away.includes(WEEK_WORDS.vi.down) && !away.includes(WEEK_WORDS.vi.none) && !away.includes(WEEK_WORDS.vi.callsNone), "unknown is not \"none\"");
   assert.ok(readFileSync("public/sw.js", "utf8").includes("|week|"), "it opens without a network");
   // Found in this round. A Japanese range of dates has a dash the pictures cannot draw.
-  const { drawn } = await import("../../src/components/share-frame");
+  const { drawn } = await import("../../src/lib/picture-text");
   const { weekTitle } = await import("../../src/lib/week/view");
   for (const { code } of LANGUAGES) assert.ok(!/[～〜]/.test(drawn(weekTitle(FROM, code))), code);
   // "Listen" keeps its place before the browser has said that it can speak, so the text below does not move.

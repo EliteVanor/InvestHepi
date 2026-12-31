@@ -19,12 +19,14 @@ import { levelLabel } from "./quote-view";
 import { appUrl, emailProvider, sendEmail } from "./email";
 import { makeT, type MsgKey, type T } from "./i18n";
 import { isLang, langInfo, type LangCode } from "./languages";
-import { isZone } from "./zones";
+import { mailZone, zoneName } from "./zones";
 import { currentUid, hasUser, OWNER, ukey } from "./context";
 import { multiUser } from "./mode";
 import { listUsers } from "./users";
 import { CALM_STORIES } from "./reading";
-import { newsItemsOf } from "./stories/view";
+import { clip, newsItemsOf } from "./stories/view";
+import { inARow } from "./one-stop";
+import { priceDigits, symLabel } from "./symbols";
 import { delJSON, getJSON, setJSON } from "./store";
 import { termsIn } from "./terms/all";
 import { wordOfDay } from "./terms/daily";
@@ -33,7 +35,8 @@ import { dayIn, NY } from "./dates";
 import type { DayView } from "./day-view";
 import { nextTradingDay } from "./markets";
 import { escapeHtml } from "./escape-html";
-import { calTitle } from "@/components/calendar-labels";
+import { calTitle, calWhen } from "@/components/calendar-labels";
+import { groupName, symName } from "@/components/labels";
 import { isHomeId } from "./home-id";
 import { DAY_WORDS } from "./old-day/words";
 import { STOCK_WORDS } from "./stock/words";
@@ -155,9 +158,10 @@ export async function emailBlocked(email: string): Promise<boolean> {
   return !rec || rec.email.trim().toLowerCase() !== email.trim().toLowerCase();
 }
 
-async function sendToAccount(to: string, mail: { subject: string; html: string; text: string }) {
+/** `test`: the reader asked for it just now, so there is nothing to turn off. */
+async function sendToAccount(to: string, mail: { subject: string; html: string; text: string }, test = false) {
   if (await emailBlocked(to)) return { ok: false, provider: emailProvider(), error: "Alerts only go to your own account address." };
-  return sendEmail({ to, ...mail });
+  return sendEmail({ to, ...mail, off: test || !appUrl() ? undefined : appUrl() + MAIL_OFF_PATH });
 }
 
 export async function saveAlertSettings(s: AlertSettings): Promise<void> {
@@ -233,12 +237,17 @@ async function loadLedger(now: Date): Promise<Ledger> {
 
 /* -------------------------------------------------------------- language */
 
-export async function mailLang(): Promise<LangCode> {
-  const s = await getJSON<{ briefingLanguage?: string }>(ukey("settings"));
-  return isLang(s?.briefingLanguage) ? s!.briefingLanguage! : "en";
+/** The current user's language for emails, and the zone of every hour written in one (V_61: alerts said New York's to everybody). */
+export async function mailPrefs(): Promise<{ lang: LangCode; zone: string }> {
+  const s = await getJSON<Partial<Settings>>(ukey("settings"));
+  return { lang: isLang(s?.briefingLanguage) ? s!.briefingLanguage! : "en", zone: mailZone(s ?? {}) };
 }
 
-const fmtPx = (n: number) => (n >= 1000 ? numFmt("en-US", { maximumFractionDigits: 0 }).format(n) : n.toFixed(2));
+/** `digits`: a currency's four (`priceDigits`): "above 1.065" must not be written as 1.06. */
+const fmtPx = (n: number, digits = 2) => (n >= 1000 ? numFmt("en-US", { maximumFractionDigits: 0 }).format(n) : n.toFixed(digits));
+const levelOf = (a: PriceAlert) => fmtPx(a.value, priceDigits(a.symbol, a.value));
+/** The size of a move, for a sentence that says its direction ("is down 3.21%"). */
+const sizeOf = (pct: number) => fmtPct(Math.abs(pct)).replace("+", "");
 /** An ETF stand-in's price is never written as the symbol's level. */
 const shownPx = (q: CurrentQuote) => levelLabel(q, { fmt: fmtPx });
 
@@ -273,16 +282,16 @@ export function evaluatePriceRules(
     let title = "";
     if (a.op === "above" && quote.price >= a.value) {
       hit = true;
-      title = t("alert.above", { symbol: a.symbol, value: fmtPx(a.value) });
+      title = t("alert.above", { symbol: symName(t, a.symbol), value: levelOf(a) });
     } else if (a.op === "below" && quote.price <= a.value) {
       hit = true;
-      title = t("alert.below", { symbol: a.symbol, value: fmtPx(a.value) });
+      title = t("alert.below", { symbol: symName(t, a.symbol), value: levelOf(a) });
     } else if (a.op === "pct_up" && quote.changePct >= a.value) {
       hit = true;
-      title = t("alert.pctUp", { symbol: a.symbol, chg: fmtPct(quote.changePct) });
+      title = t("alert.pctUp", { symbol: symName(t, a.symbol), chg: sizeOf(quote.changePct) });
     } else if (a.op === "pct_down" && quote.changePct <= -Math.abs(a.value)) {
       hit = true;
-      title = t("alert.pctDown", { symbol: a.symbol, chg: fmtPct(quote.changePct) });
+      title = t("alert.pctDown", { symbol: symName(t, a.symbol), chg: sizeOf(quote.changePct) });
     }
     if (!hit) continue;
     events.push({
@@ -307,7 +316,7 @@ export function evaluatePriceRules(
         key: `move:${sym}:${date}:${quote.changePct >= 0 ? "u" : "d"}${level}`,
         kind: "move",
         symbol: sym,
-        title: t("alert.move", { symbol: sym, chg: fmtPct(quote.changePct) }),
+        title: t("alert.move", { symbol: symName(t, sym), chg: fmtPct(quote.changePct) }),
         detail: shownPx(quote),
         tone: quote.changePct >= 0 ? "up" : "down",
       });
@@ -320,7 +329,7 @@ export async function checkPriceAlerts(interests: Interest[], now = new Date()) 
   const settings = await loadAlertSettings();
   if (!settings.enabled) return { skipped: "alerts disabled", sent: 0 };
   if (await emailBlocked(settings.email)) return { skipped: "address is not the account's", sent: 0 };
-  const lang = await mailLang();
+  const { lang, zone } = await mailPrefs();
   const t = makeT(lang);
   const followed = [...new Set(interests.flatMap((i) => i.tickers))];
   const symbols = [...new Set([...followed, ...settings.priceAlerts.filter((a) => a.active).map((a) => a.symbol)])];
@@ -340,7 +349,7 @@ export async function checkPriceAlerts(interests: Interest[], now = new Date()) 
     return next;
   });
 
-  const result = await dispatch(events, settings, lang, now);
+  const result = await dispatch(events, settings, lang, now, zone);
   // Disarm once-only alerts that actually went out; stamp repeating ones.
   if (result.sentKeys.length) {
     const sentIds = new Set(fired.filter((id) => result.sentKeys.some((k) => k.startsWith(`price:${id}:`))));
@@ -364,6 +373,7 @@ export function evaluateBriefingRules(
   date: string,
   tomorrow: string,
   t: T,
+  lang: LangCode,
 ): AlertEvent[] {
   const events: AlertEvent[] = [];
   const prevBy = new Map((prev ?? []).map((o) => [o.ticker, o]));
@@ -374,7 +384,7 @@ export function evaluateBriefingRules(
         key: `call:${date}:${o.ticker}:${o.action}`,
         kind: "call",
         symbol: o.ticker,
-        title: t("alert.call", { symbol: o.ticker, from: t(`act.${p.action}` as MsgKey), to: t(`act.${o.action}` as MsgKey) }),
+        title: t("alert.call", { symbol: symName(t, o.ticker), from: t(`act.${p.action}` as MsgKey), to: t(`act.${o.action}` as MsgKey) }),
         detail: o.actionTrigger,
         tone: ["BUY", "ADD"].includes(o.action) ? "up" : ["SELL", "TRIM", "AVOID"].includes(o.action) ? "down" : "neutral",
       });
@@ -384,7 +394,7 @@ export function evaluateBriefingRules(
         key: `conf:${date}:${o.ticker}:${o.direction}`,
         kind: "confidence",
         symbol: o.ticker,
-        title: t("alert.conf", { symbol: o.ticker, action: t(`act.${o.action}` as MsgKey), conf: o.confidence }),
+        title: t("alert.conf", { symbol: symName(t, o.ticker), action: t(`act.${o.action}` as MsgKey), conf: o.confidence }),
         detail: o.actionTrigger,
         tone: o.direction === "up" ? "up" : "down",
       });
@@ -399,8 +409,9 @@ export function evaluateBriefingRules(
         key: `cat:${e.date}:${e.title}`,
         kind: "catalyst",
         symbol: e.ticker,
-        title: t("alert.catalyst", { title: e.title }),
-        detail: e.time,
+        // The date, not "tomorrow": on a Friday that is Monday, and in Hanoi the email is read on the day itself.
+        title: `${fmtDay(e.date, lang)}: ${calTitle(t, e)}`,
+        detail: e.time && calWhen(t, e.time),
         tone: "neutral",
       });
     }
@@ -417,12 +428,12 @@ export function nextWeekday(iso: string): string {
 export async function predictionAlerts(next: Outlook[], prev: Outlook[], interests: Interest[], now = new Date()) {
   const settings = await loadAlertSettings();
   if (!settings.enabled) return { skipped: "alerts disabled" };
-  const lang = await mailLang();
+  const { lang, zone } = await mailPrefs();
   const t = makeT(lang);
   const date = dayIn(NY, now);
   const followed = [...new Set(interests.flatMap((i) => i.tickers))];
-  const events = evaluateBriefingRules(settings, next, prev, [], followed, date, nextWeekday(date), t);
-  return { sent: (await dispatch(events, settings, lang, now)).sentKeys.length };
+  const events = evaluateBriefingRules(settings, next, prev, [], followed, date, nextWeekday(date), t, lang);
+  return { sent: (await dispatch(events, settings, lang, now, zone)).sentKeys.length };
 }
 
 export interface RefreshContext {
@@ -438,7 +449,7 @@ export async function afterRefresh(ctx: RefreshContext, now = new Date()) {
   const settings = await loadAlertSettings();
   if (!settings.enabled) return { skipped: "alerts disabled" };
   if (await emailBlocked(settings.email)) return { skipped: "address is not the account's" };
-  const lang = await mailLang();
+  const { lang, zone } = await mailPrefs();
   const t = makeT(lang);
   const date = dayIn(NY, now);
   const { weekday, mins } = etClock(now);
@@ -448,8 +459,8 @@ export async function afterRefresh(ctx: RefreshContext, now = new Date()) {
   const interests = ctx.digests.interests;
   if (interests && interests.provider !== "rules" && mins >= 16 * 60) {
     // Catalyst reminders go out in the evening for the next session (call alerts follow prediction runs).
-    const events = evaluateBriefingRules(settings, [], undefined, ctx.calendar, followed, date, nextWeekday(date), t);
-    out.alerts = (await dispatch(events, settings, lang, now)).sentKeys.length;
+    const events = evaluateBriefingRules(settings, [], undefined, ctx.calendar, followed, date, nextWeekday(date), t, lang);
+    out.alerts = (await dispatch(events, settings, lang, now, zone)).sentKeys.length;
   }
 
   // The week in short: Sunday evening ET.
@@ -468,7 +479,7 @@ export async function afterRefresh(ctx: RefreshContext, now = new Date()) {
 
 /* -------------------------------------------------------------- dispatch */
 
-async function dispatch(events: AlertEvent[], settings: AlertSettings, lang: LangCode, now: Date): Promise<{ sentKeys: string[]; error?: string; queued?: boolean }> {
+async function dispatch(events: AlertEvent[], settings: AlertSettings, lang: LangCode, now: Date, zone: string): Promise<{ sentKeys: string[]; error?: string; queued?: boolean }> {
   const ledger = await loadLedger(now);
   const fresh = events.filter((e, i) => !ledger.keys.includes(e.key) && events.findIndex((x) => x.key === e.key) === i);
   if (settings.digest) {
@@ -486,7 +497,7 @@ async function dispatch(events: AlertEvent[], settings: AlertSettings, lang: Lan
   if (!batch.length) return { sentKeys: [] as string[] };
 
   const t = makeT(lang);
-  const mail = renderAlerts(batch, t, lang, now);
+  const mail = renderAlerts(batch, t, lang, now, zone);
   const res = await sendToAccount(settings.email, mail);
   await appendLog(batch.map((e) => ({ at: now.toISOString(), kind: e.kind, title: e.title, ok: res.ok, error: res.error })));
   if (!res.ok) return { sentKeys: [] as string[], error: res.error };
@@ -527,9 +538,7 @@ export async function sendAlertDigest(now = new Date()): Promise<{ sent?: number
     await delJSON(ukey("alerts:pending"));
     return { skipped: "nothing current" };
   }
-  const prefs = await getJSON<{ briefingLanguage?: string; timeZone?: string }>(ukey("settings"));
-  const lang: LangCode = isLang(prefs?.briefingLanguage) ? prefs!.briefingLanguage! : "en";
-  const zone = prefs?.timeZone && prefs.timeZone !== "auto" && isZone(prefs.timeZone) ? prefs.timeZone : NY;
+  const { lang, zone } = await mailPrefs();
   const mail = renderDigest(items, makeT(lang), lang, now, zone);
   const res = await sendToAccount(settings.email, mail);
   await appendLog(items.map((e) => ({ at: now.toISOString(), kind: e.kind, title: e.title, ok: res.ok, error: res.error })));
@@ -542,7 +551,7 @@ export async function sendAlertDigest(now = new Date()): Promise<{ sent?: number
 }
 
 export async function sendTestEmail(to: string) {
-  const lang = await mailLang();
+  const { lang } = await mailPrefs();
   const t = makeT(lang);
   const html = shell({
     lang,
@@ -551,8 +560,9 @@ export async function sendTestEmail(to: string) {
     body: `<p style="margin:0 0 12px;font-size:16px;line-height:1.5">${escapeHtml(t("mail.testBody"))}</p>
       <p style="margin:0;font-size:14px;color:#6e6e73">${escapeHtml(t("mail.provider", { p: emailProvider() }))}</p>`,
     t,
+    why: null,
   });
-  const res = await sendToAccount(to, { subject: t("mail.testTitle"), html, text: t("mail.testBody") });
+  const res = await sendToAccount(to, { subject: t("mail.testTitle"), html, text: plain([t("mail.testBody")], t, { why: null }) }, true);
   await appendLog([{ at: new Date().toISOString(), kind: "test", title: t("mail.testTitle"), ok: res.ok, error: res.error }]);
   return res;
 }
@@ -563,12 +573,35 @@ export async function sendTestEmail(to: string) {
 const TONE = { up: "#1d7131", down: "#c90014", neutral: "#b83000" } as const;
 const ACTION_TONE: Record<string, keyof typeof TONE> = { BUY: "up", ADD: "up", HOLD: "neutral", WAIT: "neutral", TRIM: "down", SELL: "down", AVOID: "down" };
 
-/** `to`: where the button leads, when not to the front page. */
-function shell({ lang, preheader, title, body, t, to }: { lang: LangCode; preheader: string; title: string; body: string; t: T; to?: { path: string; label: string } }): string {
+/** Where a reader turns an email off: the app opens Settings at Alerts (`useMailLink`). */
+export const MAIL_OFF_PATH = "/#alerts";
+interface MailFrame {
+  /** Where the button leads, when not to the front page. */
+  to?: { path: string; label: string };
+  /** Why this email came and how to stop it; by default the line of the alerts. `null`: a test, the reader asked for it just now. */
+  why?: string | null;
+}
+
+/** The end of the text version: the button's address, then the reason with the address where the email is turned off. */
+function plain(lines: string[], t: T, { to, why = t("mail.footer") }: MailFrame = {}): string {
+  const url = appUrl();
+  return [...lines, ...(url ? ["", `${to?.label ?? t("mail.open")}: ${url}${to?.path ?? ""}`] : []), ...(why ? ["", why, ...(url ? [url + MAIL_OFF_PATH] : [])] : [])].join("\n").replace(/\n{3,}/g, "\n\n");
+}
+
+/** The reason, with its word for Alerts as a link to where the email is turned off. */
+function reason(why: string, t: T): string {
+  const url = appUrl();
+  const at = why.lastIndexOf(t("set.alerts"));
+  if (!url || at < 0) return escapeHtml(why);
+  const end = at + t("set.alerts").length;
+  return `${escapeHtml(why.slice(0, at))}<a href="${escapeHtml(url + MAIL_OFF_PATH)}" class="mu" style="color:#6e6e73;text-decoration:underline">${escapeHtml(why.slice(at, end))}</a>${escapeHtml(why.slice(end))}`;
+}
+
+function shell({ lang, preheader, title, body, t, to, why = t("mail.footer") }: { lang: LangCode; preheader: string; title: string; body: string; t: T } & MailFrame): string {
   const url = appUrl();
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${escapeHtml(title)}</title>
-<style>@media (prefers-color-scheme: dark){.bg{background:#000!important}.card{background:#1c1c1e!important}.tx{color:#f5f5f7!important}.mu{color:#a1a1a6!important}.hr{border-color:#38383a!important}.up{color:#30d158!important}.down{color:#ff7870!important}.neutral{color:#ffb340!important}}</style></head>
+<style>@media (prefers-color-scheme: dark){.bg{background:#000!important}.card{background:#1c1c1e!important}.tx{color:#f5f5f7!important}.ln{color:#4da3ff!important}.mu{color:#a1a1a6!important}.hr{border-color:#38383a!important}.up{color:#30d158!important}.down{color:#ff7870!important}.neutral{color:#ffb340!important}}</style></head>
 <body class="bg" style="margin:0;padding:0;background:#f5f5f7;-webkit-font-smoothing:antialiased">
 <span style="display:none!important;opacity:0;max-height:0;overflow:hidden">${escapeHtml(preheader)}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="bg" style="background:#f5f5f7"><tr><td align="center" style="padding:28px 12px">
@@ -580,7 +613,7 @@ function shell({ lang, preheader, title, body, t, to }: { lang: LangCode; prehea
 ${body}
 ${url ? `<div style="margin-top:24px"><a href="${escapeHtml(url + (to?.path ?? ""))}" style="display:inline-block;background:#0071e3;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:11px 20px;border-radius:999px">${escapeHtml(to?.label ?? t("mail.open"))}</a></div>` : ""}
 </td></tr>
-<tr><td class="mu" style="padding:16px 8px;font:12px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#6e6e73;text-align:center">${escapeHtml(t("mail.footer"))}<br>${escapeHtml(t("foot.disclaimer"))}</td></tr>
+<tr><td class="mu" style="padding:16px 8px;font:12px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#6e6e73;text-align:center">${why ? `${reason(why, t)}<br>` : ""}${escapeHtml(t("foot.disclaimer"))}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -592,18 +625,19 @@ const section = (label: string, inner: string) =>
 
 const fmtDay = (iso: string, lang: LangCode) =>
   dateFmt(langInfo(lang).locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
-const calWhen = (e: CalendarEvent, lang: LangCode) => `${fmtDay(e.date, lang)}${e.time ? ` · ${e.time}` : ""}`;
+/** A date ahead: what, and under it when. Beside each other a phone broke the name into one word a line. */
+const dated = (what: string, when: string) => row(`${escapeHtml(what)}<br><span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(when)}</span>`);
 
 const table = (rows: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">${rows}</table>`;
 
-export function renderAlerts(events: AlertEvent[], t: T, lang: LangCode, now: Date) {
+export function renderAlerts(events: AlertEvent[], t: T, lang: LangCode, now: Date, zone: string = NY) {
   const subject = events.length === 1 ? events[0].title : t("mail.alertsSubject", { n: events.length, first: events[0].title });
   const rows = events
     .map((e) => row(`<b style="font-weight:600">${escapeHtml(e.title)}</b>${e.detail ? `<br><span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(e.detail)}</span>` : ""}`, "", e.tone))
     .join("");
-  const time = dateFmt(langInfo(lang).locale, { hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short" }).format(now);
+  const time = `${dateFmt(langInfo(lang).locale, { hour: "numeric", minute: "2-digit", timeZone: zone }).format(now)} ${zoneName(t, zone)}`;
   const html = shell({ lang, preheader: events.map((e) => e.title).join(" · "), title: t("mail.alertsTitle"), t, body: `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 8px">${escapeHtml(time)}</div>${table(rows)}` });
-  const text = events.map((e) => `• ${e.title}${e.detail ? ` (${e.detail})` : ""}`).join("\n");
+  const text = plain([time, "", ...events.map((e) => `• ${e.title}${e.detail ? ` (${e.detail})` : ""}`)], t);
   return { subject, html, text };
 }
 
@@ -615,11 +649,10 @@ export function renderDigest(queued: PendingAlert[], t: T, lang: LangCode, now: 
   const items = [...queued].sort((a, b) => a.at.localeCompare(b.at)); // in the order they fired
   const locale = langInfo(lang).locale;
   const clock = dateFmt(locale, { hour: "numeric", minute: "2-digit", timeZone: zone });
-  const zoneName = dateFmt(locale, { timeZone: zone, timeZoneName: "short" }).formatToParts(now).find((p) => p.type === "timeZoneName")?.value ?? "";
   const dateStr = dateFmt(locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(now);
   const groups = DIGEST_ORDER.map((k) => ({ k, list: items.filter((e) => e.kind === k) })).filter((g) => g.list.length);
   const body =
-    `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 8px">${escapeHtml(dateStr)}${zoneName ? ` · ${escapeHtml(zoneName)}` : ""}</div>` +
+    `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 8px">${escapeHtml(`${dateStr} · ${zoneName(t, zone)}`)}</div>` +
     groups
       .map((g) =>
         section(
@@ -629,9 +662,9 @@ export function renderDigest(queued: PendingAlert[], t: T, lang: LangCode, now: 
       )
       .join("");
   const first = items[0].title;
-  const subject = t("mail.digestSubject", { n: items.length, first: first.length > 70 ? first.slice(0, 68) + "…" : first });
+  const subject = t("mail.digestSubject", { n: items.length, first: clip(first, 70) });
   const html = shell({ lang, preheader: items.map((e) => e.title).join(" · "), title: t("mail.digestTitle"), t, body });
-  const text = groups.map((g) => [t(DIGEST_LABEL[g.k]!), ...g.list.map((e) => `• ${clock.format(new Date(e.at))} ${e.title}${e.detail ? ` (${e.detail})` : ""}`)].join("\n")).join("\n\n");
+  const text = plain([`${dateStr} · ${zoneName(t, zone)}`, ...groups.flatMap((g) => ["", t(DIGEST_LABEL[g.k]!), ...g.list.map((e) => `• ${clock.format(new Date(e.at))} ${e.title}${e.detail ? ` (${e.detail})` : ""}`)])], t);
   return { subject, html, text };
 }
 
@@ -646,10 +679,10 @@ const followedBox = (list: FollowedLine[] | undefined, t: T) =>
   list?.length
     ? section(
         t("follow.heading"),
-        table(list.map((f) => row(`<b style="font-weight:600">${appUrl() ? `<a href="${escapeHtml(appUrl() + f.path)}" style="color:#0071e3;text-decoration:none">${escapeHtml(f.title)}</a>` : escapeHtml(f.title)}</b><br><span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(f.line)}</span>`)).join("")),
+        table(list.map((f) => row(`<b style="font-weight:600">${appUrl() ? `<a href="${escapeHtml(appUrl() + f.path)}" class="ln" style="color:#0066cc;text-decoration:none">${escapeHtml(f.title)}</a>` : escapeHtml(f.title)}</b><br><span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(f.line)}</span>`)).join("")),
       ) + `<div style="height:18px"></div>`
     : "";
-const followedText = (list: FollowedLine[] | undefined, t: T) => (list?.length ? [t("follow.heading"), ...list.map((f) => `• ${f.title}. ${f.line}`), ""] : []);
+const followedText = (list: FollowedLine[] | undefined, t: T) => (list?.length ? [t("follow.heading"), ...list.flatMap((f) => [`• ${f.title}. ${f.line}`, ...(appUrl() ? [`  ${appUrl()}${f.path}`] : [])]), ""] : []);
 
 interface BriefingMailOpts {
   /** The short form (lib/reading.ts). */
@@ -664,7 +697,7 @@ interface BriefingMailOpts {
   day?: DayView | null;
   /** V_47: what is new in the stories this reader follows; it comes first. */
   followed?: FollowedLine[];
-  /** A last line saying why this email came (section subscriptions). */
+  /** Why this email came, when not for the alerts (section subscriptions). */
   why?: string;
 }
 
@@ -678,14 +711,14 @@ function briefingMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now:
     (o.calls ?? [])
       .map((c) =>
         row(
-          `<b style="font-weight:600">${escapeHtml(c.interest)}</b> <span class="mu" style="color:#6e6e73">${escapeHtml(c.ticker)} · ${c.confidence}%</span><br><span style="font-size:14px">${escapeHtml(c.actionTrigger)}</span>`,
+          `<b style="font-weight:600">${escapeHtml(groupName(t, c.interest))}</b> <span class="mu" style="color:#6e6e73">${escapeHtml(nameBeside(t, c))} · ${c.confidence}%</span><br><span style="font-size:14px">${escapeHtml(c.actionTrigger)}</span>`,
           escapeHtml(t(`act.${c.action}` as MsgKey)),
           ACTION_TONE[c.action],
         ),
       )
       .join(""),
   );
-  const movers = a.movers?.length ? section(t("movers.title"), table(a.movers.map((m) => row(`<b style="font-weight:600">${escapeHtml(m.ticker)}</b> <span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(m.why)}</span>`, fmtPct(m.changePct), m.changePct >= 0 ? "up" : "down")).join(""))) : "";
+  const movers = a.movers?.length ? section(t("movers.title"), table(a.movers.map((m) => row(`<b style="font-weight:600">${escapeHtml(symLabel(m.ticker))}</b> <span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(m.why)}</span>`, fmtPct(m.changePct), m.changePct >= 0 ? "up" : "down")).join(""))) : "";
   const items = newsItemsOf(d).slice(0, 3);
   const events = items.length ? section(t(d.stories?.length ? "story.heading" : "events.title"), table(items.map((e) => row(`<b style="font-weight:600">${escapeHtml(e.title)}</b><br><span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(e.why)}</span>`)).join(""))) : "";
   const others = (o.others ?? []).map((x) => row(`<span class="mu" style="color:#6e6e73;font-size:13px">${escapeHtml(t(`sec.${x.section}` as MsgKey))}</span><br>${escapeHtml(x.analysis.headline)}`)).join("");
@@ -694,13 +727,13 @@ function briefingMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now:
     ? section(`${t("scen.title")}: ${sc.catalyst} · ${sc.when}`, table(sc.cases.map((c) => row(`<b style="font-weight:600">${escapeHtml(c.label)}</b> <span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(c.reaction)}</span><br><span style="font-size:14px">${escapeHtml(c.action)}</span>`, `${c.probability}%`)).join("")))
     : "";
   const mood = d.gauge ? ` · ${escapeHtml(t("mood.title"))} ${d.gauge.score}/100 (${escapeHtml(t(`mood.${d.gauge.label}` as MsgKey))})` : "";
-  const cal = (o.calendar ?? []).slice(0, 5).map((e) => row(escapeHtml(e.title), escapeHtml(calWhen(e, lang)))).join("");
+  const cal = (o.calendar ?? []).slice(0, 5).map((e) => ({ what: calTitle(t, e), when: [fmtDay(e.date, lang), e.time && calWhen(t, e.time)].filter(Boolean).join(" · ") }));
   const id = wordOfDay(dayIn(zone, now), [a.headline, ...a.summary, ...items.flatMap((e) => [e.title, e.why])], d.language ?? "en");
   const word = termsIn(lang).terms[id];
   const site = appUrl();
   const wordBox = section(
     t("mail.word"),
-    `<div class="tx" style="font-size:15px;line-height:1.5"><b style="font-weight:600">${escapeHtml(word.name)}</b>. ${escapeHtml(word.plain)}</div><div class="mu" style="margin-top:6px;font-size:14px;line-height:1.5;color:#6e6e73">${escapeHtml(t("concept.example"))}: ${escapeHtml(word.example)}</div>${site ? `<div style="margin-top:8px;font-size:14px"><a href="${escapeHtml(`${site}/learn?lang=${lang}`)}" style="color:#0071e3;text-decoration:none">${escapeHtml(t("mail.wordMore"))} ›</a></div>` : ""}`,
+    `<div class="tx" style="font-size:15px;line-height:1.5"><b style="font-weight:600">${escapeHtml(word.name)}</b>. ${escapeHtml(word.plain)}</div><div class="mu" style="margin-top:6px;font-size:14px;line-height:1.5;color:#6e6e73">${escapeHtml(t("concept.example"))}: ${escapeHtml(word.example)}</div>${site ? `<div style="margin-top:8px;font-size:14px"><a href="${escapeHtml(`${site}/learn?lang=${lang}`)}" class="ln" style="color:#0066cc;text-decoration:none">${escapeHtml(t("mail.wordMore"))} ›</a></div>` : ""}`,
   );
   // Label and value on one line, the sentence under them at full width: phones squeeze a second column.
   const day = o.day
@@ -709,20 +742,17 @@ function briefingMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now:
         o.day.lines
           .map(
             (l) =>
-              `<div class="hr" style="padding:10px 0;border-bottom:1px solid #e5e5ea">${table(`<tr><td class="tx" style="font-size:15px;font-weight:600">${escapeHtml(l.label)}</td><td align="right" class="tx" style="font-size:15px;font-weight:600">${escapeHtml([l.value, l.unit].filter(Boolean).join(" "))}</td></tr>`)}<div class="tx" style="margin-top:3px;font-size:14px;line-height:1.5">${escapeHtml(l.text.join(" "))}</div><div class="mu" style="margin-top:2px;color:#6e6e73;font-size:12px">${escapeHtml([l.day, l.source].filter(Boolean).join(" · "))}</div></div>`,
+              `<div class="hr" style="padding:10px 0;border-bottom:1px solid #e5e5ea">${table(`<tr><td class="tx" style="font-size:15px;font-weight:600">${escapeHtml(l.label)}</td><td align="right" class="tx" style="font-size:15px;font-weight:600">${escapeHtml([l.value, l.unit].filter(Boolean).join(" "))}</td></tr>`)}<div class="tx" style="margin-top:3px;font-size:14px;line-height:1.5">${escapeHtml(inARow(l.text))}</div><div class="mu" style="margin-top:2px;color:#6e6e73;font-size:12px">${escapeHtml([l.day, l.source].filter(Boolean).join(" · "))}</div></div>`,
           )
           .join(""),
       )
     : "";
-  const why = o.why ? `<div class="mu" style="margin-top:22px;font-size:13px;line-height:1.5;color:#6e6e73">${escapeHtml(o.why)}</div>` : "";
   const body = `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 14px">${escapeHtml(dateStr)} · ${escapeHtml(t(`mood.${a.mood}` as MsgKey))}${mood}</div>
 ${followedBox(o.followed, t)}<div class="tx" style="font-size:18px;line-height:1.4;font-weight:600;margin:0 0 14px">${escapeHtml(a.headline)}</div>
-${summary}${day}${o.calls?.length ? section(t("pred.title"), calls) : ""}${scenarios}${movers}${events}${others ? section(t("mail.worldUs"), table(others)) : ""}${cal ? section(t("cal.title"), table(cal)) : ""}${wordBox}${why}`;
-  const text = [...followedText(o.followed, t), a.headline, "", ...a.summary.map((s) => `• ${s}`), "", ...(o.day ? [o.day.title, ...o.day.lines.map((l) => `• ${l.label}${l.value ? ` ${l.value}` : ""}: ${l.text.join(" ")} (${[l.day, l.source].filter(Boolean).join(", ")})`), ""] : []), ...(o.calls ?? []).map((c) => `${c.interest} (${c.ticker}): ${t(`act.${c.action}` as MsgKey)} ${c.confidence}%: ${c.actionTrigger}`), "", `${t("mail.word")}: ${word.name}. ${word.plain}`, ...(o.why ? ["", o.why] : [])].join("\n");
-  return { subject: o.subject, html: shell({ lang, preheader: a.summary[0] ?? a.headline, title: o.title, body, t }), text };
+${summary}${day}${o.calls?.length ? section(t("pred.title"), calls) : ""}${scenarios}${movers}${events}${others ? section(t("mail.worldUs"), table(others)) : ""}${cal.length ? section(t("cal.title"), table(cal.map((e) => dated(e.what, e.when)).join(""))) : ""}${wordBox}`;
+  const text = plain([...followedText(o.followed, t), a.headline, "", ...a.summary.map((s) => `• ${s}`), "", ...(o.day ? [o.day.title, ...o.day.lines.map((l) => `• ${l.label}${l.value ? ` ${l.value}` : ""}: ${inARow(l.text)} (${[l.day, l.source].filter(Boolean).join(", ")})`), ""] : []), ...(o.calls ?? []).map((c) => `${groupName(t, c.interest)} (${nameBeside(t, c)}): ${t(`act.${c.action}` as MsgKey)} ${c.confidence}%: ${c.actionTrigger}`), "", ...(items.length ? [t(d.stories?.length ? "story.heading" : "events.title"), ...items.map((e) => `• ${e.title}. ${e.why}`), ""] : []), ...(cal.length ? [t("cal.title"), ...cal.map((e) => `• ${e.when}: ${e.what}`), ""] : []), `${t("mail.word")}: ${word.name}. ${word.plain}`], t, { why: o.why });
+  return { subject: o.subject, html: shell({ lang, preheader: a.summary[0] ?? a.headline, title: o.title, body, t, why: o.why }), text };
 }
-
-const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 2) + "…" : s);
 
 /** The same email for a reader who chose Calm (V_37): the big picture and three stories, then the end. No prices, calls, mood or dates ahead. */
 function calmMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now: Date, zone: string) {
@@ -734,16 +764,19 @@ function calmMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now: Dat
 ${followedBox(o.followed, t)}<div class="tx" style="font-size:18px;line-height:1.4;font-weight:600;margin:0 0 14px">${escapeHtml(a.headline)}</div>
 ${a.summary.map((s) => `<p class="tx" style="margin:0 0 8px;font-size:15px;line-height:1.5">${escapeHtml(s)}</p>`).join("")}
 ${items.map((e) => `<div class="hr" style="padding:12px 0;border-top:1px solid #e5e5ea"><div class="tx" style="font-size:16px;font-weight:600;line-height:1.4">${escapeHtml(e.title)}</div><div class="tx" style="margin-top:4px;font-size:15px;line-height:1.5">${escapeHtml(e.why)}</div></div>`).join("")}
-<div class="tx" style="margin-top:18px;font-size:15px;font-weight:600">${escapeHtml(t("calm.end"))}</div>${small(t("mail.calmWhy"))}${o.why ? small(o.why) : ""}`;
-  const text = [...followedText(o.followed, t), a.headline, "", ...a.summary, "", ...items.flatMap((e) => [e.title, e.why, ""]), t("calm.end"), "", t("mail.calmWhy"), ...(o.why ? [o.why] : [])].join("\n");
-  return { subject: o.subject, html: shell({ lang, preheader: a.summary[0] ?? a.headline, title: o.title, body, t }), text };
+<div class="tx" style="margin-top:18px;font-size:15px;font-weight:600">${escapeHtml(t("calm.end"))}</div>${small(t("mail.calmWhy"))}`;
+  const text = plain([...followedText(o.followed, t), a.headline, "", ...a.summary, "", ...items.flatMap((e) => [e.title, e.why, ""]), t("calm.end"), "", t("mail.calmWhy")], t, { why: o.why });
+  return { subject: o.subject, html: shell({ lang, preheader: a.summary[0] ?? a.headline, title: o.title, body, t, why: o.why }), text };
 }
+
+/** Beside a call's name: its market when it has another name, and for how long the call is. One market has a call for the day and one for the week. */
+const nameBeside = (t: T, c: Outlook) => [groupName(t, c.interest) === symName(t, c.ticker) ? "" : symName(t, c.ticker), t(c.horizon === "today" ? "calls.today" : "calls.thisWeek")].filter(Boolean).join(" · ");
 
 /** The My Interests email at 07:00 (with World and US headlines and the calendar). */
 export function renderMorning(ctx: RefreshContext, t: T, lang: LangCode, now: Date, zone: string = NY, calm = false, followed: FollowedLine[] = []) {
   const d = ctx.digests.interests!;
   const others = (["world", "us"] as const).map((s) => ctx.digests[s]).filter((x): x is Digest => !!x);
-  return briefingMail(d, { title: t("mail.morningTitle"), subject: t("mail.morningSubject", { headline: cut(d.analysis.headline, 90) }), calls: ctx.calls, others, calendar: ctx.calendar, calm, followed }, t, lang, now, zone);
+  return briefingMail(d, { title: t("mail.morningTitle"), subject: t("mail.morningSubject", { headline: clip(d.analysis.headline, 90) }), calls: ctx.calls, others, calendar: ctx.calendar, calm, followed }, t, lang, now, zone);
 }
 
 /** A subscribed section's email at 07:00: that section's briefing and its predictions. */
@@ -751,7 +784,7 @@ export function renderSectionMail(sectionId: MailSection, d: Digest, calls: Outl
   const name = t(`sec.${sectionId}` as MsgKey);
   return briefingMail(
     d,
-    { title: t("mail.sectionTitle", { section: name }), subject: t("mail.sectionSubject", { section: name, headline: cut(d.analysis.headline, 80) }), calls, day, calm, followed, why: t("mail.sectionWhy", { section: name }) },
+    { title: t("mail.sectionTitle", { section: name }), subject: t("mail.sectionSubject", { section: name, headline: clip(d.analysis.headline, 80) }), calls, day, calm, followed, why: t("mail.sectionWhy", { section: name }) },
     t, lang, now, zone,
   );
 }
@@ -768,12 +801,15 @@ export function renderWeekly(d: WeekData, t: T, lang: LangCode, calm = false) {
   // Two parts that say the same: the opening lines, or without them the story of each section that went on longest.
   const told = d.lines.length ? d.lines.map((s) => ({ head: name(s.section), lines: s.lines })) : d.stories.map((s) => ({ head: name(s.section), lines: [`${s.list[0].title}: ${s.list[0].line}`] }));
   const moves = weekMoves(d, lang);
+  // Said, not left out; without the page's "try again in a minute".
+  const lost = d.moves.length ? "" : w.noNumbers.match(/^.*?[.。]/)![0];
   const calls = calm ? [] : weekCalls(d, lang);
   const ahead = d.ahead.days.flatMap((x) => x.events.map((e) => ({ title: calTitle(t, e), when: f.day(x.date) }))).slice(0, 8);
   const planned = `${DAY_WORDS[lang].planned}: ${f.range(d.ahead.from, d.ahead.to)}`;
   const body = `${short.map(p).join("")}${told.length && d.lines.length ? small(w.byAi) : ""}${told.map((s) => section(s.head, s.lines.map(p).join(""))).join("")}${
-    moves.length ? section(w.numbers, table(moves.map((m) => row(escapeHtml(m))).join(""))) : ""
-  }${calls.length ? section(w.calls, calls.map(p).join("") + small(STOCK_WORDS[lang].callsNote)) : ""}${ahead.length ? section(planned, table(ahead.map((e) => row(escapeHtml(e.title), escapeHtml(e.when))).join(""))) : ""}${section(w.end, "")}`;
-  const text = [title, "", ...short, ...(d.lines.length ? ["", w.byAi] : []), ...told.flatMap((s) => ["", s.head, ...s.lines.map((l) => `• ${l}`)]), "", w.numbers, ...moves, ...(calls.length ? ["", w.calls, ...calls] : []), ...(ahead.length ? ["", planned, ...ahead.map((e) => `${e.when}: ${e.title}`)] : []), "", w.end].join("\n");
-  return { subject: title, html: shell({ lang, preheader: short[0] ?? title, title, body, t, to: { path: weekPath(lang, d.monday), label: w.read } }), text: `${text}\n${appUrl() ?? ""}${appUrl() ? weekPath(lang, d.monday) : ""}`.trim() };
+    section(w.numbers, `${lost ? p(lost) : ""}${table(moves.map((m) => row(escapeHtml(m))).join(""))}`)
+  }${calls.length ? section(w.calls, calls.map(p).join("") + small(STOCK_WORDS[lang].callsNote)) : ""}${ahead.length ? section(planned, table(ahead.map((e) => dated(e.title, e.when)).join(""))) : ""}${section(w.end, "")}`;
+  const to = { path: weekPath(lang, d.monday), label: w.read };
+  const text = plain([title, "", ...short, ...(d.lines.length ? ["", w.byAi] : []), ...told.flatMap((s) => ["", s.head, ...s.lines.map((l) => `• ${l}`)]), "", w.numbers, ...(lost ? [lost] : []), ...moves, ...(calls.length ? ["", w.calls, ...calls] : []), ...(ahead.length ? ["", planned, ...ahead.map((e) => `${e.when}: ${e.title}`)] : []), "", w.end], t, { to });
+  return { subject: title, html: shell({ lang, preheader: short[0] ?? title, title, body, t, to }), text };
 }

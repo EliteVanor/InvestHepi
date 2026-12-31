@@ -126,7 +126,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   const mail = sent[0];
   assert.equal(mail.to[0], "me@example.com");
   assert.ok(mail.subject.startsWith("Today's alerts (4): "), mail.subject);
-  for (const s of ["Price alerts", "Big moves", "AI call changes", "NVDA rose above 205.00", "Hold → Sell", "10:00", "12:00", "EST", "https://invest.example.app"]) assert.ok(mail.html.includes(s), `digest html has ${s}`);
+  for (const s of ["Price alerts", "Big moves", "AI call changes", "NVDA rose above 205.00", "Hold → Sell", "10:00", "12:00", "New York", "https://invest.example.app"]) assert.ok(mail.html.includes(s), `digest html has ${s}`);
   assert.ok(mail.html.indexOf("Price alerts") < mail.html.indexOf("Big moves") && mail.html.indexOf("Big moves") < mail.html.indexOf("AI call changes"), "grouped in a fixed order");
   assert.ok(mail.text.includes("• 10:00") || mail.text.includes("• 10:00 AM"), `plain text lists times (${mail.text.split("\n")[1]})`);
   assert.equal(await getJSON("alerts:pending"), null, "queue cleared");

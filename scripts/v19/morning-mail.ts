@@ -47,6 +47,7 @@ const digest = (section: string, language: string, headline: string) => ({
 (async () => {
   await fs.rm(process.env.STORE_DIR || "/tmp/invest-helper", { recursive: true, force: true });
   const M = await import("../../src/lib/morning-mail");
+  const Z = await import("../../src/lib/zones");
   const A = await import("../../src/lib/alerts");
   const TT = await import("../../src/lib/timetable");
   const U = await import("../../src/lib/users");
@@ -58,11 +59,11 @@ const digest = (section: string, language: string, headline: string) => ({
 
   /* ---------------- the reader's zone */
   assert.equal(TT.MORNING_MAIL_AT, "07:00");
-  assert.equal(M.mailZone({ timeZone: "Asia/Tokyo", deviceZone: "Europe/London", briefingLanguage: "vi" }), "Asia/Tokyo", "a chosen zone wins");
-  assert.equal(M.mailZone({ timeZone: "auto", deviceZone: "Europe/London", briefingLanguage: "vi" }), "Europe/London", "auto: the device's zone");
-  assert.equal(M.mailZone({ timeZone: "auto", briefingLanguage: "vi" }), "Asia/Ho_Chi_Minh", "auto, device unknown, Vietnamese: Hanoi");
-  assert.equal(M.mailZone({ briefingLanguage: "en" }), "America/New_York", "auto, device unknown, other languages: New York");
-  assert.equal(M.mailZone({ timeZone: "auto", deviceZone: "Not/AZone", briefingLanguage: "en" }), "America/New_York", "a bad device zone is ignored");
+  assert.equal(Z.mailZone({ timeZone: "Asia/Tokyo", deviceZone: "Europe/London", briefingLanguage: "vi" }), "Asia/Tokyo", "a chosen zone wins");
+  assert.equal(Z.mailZone({ timeZone: "auto", deviceZone: "Europe/London", briefingLanguage: "vi" }), "Europe/London", "auto: the device's zone");
+  assert.equal(Z.mailZone({ timeZone: "auto", briefingLanguage: "vi" }), "Asia/Ho_Chi_Minh", "auto, device unknown, Vietnamese: Hanoi");
+  assert.equal(Z.mailZone({ briefingLanguage: "en" }), "America/New_York", "auto, device unknown, other languages: New York");
+  assert.equal(Z.mailZone({ timeZone: "auto", deviceZone: "Not/AZone", briefingLanguage: "en" }), "America/New_York", "a bad device zone is ignored");
 
   /* ---------------- when an email is due */
   const HN = "Asia/Ho_Chi_Minh";

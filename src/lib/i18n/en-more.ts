@@ -287,7 +287,6 @@ export const enMore = {
   "alert.move": "{symbol} {chg} today",
   "alert.call": "{symbol}: AI call changed {from} → {to}",
   "alert.conf": "{symbol}: {action} with {conf}% confidence",
-  "alert.catalyst": "Tomorrow: {title}",
   "mail.open": "Open InvestHepi",
   "mail.footer": "You get this because email alerts are on. Change them in Settings → Alerts.",
   "mail.testTitle": "Test email from InvestHepi",

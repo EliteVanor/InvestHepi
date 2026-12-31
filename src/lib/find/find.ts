@@ -116,7 +116,8 @@ export async function find(ask: Ask, now = new Date()): Promise<Found> {
   };
   const groups: Group[] = KINDS.map((kind) => ({ kind, rows: ranked[kind].rows.filter((r) => r.href).slice(0, MOST[kind]) }))
     .filter((g) => g.rows.length)
-    .sort((a, b) => ranked[b.kind].score - ranked[a.kind].score || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind));
+    // A name one letter off stands above the news about it: Enter opens the first row, and a reader who types "vinamik" wants Vinamilk (V_61).
+    .sort((a, b) => (near ? Number(isName(b.kind)) - Number(isName(a.kind)) : 0) || ranked[b.kind].score - ranked[a.kind].score || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind));
 
   return {
     groups,
@@ -129,6 +130,7 @@ export async function find(ask: Ask, now = new Date()): Promise<Found> {
 /** Which copy of the store's part a language's last search used: the search that brings a new one reads nothing else. */
 const corpusSeen = new Map<string, Corpus>();
 
+const isName = (kind: Kind) => kind === "company" || kind === "word";
 const group = <T>(list: Ranked<T>[], row: (x: T) => Row) => ({ score: list[0]?.score ?? 0, rows: list.map((r) => row(r.x)) });
 
 function storyRow({ section, date, story, lang: written }: OldStory, lang: string, pages: boolean, now: Date): Row {

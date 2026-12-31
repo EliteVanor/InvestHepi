@@ -1139,3 +1139,12 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 - `strayWeekdays` checks "what happened" only. "Why" and "watch" may name a day of the calendar.
 - `fmtPct` and `fmtChange` in `format.ts` are the two ways to write a move. The alert emails had their own copy of the first.
 - CNBC's quote address refuses programs. Do not use it as a second source.
+
+## Dec 29 2026: emails, share links and pictures (branch `V_61-emails-and-pictures`)
+
+- Every email ends with `reason()` and the address `MAIL_OFF_PATH` (`/#alerts`), in the HTML, in the text and as the `List-Unsubscribe` header (`EmailMessage.off`). The page side is `useMailLink` in `shell/hooks.ts`. The test email has neither, because nothing is subscribed.
+- `mailPrefs()` in `alerts.ts` gives an email's language and zone together. `mailZone` moved to `zones.ts`.
+- A picture's text: `cutTo` and `sizeFor` (`lib/picture-text.ts`), never `.length`. Two texts side by side: the long one gets `flex: 1`, the short one `flexShrink: 0`. `flexShrink` alone prints one over the other.
+- After a change to a picture, look at it in Japanese and Chinese. The tests read what is handed to the picture library, not what it draws.
+- `inARow` joins sentences, because Chinese and Japanese put no space after their full stop.
+- Search: with `near`, companies and words stand first whatever the news scores.

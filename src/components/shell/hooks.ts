@@ -155,6 +155,37 @@ export function useStoryLink(o: { digests: Partial<Record<SectionId, Digest | nu
   return asked;
 }
 
+/**
+ * The link in every email that says where to turn it off (`/#alerts`, MAIL_OFF_PATH in lib/alerts.ts): opens the alert settings once we
+ * know who is reading. A signed-out reader signs in first; Google brings them back to the plain front page, so this visit remembers it.
+ */
+export function useMailLink({ known, mayEdit, open, signIn }: { known: boolean; mayEdit: boolean; open: () => void; signIn: () => void }) {
+  const [asked, setAsked] = useState<"link" | "back" | null>(null);
+  useEffect(() => {
+    const look = () => {
+      if (window.location.hash !== "#alerts") return;
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      lsTry(() => sessionStorage.setItem(MAIL_LINK_KEY, "1"));
+      setAsked("link");
+    };
+    lsTry(() => sessionStorage.getItem(MAIL_LINK_KEY) && setAsked("back"));
+    look();
+    window.addEventListener("hashchange", look);
+    return () => window.removeEventListener("hashchange", look);
+  }, []);
+  useEffect(() => {
+    if (!asked || !known) return;
+    setAsked(null);
+    if (mayEdit) {
+      lsTry(() => sessionStorage.removeItem(MAIL_LINK_KEY));
+      open();
+    } else if (asked === "link") signIn();
+    // Runs when the reader is known, not when the callbacks change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked, known, mayEdit]);
+}
+const MAIL_LINK_KEY = "ih-mail-link";
+
 /** iOS-style collapsing title: true once the large title has scrolled under the top bar. */
 export function useTitleHidden(ref: RefObject<HTMLElement | null>) {
   const [hidden, setHidden] = useState(false);

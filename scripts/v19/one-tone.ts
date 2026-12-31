@@ -22,4 +22,6 @@ for (const f of files(root)) {
   for (const line of text.split("\n")) for (const r of FORMAL) assert.ok(!r.test(line), `${path.relative(root, f)}: formal German: ${line.trim().slice(0, 160)}`);
 }
 assert.ok(seen >= 8, `only ${seen} files with German words found`);
+// Chinese says "你" (V_61: 17 lines said "您", one of them in the emails).
+for (const f of files(root)) assert.ok(!readFileSync(f, "utf8").includes("您"), `${path.relative(root, f)}: formal Chinese`);
 console.log("ONE TONE OK");

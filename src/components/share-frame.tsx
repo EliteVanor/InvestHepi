@@ -1,5 +1,6 @@
 /** The dark card behind every share picture (stories, the track record): logo and a label on top, two facts below. Drawn by next/og, so inline styles and flex only. */
-import type { ReactNode } from "react";
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
+import { drawn } from "@/lib/picture-text";
 
 /**
  * V_45: the picture library picks its letter shapes by itself, and takes the Japanese ones for any Chinese character unless
@@ -7,8 +8,18 @@ import type { ReactNode } from "react";
  */
 const SHAPES: Record<string, string> = { zh: "zh-CN", ja: "ja-JP", ko: "ko-KR" };
 
-/** The dash of a Japanese range of dates is not in the picture's letters: it came out as an empty box. */
-export const drawn = (s: string) => s.replace(/[～〜]/g, "–");
+/** Every text inside a picture, however deep, in signs that the picture has letters for. */
+function inDrawnSigns(node: ReactNode, lang: string): ReactNode {
+  if (typeof node === "string") return drawn(node, lang);
+  if (Array.isArray(node)) return node.map((n) => inDrawnSigns(n, lang));
+  if (!isValidElement(node)) return node;
+  const e = node as ReactElement<{ children?: ReactNode }>;
+  return e.props.children === undefined ? e : cloneElement(e, undefined, inDrawnSigns(e.props.children, lang));
+}
+
+/** The room between the logo and the foot of a wide picture, and its width. */
+export const WIDE_ROOM = 630 - 2 * 64 - 52 - 40 - 24;
+export const WIDE_WIDTH = 1200 - 2 * 72;
 
 export function ShareFrame({ lang, right, foot, children }: { lang: string; right: string; foot: [string, string]; children: ReactNode }) {
   return (
@@ -21,12 +32,13 @@ export function ShareFrame({ lang, right, foot, children }: { lang: string; righ
           </svg>
           <div style={{ fontSize: 36 }}>InvestHepi</div>
         </div>
-        <div style={{ color: "#a1a1a6" }}>{drawn(right)}</div>
+        <div style={{ color: "#a1a1a6" }}>{drawn(right, lang)}</div>
       </div>
-      {children}
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 30, color: "#c7c7cc" }}>
-        <div>{drawn(foot[0])}</div>
-        <div>{drawn(foot[1])}</div>
+      {inDrawnSigns(children, lang)}
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 32, fontSize: 30, color: "#c7c7cc" }}>
+        {/* `flex: 1`, not only `flexShrink`: the picture library then wraps a long note instead of printing it over the source. */}
+        <div style={{ flex: 1 }}>{drawn(foot[0], lang)}</div>
+        <div style={{ flexShrink: 0 }}>{drawn(foot[1], lang)}</div>
       </div>
     </div>
   );

@@ -175,7 +175,6 @@ export const vi: Dict = {
   "alert.move": "{symbol} {chg} hôm nay",
   "alert.call": "{symbol}: AI đổi nhận định {from} → {to}",
   "alert.conf": "{symbol}: {action} với độ tin cậy {conf}%",
-  "alert.catalyst": "Ngày mai: {title}",
   "mail.open": "Mở InvestHepi",
   "mail.footer": "Bạn nhận email này vì đã bật cảnh báo email. Thay đổi trong Cài đặt → Cảnh báo.",
   "mail.testTitle": "Email thử từ InvestHepi",

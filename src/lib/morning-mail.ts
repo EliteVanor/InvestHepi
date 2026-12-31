@@ -27,9 +27,8 @@ import type { LinkSection } from "./stories/link";
 import { threadSteps } from "./stories/page";
 import { getJSON, setJSON } from "./store";
 import { MORNING_MAIL_AT, MORNING_MAIL_UNTIL } from "./timetable";
-import type { Settings } from "./types";
 import { activeUsers } from "./users";
-import { isZone } from "./zones";
+import { mailZone } from "./zones";
 import { HANOI, minsOf, NY } from "./dates";
 import { dateFmt } from "./intl";
 
@@ -55,14 +54,6 @@ export const SENT_KEY = "mail:sent";
 /** A failed send is tried again at a later tick, this many times in all, while the window is open. */
 export const MAIL_TRIES = 4;
 const RETRY_GAP_MS = 10 * 60_000;
-
-
-/** The zone a reader's 07:00 is in: chosen zone, else the device's (reported by the page), else by language. */
-export function mailZone(s: Partial<Settings>): string {
-  if (s.timeZone && s.timeZone !== "auto" && isZone(s.timeZone)) return s.timeZone;
-  if (s.deviceZone && s.deviceZone !== "auto" && isZone(s.deviceZone)) return s.deviceZone;
-  return s.briefingLanguage === "vi" ? HANOI : NY;
-}
 
 /** Local date, weekday (0 = Sunday) and minute of the day in `zone`. */
 export function localClock(zone: string, now: Date): { date: string; weekday: number; mins: number } {

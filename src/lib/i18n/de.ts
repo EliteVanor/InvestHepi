@@ -175,7 +175,6 @@ export const de: Dict = {
   "alert.move": "{symbol} {chg} heute",
   "alert.call": "{symbol}: KI-Einschätzung von {from} auf {to} geändert",
   "alert.conf": "{symbol}: {action} mit {conf} % Zuversicht",
-  "alert.catalyst": "Morgen: {title}",
   "mail.open": "InvestHepi öffnen",
   "mail.footer": "Du bekommst diese Mail, weil E-Mail-Alerts aktiv sind. Ändern unter Einstellungen → Alerts.",
   "mail.testTitle": "Test-E-Mail von InvestHepi",

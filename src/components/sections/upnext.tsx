@@ -1,5 +1,6 @@
 "use client";
 
+import { inARow } from "@/lib/one-stop";
 import dynamic from "next/dynamic";
 import { useMemo } from "react";
 import { langInfo } from "@/lib/languages";
@@ -66,7 +67,7 @@ export function UpNext({ events, notes, timeZone = "America/New_York", section }
           {t("cal.addAll")}
         </a>
       )}
-      {calNotes(t, notes).length > 0 && <div className="note">{calNotes(t, notes).join(" ")}</div>}
+      {calNotes(t, notes).length > 0 && <div className="note">{inARow(calNotes(t, notes))}</div>}
     </section>
   );
 }
