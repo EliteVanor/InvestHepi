@@ -20,7 +20,7 @@ export const maxDuration = 60;
 
 const Body = z.object({
   question: z.string().trim().min(2).max(500),
-  lang: z.string().optional(),
+  lang: z.string().max(12).optional(),
   history: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(4000) })).max(10).default([]),
   /** Saved conversation to add this exchange to (created when missing). */
   chatId: z.string().max(40).optional(),

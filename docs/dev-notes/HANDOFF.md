@@ -1148,3 +1148,12 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 - After a change to a picture, look at it in Japanese and Chinese. The tests read what is handed to the picture library, not what it draws.
 - `inARow` joins sentences, because Chinese and Japanese put no space after their full stop.
 - Search: with `near`, companies and words stand first whatever the news scores.
+
+## Dec 29 2026: locks and privacy (branch `V_62-locks-and-privacy`)
+
+- Somebody asks for deletion by email: compare the sender with the account's address, then run `npx tsx scripts/forget-reader.ts <email>` with the live settings in the environment (its header lists them), read the list, and run it again with `--yes`. If the database refuses, it says so: run it again later.
+- `caller.ts` imports nothing, so that `auth.ts` can use it. `ratelimit.ts` hands on `memHit`, `ipKey` and `clientIp`.
+- `hit()` is one INCR on a key per day. A limit that is reached is remembered by the instance and costs nothing.
+- Limits per address: `CALLER_PER_MIN` (600) and `CALLER_PER_DAY` (10,000). A tab that is open for a whole weekday asks these routes about 800 times (`redis-budget`), so 10,000 is about 12 such tabs or a class of 30 reading for a while. Raise them if a school or an office is refused.
+- `keysWith` in `store.ts` walks all keys. Never call it from a page or a tick.
+- For V_63: `positions` in `buildDigest` (`pipeline.ts`) is worked out and passed, and nothing reads it.

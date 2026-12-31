@@ -29,7 +29,7 @@ export default function Privacy() {
           and anonymous page-view statistics from Vercel Web Analytics, which uses no cookies and doesn&apos;t identify you.
         </li>
         <li>
-          <b>Your network address:</b> to stop one visitor from using up the free AI allowance, some requests are counted per IP address (for
+          <b>Your network address:</b> to stop one visitor from using up the free AI and database allowance, requests are counted per IP address (for
           IPv6, only its network prefix). The counts expire within a day.
         </li>
         <li>

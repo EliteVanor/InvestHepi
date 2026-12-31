@@ -7,6 +7,7 @@
  */
 import { createHash } from "node:crypto";
 import { authorized, ownerOnly, passwordRequired, role, unauthorized } from "./auth";
+import { callerLimited } from "./caller";
 import { multiUser } from "./mode";
 import { GUEST, OWNER, withUser } from "./context";
 import { flushMeter, getJSON, lostWrites, ownUnread, setJSON, withMemo } from "./store";
@@ -66,7 +67,7 @@ export async function getUser(req: Request): Promise<User | null> {
 }
 
 /** Run a handler as the caller: their own namespace if signed in, otherwise as a guest. */
-export async function asCaller<T>(req: Request, fn: (user: User | null) => Promise<T>): Promise<T> {
+async function asCaller<T>(req: Request, fn: (user: User | null) => Promise<T>): Promise<T> {
   const user = await getUser(req);
   return withUser(user?.uid ?? (multiUser() ? GUEST : OWNER), () => fn(user));
 }
@@ -76,10 +77,13 @@ export const signInRequired = () => Response.json({ error: "signin" }, { status:
 /**
  * One entry point for route handlers. Checks access for the current mode, then runs the handler in
  * the caller's data namespace. `user: true` = needs an account (multi-user) or the owner password
- * (single-user); otherwise readable by signed-out visitors / guests.
+ * (single-user); otherwise readable by signed-out visitors / guests. `open: true` = answers without the password too, and so says nothing about
+ * the owner (/api/me). A reply that does not say who may keep it is kept by nobody.
  */
-export async function gate(req: Request, opts: { user?: boolean; saves?: boolean; own?: boolean }, fn: (user: User | null) => Promise<Response>): Promise<Response> {
-  if (!authorized(req)) return unauthorized();
+export async function gate(req: Request, opts: { user?: boolean; saves?: boolean; own?: boolean; open?: boolean }, fn: (user: User | null) => Promise<Response>): Promise<Response> {
+  const limited = callerLimited(req);
+  if (limited) return limited;
+  if (!opts.open && !authorized(req)) return unauthorized();
   if (opts.user && !multiUser()) {
     const ro = ownerOnly(req);
     if (ro) return ro;
@@ -100,7 +104,12 @@ export async function gate(req: Request, opts: { user?: boolean; saves?: boolean
       if (opts.own && (user || !multiUser()) && ownUnread()) return Response.json({ error: "unread" }, { status: 503 });
       return res;
     }),
-  ).finally(() => flushMeter(25).catch(() => {}));
+  )
+    .then((res) => {
+      if (!res.headers.has("cache-control")) res.headers.set("Cache-Control", "private, no-store");
+      return res;
+    })
+    .finally(() => flushMeter(25).catch(() => {}));
 }
 
 /* ------------------------------------------------------------ registry */

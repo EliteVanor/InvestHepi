@@ -32,7 +32,7 @@ export const SHARED_EVERY_MIN = 15;
 export const SET_EVERY_MIN = 30;
 const SLACK_MIN = 2;
 const SHARED: readonly SharedSection[] = SHARED_SECTIONS;
-const ACTIVE_KEY = "news:active";
+export const ACTIVE_KEY = "news:active";
 /** A set counts as being read for this long after its last /api/news request (the page polls every 5 min). */
 export const ACTIVE_MIN = 35;
 type Active = Record<string, { at: string; interests: Interest[] }>;

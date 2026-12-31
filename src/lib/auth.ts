@@ -1,4 +1,11 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+import { guessedTooOften, noteGuess } from "./caller";
 import { multiUser } from "./mode";
+
+/** Whether two secrets are the same, in a time that says nothing about how much of them is. */
+const digest = (s: string) => createHash("sha256").update(s).digest();
+const same = (a: string, b: string) => timingSafeEqual(digest(a), digest(b));
+
 /**
  * Access control for a personal app on a public URL.
  * - APP_PASSWORD: required for every API call (UI asks once and remembers it in your browser).
@@ -10,7 +17,7 @@ export function authorized(req: Request, { allowCron = false } = {}): boolean {
   if (multiUser()) return true;
   const pw = process.env.APP_PASSWORD?.trim();
   const cron = process.env.CRON_SECRET?.trim();
-  if (allowCron && cron && (req.headers.get("authorization") ?? "") === `Bearer ${cron}`) return true;
+  if (allowCron && cron && same(req.headers.get("authorization") ?? "", `Bearer ${cron}`)) return true;
   // No password configured: let the request through. Costly routes still refuse on Vercel via
   // passwordRequired(), with a clear "set APP_PASSWORD" message instead of a 401 that would make
   // the browser ask for a password the server can't check.
@@ -29,9 +36,12 @@ export function role(req: Request): Role | null {
   const pw = process.env.APP_PASSWORD?.trim();
   if (!pw) return "owner";
   const given = passwordFrom(req);
-  if (given === pw) return "owner";
+  // After ten different wrong ones the address waits, also with the right one: else the answer would still tell a guesser.
+  if (!given || guessedTooOften(req)) return null;
+  if (same(given, pw)) return "owner";
   const viewer = process.env.VIEWER_PASSWORD?.trim();
-  if (viewer && given === viewer) return "viewer";
+  if (viewer && same(given, viewer)) return "viewer";
+  noteGuess(req, digest(given).toString("base64"));
   return null;
 }
 
@@ -66,6 +76,6 @@ export function passwordRequired(): Response | null {
 /** The scheduler tick: CRON_SECRET (Vercel sends it), or TICK_SECRET, which can only poke the tick. */
 export function isScheduler(req: Request): boolean {
   const got = req.headers.get("authorization") ?? "";
-  return [process.env.CRON_SECRET, process.env.TICK_SECRET].some((s) => !!s?.trim() && got === `Bearer ${s.trim()}`);
+  return [process.env.CRON_SECRET, process.env.TICK_SECRET].some((s) => !!s?.trim() && same(got, `Bearer ${s.trim()}`));
 }
 

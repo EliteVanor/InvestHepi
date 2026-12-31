@@ -6,7 +6,7 @@ import { currentInterestSet } from "@/lib/interests";
 import { CATCH_UP_AFTER_MS, ensureInterestBriefing } from "@/lib/pipeline";
 import { userAiBusy } from "@/lib/llm/models";
 import { autogenAllowed, limits, peek, userRefreshQuota } from "@/lib/ratelimit";
-import { asCaller, multiUser, touchUser, type User } from "@/lib/users";
+import { gate, multiUser, touchUser, type User } from "@/lib/users";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -18,7 +18,7 @@ export const maxDuration = 300;
  * wait for the new one.
  */
 export async function GET(req: Request) {
-  return asCaller(req, async (user) => {
+  return gate(req, { open: true }, async (user) => {
     if (user) await touchUser(user).catch(() => {});
     return Response.json({
       mode: multiUser() ? "multi" : "single",
@@ -28,7 +28,7 @@ export async function GET(req: Request) {
       refresh: !user ? null : user.admin ? { ...(await peek("refresh", limits.refresh())), nextAt: null } : await userRefreshQuota(),
       catchUp: await catchUp(user),
       // Which sections this reader gets by email at 07:00 (the "Subscribe" buttons).
-      mail: user || !multiUser() ? (await loadAlertSettings().catch(() => null))?.sections : undefined,
+      mail: user ? (await loadAlertSettings().catch(() => null))?.sections : undefined,
     });
   });
 }

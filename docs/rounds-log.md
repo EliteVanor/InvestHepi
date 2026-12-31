@@ -57,9 +57,36 @@ The owner asked for rounds of 2.5 hours until Dec 30, 03:56 UTC. The goal is rev
 | V_59 | 13:56 | The back end: cold answers per route, database commands, AI tokens, what a full outage costs (done, below) |
 | V_60 | 16:26 | Are the numbers right? The same price on every screen, against a second source (done, below) |
 | V_61 | 18:56 | Emails, share links and pictures in 8 languages (done, below) |
-| V_62 | 21:26 | Security and privacy: sign-in, limits, headers, packages |
+| V_62 | 21:26 | Security and privacy: sign-in, limits, headers, packages (done, below) |
 | V_63 | 23:56 | What is redundant: styles, words, code, docs |
 | V_64 | Dec 30 02:26 | Everything once more, and one report (1.5 hours) |
+
+## V_62: locks and privacy (Dec 29 2026)
+
+All 44 routes and methods were asked as a visitor, as another reader and as the owner, with one reader's words, holdings, chat, address and briefing planted. The same again for an install with a password, as nobody, as somebody guessing and as a guest. Everything ran on this machine.
+
+| | Before | Now |
+|---|---|---|
+| Another reader's things with accounts | never came back | the same, and a test holds it for every route |
+| Requests from one address | limited where AI or prices are asked | limited on every route that reads the database, counted in memory |
+| Daily limits | two store commands, a read and a write | one counter, so each request has its own number |
+| Sign-in | any Google answer | only an address that Google marks as verified |
+| Replies about a reader | some did not say who may keep them | `private, no-store` unless a route says otherwise |
+| Deleting an account | promised on `/privacy`, done by hand | `npx tsx scripts/forget-reader.ts <email>`, first as a list, with `--yes` for real |
+| Price and calendar caches | stayed in the store forever, under a list of tickers | end after 10 minutes and 6 hours |
+| A guest's password (own install only) | a guest could read what the owner holds in two places | no holdings anywhere, one filter for all routes |
+| Passwords (own install only) | any number of guesses | ten different wrong ones, then ten minutes of waiting |
+
+- **Deleting asks the store for keys**, not a list of names in the code, so a key that somebody adds later is found too. The other reader's data is compared byte for byte. What was written for a list of words that somebody else also follows stays.
+- **Holdings** never reach a prompt, a price request or a stored value that others read (`holdings-stay.ts`, with the one-owner install as the control).
+- **Every text a route accepts has a length.** Four in the alert settings and Ask AI had none.
+- The scheduled GitHub job has no rights in the repository.
+
+**Right as they were:** feed text and links in pages, emails, calendar files and the small frame; where sign-in sends people; what the offline worker keeps; the owner's reports and status; alert emails only to the own address; packages (`npm audit`: 0).
+
+**How it was checked:** 20 of 20 suites with four new parts (`who-may`, `limits`, `forget-reader`, `holdings-stay`), 20 mistakes put into the new code (one got through first, its test is stricter now), 58 walks (two failed once while a Vietnamese price source was slow, and passed when run again), 3,137 strange requests with 0 bad, 640 requests in a minute on a real server (600 answered, 40 refused), first load 157.9 kB of 160.
+
+**Not done:** a script policy (CSP) with a number per page, which Next.js can only do by giving up the pages kept at the CDN. Briefings of a list that a reader used earlier and then changed stay, without a link to the reader. The limits per address are counted by each server instance alone. `forget-reader` was not run against the real database.
 
 ## V_61: emails, share links and pictures (Dec 29 2026)
 

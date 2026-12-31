@@ -1,3 +1,4 @@
+import { role } from "@/lib/auth";
 import { isLang } from "@/lib/languages";
 import { translateLatest } from "@/lib/briefings";
 import { translatePredictions } from "@/lib/predictions";
@@ -7,6 +8,7 @@ import { hit, ipHit, limits } from "@/lib/ratelimit";
 import { sectionNow } from "@/lib/spare";
 import { spareIn } from "@/lib/spare-write";
 import { SECTION_IDS, type SectionId } from "@/lib/types";
+import { withoutHoldings } from "@/lib/viewer";
 import { gate } from "@/lib/users";
 
 export const dynamic = "force-dynamic";
@@ -48,7 +50,8 @@ export async function POST(req: Request) {
         const spare = await run(() => spareIn(section, lang, mayTranslate));
         return Response.json({ digest: spare, translated: spare?.language === lang });
       }
-      const digest = await run(() => translateLatest(section, lang, mayTranslate, variant));
+      const whole = await run(() => translateLatest(section, lang, mayTranslate, variant));
+      const digest = whole && role(req) === "viewer" ? await withoutHoldings(whole) : whole;
       return Response.json({ digest, translated: digest?.language === lang });
     } catch (e) {
       console.error("translate failed:", e);

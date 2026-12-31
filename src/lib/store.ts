@@ -395,6 +395,11 @@ export async function setJSON<T>(key: string, value: T, ttlSec?: number): Promis
  * Counter that expires on its own: the new count. One pipelined request (INCR + EXPIRE). Files (local dev) read and write, which is fine for one process.
  */
 export async function incrWindow(key: string, ttlSec: number): Promise<number> {
+  const n = await count1(key, ttlSec);
+  if (!asideOf()) memoPut(key, n); // what this request reads of it afterwards is the new count
+  return n;
+}
+async function count1(key: string, ttlSec: number): Promise<number> {
   const aside = asideOf();
   if (aside) {
     const n = (asideGet<number>(aside, key) ?? 0) + 1;
@@ -444,6 +449,29 @@ export async function delJSON(key: string): Promise<void> {
     return;
   }
   await fs.rm(fileFor(key), { force: true });
+}
+
+/**
+ * Every key that starts with `prefix` or holds `part`, asked of the store itself (V_62, for deleting a reader): a list of names in the code
+ * would miss the next key somebody adds. It walks all keys (one command per 1,000), so no page and no tick calls it. Throws when the store
+ * does not answer: "nothing found" must mean that. Local files know a key by its file name.
+ */
+export async function keysWith(o: { prefix?: string; part?: string }): Promise<string[]> {
+  const glob = (x: string) => x.replace(/[\\*?[\]^]/g, "\\$&");
+  if (redis) {
+    const out = new Set<string>();
+    let cursor = "0";
+    do {
+      count();
+      const [next, keys] = await redis.scan(cursor, { match: o.prefix ? `${glob(o.prefix)}*` : `*${glob(o.part!)}*`, count: 1000 });
+      keys.forEach((k) => out.add(k));
+      cursor = String(next);
+    } while (cursor !== "0");
+    return [...out].sort();
+  }
+  const plain = (x: string) => path.basename(fileFor(x), ".json");
+  const names = (await fs.readdir(dir).catch(() => [] as string[])).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5));
+  return names.filter((f) => (o.prefix ? f.startsWith(plain(o.prefix)) : f.includes(plain(o.part!)))).sort();
 }
 
 /**
