@@ -5,7 +5,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import type { Quote } from "@/lib/types";
 import type { MsgKey } from "@/lib/i18n/core";
 import { usePrefs } from "../prefs";
-import { Sparkline, fmtPct, fmtPrice } from "../primitives";
+import { Sparkline, fmtPct, moveTone, fmtPrice } from "../primitives";
 import { isPercentQuote } from "@/lib/symbols";
 import { levelLabel, staleDayTag } from "@/lib/quote-view";
 import { symName } from "../labels";
@@ -115,7 +115,7 @@ export function MarketStrip({ groups, macro, onOpen }: { groups: StripRow[]; mac
               <button key={q.symbol} className={`qcard${q.stale ? " stale" : ""}`} onClick={() => open(q.symbol)} title={q.stale ? t("strip.stale") : undefined}>
                 <div className="sym">
                   <span>{symName(t, q.symbol)}</span>
-                  <span className={`chg num ${q.changePct >= 0 ? "up" : "down"}`}>{fmtPct(q.changePct)}</span>
+                  <span className={`chg num ${moveTone(q.changePct)}`}>{fmtPct(q.changePct)}</span>
                 </div>
                 <div className="px num">
                   {/* A stand-in shows no level; its tag says "via <ETF>". */}
@@ -127,7 +127,7 @@ export function MarketStrip({ groups, macro, onOpen }: { groups: StripRow[]; mac
                     Without live intraday data, the month of daily closes is shown in gray: context,
                     not today's direction. */}
                 {q.spark && q.spark.length > 1 ? (
-                  <Sparkline values={q.spark} baseline={q.prevClose} up={q.changePct >= 0} />
+                  <Sparkline values={q.spark} baseline={q.prevClose} up={q.changePct >= 0} neutral={moveTone(q.changePct) === "still"} />
                 ) : (
                   <Sparkline values={q.history.map((h) => h[1])} neutral />
                 )}
@@ -145,7 +145,7 @@ export function MarketStrip({ groups, macro, onOpen }: { groups: StripRow[]; mac
               {isPercentQuote(q.symbol) ? `${q.price.toFixed(2)}%` : levelLabel(q, { fmt: fmtPrice, via: () => "" })}
               <QuoteTag q={q} />
             </div>
-            <div className={`chg num ${q.changePct >= 0 ? "up" : "down"}`} style={{ fontSize: 12, fontWeight: 600 }}>
+            <div className={`chg num ${moveTone(q.changePct)}`} style={{ fontSize: 12, fontWeight: 600 }}>
               {/* Yields: change in basis points (5.10% → 5.15% is +5 bp). */}
               {isPercentQuote(q.symbol) ? `${q.price >= q.prevClose ? "+" : ""}${Math.round((q.price - q.prevClose) * 100)} bp` : fmtPct(q.changePct)}
             </div>
@@ -167,7 +167,7 @@ function ExtendedLine({ q }: { q: Quote }) {
   if (!q.extended) return null;
   return (
     <div className="px-ext num">
-      {t(q.extended.kind === "after" ? "quote.after" : "quote.pre")} <span className={q.extended.changePct >= 0 ? "up" : "down"}>{fmtPct(q.extended.changePct)}</span>
+      {t(q.extended.kind === "after" ? "quote.after" : "quote.pre")} <span className={moveTone(q.extended.changePct)}>{fmtPct(q.extended.changePct)}</span>
     </div>
   );
 }

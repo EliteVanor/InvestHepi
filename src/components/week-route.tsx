@@ -1,6 +1,5 @@
 /** V_49: what `/week` (the last finished week) and `/week/<date>` (any week we can know) share. */
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { ReadIn } from "./page-langs";
@@ -8,7 +7,7 @@ import { WeekPage } from "./week-page";
 import { dayIn } from "@/lib/dates";
 import type { LangCode } from "@/lib/languages";
 import { addDays } from "@/lib/markets";
-import { pageLang } from "@/lib/page-lang";
+import { askedLang } from "@/lib/page-ask";
 import { pageMeta } from "@/lib/page-meta";
 import { publicReading } from "@/lib/stories/page";
 import { mondayOf, WEEKS_BACK } from "@/lib/week/math";
@@ -22,7 +21,7 @@ export type WeekSearch = Promise<{ lang?: string | string[]; hl?: string | strin
 const open = cache(async (asked: string | undefined, search: WeekSearch): Promise<{ monday: string; lang: LangCode }> => {
   const monday = weekOr(asked);
   if (!monday || !publicReading()) notFound();
-  return { monday, lang: pageLang(await search, (await headers()).get("accept-language")) };
+  return { monday, lang: await askedLang(search) };
 });
 
 export async function weekMeta(asked: string | undefined, search: WeekSearch): Promise<Metadata> {

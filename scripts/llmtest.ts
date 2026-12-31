@@ -1,4 +1,4 @@
-/** Checks the free-provider path: a sloppy JSON reply from "Groq" gets normalized, validated, and logged as calls. */
+/** Checks the free-provider path: a sloppy JSON reply from a free model gets normalized, validated, and logged as calls. */
 import assert from "node:assert/strict";
 import { promises as fs } from "fs";
 import { isStoryCall, storyReply } from "./story-reply";
@@ -7,28 +7,12 @@ delete process.env.ANTHROPIC_API_KEY;
 delete process.env.LLM_PROVIDER;
 
 let lastBody: any = null; // eslint-disable-line @typescript-eslint/no-explicit-any
-const sloppy = "Here you go:\n```json\n" + JSON.stringify({
-  headline: "Chips lead as Nvidia beats",
-  mood: "Risk On",
-  summary: "Nvidia beat",
-  events: [{ title: "Nvidia beat", what_happened: "x", why_it_matters: "y", importance: "5", source_ids: ["0"],
-    impacts: [{ interest: "Chip stocks", direction: "Bullish", magnitude: "LARGE", confidence: "74", reasoning: "z" }],
-    analog: { event: "NVDA May 2023 guide", date: "2023-05-25", what_happened_next: "+24%" }, what_could_go_wrong: "CPI" }],
-  movers: [{ ticker: "nvda", change_pct: "3.2", why: "beat" }],
-  outlook: [
-    { interest: "Chip stocks", ticker: "soxx", direction: "up", confidence: 70, horizon: "today", action: "buy", action_trigger: "t", rationale: "r", risks: "k" },
-    { interest: "Nasdaq", ticker: "QQQ", direction: "flat", confidence: 55, horizon: "This Week", action: "WAIT", action_trigger: "t", rationale: "r", risks: "k" },
-  ],
-}) + "\n```";
-
 globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const url = String(input);
   if (url.includes("api.groq.com")) {
     const body = JSON.parse(String(init?.body));
     assert.equal(body.model, "openai/gpt-oss-120b");
-    // v19b: briefings are the story-explain call; analyze() (the v18 briefing call) is checked directly below.
-    const story = isStoryCall(body.messages[0].content);
-    assert.ok(body.messages[1].content.includes(story ? "STORIES" : "HEADLINES"));
+    assert.ok(isStoryCall(body.messages[0].content) && body.messages[1].content.includes("STORIES"), "the briefing is the story-explain call (v19b)");
     assert.ok(body.messages[1].content.includes("UPCOMING CATALYSTS"), "calendar in prompt");
     assert.ok(body.messages[1].content.includes("MACRO:"), "macro in prompt");
     assert.ok(!body.messages[0].content.includes("LANGUAGE:"), "briefings are always generated in English (readers get translations), even with Vietnamese chosen");
@@ -36,7 +20,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
     assert.ok(body.max_tokens <= 4096, "output capped for free-tier TPM");
     assert.ok(body.messages[0].content.length + body.messages[1].content.length < 14000, "compact prompt stays small");
     lastBody = body;
-    return new Response(JSON.stringify({ choices: [{ message: { content: story ? storyReply(body.messages[1].content) : sloppy } }] }), { status: 200 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: "Here you go:\n```json\n" + storyReply(body.messages[1].content) + "\n```" } }] }), { status: 200 });
   }
   if (url.includes("vndirect.com.vn") && url.includes("q=code:")) {
     // Vietnamese daily closes through Monday Nov 16 2026 (predictions need the latest session's close).
@@ -54,17 +38,8 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   await saveSettings({ briefingLanguage: "vi" });
   const d = await refreshSection("interests");
   assert.equal(d.provider, "groq:openai/gpt-oss-120b");
-  assert.ok(isStoryCall(lastBody.messages[0].content), "the briefing is the story-explain call (v19b)");
   assert.deepEqual(d.bigPicture, ["Markets weighed the day's news.", "Investors watched rates.", "Several stories moved prices."]);
-  // The v18 briefing call (analyze) still repairs a sloppy reply.
-  const { analyze } = await import("../src/lib/llm");
-  const { DEFAULT_INTERESTS } = await import("../src/lib/config");
-  const a = await analyze({ section: "interests", interests: DEFAULT_INTERESTS, news: [], quotes: [], macro: [], sectors: [], technicals: {}, calendar: [], language: "en", now: new Date() } as never, "adminAuto");
-  assert.equal(a.provider, "groq:openai/gpt-oss-120b");
-  assert.equal(a.analysis.mood, "risk-on");
-  assert.equal(a.analysis.events[0].impacts[0].direction, "up");
-  assert.equal(a.analysis.events[0].importance, 5);
-  assert.equal(d.analysis.outlook, undefined, "briefings make no calls");
+  assert.ok(!("outlook" in d.analysis), "briefings make no calls");
   assert.equal(d.language, "en", "generated in English; readers get it translated into their language");
   assert.ok(lastBody, "groq was called");
 
@@ -82,17 +57,14 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
         return new Response(JSON.stringify({ choices: [{ message: { content: "```json\n" + JSON.stringify(pred) + "\n```" } }] }), { status: 200 });
       }
       // The story call names NVDA as a mover; with no price data it is dropped (below).
-      const content = isStoryCall(String(body.messages[0].content)) ? storyReply(String(body.messages[1].content), { movers: [{ ticker: "nvda", why: "beat", source_ids: [] }] }) : sloppy;
+      const content = storyReply(String(body.messages[1].content), { movers: [{ ticker: "nvda", why: "beat", source_ids: [] }] });
       return new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 });
     }
     return real(input, init);
   }) as typeof fetch;
   const d2 = await refreshSection("world");
   assert.equal(d2.provider, "gemini:gemini-3.5-flash-lite", "shared briefings start on Gemini Flash-Lite (v18)");
-  const S = await import("../src/lib/llm/schema");
-  const parsed = S.toAnalysis(S.AnalysisSchema.parse(S.normalizeRaw(S.extractJSON(sloppy))));
-  assert.deepEqual([parsed.movers[0].ticker, parsed.movers[0].changePct], ["NVDA", 3.2], "movers parsed from the model's reply");
-  assert.equal(d2.analysis.movers.length, 0, "but a mover with no price in the snapshot is dropped (this test has no price data)");
+  assert.equal(d2.analysis.movers.length, 0, "a mover with no price in the snapshot is dropped (this test has no price data)");
   // Predictions start on Groq 120b; a 429 falls back to Gemini, whose sloppy JSON is repaired.
   const { runPrediction } = await import("../src/lib/predictions");
   // The live headline list the run reads: one names BIDV (BID.VN), none names VNDirect (VND.VN).

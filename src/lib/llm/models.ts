@@ -3,7 +3,7 @@
  *
  * Groq's limits are per model (gpt-oss-120b, gpt-oss-20b and qwen each get 200K tokens a day), and
  * Gemini's Flash-Lite models allow 500 requests a day each. Each job ("route") has its own order.
- * Predictions (the graded calls) get gpt-oss-120b; briefings (summary, events, movers, scenarios)
+ * Predictions (the graded calls) get gpt-oss-120b; briefings (story cards, movers)
  * start on Gemini Flash-Lite so 120b's daily tokens go to predictions:
  *   predShared   World/US/Vietnam predictions: 120b → Flash-Lite 3.5 → 3.1 → 20b (last resort)
  *   predAdmin    the admin's interest-set predictions: 120b → 20b → Flash-Lite

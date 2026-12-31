@@ -1156,4 +1156,21 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 - `hit()` is one INCR on a key per day. A limit that is reached is remembered by the instance and costs nothing.
 - Limits per address: `CALLER_PER_MIN` (600) and `CALLER_PER_DAY` (10,000). A tab that is open for a whole weekday asks these routes about 800 times (`redis-budget`), so 10,000 is about 12 such tabs or a class of 30 reading for a while. Raise them if a school or an office is refused.
 - `keysWith` in `store.ts` walks all keys. Never call it from a page or a tick.
-- For V_63: `positions` in `buildDigest` (`pipeline.ts`) is worked out and passed, and nothing reads it.
+
+## Dec 30 2026: less to carry (branch `V_63-less-to-carry`)
+
+- `llm/schema.ts` is `llm/reply.ts` now: `extractJSON`, `saidText`, `directionOf`. A new kind of model reply goes through them.
+- `scripts/v19/nothing-unused.ts` fails on what nobody uses. A word whose key is put together at run time goes into its `BUILT` table, an export only tests may use into `FOR_TESTS`.
+- A public page on the server gets its language from `askedLang` (`lib/page-ask.ts`) and its top from `PageTop` (`page-langs.tsx`).
+- `hardlyMoved` (`lib/hardly-moved.ts`) is the one rule for a move that would round to 0.0%.
+- A price source also calls `waitedOut(since)` when `timedOut(e)`: a request that ran out while the source answered nobody. Its limit is `PRICE_WAIT_MS`. `hanging-source.ts` has one line per source, so a new one is added there.
+- The color of a move is `moveTone(pct, digits)` with the digits that `fmtPct` shows. Never `pct >= 0 ? "up" : "down"`.
+
+## Dec 30 2026: state after the check rounds (V_55 to V_64)
+
+- **Goal:** review, inspection, tests and speed. No new features. All ten rounds are done.
+- **State when this was written:** V_55 to V_63 are pull requests #60 to #68, stacked in that order, all green. V_64 changed no code.
+- **To merge:** only after the owner's yes. Locally, one after another with `--no-ff`, then check that the tree equals the tested commit, then push `main`.
+- **After the merge, read only:** `/week`, `/today`, the source under a past event as plain text, and that the next "Scheduler backup" run warns and does not fail.
+- **Once the database answers again:** do stored briefings return, the first story links by hand, corrections, opening lines, the Sunday email, and `forget-reader.ts` as a list.
+- **Open:** without a Finnhub key a silent Yahoo still costs about 34 s. Emails were not seen in real mail programs. The 2027 dates marked as expected (V_57). `CLAUDE.md` is 113 kB, and its history could move out.

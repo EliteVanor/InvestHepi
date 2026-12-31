@@ -9,6 +9,7 @@
 import { z } from "zod";
 import { generateJSON, type Route } from "../llm";
 import { estimateTokens } from "../llm/openai-compat";
+import { directionOf, saidText } from "../llm/reply";
 import { alignMovers, headlineMentions } from "../movers";
 import { isMarketWide } from "../symbols";
 import type { Analysis, CalendarEvent, Direction, NewsItem, Quote, SectionId } from "../types";
@@ -84,15 +85,12 @@ export type RawExplain = z.infer<typeof ExplainSchema>;
 
 const str = (v: unknown) => (v == null ? "" : String(v));
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-const strs = (v: unknown) => arr(v).map(str).filter((s) => s.trim());
+/** Lines that say something: "N/A" or "TBD" is no text, so it never becomes a line, a card or a whole briefing (V_63). */
+const strs = (v: unknown) => arr(v).map(saidText).filter(Boolean);
 
 /** Repair common free-model slips (story as a number, "null" strings, numeric ids, missing arrays). */
 export function normalizeExplain(input: unknown): unknown {
   const o = (input ?? {}) as Record<string, unknown>;
-  const dir = (d: unknown) => {
-    const s = str(d).toLowerCase();
-    return s.startsWith("up") ? "up" : s.startsWith("down") ? "down" : "flat";
-  };
   return {
     big_picture: strs(o.big_picture),
     stories: arr(o.stories).map((x) => {
@@ -101,18 +99,18 @@ export function normalizeExplain(input: unknown): unknown {
       const past = str(s.past_id).trim();
       return {
         story: /^\d+$/.test(n) ? `S${n}` : n.toUpperCase(),
-        title: str(s.title),
-        what: str(s.what),
-        why: str(s.why),
+        title: saidText(s.title),
+        what: saidText(s.what),
+        why: saidText(s.why),
         markets: arr(s.markets).map((m) => {
           const q = (m ?? {}) as Record<string, unknown>;
-          return { ticker: str(q.ticker), direction: dir(q.direction), text: str(q.text) };
+          return { ticker: str(q.ticker), direction: directionOf(q.direction), text: saidText(q.text) };
         }),
-        world: str(s.world),
-        past_id: !past || /^(null|none|n\/a)$/i.test(past) ? null : past,
-        different: str(s.different),
-        ...(s.watch != null && str(s.watch).trim() ? { watch: str(s.watch) } : {}),
-        ...(s.correction != null && !/^(null|none|n\/a|)$/i.test(str(s.correction).trim()) ? { correction: str(s.correction) } : {}),
+        world: saidText(s.world),
+        past_id: saidText(past) || null,
+        different: saidText(s.different),
+        ...(saidText(s.watch) ? { watch: str(s.watch) } : {}),
+        ...(saidText(s.correction) ? { correction: str(s.correction) } : {}),
         concepts: strs(s.concepts),
         source_ids: strs(s.source_ids),
         importance: s.importance == null || s.importance === "" || !Number.isFinite(Number(s.importance)) ? 3 : Math.min(5, Math.max(1, Math.round(Number(s.importance)))),
@@ -120,7 +118,7 @@ export function normalizeExplain(input: unknown): unknown {
     }),
     movers: arr(o.movers).map((x) => {
       const m = (x ?? {}) as Record<string, unknown>;
-      return { ticker: str(m.ticker), why: str(m.why), source_ids: strs(m.source_ids) };
+      return { ticker: str(m.ticker), why: saidText(m.why), source_ids: strs(m.source_ids) };
     }),
     watch: strs(o.watch),
   };
@@ -129,7 +127,7 @@ export function normalizeExplain(input: unknown): unknown {
 export function parseExplain(raw: unknown): RawExplain {
   const p = ExplainSchema.safeParse(normalizeExplain(raw));
   if (!p.success) throw new Error(`explain JSON doesn't match the schema: ${p.error.issues[0]?.message}`);
-  if (!p.data.stories.length && !p.data.big_picture.length) throw new Error("model reply had no usable content (no stories, no big picture)");
+  if (!p.data.stories.some((s) => s.what) && !p.data.big_picture.length) throw new Error("model reply had no usable content (no stories, no big picture)");
   return p.data;
 }
 

@@ -16,7 +16,8 @@ import type { Bar } from "./chart";
 import { isHoliday } from "./holidays";
 import { exchangeTz } from "./symbols";
 import { USER_AGENT } from "./user-agent";
-import { VND } from "./vndirect";
+import { VND, VND_WAIT_MS, vndirectRest } from "./vndirect";
+import { timedOut } from "./source-rest";
 
 type Table = "stock_prices" | "currencies" | "commodities";
 
@@ -207,8 +208,17 @@ export async function worldDaily(symbols: string[], days = 400): Promise<Map<str
       const url = `${VND}/${table}?sort=${dateField}&q=code:${codes}~${dateField}:gte:${from}&size=${size}&page=1&fields=${COLUMNS[table]}`;
       try {
         const parsed = await once(url, async () => {
-          const res = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(12_000) });
-          return res.ok ? parseWorld(await res.json(), table) : null;
+          if (vndirectRest.on) return null;
+          const since = Date.now();
+          try {
+            const res = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(VND_WAIT_MS) });
+            const got = res.ok ? parseWorld(await res.json(), table) : null;
+            vndirectRest.answered();
+            return got;
+          } catch (e) {
+            if (timedOut(e)) vndirectRest.waitedOut(since);
+            throw e;
+          }
         });
         if (!parsed) return;
         for (const s of syms) {

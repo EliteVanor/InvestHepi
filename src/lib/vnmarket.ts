@@ -10,9 +10,9 @@
  * Everything here is normalized to full VND for stocks and points for indexes.
  */
 import type { Bar } from "./chart";
-import { refuses, SourceRest } from "./source-rest";
+import { PRICE_WAIT_MS, refuses, SourceRest, timedOut } from "./source-rest";
 import { USER_AGENT } from "./user-agent";
-import { VND } from "./vndirect";
+import { VND, VND_WAIT_MS, vndirectRest } from "./vndirect";
 
 
 /** Our symbols: "FPT.VN" for any listed stock/ETF (HOSE, HNX, UPCoM), "^VNINDEX.VN" etc. for indexes. */
@@ -41,14 +41,16 @@ const sane = (b: Bar) => Number.isFinite(b.c) && b.c > 0 && Number.isFinite(b.t)
 const dnseRest = new SourceRest(60_000, 3);
 const vietcapRest = new SourceRest(60_000, 3);
 /** Tests only. */
-export const resetVnSources = () => (dnseRest.clear(), vietcapRest.clear());
+export const resetVnSources = () => (dnseRest.clear(), vietcapRest.clear(), vndirectRest.clear());
 
-async function getJson(url: string, init: RequestInit = {}, ms = 8000, rest?: SourceRest): Promise<unknown> {
+async function getJson(url: string, init: RequestInit = {}, ms = PRICE_WAIT_MS, rest?: SourceRest): Promise<unknown> {
   const host = new URL(url).hostname;
   const name = host.includes("entrade") ? "dnse" : host.includes("vietcap") ? "vietcap" : host.includes("vndirect") ? "vndirect" : host;
   if (rest?.on) throw new Error(`${name}: resting`);
   // Away until it says something of its own: also a 4xx about this one symbol is an answer.
   let away = true;
+  let late = false;
+  const since = Date.now();
   try {
     const res = await fetch(url, {
       ...init,
@@ -63,8 +65,12 @@ async function getJson(url: string, init: RequestInit = {}, ms = 8000, rest?: So
     if (text.trimStart().startsWith("<")) throw new Error(`${name}: blocked (HTML)`);
     away = false;
     return JSON.parse(text);
+  } catch (e) {
+    late = timedOut(e);
+    throw e;
   } finally {
-    if (away) rest?.unanswered();
+    if (late) rest?.waitedOut(since);
+    else if (away) rest?.unanswered();
     else rest?.answered();
   }
 }
@@ -172,7 +178,7 @@ export async function vndirectDaily(symbols: string[], days: number): Promise<Ma
     const table = index ? "vnmarket_prices" : "stock_prices";
     const size = Math.min(codes.length * Math.ceil(days * 1.1 + 5), 6000);
     const url = `${VND}/${table}?sort=date&q=code:${codes.join(",")}~date:gte:${from}&size=${size}&page=1`;
-    const byCode = parseVndirect(await getJson(url, {}, 12_000), index);
+    const byCode = parseVndirect(await getJson(url, {}, VND_WAIT_MS, vndirectRest), index);
     list.forEach((s, i) => {
       const bars = byCode.get(codes[i]);
       if (bars && bars.length >= 2) out.set(s.toUpperCase(), bars.slice(-days));

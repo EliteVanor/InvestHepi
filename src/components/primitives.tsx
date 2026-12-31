@@ -139,7 +139,7 @@ export function Ring({ value, direction, size = 52 }: { value: number; direction
   );
 }
 
-export { arrow, fmtPct } from "@/lib/format";
+export { arrow, fmtPct, moveTone } from "@/lib/format";
 
 export { symLabel } from "@/lib/symbols";
 

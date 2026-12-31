@@ -13,6 +13,7 @@
  * figure). So each server instance keeps to FINNHUB_PER_MIN (default 40) calls a minute, answers are
  * shared for 30 s (failures 15 s), and a 429 rests the source for a minute.
  */
+import { PRICE_WAIT_MS, SourceRest, timedOut } from "./source-rest";
 import { dayIn, NY } from "./dates";
 import { addDays, calendarKey, isTradingDay } from "./markets";
 import { safeHttpUrl } from "./safe-url";
@@ -57,13 +58,17 @@ export function parseFinnhubQuote(j: unknown, symbol: string): FinnhubQuote | nu
 const cache = new Map<string, { at: number; v: FinnhubQuote | null }>();
 const TTL_MS = 30_000;
 const FAIL_TTL_MS = 15_000;
-let restUntil = 0;
+const rest = new SourceRest(60_000, 3);
 let window: { start: number; n: number } = { start: 0, n: 0 };
 const perMin = () => Number(process.env.FINNHUB_PER_MIN) || 40;
 
+/** What an answer, or none, says about the next call (V_63: a silent Finnhub cost 6 seconds for every eight companies). */
+const heard = (r: Response) => (r.status === 429 ? rest.refused() : r.status >= 500 ? rest.unanswered() : rest.answered());
+const unheard = (e: unknown, since: number) => (timedOut(e) ? rest.waitedOut(since) : rest.unanswered());
+
 /** Take one call from this instance's per-minute allowance; false when it's used up or resting after a 429. */
 function takeCall(now: number): boolean {
-  if (now < restUntil) return false;
+  if (rest.on) return false;
   if (now - window.start >= 60_000) window = { start: now, n: 0 };
   if (window.n >= perMin()) return false;
   window.n++;
@@ -80,10 +85,12 @@ export async function finnhubQuote(symbol: string): Promise<FinnhubQuote | null>
   if (!takeCall(now)) return hit?.v ?? null;
   let v: FinnhubQuote | null = null;
   try {
-    const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(code(symbol))}`, { headers: { "X-Finnhub-Token": key }, cache: "no-store", signal: AbortSignal.timeout(6000) });
-    if (r.status === 429) restUntil = Date.now() + 60_000;
-    else if (r.ok) v = parseFinnhubQuote(await r.json().catch(() => null), symbol);
-  } catch {}
+    const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(code(symbol))}`, { headers: { "X-Finnhub-Token": key }, cache: "no-store", signal: AbortSignal.timeout(PRICE_WAIT_MS) });
+    if (r.ok) v = parseFinnhubQuote(await r.json().catch(() => null), symbol);
+    heard(r);
+  } catch (e) {
+    unheard(e, now);
+  }
   cache.set(symbol, { at: Date.now(), v });
   if (cache.size > 400) cache.delete(cache.keys().next().value!);
   return v;
@@ -103,19 +110,22 @@ export async function finnhubQuotes(symbols: string[]): Promise<Map<string, Finn
 /** Tests only. */
 export function clearFinnhub() {
   cache.clear();
-  restUntil = 0;
+  rest.clear();
   window = { start: 0, n: 0 };
 }
 
 /** One more read of Finnhub inside the same per-minute allowance; null when it can't be asked or doesn't answer. */
 async function ask(path: string): Promise<unknown> {
   const key = process.env.FINNHUB_API_KEY;
-  if (!key || !takeCall(Date.now())) return null;
+  const since = Date.now();
+  if (!key || !takeCall(since)) return null;
   try {
     const r = await fetch(`https://finnhub.io/api/v1/${path}`, { headers: { "X-Finnhub-Token": key }, cache: "no-store", signal: AbortSignal.timeout(5000) });
-    if (r.status === 429) restUntil = Date.now() + 60_000;
-    return r.ok ? await r.json() : null;
-  } catch {
+    const j: unknown = r.ok ? await r.json() : null;
+    heard(r);
+    return j;
+  } catch (e) {
+    unheard(e, since);
     return null;
   }
 }

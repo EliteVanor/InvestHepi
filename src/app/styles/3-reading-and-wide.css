@@ -1,5 +1,5 @@
 /* ==========================================================================
-   v4: catch-up mode, since-last-visit, watchlist, mood gauge, scenarios,
+   v4: catch-up mode, since-last-visit, watchlist, mood gauge,
    holdings, settings navigation, toasts, progress
    ========================================================================== */
 
@@ -71,20 +71,6 @@
   .cu-stage { align-items: flex-start; padding-top: 16px; }
 }
 
-/* ---------- Scenarios ---------- */
-.scen-title { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 14px; }
-.scen-when { font-size: 13px; color: var(--label-2); text-transform: none; letter-spacing: 0; font-weight: 500; }
-.scen-cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
-.scen-case { padding: 14px; border-radius: 14px; background: var(--surface-2); border: 0.5px solid var(--sep); }
-.scen-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; }
-.scen-head b { font-weight: 600; }
-.scen-head span { font-weight: 700; font-size: 17px; }
-.scen-bar { height: 5px; border-radius: 3px; background: var(--fill); margin: 8px 0 10px; overflow: hidden; }
-.scen-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #0a84ff, #5e5ce6); }
-.scen-case p { margin: 0 0 6px; font-size: 14px; line-height: 1.45; color: var(--label-2); }
-.scen-case .scen-do { color: var(--label); margin: 0; }
-.scen-case .scen-do b { font-weight: 600; }
-
 /* ---------- Mood gauge ---------- */
 .gauge { display: block; width: 100%; position: relative; }
 .gauge svg { display: block; width: 100%; max-width: 230px; margin: 0 auto; }
@@ -93,7 +79,8 @@
 .gauge-label { font-size: 15px; font-weight: 600; }
 .gauge-parts { margin-top: 14px; padding-top: 12px; border-top: 0.5px solid var(--sep); display: grid; gap: 10px; }
 .gauge-part { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 13px; }
-.gauge-part .scen-bar { grid-column: 1 / -1; margin: 2px 0 0; }
+.part-bar { grid-column: 1 / -1; margin: 2px 0 0; height: 5px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+.part-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #0a84ff, #5e5ce6); }
 .gauge-part .muted { font-size: 12px; }
 
 /* ---------- Watchlist ---------- */

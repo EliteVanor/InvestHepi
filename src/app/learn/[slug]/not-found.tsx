@@ -1,10 +1,9 @@
-import { headers } from "next/headers";
-import { pageLang } from "@/lib/page-lang";
+import { askedLang } from "@/lib/page-ask";
 import { LEARN } from "@/lib/terms/words";
 
 /** No such word: a mistyped link. Answered with a real 404. */
 export default async function WordGone() {
-  const lang = pageLang({}, (await headers()).get("accept-language"));
+  const lang = await askedLang();
   const w = LEARN[lang];
   return (
     <main className="legal story-page learn" lang={lang}>

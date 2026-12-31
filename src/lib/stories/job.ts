@@ -5,7 +5,6 @@
  * falls back to the rule-based briefing (the stored AI briefing and its cards are kept).
  */
 import type { Route } from "../llm";
-import { cachedCards } from "../translate";
 import type { Analysis, CalendarEvent, NewsItem, Quote, SectionId } from "../types";
 import type { Story } from "./cluster";
 import { termForSlug } from "../terms/ids";
@@ -151,12 +150,4 @@ export async function runStories(scope: StoryScope, o: RunOpts): Promise<StoryRu
   const shownIds = new Set(record.cardIds);
   const shownNews = members(candidates.filter((s) => shownIds.has(s.id))).filter((n) => !inNews.has(n.id) && (inNews.add(n.id), true));
   return { ...run, cards: ordered, shownNews, explained: explain.map((s) => s.id) };
-}
-
-/** The latest run's cards (in order, with any cached translation into `lang`) and big picture. */
-export async function readStories(scope: StoryScope, lang: string): Promise<{ cards: StoryCard[]; bigPicture: string[] } | null> {
-  const run = await loadRun(scope);
-  if (!run) return null;
-  const cards = await loadCards(scope, run.cardIds);
-  return { cards: await cachedCards(run.cardIds.flatMap((id) => (cards[id] ? [cards[id]] : [])), lang), bigPicture: run.bigPicture };
 }

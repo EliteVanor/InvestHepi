@@ -2,6 +2,7 @@
  * V_38: a home market in words. The snapshot comes from home-day.ts; every sentence is chosen by code, and a number that is
  * missing takes its sentence with it. Pure and browser-safe.
  */
+import { hardlyMoved } from "./hardly-moved";
 import { HOME_MARKETS, localName } from "./home-markets";
 import type { HomeId } from "./home-id";
 import type { MsgKey, T } from "./i18n/core";
@@ -42,9 +43,6 @@ export interface HomeDay {
   missing: HomePart[];
 }
 
-/** Below this a move is "hardly moved" (it would round to 0.0%). */
-const FLAT = 0.05;
-
 export interface HomeClock {
   state: "open" | "break" | "closed";
   /** The next change: the close, the end of the lunch break, or the next opening. */
@@ -68,7 +66,7 @@ export const sayWith = (t: T) => (key: MsgKey, vars?: Record<string, string | nu
 const pct = (n: number, locale: string, sign = false) => numFmt(locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, ...(sign ? { signDisplay: "exceptZero" as const } : {}) }).format(n / 100);
 /** "+1.2%", with the plus; 0.0% has no sign. */
 export const signed = (n: number, lang: LangCode) => pct(n, langInfo(lang).locale, true);
-export const tone = (n: number): "up" | "down" | "" => (Math.abs(n) < FLAT ? "" : n > 0 ? "up" : "down");
+export const tone = (n: number): "up" | "down" | "" => (hardlyMoved(n) ? "" : n > 0 ? "up" : "down");
 export const homeDate = (date: string, lang: LangCode) => dateFmt(langInfo(lang).locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 
 export interface HomeLine {
@@ -85,7 +83,7 @@ export interface HomeLine {
 export function homeLines(d: HomeDay, t: T, lang: LangCode, now: number): HomeLine[] {
   const locale = langInfo(lang).locale;
   const say = sayWith(t);
-  const way = (n: number) => (Math.abs(n) < FLAT ? "flat" : n > 0 ? "up" : "down");
+  const way = (n: number) => (hardlyMoved(n) ? "flat" : n > 0 ? "up" : "down");
   const out: HomeLine[] = [];
   if (d.index) {
     const { symbol, price, changePct, session, source, context: c, like } = d.index;

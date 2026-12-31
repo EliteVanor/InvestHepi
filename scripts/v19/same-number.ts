@@ -1,5 +1,7 @@
 /** V_60: one number on every screen. Currencies (Yahoo's daily rows hold each day's first price), prices that come late, a coin's month, and weekdays from nowhere. */
 import assert from "node:assert/strict";
+import { promises as fs } from "fs";
+import path from "path";
 import { pinClock } from "../clock";
 
 pinClock("2026-12-29T16:28:00Z");
@@ -42,7 +44,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
   const { currentQuotes } = await import("../../src/lib/quote");
   const { parseYahooChart } = await import("../../src/lib/chart");
   const { isStale } = await import("../../src/lib/quote-view");
-  const { fmtChange, fmtPct } = await import("../../src/lib/format");
+  const { fmtChange, fmtPct, moveTone } = await import("../../src/lib/format");
   const { strayWeekdays, weekdaysIn } = await import("../../src/lib/stories/weekday");
 
   // --- a currency's daily rows ---
@@ -96,6 +98,13 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
 
   // --- a move that rounds to nothing has no sign ---
   assert.deepEqual([-0.004, 0.004, 0, -0.006, 1.2].map((n) => fmtPct(n)), ["0.00%", "0.00%", "0.00%", "-0.01%", "+1.20%"]);
+  // ... and no color: "0.00%" was green, as if it had risen (V_63). The digits shown decide, so the color and the number never disagree.
+  assert.deepEqual([-0.004, 0.004, 0, -0.006, 1.2, NaN, undefined].map((n) => moveTone(n)), ["still", "still", "still", "down", "up", "still", "still"]);
+  assert.deepEqual([0.04, -0.04, 0.06].map((n) => moveTone(n, 1)), ["still", "still", "up"]);
+  const own = (await fs.readdir("src", { recursive: true, withFileTypes: true })).filter((f) => f.isFile() && /\.tsx?$/.test(f.name)).map((f) => path.join(f.parentPath, f.name));
+  assert.ok(own.length > 200, "the scan found the source");
+  const zeroIsUp = (await Promise.all(own.map(async (f) => ((/>= 0 \? ["'`](up|ok)\b|< 0 \? ["'`](down|bad)["'`] : ["'`](up|ok)/.test(await fs.readFile(f, "utf8"))) ? f : "")))).filter((f) => f && !f.endsWith("small-chart.tsx")); // a bar of nothing has no height
+  assert.deepEqual(zeroIsUp, [], "use moveTone: a move of nothing is not a rise");
 
   assert.deepEqual([fmtChange(-0.0031, "EURUSD=X", 1.0644), fmtChange(-0.004, "JPY=X", 162.67), fmtChange(61.84, "^GDAXI", 26516.42), fmtChange(-1250.4, "BTC-USD", 48000.5), fmtChange(600, "FPT.VN", 45400), fmtChange(0, "NVDA", 141)], ["-0.0031", "0.00", "+61.84", "-1,250", "+600", "0.00"]);
 

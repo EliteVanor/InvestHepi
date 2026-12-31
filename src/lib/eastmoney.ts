@@ -12,6 +12,7 @@
  * and failures 15 seconds, and a failure falls through to the next source. After 4 requests in a row without an answer nobody asks
  * for 30 seconds, and only the first of them is worth the pause (V_55: 9 symbols, one after another, cost a reader 12 s and more).
  */
+import { PRICE_WAIT_MS, timedOut } from "./source-rest";
 import { exchangeTz } from "./symbols";
 import { dayIn } from "./dates";
 import { getJSON, setJSON } from "./store";
@@ -92,11 +93,15 @@ let quietUntil = 0;
 const SILENT_MAX = 4;
 const QUIET_MS = 30_000;
 
-/** One request, and a second one after a pause when the service was answering until now. */
+/** A failure that took longer than this is not tried again at once: its "busy" comes after 3 seconds, and two indexes cost a page 13 (V_63). */
+const QUICK_MS = 1500;
+
+/** One request, and a second one after a pause when the first failed quickly and the service was answering until now. */
 async function askTrends(secid: string, symbol: string, ndays = 1): Promise<EmSession | null> {
   const before = silent;
+  const since = Date.now();
   const r = await fetchTrends(secid, symbol, ndays);
-  if (r.v || !r.retry || before) return r.v;
+  if (r.v || !r.retry || before || Date.now() < quietUntil || Date.now() - since > QUICK_MS) return r.v;
   await new Promise((ok) => setTimeout(ok, 1500));
   return (await fetchTrends(secid, symbol, ndays)).v;
 }
@@ -108,12 +113,14 @@ async function fetchTrends(secid: string, symbol: string, ndays = 1): Promise<{ 
     return { v: null, retry: true };
   };
   try {
-    const r = await fetch(`https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=${secid}&fields1=f1,f2,f8&fields2=f51,f53&ndays=${ndays}&iscr=0`, { signal: AbortSignal.timeout(8000), cache: "no-store" });
+    const r = await fetch(`https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=${secid}&fields1=f1,f2,f8&fields2=f51,f53&ndays=${ndays}&iscr=0`, { signal: AbortSignal.timeout(PRICE_WAIT_MS), cache: "no-store" });
     if (r.status >= 500) return unanswered();
     silent = 0;
     if (!r.ok) return { v: null, retry: false };
     return { v: parseTrends(await r.json().catch(() => null), symbol), retry: false };
-  } catch {
+  } catch (e) {
+    // One request at a time, so nobody was answered in that whole wait: with twelve symbols in the queue the last one waited 34 seconds (V_63).
+    if (timedOut(e)) silent = SILENT_MAX;
     return unanswered();
   }
 }

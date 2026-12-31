@@ -2,7 +2,7 @@
 
 import type { Digest, Quote } from "@/lib/types";
 import { usePrefs } from "../prefs";
-import { fmtPct } from "../primitives";
+import { fmtPct, moveTone } from "../primitives";
 import { moverChange } from "@/lib/quote-view";
 import { symName } from "../labels";
 import { QuickChip, StockLink } from "../stock-link";
@@ -25,7 +25,7 @@ export function Movers({ movers, quotes, onTicker }: { movers: Digest["analysis"
             <StockLink className="mover-tk" symbol={m.ticker} onQuick={onTicker}>
               {symName(t, m.ticker)}
             </StockLink>
-            <QuickChip symbol={m.ticker} name={symName(t, m.ticker)} onQuick={onTicker} className={`mover-chg num ${chg >= 0 ? "up" : "down"}`}>
+            <QuickChip symbol={m.ticker} name={symName(t, m.ticker)} onQuick={onTicker} className={`mover-chg num ${moveTone(chg)}`}>
               {fmtPct(chg)}
             </QuickChip>
             <div className="mover-why">{m.why}</div>

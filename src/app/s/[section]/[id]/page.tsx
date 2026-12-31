@@ -5,13 +5,12 @@
  */
 import { PageLangs, ReadIn } from "@/components/page-langs";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { IconArrow, IconEye, IconGlobe, IconHistory } from "@/components/Icons";
 import { symName } from "@/components/labels";
 import { stockPath } from "@/lib/stock/who";
-import { arrow, fmtPct } from "@/lib/format";
+import { arrow, fmtPct, moveTone } from "@/lib/format";
 import { Cited } from "@/components/cited";
 import { Fixes } from "@/components/fixes";
 import { DifferList } from "@/components/differ-list";
@@ -29,7 +28,8 @@ import { appStoryPath, linkSection, storyPath, type LinkSection } from "@/lib/st
 import { PagePlayer } from "@/components/page-player";
 import { cardParts, playWords } from "@/lib/play-queue";
 import { PAGE_WORDS } from "@/lib/stories/page-words";
-import { linkToSend, pageLang } from "@/lib/page-lang";
+import { askedLang } from "@/lib/page-ask";
+import { linkToSend } from "@/lib/page-lang";
 import { publicReading, readStoryPage } from "@/lib/stories/page";
 import { pastView } from "@/lib/stories/past-view";
 import { storyQuestions } from "@/lib/stories/questions";
@@ -56,7 +56,7 @@ async function open({ params, searchParams }: Props) {
   } catch {}
   const q = await searchParams;
   const w = q.with;
-  const lang = pageLang(q, (await headers()).get("accept-language"));
+  const lang = await askedLang(q);
   const r = await read(section, id, lang);
   if (r.kind === "gone") notFound();
   // The same story in a second language, next to the first (V_34): stored text only, like the page.
@@ -289,7 +289,7 @@ export default async function StoryPage(props: Props) {
               {card.markets.map((m) => (
                 <li className="story-mkt" key={m.symbol}>
                   <a className="story-mkt-name stock-link" href={stockPath(m.symbol, lang)}>{symName(t, m.symbol)}</a>
-                  {typeof m.changePct === "number" && Number.isFinite(m.changePct) ? <span className={`chip num ${m.changePct >= 0 ? "up" : "down"}`}>{fmtPct(m.changePct)}</span> : <span className={`chip ${m.direction}`}>{arrow(m.direction)}</span>}
+                  {typeof m.changePct === "number" && Number.isFinite(m.changePct) ? <span className={`chip num ${moveTone(m.changePct)}`}>{fmtPct(m.changePct)}</span> : <span className={`chip ${m.direction}`}>{arrow(m.direction)}</span>}
                   <span className="story-mkt-text">
                     {linked(m.text)}
                     {beside(twin?.markets.find((x) => x.symbol === m.symbol)?.text)}

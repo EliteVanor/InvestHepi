@@ -23,7 +23,7 @@ import { useAccount } from "./account";
 import { symName } from "./labels";
 import { optionalPart, PartMissing } from "./on-demand";
 import { usePrefs } from "./prefs";
-import { arrow, fmtPct } from "@/lib/format";
+import { arrow, fmtPct, moveTone } from "@/lib/format";
 import { useSimpler } from "./simpler";
 import { Cited } from "./cited";
 import { Differ } from "./differ";
@@ -240,7 +240,7 @@ function MarketLine({ m, day, text, quote, onTicker, from }: { m: StoryCard["mar
         {symName(t, m.symbol)}
       </StockLink>
       {typeof chg === "number" && Number.isFinite(chg) ? (
-        <QuickChip symbol={m.symbol} name={symName(t, m.symbol)} onQuick={onTicker} className={`chip num ${chg >= 0 ? "up" : "down"}`}>
+        <QuickChip symbol={m.symbol} name={symName(t, m.symbol)} onQuick={onTicker} className={`chip num ${moveTone(chg)}`}>
           {fmtPct(chg)}
         </QuickChip>
       ) : (

@@ -1,24 +1,18 @@
 /** V_34: how to put the app on a home screen. The reader's own kind of phone is open, the others fold. No store, no script needed. */
-import { PageLangs, ReadIn } from "@/components/page-langs";
+import { PageLangs, PageTop } from "@/components/page-langs";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { ChosenLang } from "@/components/chosen-lang";
 import { appUrl } from "@/lib/app-url";
 import { makeT } from "@/lib/i18n";
 import { DEVICES, deviceOf, INSTALL } from "@/lib/install-words";
-import { LANGUAGES, type LangCode } from "@/lib/languages";
-import { pageLang } from "@/lib/page-lang";
+import { LANGUAGES } from "@/lib/languages";
+import { askedLang, type LangProps } from "@/lib/page-ask";
 
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ lang?: string | string[]; hl?: string | string[] }> };
-
-async function langOf({ searchParams }: Props): Promise<LangCode> {
-  return pageLang(await searchParams, (await headers()).get("accept-language"));
-}
-
-export async function generateMetadata(props: Props): Promise<Metadata> {
-  const lang = await langOf(props);
+export async function generateMetadata(props: LangProps): Promise<Metadata> {
+  const lang = await askedLang(props.searchParams);
   const at = (l: string) => `/install?lang=${l}`;
   return {
     title: INSTALL[lang].title,
@@ -27,20 +21,15 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   };
 }
 
-export default async function InstallPage(props: Props) {
-  const lang = await langOf(props);
+export default async function InstallPage(props: LangProps) {
+  const lang = await askedLang(props.searchParams);
   const t = makeT(lang);
   const w = INSTALL[lang];
   const mine = deviceOf((await headers()).get("user-agent") ?? "");
   return (
     <main className="legal story-page" lang={lang}>
       <ChosenLang lang={lang} />
-      <nav className="sp-top" aria-label="InvestHepi">
-        <a href="/" className="legal-back">
-          ← {t("sp.back")}
-        </a>
-        <ReadIn lang={lang} />
-      </nav>
+      <PageTop lang={lang} />
       <h1>{w.title}</h1>
       <p>{w.intro}</p>
       {DEVICES.map((d) => (

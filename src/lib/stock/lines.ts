@@ -19,6 +19,8 @@ export interface StockDate {
   /** Results: before the market opens or after it closes. Early close: the hour. */
   at?: string;
 }
+/** Still to come. The money of a dividend may be on its way when the day without the right has passed. */
+export const stillAhead = (d: StockDate, today: string) => d.date >= today || (!!d.to && d.to >= today);
 export interface Filing {
   form: FormId;
   date: string;

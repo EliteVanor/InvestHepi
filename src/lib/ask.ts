@@ -80,7 +80,7 @@ ${main?.technicals ? technicalsAsText(main.technicals) : "(n/a)"}
 
 ## Mood gauge
 ${moodAsText(main?.gauge)}
-${main?.analysis.scenarios?.length ? `\n## Scenarios\n${main.analysis.scenarios.map((s) => `${s.catalyst} (${s.when}): ${s.cases.map((c) => `${c.label} ${c.probability}% → ${c.reaction}; do: ${c.action}`).join(" | ")}`).join("\n")}\n` : ""}
+
 ## Upcoming
 ${calendarAsText(calendar)}
 

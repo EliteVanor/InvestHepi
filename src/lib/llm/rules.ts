@@ -69,7 +69,6 @@ export function analyzeWithRules(news: NewsItem[], interests: Interest[], quotes
     events,
     watchNext: [],
     movers: rulesMovers(news, interests, quotes),
-    scenarios: [],
   };
 }
 

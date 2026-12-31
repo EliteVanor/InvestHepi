@@ -1,12 +1,11 @@
 import "../../styles/stock.css";
-import { headers } from "next/headers";
 import { STOCK_WORDS } from "@/lib/stock/words";
-import { pageLang } from "@/lib/page-lang";
+import { askedLang } from "@/lib/page-ask";
 import { StockFind } from "@/components/stock-find";
 
 /** A symbol no source knows: a real 404, with a way on. */
 export default async function StockGone() {
-  const lang = pageLang({}, (await headers()).get("accept-language"));
+  const lang = await askedLang();
   const w = STOCK_WORDS[lang];
   return (
     <main className="legal story-page" lang={lang}>

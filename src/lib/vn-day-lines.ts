@@ -3,6 +3,7 @@
  * Pure, and the same for the card, /day/vn and the 07:00 email. Every sentence is chosen by code from the numbers, so
  * none can say more than they do; a number that is not there takes its sentence with it.
  */
+import { hardlyMoved } from "./hardly-moved";
 import { likeLine } from "./long/like-line";
 import type { LikeToday } from "./long/math";
 import { dayIn } from "./dates";
@@ -168,10 +169,10 @@ export function dayLines(d: VnDay, t: T, lang: LangCode): DayLine[] {
 
   const r = d.dollar;
   if (r) {
-    const same = Math.abs(r.pct) < 0.05;
+    const same = hardlyMoved(r.pct);
     const text = [say(same ? "vd.d.same" : r.pct > 0 ? "vd.d.up" : "vd.d.down", { v: w.rate(r.rate), p: w.pct(r.pct, 1) })];
     const more: string[] = [];
-    if (r.monthPct != null) more.push(Math.abs(r.monthPct) < 0.05 ? say("vd.d.monthSame") : say(r.monthPct > 0 ? "vd.d.monthUp" : "vd.d.monthDown", { p: w.pct(r.monthPct, 1) }));
+    if (r.monthPct != null) more.push(hardlyMoved(r.monthPct) ? say("vd.d.monthSame") : say(r.monthPct > 0 ? "vd.d.monthUp" : "vd.d.monthDown", { p: w.pct(r.monthPct, 1) }));
     out.push({ id: "dollar", label: t("vd.dollar"), value: w.rate(r.rate), text, more, day: w.day(r.date), source: "VNDirect", term: "exchange-rate" });
   }
 

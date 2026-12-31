@@ -1,7 +1,7 @@
 import { spareAllowed } from "@/lib/spare";
 import { role } from "@/lib/auth";
 import { emailProvider } from "@/lib/email";
-import { providerChain } from "@/lib/llm";
+import { providerIds } from "@/lib/llm";
 import { usageReport } from "@/lib/llm/models";
 import { multiUser } from "@/lib/mode";
 import { currentInterestSet } from "@/lib/interests";
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
       role: multi ? (user ? "owner" : "viewer") : role(req),
       mode: multi ? "multi" : "single",
       users: multi && user?.admin ? (await listUsers()).length : undefined,
-      providers: providerChain().map((p) => p.id),
+      providers: providerIds(),
       store: storeKind,
       // Redis refusing (since when, why): readers get live headlines and rule-based copy until it answers.
       storeDown: storeDown()?.since ?? null, // the cause goes to the server log only

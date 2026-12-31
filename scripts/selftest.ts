@@ -87,7 +87,7 @@ async function main() {
   assert.ok(d.news.every((n) => (n.tags?.length ?? 0) > 0), "interest news all tagged");
   assert.ok(!d.news.some((n) => n.title.includes("bakery")), "irrelevant item filtered");
   assert.ok(d.quotes.find((q) => q.symbol === "NVDA"), "quotes fetched");
-  assert.equal(d.analysis.outlook, undefined, "briefings make no calls (v18: predictions do)");
+  assert.ok(!("outlook" in d.analysis), "briefings make no calls (v18: predictions do)");
   console.log("Headline:", d.analysis.headline);
   console.log("Events:", d.analysis.events.map((e) => `${e.title} [${e.impacts.map((i) => i.interest + ":" + i.direction).join(", ")}]`));
   const w = (await loadDigest("world"))!;
@@ -119,7 +119,7 @@ async function main() {
   assert.equal(files.length, 10, "old archived digests deleted");
 
   // Track record: rules calls are not logged; simulate an AI call and grade it.
-  const { recordCalls, gradeCalls, loadCalls, computeStats, targetSession } = await import("../src/lib/track");
+  const { recordCalls, gradeCalls, loadCalls, computeStats } = await import("../src/lib/track");
   assert.equal((await loadCalls()).length, 0);
   const past = new Date(now - 10 * 86400_000);
   await recordCalls(
@@ -130,7 +130,8 @@ async function main() {
   );
   const calls = await loadCalls();
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].date, targetSession(past), "made before the open: that session");
+  const { dailyTarget } = await import("../src/lib/markets");
+  assert.equal(calls[0].date, dailyTarget(past, "NVDA").date, "graded on the session it was made in");
   const g = await gradeCalls(new Date(now));
   assert.equal(g, 1, "call graded");
   const graded = (await loadCalls())[0];

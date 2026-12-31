@@ -23,7 +23,7 @@ import { symbolFrom } from "@/lib/stock/path";
 import { stockPath, whoIs, type Who, type WhoRead } from "@/lib/stock/who";
 import { PAGE_WORDS } from "@/lib/stories/page-words";
 import { STOCK_WORDS } from "@/lib/stock/words";
-import { pageLang } from "@/lib/page-lang";
+import { askedLang } from "@/lib/page-ask";
 import { publicReading } from "@/lib/stories/page";
 import { exchangeTz } from "@/lib/symbols";
 import { dateFmt } from "@/lib/intl";
@@ -45,7 +45,7 @@ async function open({ params, searchParams }: Props) {
   const q = await searchParams;
   const beside = q.with;
   const asked = isLang(q.lang) ? q.lang : undefined;
-  const lang = pageLang(q, (await headers()).get("accept-language"));
+  const lang = await askedLang(q);
   const symbol = symbolFrom((await params).symbol);
   const r = await who(symbol);
   if (r.kind === "gone") notFound();

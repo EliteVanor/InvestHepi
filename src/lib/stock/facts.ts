@@ -24,7 +24,7 @@ import { exchangeTz } from "../symbols";
 import { parseFlow, parseSectors } from "../vn-day";
 import { SECTOR_INDEXES, type SectorId } from "../vn-day-lines";
 import { US_FUND, type Industry } from "./industries";
-import { FORMS, ITEMS, type Filing, type FormId, type ItemId, type Notice, type StockDate, type StockDay } from "./lines";
+import { FORMS, ITEMS, type Filing, type FormId, type ItemId, type Notice, type StockDate, type StockDay, stillAhead } from "./lines";
 import { isTip } from "./headline";
 import { namesCompany } from "./names";
 import type { Who } from "./who";
@@ -50,8 +50,7 @@ export function parseEvents(j: unknown, today: string): StockDate[] {
     if (kind !== "meeting" && !(amount > 0)) return [];
     return [{ kind, date, ...(paid ? { to: paid } : {}), ...(amount > 0 ? { amount } : {}) }];
   });
-  // The money may still be on its way when the day without the right has passed.
-  const ahead = (d: StockDate) => d.date >= today || (!!d.to && d.to >= today);
+  const ahead = (d: StockDate) => stillAhead(d, today);
   const past = all.filter((d) => !ahead(d) && d.kind !== "meeting").sort((a, b) => b.date.localeCompare(a.date)).slice(0, 2);
   return [...all.filter(ahead), ...past].sort((a, b) => b.date.localeCompare(a.date));
 }

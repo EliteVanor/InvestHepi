@@ -67,10 +67,8 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
         impacts: [{ interest: "Banks", direction: "down", magnitude: "small", confidence: 60, reasoning: long(i + 20) }],
         analog: null, whatCouldGoWrong: long(i + 30),
       })),
-      outlook: Array.from({ length: 6 }, (_, i) => ({ interest: "Banks", ticker: "VCB.VN", direction: "down", confidence: 60, horizon: "today", action: "WAIT", actionTrigger: long(i + 40), rationale: long(i + 50), risks: long(i + 60) })),
       watchNext: ["A", "B"],
-      movers: [],
-      scenarios: [],
+      movers: Array.from({ length: 6 }, (_, i) => ({ ticker: "VCB.VN", changePct: i, why: `${long(i + 40)} ${long(i + 50)} ${long(i + 60)}`, sourceIds: [i] })),
     };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const d: any = { section: "vn", generatedAt: "2026-11-16T04:00:00Z", provider: "groq:x", analysis, news: [], quotes: [], macro: [], language: "en" };
@@ -86,8 +84,8 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
     const aiCalls = calls.slice(before).filter((c) => /groq|generativelanguage/.test(c.url));
     assert.ok(aiCalls.some((c) => c.url.includes("generativelanguage")), "a cut-off Groq reply falls through to Gemini instead of failing");
     assert.ok(vi.analysis.headline.startsWith("gemini:"));
-    assert.ok(vi.analysis.outlook!.every((o: { rationale: string }) => o.rationale.startsWith("gemini:")), "every chunk is written back (old digests with calls still translate)");
-    assert.equal(vi.analysis.outlook![0].ticker, "VCB.VN", "tickers untouched");
+    assert.ok(textSlots(vi.analysis).every((s) => s.text.startsWith("gemini:")), "every chunk is written back");
+    assert.deepEqual(vi.analysis.movers.map((m) => [m.ticker, m.changePct, m.sourceIds]), analysis.movers.map((m) => [m.ticker, m.changePct, m.sourceIds]), "tickers, numbers and sources untouched");
     for (const c of aiCalls) {
       const req = JSON.parse(c.body!);
       assert.equal(req.max_tokens, translateBudget(req.messages.at(-1).content.length), "output budget sized to each chunk");
@@ -124,23 +122,17 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
     assert.ok(/20d range -1\.1% to \+4\.5%/.test(tx), `proxied range is given as distances: ${tx}`);
     assert.ok(tx.includes("52600.00-56000.00"), "real levels kept");
 
-    const { buildSystemPrompt, buildUserPrompt, relevantPlaybook } = await import("../src/lib/llm/prompt");
+    const { contextText, EXPLAIN_RULES } = await import("../src/lib/stories/explain-prompt");
+    assert.ok(/Only give a date that appears in the calendar/.test(EXPLAIN_RULES), "no invented release dates");
+    const context = contextText({ section: "world", lang: "en", now: new Date("2026-11-16T04:00:00Z"), market: { quotes: [hsi], macro: [oil] }, calendar: [], covered: [] });
+    assert.ok(/EUR\/USD: unavailable/.test(context), "section macro list drives the 'unavailable' lines");
+    // Keyword matching: a slowdown in China gets the China analog; nothing is padded in; Vietnamese headlines match.
+    const { analyzeWithRules } = await import("../src/lib/llm/rules");
     const news = (title: string) => ({ id: title, title, link: "", source: "X", publishedAt: "2026-11-16T03:00:00Z" });
-    const china = relevantPlaybook([news("China’s economy misses forecasts with across-the-board slowdown")]);
-    assert.deepEqual(china.map((p) => p.type), ["china_slowdown"], "a China slowdown gets the China analog and nothing padded in");
-    assert.equal(relevantPlaybook([news("Apple unveils a new phone")]).length, 0, "no unrelated US entries when nothing matches");
-    const vnTariff = relevantPlaybook([news("Mỹ áp thuế đối ứng với hàng Việt Nam")], 6, "vn");
-    assert.equal(vnTariff[0]?.region, "vn", "Vietnamese headlines match, and the Vietnam section prefers the Vietnam entry");
-    const input = { section: "world" as const, interests: [], news: [news("Apple unveils a new phone")], quotes: [hsi], macro: [oil], calendar: [], trackRecord: "", language: "en", now: new Date("2026-11-16T04:00:00Z") };
-    const sys = buildSystemPrompt(input, { compact: true });
-    assert.ok(/set analog to null/.test(sys) && !/\[inflation_hot\]/.test(sys), "no bracketed tags for the model to copy");
-    assert.ok(/Never invent release dates/.test(sys));
-    const user = buildUserPrompt(input, { compact: true });
-    assert.ok(/EUR\/USD: unavailable/.test(user), "section macro list drives the 'unavailable' lines");
-
-    const { analogEventName } = await import("../src/lib/llm/schema");
-    assert.equal(analogEventName("inflation_hot", "2022-09-13"), "August 2022 CPI came in hotter than expected");
-    assert.equal(analogEventName("Hot August 2022 CPI"), "Hot August 2022 CPI");
+    const analogs = (title: string) => analyzeWithRules([news(title)], [], []).events.map((e) => e.analog?.event ?? "");
+    assert.ok(analogs("China’s economy misses forecasts with across-the-board slowdown").some((e) => /China/.test(e)));
+    assert.ok(analogs("Apple unveils a new phone").every((e) => !e), "no unrelated past event when nothing matches");
+    assert.ok(analogs("Mỹ áp thuế đối ứng với hàng Việt Nam").some(Boolean), "Vietnamese headlines match");
   }
 
   /* ---------------- mood gauge ignores the VIXY price level */
@@ -197,13 +189,14 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
 
   /* ---------------- track record: each call targets the next session on its own exchange */
   {
-    const { targetSession } = await import("../src/lib/track");
+    const { dailyTarget } = await import("../src/lib/markets");
+    const target = (now: Date, ticker: string) => { const t = dailyTarget(now, ticker); return `${t.date} ${t.opened ? "open" : "before"}`; };
     const monday11ICT = new Date("2026-11-16T04:00:00Z"); // Mon 11:00 Hanoi = Sun 23:00 New York
-    assert.equal(targetSession(monday11ICT, "^VNINDEX.VN"), "2026-11-17", "HOSE already open: grade on Tuesday, not the half-finished Monday");
-    assert.equal(targetSession(monday11ICT, "^GSPC"), "2026-11-16", "US hasn't opened: Monday");
-    assert.equal(targetSession(monday11ICT, "^N225"), "2026-11-17", "Tokyo already trading: Tuesday");
-    assert.equal(targetSession(new Date("2026-11-16T01:30:00Z"), "VCB.VN"), "2026-11-16", "8:30 Hanoi: before the open, Monday");
-    assert.equal(targetSession(new Date("2026-11-14T03:00:00Z"), "VCB.VN"), "2026-11-16", "weekend → Monday");
+    assert.equal(target(monday11ICT, "^VNINDEX.VN"), "2026-11-16 open", "HOSE already open");
+    assert.equal(target(monday11ICT, "^GSPC"), "2026-11-16 before", "US hasn't opened: Monday");
+    assert.equal(target(monday11ICT, "^N225"), "2026-11-16 open", "Tokyo already trading");
+    assert.equal(target(new Date("2026-11-16T01:30:00Z"), "VCB.VN"), "2026-11-16 before", "8:30 Hanoi: before the open, Monday");
+    assert.equal(target(new Date("2026-11-14T03:00:00Z"), "VCB.VN"), "2026-11-16 before", "weekend → Monday");
   }
 
   /* ---------------- calendar: VN30 futures expiry */

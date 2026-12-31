@@ -5,7 +5,6 @@
  */
 import "../../../styles/tell.css";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { PageLangs, ReadIn } from "@/components/page-langs";
@@ -14,7 +13,7 @@ import { SharePicture } from "@/components/share-picture";
 import { appUrl } from "@/lib/app-url";
 import { makeT, type MsgKey } from "@/lib/i18n";
 import { isLang, langInfo, type LangCode } from "@/lib/languages";
-import { pageLang } from "@/lib/page-lang";
+import { askedLang } from "@/lib/page-ask";
 import { pageMeta } from "@/lib/page-meta";
 import { linkSection, STORY_ID_RE, storyPath, type LinkSection } from "@/lib/stories/link";
 import { publicReading } from "@/lib/stories/page";
@@ -35,7 +34,7 @@ async function open({ params, searchParams }: Props) {
   const section = linkSection(s);
   if (!section || !STORY_ID_RE.test(id) || !publicReading()) notFound();
   const q = await searchParams;
-  const lang = pageLang(q, (await headers()).get("accept-language"));
+  const lang = await askedLang(q);
   return { section, id, lang, to: pageTo(q.to), r: await read(section, id, lang) };
 }
 

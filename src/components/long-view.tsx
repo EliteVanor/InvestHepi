@@ -14,6 +14,7 @@ import { oneStop } from "@/lib/one-stop";
 import { chartLabel, stepOf, type ChartSeries } from "@/lib/chart-words";
 import { ChartMore } from "./chart-more";
 import { PrefsProvider, usePrefs } from "./prefs";
+import { moveTone } from "@/lib/format";
 import { dateFmt, numFmt } from "@/lib/intl";
 
 type Got = { reply: LongReply; saved?: true } | "failed";
@@ -446,7 +447,7 @@ function Years({ rows, from, f, w }: { rows: Row[]; from: string; f: LongFormat;
                 {y.year === running && <small> ({w.soFar})</small>}
               </th>
               <td className="num">{f.value(y.value)}</td>
-              <td className={`num ${y.pct < 0 ? "down" : "up"}`}>{f.signed(y.pct, 1)}</td>
+              <td className={`num ${moveTone(y.pct, 1)}`}>{f.signed(y.pct, 1)}</td>
             </tr>
           ))}
         </tbody>

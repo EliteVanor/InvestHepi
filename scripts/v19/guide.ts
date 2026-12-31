@@ -14,7 +14,7 @@ const h = React.createElement;
   const { LESSONS, SIGNS, ANSWERS } = await import("../../src/lib/guide/types");
   const { LANGUAGES, langInfo } = await import("../../src/lib/languages");
   const { afterFees, feeExample, FEE_EXAMPLE } = await import("../../src/lib/guide/fees");
-  const { LessonPicture, indexMove, INDEX_EXAMPLE, riseBack } = await import("../../src/components/lesson-picture");
+  const { LessonPicture, indexMove, INDEX_EXAMPLE } = await import("../../src/components/lesson-picture");
   const { Lessons, lessonToOpen } = await import("../../src/components/lessons");
   const { readNumber } = await import("../../src/components/fee-calc");
   const { verdict } = await import("../../src/components/scam-check");
@@ -72,8 +72,7 @@ const h = React.createElement;
   /* the numbers in the texts are the ones the code works out */
   assert.equal(INDEX_EXAMPLE.reduce((a, c) => a + c.share, 0), 100);
   assert.equal(indexMove().toFixed(1), "1.4");
-  assert.equal(Math.round(riseBack(30)), 43);
-  assert.equal(riseBack(50), 100);
+  assert.equal(Math.round((100 / 70 - 1) * 100), 43, "after a fall of 30%, a rise of 43% gets back");
   assert.deepEqual(feeExample(), { low: 25_500, high: 19_600, gap: 5_900 });
   assert.equal(afterFees(100, 0, 0, 40), 100);
   assert.equal(Math.round(afterFees(10_000, 5, 0, 20)), 26_533);

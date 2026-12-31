@@ -2,6 +2,7 @@
  * V_35: "Today in the US" in words: what a saver, a borrower and a shopper feel, from the snapshot of us-day.ts. Pure;
  * the same rules as vn-day-lines.ts (sentences chosen by code, a missing number takes its sentence with it).
  */
+import { hardlyMoved } from "./hardly-moved";
 import type { MsgKey, T } from "./i18n/core";
 import { langInfo, type LangCode } from "./languages";
 import { DAYS_SHOWN, dayWords, type DayLine } from "./vn-day-lines";
@@ -81,8 +82,8 @@ export function usLines(d: UsDay, t: T, lang: LangCode): DayLine[] {
     const month1 = ago ? (ago.value / last.value - 1) * 100 : null;
     const vars = { v: num(last.value, 2), p: w.pct(move, 1) };
     out.push({
-      id: "euro", label: t("vd.dollar"), value: t("ud.e.value", { v: num(last.value, 2) }), text: [say(Math.abs(move) < 0.05 ? "ud.e.same" : move > 0 ? "ud.e.up" : "ud.e.down", vars)],
-      more: month1 == null ? [] : [Math.abs(month1) < 0.05 ? say("vd.d.monthSame") : say(month1 > 0 ? "ud.e.monthUp" : "ud.e.monthDown", { p: w.pct(month1, 1) })], day: w.day(last.date), source: "VNDirect", term: "exchange-rate",
+      id: "euro", label: t("vd.dollar"), value: t("ud.e.value", { v: num(last.value, 2) }), text: [say(hardlyMoved(move) ? "ud.e.same" : move > 0 ? "ud.e.up" : "ud.e.down", vars)],
+      more: month1 == null ? [] : [hardlyMoved(month1) ? say("vd.d.monthSame") : say(month1 > 0 ? "ud.e.monthUp" : "ud.e.monthDown", { p: w.pct(month1, 1) })], day: w.day(last.date), source: "VNDirect", term: "exchange-rate",
     });
   }
   if (d.jobless) {

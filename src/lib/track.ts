@@ -22,7 +22,7 @@ import { freshenQuotes, getQuotes } from "./market";
 import { isHoliday } from "./holidays";
 import { WORLD_GROUPS } from "./config";
 import { CATEGORIES, judge, type Category } from "./track-view";
-import { SETTLE_MINS, WORLD_MARKETS, calendarKey, closeUtc, dailyTarget, nextTradingDay, nthWeekday, sessionClosed, type Phase } from "./markets";
+import { SETTLE_MINS, WORLD_MARKETS, calendarKey, closeUtc, dailyTarget, nthWeekday, sessionClosed, type Phase } from "./markets";
 import { getJSON, setJSON } from "./store";
 import type { Action, Call, Direction, Interest, Outlook } from "./types";
 
@@ -38,14 +38,6 @@ export const phaseOf = (c: Pick<Call, "id" | "phase">): Phase => c.phase ?? (c.i
 export const categoryOf = (c: Pick<Call, "id" | "phase">): Category => (horizonOf(c) === "w" ? "week" : phaseOf(c));
 /** The session a call is graded on: its own for daily calls, the 5th trading day counting it (holidays skipped) for weekly ones. */
 export const gradeDateOf = (c: Pick<Call, "id" | "date" | "endDate" | "ticker">) => c.endDate ?? (horizonOf(c) === "w" ? nthWeekday(c.date, 5, calendarKey(c.ticker)) : c.date);
-
-/**
- * Date of the next regular session that has not opened yet on the ticker's own exchange. Calls before v18 targeted this; it's kept for reports and old tests.
- */
-export function targetSession(now: Date, ticker = "SPY"): string {
-  const t = dailyTarget(now, ticker);
-  return t.opened ? nextTradingDay(t.date, t.tz) : t.date;
-}
 
 export async function loadCalls(key = KEY): Promise<Call[]> {
   return (await getJSON<Call[]>(key)) ?? [];
@@ -263,7 +255,6 @@ export interface CategoryStats {
   total: number;
   graded: number;
   /** All graded calls (direction and flat), as before. */
-  hitRate: number | null;
   /**
    * Up/down calls only: the headline. `base` is how often an "always up" call would have been right
    * on the same calls (markets rise more often than not), `skill` the hit rate minus that.
@@ -407,7 +398,6 @@ function statsFor(calls: Call[], equity: CategoryStats["equity"]): CategoryStats
   return {
     total: calls.length,
     graded: graded.length,
-    hitRate: graded.length ? hits(graded) / graded.length : null,
     direction: { ...dir, skill: dir.rate != null && dir.base != null ? dir.rate - dir.base : null, noResult: calls.filter((c) => c.noResult).length, calls: directional.length },
     uncounted: calls.filter((c) => c.noLiveBase && c.gradedAt && !c.closed && !c.expired).length,
     closed: calls.filter((c) => c.closed).length,
@@ -486,7 +476,7 @@ export const CALIBRATE_MIN = 20;
  * (weight n / (n + 20)). Below that, the AI's own number stands.
  */
 export function calibrate(confidence: number, stats: Pick<TrackStats, "buckets">): { confidence: number; record: { n: number; hits: number } | null } {
-  const b = stats.buckets.find((x, i) => confidence >= RANGES[i][1] && confidence < RANGES[i][2]);
+  const b = stats.buckets.find((_, i) => confidence >= RANGES[i][1] && confidence < RANGES[i][2]);
   if (!b || !b.n) return { confidence, record: null };
   const record = { n: b.n, hits: b.hits };
   if (b.n < CALIBRATE_MIN) return { confidence, record };

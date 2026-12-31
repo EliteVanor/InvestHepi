@@ -9,7 +9,7 @@ import type { Action, Digest, Direction, Outlook, Quote } from "@/lib/types";
 import { IconHistory, IconX } from "./Icons";
 import { lsGet, lsSet } from "./ls";
 import { usePrefs } from "./prefs";
-import { fmtPct } from "./primitives";
+import { fmtPct, moveTone } from "./primitives";
 
 interface Snapshot {
   at: string;
@@ -104,7 +104,7 @@ export function SinceLastVisit({ digest, calls: outlook = [], quotes, newCount, 
             <div className="since-label">{t("since.moves")}</div>
             <div className="since-chips">
               {diff.moves.map((m) => (
-                <button key={m.symbol} className={`chip ${m.pct >= 0 ? "up" : "down"}`} onClick={() => onTicker(m.symbol)}>
+                <button key={m.symbol} className={`chip ${moveTone(m.pct)}`} onClick={() => onTicker(m.symbol)}>
                   {m.symbol} <span className="num">{fmtPct(m.pct, 1)}</span>
                 </button>
               ))}

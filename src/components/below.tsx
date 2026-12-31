@@ -8,7 +8,7 @@
 import { useMemo, type RefObject } from "react";
 import { useAccount } from "./account";
 import { SignInCard } from "./account-gate";
-import { MoodGaugeCard, ScenariosCard, SectorHeatmap, useSectorQuotes } from "./cards";
+import { MoodGaugeCard, SectorHeatmap, useSectorQuotes } from "./cards";
 import { optionalPart } from "./on-demand";
 import { PredictionsCard, type StoryLinks } from "./predictions";
 import { usePrefs } from "./prefs";
@@ -120,7 +120,6 @@ export function Below(p: BelowProps) {
       )}
       {fell}
       {!p.past && <PredictionsCard sets={p.sets} section={section} onTicker={onTicker} onTrack={p.onTrack} translating={p.translatingCalls} foldable={newsFirst && isMobile && reading !== "full"} stories={storyLinks} />}
-      <ScenariosCard scenarios={digest.analysis.scenarios} />
       {isHome && <ChartCard symbols={charts} quotes={quotes} onOpen={onTicker} />}
       {isHome && <Watchlist symbols={watched} quotes={quotes} technicals={digest.technicals} outlook={callsOf(p.sets ?? [])} onOpen={onTicker} />}
       <div className="grid">

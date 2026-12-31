@@ -2,14 +2,12 @@
  * V_34: the glossary: every explained word, by theme, with a search. Built-in words need no store; the AI's concept
  * cards join when it answers (lib/terms/page.ts).
  */
-import { PageLangs, ReadIn } from "@/components/page-langs";
+import { PageLangs, PageTop } from "@/components/page-langs";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { LearnList, type LearnGroup } from "@/components/learn";
 import { makeT } from "@/lib/i18n";
-import { type LangCode } from "@/lib/languages";
 import { pageMeta } from "@/lib/page-meta";
-import { pageLang } from "@/lib/page-lang";
+import { askedLang, type LangProps } from "@/lib/page-ask";
 import { TERMS, termsIn } from "@/lib/terms/all";
 import { TERM_IDS, termMeta, THEMES } from "@/lib/terms/ids";
 import { foldSearch } from "@/lib/terms/match";
@@ -18,19 +16,13 @@ import { LEARN } from "@/lib/terms/words";
 
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ lang?: string | string[]; hl?: string | string[] }> };
-
-async function langOf({ searchParams }: Props): Promise<LangCode> {
-  return pageLang(await searchParams, (await headers()).get("accept-language"));
-}
-
-export async function generateMetadata(props: Props): Promise<Metadata> {
-  const lang = await langOf(props);
+export async function generateMetadata(props: LangProps): Promise<Metadata> {
+  const lang = await askedLang(props.searchParams);
   return pageMeta({ lang, at: (l) => `/learn?lang=${l}`, title: LEARN[lang].title, description: LEARN[lang].intro });
 }
 
-export default async function LearnPage(props: Props) {
-  const lang = await langOf(props);
+export default async function LearnPage(props: LangProps) {
+  const lang = await askedLang(props.searchParams);
   const t = makeT(lang);
   const w = LEARN[lang];
   const { terms } = termsIn(lang);
@@ -48,12 +40,7 @@ export default async function LearnPage(props: Props) {
   if (list.length) groups.push({ id: "news", title: w.ai, note: w.aiNote, words: list.map((c) => ({ slug: c.slug, name: c.term, plain: c.plain, ...(c.lang === lang ? {} : { lang: c.lang }), find: find(c.term, c.slug) })) });
   return (
     <main className="legal story-page learn" lang={lang}>
-      <nav className="sp-top" aria-label="InvestHepi">
-        <a href="/" className="legal-back">
-          ← {t("sp.back")}
-        </a>
-        <ReadIn lang={lang} />
-      </nav>
+      <PageTop lang={lang} />
       <h1>{w.title}</h1>
       <p>{w.intro}</p>
       <p>

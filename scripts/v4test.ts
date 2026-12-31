@@ -1,5 +1,5 @@
 /**
- * Offline tests for v4: technicals, mood gauge, scenarios, equity curve, holdings privacy,
+ * Offline tests for v4: technicals, mood gauge, equity curve, holdings privacy,
  * ticker search, rate limits, and the prompt wiring. `npx tsx scripts/v4test.ts`
  */
 import assert from "node:assert/strict";
@@ -29,16 +29,6 @@ function yearChart(price: number) {
   return { chart: { result: [{ meta: { regularMarketPrice: price, chartPreviousClose: closes.at(-2), regularMarketTime: now }, timestamp: ts, indicators: { quote: [{ close: closes, open: closes, high: closes.map((c) => c * 1.01), low: closes.map((c) => c * 0.99), volume: ts.map(() => 1) }] } }] } };
 }
 
-const modelReply = {
-  headline: "h", mood: "mixed", summary: ["s"], events: [], watch_next: [], movers: [],
-  outlook: [{ interest: "Chip stocks", ticker: "SOXX", direction: "up", confidence: 66, horizon: "today", action: "ADD", action_trigger: "above the 50-day average", rationale: "r", risks: "k" }],
-  scenarios: [
-    { catalyst: "CPI", when: "Thu 8:30 ET", cases: [{ label: "Hot", probability: "30%", reaction: "down", action: "wait" }, { label: "In line", probability: 90, reaction: "flat", action: "hold" }, { label: "Cool", probability: 30, reaction: "up", action: "add" }] },
-    { catalyst: "Second set should be dropped", when: "x", cases: [{ label: "a", probability: 50, reaction: "", action: "" }, { label: "b", probability: 50, reaction: "", action: "" }] },
-    { catalyst: "One case only", when: "x", cases: [{ label: "a", probability: 100, reaction: "", action: "" }] },
-  ],
-};
-
 globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const url = String(input instanceof Request ? input.url : input);
   if (url.includes("/v1/finance/search")) {
@@ -51,10 +41,8 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   }
   if (url.includes("api.groq.com")) {
     const body = JSON.parse(String(init?.body));
-    // v19b: the pipeline's briefing is the story call; the v18 briefing call (analyze) is driven directly below.
-    if (isStoryCall(body.messages[0].content)) return new Response(JSON.stringify({ choices: [{ message: { content: storyReply(body.messages[1].content) } }] }), { status: 200 });
     groqBody = body;
-    return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(modelReply) } }] }), { status: 200 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: storyReply(body.messages[1].content) } }] }), { status: 200 });
   }
   return new Response("<rss><channel></channel></rss>", { status: 200 });
 }) as typeof fetch;
@@ -151,29 +139,14 @@ async function main() {
   assert.deepEqual((await put.json()).holdings, [{ symbol: "NVDA", shares: 40, cost: 175 }]);
   assert.equal((await pr.PUT(new Request("http://x/api/portfolio", { method: "PUT", body: JSON.stringify([{ symbol: "bad symbol", shares: 1, cost: 1 }]) }))).status, 400);
 
-  // ---- end to end: technicals, mood, positions and scenarios through the pipeline
+  // ---- end to end: technicals and mood through the pipeline
   const { refreshSection } = await import("../src/lib/pipeline");
   const d = await refreshSection("interests");
   assert.ok(d.provider.startsWith("groq:") && Array.isArray(d.stories), "the pipeline's briefing is a story run (v19b)");
-  // The briefing prompt (analyze) with this digest's data: technicals, mood, position weights and scenarios.
-  const { analyze } = await import("../src/lib/llm");
-  const { DEFAULT_INTERESTS } = await import("../src/lib/config");
-  const P2 = await import("../src/lib/portfolio");
-  const positions = P2.positionsAsText(await P2.loadHoldings(), d.quotes);
-  const an = await analyze({ section: "interests", interests: DEFAULT_INTERESTS, news: d.news, quotes: d.quotes, macro: d.macro ?? [], sectors: d.sectors ?? [], technicals: d.technicals ?? {}, gauge: d.gauge, positions, calendar: [], language: "en", now: new Date() }, "adminAuto");
-  const sys: string = groqBody.messages[0].content;
-  const user: string = groqBody.messages[1].content;
-  assert.ok(user.includes("TECHNICALS:") && user.includes("SOXX: trend up"), "technicals in prompt");
-  assert.ok(!user.includes("AMD: trend"), "free-tier prompt only carries benchmark technicals");
-  assert.ok(user.includes("MOOD GAUGE:"), "mood in prompt");
-  assert.ok(user.includes("POSITIONS (weights only):") && user.includes("NVDA: 100% of portfolio"), "position weights in prompt");
-  assert.ok(!user.includes("40 shares") && !/\$\s?\d/.test(user.split("POSITIONS")[1].split("UPCOMING")[0]), "no amounts in the positions block");
-  assert.ok(sys.includes("SCENARIOS:") && sys.includes('"scenarios"'), "scenario rule and schema in system prompt");
+  assert.ok(isStoryCall(groqBody.messages[0].content));
+  assert.ok(!/NVDA: \d+% of portfolio|40 shares/.test(groqBody.messages[1].content), "a briefing is about the news: what the reader holds is not in its prompt");
   assert.ok(d.technicals?.NVDA && d.technicals.SPY, "technicals stored on digest (holdings ticker included)");
   assert.ok(d.quotes.some((x) => x.symbol === "NVDA"));
-  const sc = an.analysis.scenarios!;
-  assert.equal(sc.length, 1, "only one scenario set kept; malformed ones dropped");
-  assert.deepEqual(sc[0].cases.map((c) => c.probability), [20, 60, 20], "probabilities rescaled to sum to 100 ('30%' string handled)");
 
   // ---- market data is cached: rebuilding the same section within 10 minutes makes no new price requests
   let chartCalls = 0;
@@ -200,20 +173,6 @@ async function main() {
   const ctx = buildAskContext([d], [], "n/a", "NVDA: 100% of portfolio, +50% vs cost");
   assert.ok(ctx.text.includes("The user's positions (weights only)") && ctx.text.includes("NVDA: 100% of portfolio"));
   assert.ok(!buildAskContext([d], [], "n/a").text.includes("positions (weights only)"), "no positions block without holdings");
-
-  // ---- Groq request-size fitting with long, real-world headlines
-  const { fitPrompt } = await import("../src/lib/llm");
-  const { estimateTokens, outputTokens } = await import("../src/lib/llm/openai-compat");
-  const { SCHEMA_HINT } = await import("../src/lib/llm/schema");
-  const longNews = Array.from({ length: 60 }, (_, i) => ({ id: `L${i}`, title: `Jensen Huang's sudden resignation as Nvidia CEO amid a federal probe over alleged chip diversion to China intensifies selling pressure across semiconductors, analysts say (${i})`, link: "", source: "Reuters", publishedAt: new Date().toISOString(), alsoIn: ["CNBC", "Bloomberg", "WSJ"] }));
-  const groqP = { id: "groq", baseUrl: "", model: "openai/gpt-oss-120b", key: "x" };
-  const fit = fitPrompt({ section: "interests", interests: (await import("../src/lib/config")).DEFAULT_INTERESTS, news: longNews, quotes: d.quotes, macro: d.macro ?? [], sectors: d.sectors, technicals: d.technicals, gauge: d.gauge, positions: "NVDA: 100% of portfolio, +50% vs cost", calendar: [], trackRecord: "n/a", language: "vi", now: new Date() } as never, { compact: true, provider: groqP });
-  const total = estimateTokens(fit.system + SCHEMA_HINT + fit.user) + outputTokens(groqP);
-  assert.ok(total <= 8000 * 0.94, `Groq request fits the 8,000-token limit (est. ${total}, ${fit.maxHeadlines} headlines)`);
-  assert.ok((fit.maxHeadlines ?? 0) >= 10, `still keeps a useful number of headlines (${fit.maxHeadlines})`);
-  const claudeFit = fitPrompt({ section: "interests", interests: [], news: longNews, quotes: [], macro: [], calendar: [], trackRecord: "", language: "en", now: new Date() } as never, { compact: false });
-  assert.equal(claudeFit.maxHeadlines, undefined, "providers without a hard limit are not trimmed");
-  console.log(`    groq prompt: ~${total} tokens incl. output, ${fit.maxHeadlines} headlines`);
 
   // ---- ticker search: Yahoo parse, filtering, local fallback
   const S = await import("../src/lib/search");

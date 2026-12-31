@@ -1,6 +1,6 @@
 /**
  * Translate a finished briefing instead of regenerating it. Only the human-readable text is sent
- * (headline, summary, event write-ups, call rationales, scenarios), about a quarter of the tokens
+ * (headline, summary, event write-ups), about a quarter of the tokens
  * of a full analysis, and every number, ticker and call stays identical across languages.
  * Translations are cached per briefing version and language, so each one is paid for once.
  */
@@ -104,22 +104,8 @@ export function textSlots(a: Analysis): { text: string; set: Setter }[] {
       add(an.whatHappenedNext, (v) => (an.whatHappenedNext = v));
     }
   }
-  for (const o of a.outlook ?? []) {
-    add(o.actionTrigger, (v) => (o.actionTrigger = v));
-    add(o.rationale, (v) => (o.rationale = v));
-    add(o.risks, (v) => (o.risks = v));
-  }
   a.watchNext.forEach((_, i) => add(a.watchNext[i], (v) => (a.watchNext[i] = v)));
   for (const m of a.movers ?? []) add(m.why, (v) => (m.why = v));
-  for (const s of a.scenarios ?? []) {
-    add(s.catalyst, (v) => (s.catalyst = v));
-    add(s.when, (v) => (s.when = v));
-    for (const c of s.cases) {
-      add(c.label, (v) => (c.label = v));
-      add(c.reaction, (v) => (c.reaction = v));
-      add(c.action, (v) => (c.action = v));
-    }
-  }
   return out;
 }
 
@@ -345,7 +331,7 @@ export async function translateDigest(d: Digest, lang: string, budgetMs = TRANSL
   const cardTodo = todo.flatMap((t, k) => t.slots.map((sl, i) => ({ text: sl.text, set: (v: string) => ((done[k][i] = v), sl.set(v)) })));
   const slots = mergeSame([...textSlots(copy.analysis), ...bigPictureSlots(copy), ...cardTodo, ...headlineSlots(copy.news ?? [], copy.analysis, lang)]);
   if (!slots.length) return { ...copy, language: lang, ...(copy.stories?.length ? { translatedFrom: d.language } : {}) };
-  const provider = await translateSlots(slots, lang, undefined, budgetMs, onFull);
+  await translateSlots(slots, lang, undefined, budgetMs, onFull);
   await Promise.all(todo.map((t, k) => setJSON(cardTrKey(t.card, lang), done[k], CARD_TR_TTL_SEC).catch(() => {})));
-  return { ...copy, language: lang, translatedFrom: d.language, translatedBy: provider.split(":")[0] };
+  return { ...copy, language: lang, translatedFrom: d.language };
 }

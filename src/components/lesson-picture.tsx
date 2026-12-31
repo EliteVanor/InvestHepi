@@ -11,8 +11,6 @@ import { numFmt } from "@/lib/intl";
 /** The index of lesson 1: one large company at 60% of it and four small ones at 10% each. */
 export const INDEX_EXAMPLE = [{ share: 60, move: 3 }, ...Array.from({ length: 4 }, () => ({ share: 10, move: -1 }))];
 export const indexMove = () => INDEX_EXAMPLE.reduce((a, c) => a + (c.share * c.move) / 100, 0);
-/** Lesson 4: after a fall of `pct` percent, the rise that gets back. */
-export const riseBack = (pct: number) => (100 / (100 - pct) - 1) * 100;
 
 const vars = (o: Record<string, string | number>) => o as CSSProperties;
 
