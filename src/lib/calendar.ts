@@ -12,18 +12,15 @@ import type { CalendarEvent, Interest } from "./types";
 import { dayIn, NY } from "./dates";
 import { clockName, listsEnding, RELEASES, releasesBetween, type Release } from "./releases";
 import { vnEvents, vnFuturesExpiry } from "./vn-events";
-import { USER_AGENT } from "./user-agent";
 import { finnhubEarnings, isFinnhubSymbol } from "./finnhub";
+import { nasdaqGet } from "./nasdaq";
+import { pool } from "./vnmarket";
 
 const SEP_MONTHS = new Set(["03", "06", "09", "12"]); // meetings with economic projections (dot plot)
 
 const WINDOW_DAYS = 21;
 const CACHE_HOURS = 6;
 const GAPS_HOURS = 0.5;
-
-/** The limit covers the body too, not only the headers. */
-const get = (url: string, headers: Record<string, string> = {}, ms = 8000): Promise<Response> =>
-  fetch(url, { headers: { "User-Agent": USER_AGENT, ...headers }, signal: AbortSignal.timeout(ms), cache: "no-store" });
 
 function addDays(iso: string, n: number): string {
   const d = new Date(iso + "T12:00:00Z");
@@ -84,28 +81,27 @@ async function nasdaqEarnings(tickers: string[], from: string, to: string): Prom
   }
   const out: CalendarEvent[] = [];
   let failures = 0;
-  await Promise.all(
-    days.map(async (d) => {
-      try {
-        const res = await get(`https://api.nasdaq.com/api/calendar/earnings?date=${d}`, { Accept: "application/json, text/plain, */*" });
-        if (!res.ok) throw new Error(String(res.status));
-        const j = await res.json();
-        for (const r of (j?.data?.rows ?? []) as { symbol: string; time?: string; epsForecast?: string }[]) {
-          if (!want.has(r.symbol)) continue;
-          out.push({
-            date: d,
-            time: r.time === "time-pre-market" ? "before open" : r.time === "time-after-hours" ? "after close" : undefined,
-            kind: "earnings",
-            ticker: r.symbol,
-            title: `${r.symbol} earnings${r.epsForecast ? ` (EPS est. ${r.epsForecast})` : ""}`,
-            importance: 2,
-          });
-        }
-      } catch {
-        failures++;
+  // Three at a time: a refusal then ends it after three requests, not after sixteen.
+  await pool(days, 3, async (d) => {
+    try {
+      const res = await nasdaqGet(`/api/calendar/earnings?date=${d}`);
+      if (!res.ok) throw new Error(String(res.status));
+      const j = await res.json();
+      for (const r of (j?.data?.rows ?? []) as { symbol: string; time?: string; epsForecast?: string }[]) {
+        if (!want.has(r.symbol)) continue;
+        out.push({
+          date: d,
+          time: r.time === "time-pre-market" ? "before open" : r.time === "time-after-hours" ? "after close" : undefined,
+          kind: "earnings",
+          ticker: r.symbol,
+          title: `${r.symbol} earnings${r.epsForecast ? ` (EPS est. ${r.epsForecast})` : ""}`,
+          importance: 2,
+        });
       }
-    }),
-  );
+    } catch {
+      failures++;
+    }
+  });
   if (failures === days.length && days.length) throw new Error("Nasdaq calendar unreachable");
   return { events: out, missing: [] };
 }

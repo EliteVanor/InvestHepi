@@ -1122,3 +1122,11 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 - A part that is drawn only once the page is ready may read the clock in its first draw. An empty first draw moves the page.
 - A part that arrives late belongs in the place of the grey boxes, not above lines that are already on the screen.
 - `states.cjs slow` also makes the first visit of somebody signed in (`E2E_FAKE_AUTH=1`). Before V_58 only visitors were measured.
+
+## Dec 29 2026: the back end (branch `V_59-back-end`)
+
+- A new price source gets a `SourceRest` (`src/lib/source-rest.ts`): `refused()` on a 403 or 429, `unanswered()` on silence or a 5xx, `answered()` on anything the source says about the question itself. Its tests-only `clear` belongs in `clearPriceCaches`.
+- Nasdaq only through `nasdaqGet`. Lists of days or symbols go through `pool`, a few at a time, so that a refusal can stop the rest.
+- `vnMinutes` in `chart.ts` is for readers of many shares (`quote.ts`). `getChart` stays the full chain for one chart.
+- `settled` in `quote.ts` decides which prices are kept 15 minutes. A price of the session that is on, or that ended less than an hour ago, never is.
+- A test whose fake request never ends must call `clearWorldCache()` after it: the next reader of the same table waits with the first one. Real requests end after 12 s.

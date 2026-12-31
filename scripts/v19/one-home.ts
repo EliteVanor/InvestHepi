@@ -11,6 +11,7 @@ const HOMES: [string, RegExp][] = [
   ["lib/dates.ts", /hhmm\.slice\(3, 5\)/],
   ["lib/dates.ts", /const DAY_MS =/],
   ["lib/vndirect.ts", /api-finfo\.vndirect\.com\.vn\/v4/],
+  ["lib/nasdaq.ts", /https:\/\/api\.nasdaq\.com/],
   ["lib/symbols.ts", /\[A-Z0-9\.\^=\\-\]\{1,12\}/],
   ["lib/types.ts", /\["world", "us", "vn"\]/],
   ["lib/escape-html.ts", /replace\(\/<\/g, "&lt;"\)\.replace\(\/>\/g, "&gt;"\)\.replace\(\/"\/g/],

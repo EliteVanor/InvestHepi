@@ -14,14 +14,14 @@
  * series, so they can't disagree), per-symbol charts only for what is missing; readings shared for
  * 25 s; daily history (previous closes, windows) for 10 min.
  */
-import { cachedChart, getChart, type Bar, type ChartData, type ChartRange } from "./chart";
+import { cachedChart, getChart, vnMinutes, type Bar, type ChartData, type ChartRange } from "./chart";
 import { dayIn } from "./dates";
 import { getQuotes } from "./market";
 import { calendarKey, closeUtc, lastFinishedSession, prevWeekday } from "./markets";
-import { currencyOf, isStale, quoteTz, sessionState, windowChange, type CurrentQuote, type QuoteWindow } from "./quote-view";
+import { currencyOf, isNear24h, isStale, quoteTz, sessionState, windowChange, type CurrentQuote, type QuoteWindow } from "./quote-view";
 import { exchangeTz, SYMBOL_RE } from "./symbols";
 import type { Quote } from "./types";
-import { isVnSymbol, pool, vndirectDaily } from "./vnmarket";
+import { isVnSymbol, pool, VN_INDEXES, vndirectDaily } from "./vnmarket";
 import { yahooSpark } from "./yahoo";
 import { finnhubQuotes, isFinnhubSymbol } from "./finnhub";
 
@@ -69,6 +69,18 @@ function fromChart(s: string, d: ChartData): Reading {
 
 const readings = new Map<string, { at: number; r: Reading }>();
 const READING_TTL_MS = 25_000;
+const SETTLED_TTL_MS = 15 * 60_000;
+const SETTLED_AFTER_MS = 60 * 60_000;
+
+/**
+ * V_59: the last price of a session that ended over an hour ago does not change before the next one opens. A Vietnamese watchlist read at night
+ * cost two requests a share every minute for the same numbers. Not for what trades around the clock, nor where a price after hours may follow.
+ */
+const settled = (r: Reading, now: number): boolean => {
+  if (r.stale || r.extended || isNear24h(r.symbol) || sessionState(r.symbol, now, r.proxy) === "open" || sessionState(r.symbol, now, r.proxy) === "break") return false;
+  const close = closeUtc(r.session, calendarKey(r.symbol, r.proxy)).getTime();
+  return r.session >= lastFinishedSession(r.symbol, now, r.proxy) && now >= close + SETTLED_AFTER_MS && r.asOf * 1000 >= close - 5 * 60_000;
+};
 
 /** Latest readings for many symbols with as few upstream requests as possible. Failures are skipped. */
 async function read(uniq: string[]): Promise<Map<string, Reading>> {
@@ -76,7 +88,7 @@ async function read(uniq: string[]): Promise<Map<string, Reading>> {
   const out = new Map<string, Reading>();
   for (const s of uniq) {
     const c = readings.get(s);
-    if (c && now - c.at < READING_TTL_MS) out.set(s, c.r);
+    if (c && now - c.at < (settled(c.r, now) ? SETTLED_TTL_MS : READING_TTL_MS)) out.set(s, c.r);
   }
   const put = (r: Reading) => {
     out.set(r.symbol, r);
@@ -85,34 +97,41 @@ async function read(uniq: string[]): Promise<Map<string, Reading>> {
   const need = uniq.filter((s) => !out.has(s));
   const vn = need.filter(isVnSymbol);
   const other = need.filter((s) => !isVnSymbol(s));
+  /** Yahoo: 1 request per 20 symbols. */
+  const fromYahoo = async (list: string[], better: (s: string, asOf: number) => boolean = () => true) => {
+    if (!list.length) return;
+    const sp = await yahooSpark(list, "1d", "5m");
+    for (const s of list) {
+      const v = sp.get(s);
+      if (!v || !v.points.length || !better(s, v.points.at(-1)![0])) continue;
+      const [asOf, price] = v.points.at(-1)!;
+      // An index's "previous close" can be two sessions old here (DAX, FTSE, CAC, IBEX and Hang Seng on Dec 22 2026: +1.9% instead of +0.6%); the day's change in the same reply is right, or a day behind (yahoo.ts).
+      const prevClose = (s.startsWith("^") ? v.changeFrom : undefined) ?? v.chartPreviousClose ?? v.points[0][1];
+      put({ symbol: s, price, prevClose, asOf, spark: thin(v.points.map((p) => p[1])), session: sessionDate(s, asOf), intraday: true, source: "yahoo" });
+    }
+  };
   await Promise.all([
-    // Yahoo: 1 request per 20 symbols.
+    fromYahoo(other),
+    // Vietnam: the chart sheet's 1-day lines (DNSE 1-minute bars, Vietcap backup), then one request each for all that is still missing or
+    // behind: VNDirect's daily closes, and Yahoo for shares whose session is on.
     (async () => {
-      if (!other.length) return;
-      const sp = await yahooSpark(other, "1d", "5m");
-      for (const s of other) {
-        const v = sp.get(s);
-        if (!v || !v.points.length) continue;
-        const [asOf, price] = v.points.at(-1)!;
-        // An index's "previous close" can be two sessions old here (DAX, FTSE, CAC, IBEX and Hang Seng on Dec 22 2026: +1.9% instead of +0.6%); the day's change in the same reply is right, or a day behind (yahoo.ts).
-        const prevClose = (s.startsWith("^") ? v.changeFrom : undefined) ?? v.chartPreviousClose ?? v.points[0][1];
-        put({ symbol: s, price, prevClose, asOf, spark: thin(v.points.map((p) => p[1])), session: sessionDate(s, asOf), intraday: true, source: "yahoo" });
-      }
-    })(),
-    // Vietnam: the chart sheet's 1-day chart (DNSE 1-minute bars, Vietcap backup); VNDirect's daily batch last.
-    (async () => {
+      const now = Date.now();
+      const open = new Set(vn);
       await pool(vn, 6, async (s) => {
-        try {
-          put(fromChart(s, await getChart(s, "1d")));
-        } catch {}
+        const got = await vnMinutes(s);
+        if (got) put(fromChart(s, got.data));
+        if (got?.current) open.delete(s);
       });
-      const missing = vn.filter((s) => !out.has(s));
-      if (!missing.length) return;
-      const m = await vndirectDaily(missing, 10).catch(() => new Map<string, Bar[]>());
+      if (!open.size) return;
+      const newer = (s: string, asOf: number) => asOf > (out.get(s)?.asOf ?? 0);
+      const m = await vndirectDaily([...open], 10).catch(() => new Map<string, Bar[]>());
       for (const [s, bars] of m) {
         const last = bars.at(-1)!;
-        put({ symbol: s, price: last.c, prevClose: bars.at(-2)!.c, asOf: last.t, spark: bars.map((b) => b.c), closes: bars.map((b) => [sessionDate(s, b.t), b.c] as [string, number]), session: sessionDate(s, last.t), intraday: false, source: "vndirect" });
+        if (newer(s, last.t)) put({ symbol: s, price: last.c, prevClose: bars.at(-2)!.c, asOf: last.t, spark: bars.map((b) => b.c), closes: bars.map((b) => [sessionDate(s, b.t), b.c] as [string, number]), session: sessionDate(s, last.t), intraday: false, source: "vndirect" });
       }
+      // The same rule as a chart's (`upToDate`): while the session is on, yesterday's close is not current.
+      const behind = [...open].filter((s) => !VN_INDEXES[s] && (!out.has(s) || isStale({ ...out.get(s)!, intraday: true }, now)));
+      await fromYahoo(behind, newer);
     })(),
   ]);
   // US stocks and ETFs: Finnhub's current quote (Nasdaq refuses cloud servers since ~Dec 15 2026; it stays

@@ -4,8 +4,10 @@
  * for every symbol. So:
  *   - prefer the batch "spark" endpoint (up to 20 symbols per request, closes only);
  *   - at most YAHOO_CONCURRENCY requests in flight per server instance;
- *   - after a 429, skip Yahoo entirely for a cooldown so callers go straight to fallbacks.
+ *   - after a 429 or a 403, or two requests in a row that no host answered, skip Yahoo entirely for a
+ *     cooldown so callers go straight to fallbacks.
  */
+import { refuses, SourceRest } from "./source-rest";
 import { USER_AGENT } from "./user-agent";
 
 const HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"];
@@ -13,14 +15,14 @@ const YAHOO_CONCURRENCY = 3;
 const COOLDOWN_MS = 90_000;
 export const SPARK_MAX = 20;
 
-let coolUntil = 0;
+const rest = new SourceRest(COOLDOWN_MS, 2);
 let active = 0;
 const queue: (() => void)[] = [];
 
-export const yahooCooling = () => Date.now() < coolUntil;
+export const yahooCooling = () => rest.on;
 /** Tests only. */
 export function resetYahoo() {
-  coolUntil = 0;
+  rest.clear();
 }
 
 async function slot<T>(fn: () => Promise<T>): Promise<T> {
@@ -39,22 +41,30 @@ export async function yahooJson(path: string, ms = 8000): Promise<unknown> {
   if (yahooCooling()) throw new Error("yahoo: rate-limited, cooling down");
   return slot(async () => {
     let last = "";
+    let answered = false;
     for (const host of HOSTS) {
       if (yahooCooling()) break;
       try {
         const res = await fetch(`https://${host}${path}`, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(ms) });
-        if (res.status === 429) {
-          coolUntil = Date.now() + COOLDOWN_MS;
-          last = `${host.split(".")[0]} 429`;
+        if (refuses(res.status)) {
+          rest.refused();
+          last = `${host.split(".")[0]} ${res.status}`;
           break; // both hosts share the same per-IP limit
         }
-        if (res.ok) return await res.json();
+        if (res.status < 500) answered = true;
+        if (res.ok) {
+          const j = await res.json();
+          rest.answered();
+          return j;
+        }
         last = `${host.split(".")[0]} ${res.status}`;
         if (res.status === 404) break; // unknown symbol: the other host says the same
       } catch (e) {
         last = `${host.split(".")[0]} ${(e as Error).message}`;
       }
     }
+    if (answered) rest.answered();
+    else if (!yahooCooling()) rest.unanswered();
     throw new Error(`yahoo: ${last || "rate-limited"}`);
   });
 }

@@ -34,7 +34,7 @@ globalThis.fetch = (async (input: string | URL | Request) => {
   assert.equal(hits.filter((h) => h.includes("yahoo")).length, yahooBefore, "during the cooldown Yahoo isn't called at all");
   assert.equal(d6.bars[1].v, 50_000_000);
   mode = "all-blocked";
-  await assert.rejects(C.getChart("SPY", "1y"), (e: Error) => /yahoo: rate-limited/.test(e.message) && /nasdaq 403/.test(e.message), "error lists every source's reason");
+  await assert.rejects(C.getChart("SPY", "1y"), (e: Error) => /yahoo: rate-limited/.test(e.message) && /nasdaq (403|resting)/.test(e.message), "error lists every source's reason");
 
   // ---- guest access
   process.env.APP_PASSWORD = "owner-pw";
