@@ -57,7 +57,8 @@ export function summarize(holdings: Holding[], quotes: { symbol: string; price: 
     const quote = q.get(h.symbol);
     if (!quote || !(h.shares > 0)) continue;
     const { price, prevClose } = quote;
-    const currency = quote.currency ?? currencyOf(h.symbol) ?? "USD";
+    // XXX is the code for "no currency": a share of an exchange we do not know has its own subtotal and never joins the dollars.
+    const currency = quote.currency ?? currencyOf(h.symbol) ?? (h.symbol.includes(".") ? "XXX" : "USD");
     const value = h.shares * price;
     const cost = h.shares * h.cost;
     const via = quote.proxy ?? (quote.basis === "proxy" ? quote.via : undefined);

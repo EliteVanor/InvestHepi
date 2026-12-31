@@ -24,8 +24,10 @@ let feed: { title: string; source: string; at: string }[] = [];
 const ai: { system: string; user: string }[] = [];
 const rss = (items: typeof feed) =>
   `<?xml version="1.0"?><rss><channel>${items.map((i) => `<item><title>${i.title}</title><link>https://n/${encodeURIComponent(i.title + i.source)}</link><source>${i.source}</source><pubDate>${new Date(i.at).toUTCString()}</pubDate></item>`).join("")}</channel></rss>`;
+let aiDown = false;
 globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const url = String(input instanceof Request ? input.url : input);
+  if (aiDown && /generativelanguage|api\.groq\.com/.test(url)) return new Response("{}", { status: 400 });
   if (url.includes("generativelanguage") || url.includes("api.groq.com")) {
     const body = JSON.parse(String(init?.body ?? "{}"));
     const system: string = body.messages?.[0]?.content ?? "";
@@ -207,6 +209,19 @@ const card = (id: string): StoryCard => ({ id, scope: "world", kind: "important"
   assert.equal((await S.nextBigStory(t + 16 * MIN))?.scope, "vn", "retry after 20 min");
   await setJSON("stories:big:vn", { id: "gone", at: new Date(t).toISOString(), tries: 2, lastTry: new Date(t - 30 * MIN).toISOString(), gaveUp: true });
   assert.equal(await S.nextBigStory(t + 40 * MIN), null, "gave up: never again");
+  // The tick itself writes that mark, after the second failure and not after the first (V_56).
+  await setJSON(TT.runKey(o), { items: {}, sets: {}, done: "seed" });
+  await delJSON("stories:big:vn");
+  aiDown = true;
+  const marks = [];
+  for (const tries of [0, 1]) {
+    await setJSON("stories:big:world", { id: "gone", at: new Date(t).toISOString(), tries });
+    await setJSON("sched:lastUnit:brief", { at: t - 120_000, used120: false });
+    const u = (await S.runTick(opts)).unit;
+    const m = await getJSON<{ tries: number; gaveUp?: boolean }>("stories:big:world");
+    marks.push([u?.slot, u?.ok, m?.tries, !!m?.gaveUp]);
+  }
+  assert.deepEqual(marks, [["big:world", false, 1, false], ["big:world", false, 2, true]]);
 
   console.log("D8 BIG STORY OK");
 })();

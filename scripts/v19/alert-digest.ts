@@ -161,6 +161,22 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   assert.equal(sent.length, 4, "digest off: sent at once");
   assert.equal(await getJSON("alerts:pending"), null, "and not queued");
 
+  // V_56: the tick notes a failed evening, so that it is tried again half an hour later, and not after that.
+  await A.saveAlertSettings({ ...(await A.loadAlertSettings()), digest: true });
+  await setJSON("sched:digest", { at: "2026-11-19T22:30:00Z" });
+  await A.predictionAlerts([o("AMD", "SELL")], [o("AMD", "BUY")], interests, at("2026-11-20T18:00:00Z"));
+  const evening = async (time: string) => (await S.runTick({ now: () => at(`2026-11-20T${time}Z`), sleep: async () => {} }), (await getJSON<{ failed?: number; tries: number }>("sched:digest"))!);
+  resendFails = true;
+  const first = await evening("22:31:00");
+  assert.deepEqual([first.failed, first.tries, sent.length], [1, 1, 4]);
+  resendFails = false;
+  await evening("22:46:00");
+  assert.equal(sent.length, 4, "not yet");
+  const second = await evening("23:02:00");
+  assert.deepEqual([second.failed, second.tries, sent.length], [undefined, 2, 5]);
+  await evening("23:40:00");
+  assert.equal(sent.length, 5, "sent once");
+
   console.log("ALERT DIGEST OK");
 })().catch((e) => {
   console.error(e);

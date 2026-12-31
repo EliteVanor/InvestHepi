@@ -5,7 +5,6 @@ import { buildCalendar, officialEvents } from "../../src/lib/calendar";
 import { makeT } from "../../src/lib/i18n";
 import { eventStart } from "../../src/lib/ics";
 import { LANGUAGES, type LangCode } from "../../src/lib/languages";
-import { isTradingDay } from "../../src/lib/markets";
 import { CLOCKS, listsEnding, RELEASE_IDS, RELEASES, releasesBetween } from "../../src/lib/releases";
 
 for (const id of RELEASE_IDS) {
@@ -17,8 +16,8 @@ for (const id of RELEASE_IDS) {
   assert.ok(Object.values(CLOCKS).includes(r.tz), `${id}: its clock has a name`);
   for (const d of r.dates) {
     assert.match(d, /^202[67]-\d{2}-\d{2}$/);
-    // The bureau does publish on Good Friday (Apr 3 2026 did); every other day is a trading day.
-    if (!isTradingDay(d, r.tz)) assert.ok(new Date(`${d}T12:00:00Z`).getUTCDay() % 6, `${id} ${d}: a weekend`);
+    // Not "a trading day": the bureau does publish on Good Friday (Apr 3 2026 did).
+    assert.ok(new Date(`${d}T12:00:00Z`).getUTCDay() % 6, `${id} ${d}: a weekend`);
     if (["jobs"].includes(id)) assert.equal(new Date(`${d}T12:00:00Z`).getUTCDay(), 5, `${d}: jobs reports come on a Friday`);
     if (id === "ecb") assert.equal(new Date(`${d}T12:00:00Z`).getUTCDay(), 4, `${d}: the ECB decides on a Thursday`);
   }

@@ -260,6 +260,7 @@ const OWNER = "owner@example.com";
   assert.equal(RL.ipKey(v6("::ffff:1.2.3.4")), "1.2.3.4");
   assert.equal(RL.ipKey(v6("1.2.3.4")), "1.2.3.4");
   assert.equal(RL.ipKey(v6("2001:db8::")), "2001:db8:0:0::/64");
+  assert.equal(RL.ipKey(v6("1::2:3:4:5:6:7")), "1:0:2:3::/64", "zeros left out in the middle are as many as are missing");
   const v6px = (n: number) => req("/api/quotes?symbols=SPY", undefined, { headers: { "x-real-ip": `2001:db8:9:9:${n}::${n}` } });
   for (let i = 1; i <= 5; i++) await quotes.GET(v6px(i));
   assert.equal((await quotes.GET(v6px(6))).status, 429, "rotating addresses inside a /64 doesn't help");

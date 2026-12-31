@@ -17,7 +17,7 @@ globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
 (async () => {
   const { runStories } = await import("../../src/lib/stories/job");
   const { loadCorrections } = await import("../../src/lib/stories/corrections");
-  const { changedFigure } = await import("../../src/lib/stories/fixes");
+  const { changedFigure, addFixes, layFixes, withFixes } = await import("../../src/lib/stories/fixes");
   const { readStory, resetStoryPages } = await import("../../src/lib/stories/page");
   const { setJSON } = await import("../../src/lib/store");
   const { loadDigest } = await import("../../src/lib/briefings");
@@ -26,6 +26,20 @@ globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
   const item = (id: string, source: string, title: string) => ({ id, source, title, link: `https://${id}.test/a`, publishedAt: new Date(clock.ms - 3600_000).toISOString() });
   const run = (headlines: ReturnType<typeof item>[]) => runStories("us", { section: "us", headlines, route: "shared", now: new Date(clock.ms), market: { quotes: [] }, calendar: [] } as never);
   const say = (what: string, over = {}) => ({ big_picture: ["A day."], stories: [{ story: "S1", title: "Bus crash in Peru", what, why: "Roads there are dangerous [aa1aa].", markets: [], world: "", past_id: null, different: "", concepts: [], source_ids: ["aa1aa"], importance: 4, ...over }], movers: [], watch: [] });
+
+  /* ---- the list and the card, by hand (V_56) */
+  type Entry = Parameters<typeof addFixes>[1][number];
+  const e = (id: string, at: string, by: "ai" | "code" | "person" = "person", section = "us") => ({ section, id, at, by, text: `${id} ${at}` }) as unknown as Entry;
+  const day = (d: number) => `2026-12-${String(d).padStart(2, "0")}T00:00:00.000Z`;
+  const kept = [e("a", day(3)), e("b", day(2)), e("old", "2026-11-20T00:00:00.000Z")];
+  const joined = addFixes(kept, [e("a", day(3)), e("a", day(4)), e("a", day(3), "ai"), e("a", day(3), "person", "vn")], new Date(day(24)));
+  assert.deepEqual(joined.map((x) => [x.section, x.id, x.at.slice(8, 10), x.by]), [["us", "a", "04", "person"], ["us", "a", "03", "person"], ["us", "a", "03", "ai"], ["vn", "a", "03", "person"], ["us", "b", "02", "person"]], "newest first, the same entry once, nothing older than 30 days");
+  const shown = layFixes([{ id: "a", fixes: [e("x", day(5), "code"), e("x", day(1))] }, { id: "z" }] as unknown as Parameters<typeof layFixes>[0], "us", joined);
+  assert.deepEqual([shown[0].fixes!.map((f) => [f.at.slice(8, 10), f.by]), shown[1].fixes], [[["05", "code"], ["04", "person"], ["03", "person"]], undefined], "the owner's words replace the ones stored with the card");
+  const c1 = { id: "s", explainedAt: day(1), what: "The fund lost 12 million dollars.", why: "" } as unknown as Parameters<typeof withFixes>[0];
+  const c2 = { ...c1, explainedAt: day(2) };
+  assert.equal(withFixes(c2, c1, "It was 15.").fix?.text, "It was 15.");
+  for (const before of [undefined, { ...c1, id: "other" }, c2, { ...c1, explainedAt: day(3) }]) assert.equal(withFixes(c2, before, "It was 15.").fix, null, "only against an older card of the same story");
 
   /* ---- a first card: sources, no correction */
   const first = [item("aa1aa", "Reuters", "Bus crash in southern Peru kills 15 people"), item("bb2bb", "AP", "Southern Peru bus crash kills 15 people")];

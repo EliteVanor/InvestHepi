@@ -51,7 +51,7 @@ The owner asked for rounds of 2.5 hours until Dec 30, 03:56 UTC. The goal is rev
 | Round | Start (UTC) | Area |
 |---|---|---|
 | V_55 | Dec 29 03:56 | Links, the backup workflow, all tests, first speed pass (done, below) |
-| V_56 | 06:26 | Do the tests catch mistakes? Break the code on purpose in the parts that matter most; add what is missing, remove tests that repeat others |
+| V_56 | 06:26 | Do the tests catch mistakes? (done, below) |
 | V_57 | 08:56 | The turn of the year: every date, session, holiday, release and week from Dec 30 to Jan 5 in all time zones |
 | V_58 | 11:26 | The front end on a slow phone: the jump of the front page, the blocked time of company pages, room in the first load |
 | V_59 | 13:56 | The back end: cold answers per route, database commands, AI tokens, what a full outage costs |
@@ -60,6 +60,23 @@ The owner asked for rounds of 2.5 hours until Dec 30, 03:56 UTC. The goal is rev
 | V_62 | 21:26 | Security and privacy: sign-in, limits, headers, packages |
 | V_63 | 23:56 | What is redundant: styles, words, code, docs |
 | V_64 | Dec 30 02:26 | Everything once more, and one report (1.5 hours) |
+
+## V_56: do the tests catch mistakes? (Dec 29 2026)
+
+The code was broken on purpose, one small mistake at a time, in 21 files: grading, sessions and holidays, prices, the number check, the store guard, the scheduler, limits, predictions. For each mistake the tests that run that code were asked.
+
+- **Before:** 683 of 1,157 mistakes made a test fail (59%). **Now** 887 (77%). Most of the other 270 were read. Nearly all of those change nothing a reader could see: a copy kept a millisecond longer, a list of 61 and not 60, the text of an error. 26 are in code that only tests run (see V_63 below).
+- **Four real mistakes found on the way:**
+  - "Trade war" and "price war" were read as a military war. The briefing without AI compared a tariff story with an invasion, and the AI got the wrong past events.
+  - A call that came without a confidence was kept as 0% and not as a coin flip. The record would have held that number.
+  - A London share was valued in pounds, but its price is in pence: a hundred times too much. It now says GBX.
+  - A share from Zurich, Milan, Toronto, Sydney and other places had no currency of its own and was added to the dollars. 20 more exchanges are known now, and an unknown one has its own total.
+- **New test parts:** `market-hours`, `prediction-rules`, `model-replies`, `one-source-down`, `rules-briefing`, `vn-prices`, `record-sums`, `alert-pass`, `store-memory`, `small-sums`. `one-source-down` runs 34 mornings: each of 11 sources refuses, answers nonsense or stays silent, and every section still has a briefing, headlines and prices.
+- **Checks that never ran:** 3 of 4,343. Two were fixed. The third waits for a kind of button that the app does not have.
+- **Redundant:** 5 checks stand in two files. They cost nothing and stay. No test was removed.
+- **Checked:** all 20 suites, types, both builds, first load 159.8 of 160 kB (159.6 before), 52 walks, the holdings card on a phone with four currencies. The new tests add about 6 seconds.
+- **For V_59:** while two of the Vietnamese sources are silent, a list of 11 shares costs 78 requests. **For V_63:** `analyze` in `llm/index.ts` and what only it uses run in tests only.
+- **Not checked:** the pages' own code (`src/components`) was not broken on purpose; the walks cover it.
 
 ## V_55: check and tune (Dec 29 2026)
 

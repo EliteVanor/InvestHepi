@@ -238,6 +238,9 @@ globalThis.fetch = (async (input: string | URL | Request) => {
   assert.equal(V.levelLabel({ symbol: "EURUSD=X", price: 1.0975 }), "1.0975", "currency pairs keep 4 decimals");
   const hq = V.headerQuote({ symbol: "^STOXX50E", price: 30, prevClose: 29, changePct: 3.4, asOf: 1, proxy: "FEZ", range: "5d", quote: null });
   assert.deepEqual([hq.basis, hq.via, hq.intraday], ["proxy", "FEZ", false], "a chart without a quote goes through the same header fields");
+  const line = { symbol: "NVDA", price: 30, prevClose: 29, changePct: 3.4, asOf: 1, range: "1d", quote: null };
+  const head = [{}, { stale: true }, { dailyOnly: true }].map((x) => V.headerQuote({ ...line, ...x }));
+  assert.deepEqual(head.map((h) => [h.stale, h.intraday, h.basis]), [[false, true, "level"], [true, true, "level"], [false, false, "level"]], "an old line says so, and a daily close is not live");
   const dailyQ = V.quoteFromCurrent(cur({ symbol: "^N225", intraday: false, closes: [["2026-11-19", 1], ["2026-11-20", 2]] }));
   assert.deepEqual(dailyQ.history, [["2026-11-19", 1], ["2026-11-20", 2]], "dated closes, not '0'..'n'");
   const pf = (await import("../../src/lib/portfolioMath")).summarize([{ symbol: "^GSPC", shares: 2, cost: 5000 }, { symbol: "AAPL", shares: 1, cost: 100 }], [{ symbol: "^GSPC", price: 680, prevClose: 690, basis: "proxy", via: "SPY" }, { symbol: "AAPL", price: 110, prevClose: 100 }]);
