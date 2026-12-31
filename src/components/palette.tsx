@@ -11,6 +11,7 @@ import { IconBolt, IconBook, IconBookmark, IconCalendar, IconChart, IconEye, Ico
 import { usePrefs } from "./prefs";
 import { useStockPages } from "./stock-link";
 import { useFind } from "./use-search";
+import { dateFmt } from "@/lib/intl";
 
 const ICON: Record<Kind, ReactNode> = { day: <IconCalendar />, word: <IconBook />, company: <IconChart />, page: <IconEye />, calendar: <IconCalendar />, story: <IconNews />, headline: <IconNews /> };
 /** The palette is for a quick jump: a few of each kind, the rest on /search. */
@@ -82,7 +83,7 @@ export function CommandPalette({ onClose, tickers, actions, readOnly }: { onClos
     const w = findWords(t);
     const row = (r: Row, kind: Kind, group: string) => {
       if (r.hit && shownSyms.has(r.hit.symbol)) return;
-      const day = r.date && r.id !== r.date ? new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${r.date}T12:00:00Z`)) : undefined;
+      const day = r.date && r.id !== r.date ? dateFmt(lang, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${r.date}T12:00:00Z`)) : undefined;
       extra.push({ id: `${kind}-${r.id}`, group, label: r.title, sub: r.hit?.symbol ?? day, lang: r.lang, icon: ICON[kind], run: () => (r.hit ? actions.ticker(r.hit.symbol) : goTo(r)) });
     };
     for (const g of found?.groups ?? []) for (const r of g.rows.slice(0, OF_EACH)) row(r, g.kind, found!.near ? w.near : kindName(g.kind, w));

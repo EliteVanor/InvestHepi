@@ -30,6 +30,7 @@ import { IconPlus } from "./Icons";
 import { PrefsProvider, usePrefs } from "./prefs";
 import { dataOf, useAsk } from "./use-ask";
 import { useMinute } from "./use-minute";
+import { dateFmt, numFmt } from "@/lib/intl";
 
 export interface TodayProps {
   lang: LangCode;
@@ -82,8 +83,8 @@ function Today({ lang, market, w, dividend, terms, open, children }: TodayProps)
   const later = daysAfter(at);
   const ending = listsEnding(addDays(at.toISOString().slice(0, 10), 21));
   const { locale } = langInfo(lang);
-  const longDay = (d: Date | string, zone = "UTC") => new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: zone }).format(typeof d === "string" ? new Date(`${d}T12:00:00Z`) : d);
-  const shortDay = (d: Date, zone: string) => new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: zone }).format(d);
+  const longDay = (d: Date | string, zone = "UTC") => dateFmt(locale, { weekday: "long", day: "numeric", month: "long", timeZone: zone }).format(typeof d === "string" ? new Date(`${d}T12:00:00Z`) : d);
+  const shortDay = (d: Date, zone: string) => dateFmt(locale, { weekday: "short", timeZone: zone }).format(d);
   const dayOf = (d: Date) => localNow(d, tz).date;
   /** "Mon 09:00", or "09:00" on the reader's own day. */
   const mine = (d: Date) => `${dayOf(d) === dayOf(at) ? "" : `${shortDay(d, tz)} `}${clockIn(d, tz)}`;
@@ -141,7 +142,7 @@ function Today({ lang, market, w, dividend, terms, open, children }: TodayProps)
     );
   };
   const paid = (d: DividendDay) =>
-    d.kind === "cash" ? fill(dividend.cash, { v: new Intl.NumberFormat(locale, { style: "currency", currency: "VND", maximumFractionDigits: 0 }).format(d.amount) }) : fill(dividend[d.kind], { n: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(d.amount) });
+    d.kind === "cash" ? fill(dividend.cash, { v: numFmt(locale, { style: "currency", currency: "VND", maximumFractionDigits: 0 }).format(d.amount) }) : fill(dividend[d.kind], { n: numFmt(locale, { maximumFractionDigits: 1 }).format(d.amount) });
   const title = (m: Mark): ReactNode => {
     if (m.kind === "open") return fill(m.off ? w.opensLate : w.opens, { l: names(m.markets) });
     if (m.kind === "close") return fill(m.off ? w.closesEarly : w.closes, { l: names(m.markets) });
@@ -286,7 +287,7 @@ function Today({ lang, market, w, dividend, terms, open, children }: TodayProps)
           {ending.length > 0 && <p className="day-src">{fill(w.ends, { l: ending.map((x) => calTitle(t, { date: "", title: RELEASES[x].title, kind: "macro", importance: 2 })).join(", ") })}</p>}
         </section>
       )}
-      {kept && kept !== "failed" && <p className="sp-note">{fill(w.saved, { t: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: tz }).format(new Date(kept.d.at)) })}</p>}
+      {kept && kept !== "failed" && <p className="sp-note">{fill(w.saved, { t: dateFmt(locale, { dateStyle: "medium", timeStyle: "short", timeZone: tz }).format(new Date(kept.d.at)) })}</p>}
       {(today === "failed" || day === "failed") && <p className="sp-note" role="status">{w.failed}</p>}
       <Session id={id} at={at} tz={tz} day={dataOf(day)} got={got} w={w} lang={lang} mine={mine} wait={!day || !today} />
       {got && (

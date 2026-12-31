@@ -12,6 +12,7 @@ import { moodDetail } from "./calendar-labels";
 import { useLiveQuotes } from "./live";
 import { heatSession, heatTiles, SECTOR_SYMBOLS } from "@/lib/heatmap-view";
 import { type CurrentQuote } from "@/lib/quote-view";
+import { dateFmt } from "@/lib/intl";
 
 const SECTOR_KEYS: Record<string, MsgKey> = {
   XLK: "sector.tech", SMH: "sector.semis", XLC: "sector.comms", XLY: "sector.discretionary", XLF: "sector.financials", XLI: "sector.industrials",
@@ -32,7 +33,7 @@ export function SectorHeatmap({ sectors, live, onOpen }: { sectors?: Quote[]; li
   const tiles = heatTiles(live, sectors);
   if (!tiles.length) return null;
   const session = heatSession(live);
-  const day = session ? new Date(`${session}T12:00:00Z`).toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }) : "";
+  const day = session ? dateFmt(lang, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${session}T12:00:00Z`)) : "";
   return (
     <section className="card" aria-labelledby="heat-h">
       <h2 className="card-title" id="heat-h">

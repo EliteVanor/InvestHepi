@@ -5,6 +5,7 @@
 import { addDays } from "../markets";
 import { langInfo } from "../languages";
 import { foldText } from "./text";
+import { dateFmt, relFmt } from "../intl";
 
 /** A day page exists this far back and ahead; nothing is stored or planned further away. */
 export const DAYS_BACK = 60;
@@ -26,13 +27,13 @@ function namesIn(lang: string): Names {
   if (had) return had;
   const { locale } = langInfo(lang);
   const out: Names = { back: new Map(), week: new Map(), dates: [] };
-  const rel = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  const rel = relFmt(locale, { numeric: "auto" });
   for (const n of [-2, -1, 0, 1, 2]) {
     const word = squeeze(rel.format(n, "day"));
     if (!/\d/.test(word)) out.back.set(word, n);
   }
   for (const style of ["long", "short"] as const) {
-    const f = new Intl.DateTimeFormat(locale, { weekday: style, timeZone: "UTC" });
+    const f = dateFmt(locale, { weekday: style, timeZone: "UTC" });
     // Dec 20 2026 is a Sunday.
     for (let i = 0; i < 7; i++) {
       const word = squeeze(f.format(at(addDays("2026-12-20", i))));
@@ -43,8 +44,8 @@ function namesIn(lang: string): Names {
   if (lang === "zh") for (const [i, c] of [..."日一二三四五六"].entries()) out.week.set(`星期${c}`, i).set(`周${c}`, i).set(`礼拜${c}`, i);
   if (lang === "ja") for (const [i, c] of [..."日月火水木金土"].entries()) out.week.set(`${c}曜日`, i).set(`${c}曜`, i).delete(c);
   if (lang === "ko") for (const [i, c] of [..."일월화수목금토"].entries()) out.week.set(`${c}요일`, i).delete(c);
-  out.dates = (["long", "medium"] as const).flatMap((dateStyle) => [new Intl.DateTimeFormat(locale, { dateStyle, timeZone: "UTC" })]);
-  for (const month of ["long", "short"] as const) out.dates.push(new Intl.DateTimeFormat(locale, { month, day: "numeric", timeZone: "UTC" }));
+  out.dates = (["long", "medium"] as const).flatMap((dateStyle) => [dateFmt(locale, { dateStyle, timeZone: "UTC" })]);
+  for (const month of ["long", "short"] as const) out.dates.push(dateFmt(locale, { month, day: "numeric", timeZone: "UTC" }));
   kept.set(lang, out);
   return out;
 }

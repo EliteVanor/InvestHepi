@@ -1113,3 +1113,12 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 - `mailBefore` (`morning-mail.ts`) is the moment of the email before, over weekends and the holidays on which that email is skipped.
 - `holidays.ts`: Shanghai, Mumbai and Frankfurt 2027 are confirmed. When HOSE publishes Tet 2027 and KRX its 2027 list, compare the dates and take them out of `provisional`.
 - To see the pages on another day, start a local server with a small preload that replaces `Date`. Next.js copies the class's own functions, so `parse` and `UTC` must be defined on it and not only inherited.
+
+## Dec 29 2026: the front end on a slow phone (branch `V_58-slow-phone`)
+
+- `src/lib/intl.ts` is the one place that makes `Intl` writers (`dateFmt`, `numFmt`, `relFmt`, `listFmt`, `nameFmt`), next to `dates.ts` and `markets.ts`. `scripts/v19/intl-once.ts` fails on a new one elsewhere, also on `toLocaleString` and its like.
+- `nextRuns` in `timetable.ts` stops at the answer. Do not build whole days to show the next run.
+- `components/next-update.tsx` keeps the timetable out of the first load. Sources of data go in comments, not in data that the browser gets.
+- A part that is drawn only once the page is ready may read the clock in its first draw. An empty first draw moves the page.
+- A part that arrives late belongs in the place of the grey boxes, not above lines that are already on the screen.
+- `states.cjs slow` also makes the first visit of somebody signed in (`E2E_FAKE_AUTH=1`). Before V_58 only visitors were measured.

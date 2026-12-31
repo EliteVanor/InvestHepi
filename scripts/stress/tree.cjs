@@ -1,13 +1,14 @@
 /**
  * V_43: what a screen reader is told, for the five main flows, to be read by a person.
  *   NODE_PATH=$(npm root -g) node scripts/stress/tree.cjs http://localhost:3112 [folder] [lang]
- * Writes one text file per flow: every heading, control, name and state in reading order. It judges nothing: scan.cjs does that.
+ * Writes one text file per flow (into a new temporary folder when none is given, named in the first line): every heading, control, name and state in reading order. It judges nothing: scan.cjs does that.
  */
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
-const [base = "http://localhost:3112", out = ".", lang = "en"] = process.argv.slice(2);
+const [base = "http://localhost:3112", out = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "tree-")), lang = "en"] = process.argv.slice(2);
 if (!/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(base)) throw new Error("local builds only");
+console.log(`folder: ${out}`);
 const tree = (l) => l.ariaSnapshot();
 const FLOWS = {
   "1-front": async (p) => (await p.goto(base), await p.locator("#stories-h").waitFor({ timeout: 30000 }), await p.waitForTimeout(3000), await tree(p.locator("body"))),

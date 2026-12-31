@@ -6,6 +6,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { feeExample } from "@/lib/guide/fees";
 import type { LessonId } from "@/lib/guide/types";
 import { langInfo, type LangCode } from "@/lib/languages";
+import { numFmt } from "@/lib/intl";
 
 /** The index of lesson 1: one large company at 60% of it and four small ones at 10% each. */
 export const INDEX_EXAMPLE = [{ share: 60, move: 3 }, ...Array.from({ length: 4 }, () => ({ share: 10, move: -1 }))];
@@ -17,8 +18,8 @@ const vars = (o: Record<string, string | number>) => o as CSSProperties;
 
 export function LessonPicture({ id, labels, lang }: { id: LessonId; labels: string[]; lang: LangCode }) {
   const locale = langInfo(lang).locale;
-  const num = (x: number) => new Intl.NumberFormat(locale).format(x);
-  const move = (x: number) => new Intl.NumberFormat(locale, { style: "percent", signDisplay: "exceptZero", maximumFractionDigits: 1 }).format(x / 100).replace("-", "−");
+  const num = (x: number) => numFmt(locale).format(x);
+  const move = (x: number) => numFmt(locale, { style: "percent", signDisplay: "exceptZero", maximumFractionDigits: 1 }).format(x / 100).replace("-", "−");
   const bar = (value: number, label: string, tone = "", max = 100, text = num(value)) => (
     <div className={`pic-bar ${tone}`} style={vars({ "--h": value / max })}>
       <span className="pic-val">{text}</span>

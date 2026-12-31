@@ -5,6 +5,7 @@ import type { TermId } from "../terms/ids";
 import type { Levels } from "./levels";
 import type { Mark } from "./line";
 import type { AboutId, TodayWords } from "./words";
+import { dateFmt, numFmt } from "../intl";
 
 export type { AboutId } from "./words";
 /** The glossary's page for each. */
@@ -24,9 +25,9 @@ export function aboutOf(m: Mark): AboutId | null {
 const SAME = 0.05;
 export function levelLines(l: Levels, w: TodayWords, lang: LangCode): string[] {
   const { locale } = langInfo(lang);
-  const v = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: n >= 1000 ? 0 : 2 }).format(n);
-  const p = (from: number) => new Intl.NumberFormat(locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.abs(l.close / from - 1));
-  const day = (d: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
+  const v = (n: number) => numFmt(locale, { maximumFractionDigits: n >= 1000 ? 0 : 2 }).format(n);
+  const p = (from: number) => numFmt(locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.abs(l.close / from - 1));
+  const day = (d: string) => dateFmt(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
   const off = (from: number) => (l.close / from - 1) * 100;
   const out = [fillIn(w.close, { d: day(l.date), v: v(l.close) })];
   if (l.high) out.push(l.high.date === l.date ? w.top : fillIn(w.below, { p: p(l.high.value), v: v(l.high.value), d: day(l.high.date) }));

@@ -21,6 +21,7 @@ import { useOwnCalls } from "./own-calls";
 import { usePrefs } from "./prefs";
 import { Ring, arrow } from "./primitives";
 import { Marked, useMarks, useTermSheet, type OpenTerm } from "./terms";
+import { dateFmt } from "@/lib/intl";
 
 /** Markets a section's card covers, in order (interest sets: whichever parts exist). */
 const SECTION_MARKETS: Record<SectionId, SlotMarket[]> = {
@@ -148,7 +149,7 @@ export function PredictionsCard({ sets, section, onTicker, onTrack, translating,
 /** The latest run had no up-to-date price for a benchmark, so no prediction was made: say which and why. */
 function Unavailable({ u, tz }: { u: NonNullable<PredictionSet["unavailable"]>; tz: string }) {
   const { t, marketTime, lang } = usePrefs();
-  const day = (iso: string) => new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
+  const day = (iso: string) => dateFmt(lang, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
   const why = u.gaps
     .map((g) => (g.kind === "live" ? t("pred.noLive", { sym: symName(t, g.symbol) }) : g.kind === "close" ? t("pred.noClose", { sym: symName(t, g.symbol), day: day(g.date!) }) : t("pred.noPrice", { sym: symName(t, g.symbol) })))
     .join(" · ");
@@ -168,7 +169,7 @@ function Run({ run, tz, today, weekly, onTicker, stories, only, mine, onTerm }: 
   const past = gradesAt ? new Date(gradesAt).getTime() < Date.now() : false;
   const made = weekly ? t("pred.weekly") : t(run.phase === "pre" ? "pred.pre" : "pred.mid");
   const old = !weekly && run.date < today;
-  const dayFmt = new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  const dayFmt = dateFmt(lang, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
   return (
     <div className={`pred-run${old ? " old" : ""}`}>
       <div className="pred-meta">

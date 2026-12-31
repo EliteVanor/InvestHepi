@@ -14,6 +14,7 @@ import { oneStop } from "@/lib/one-stop";
 import { chartLabel, stepOf, type ChartSeries } from "@/lib/chart-words";
 import { ChartMore } from "./chart-more";
 import { PrefsProvider, usePrefs } from "./prefs";
+import { dateFmt, numFmt } from "@/lib/intl";
 
 type Got = { reply: LongReply; saved?: true } | "failed";
 
@@ -121,7 +122,7 @@ function View({ ask, lang, w, children }: PageProps) {
           ))}
         </fieldset>
       )}
-      {saved && <p className="sp-note">{fill(w.saved, { d: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(saved.reply.at)) })}</p>}
+      {saved && <p className="sp-note">{fill(w.saved, { d: dateFmt(locale, { dateStyle: "medium" }).format(new Date(saved.reply.at)) })}</p>}
       {(failed(at.i) || failed(at.beside)) && <p className="sp-note" role="status">{w.failed}</p>}
       {!view && !failed(at.i) && (
         <>
@@ -457,7 +458,7 @@ function Years({ rows, from, f, w }: { rows: Row[]; from: string; f: LongFormat;
 const MOST = 1e13;
 function Monthly({ rows, from, start, onStart, cash, real, f, lang, w }: { rows: Row[]; from: string; start: string | null; onStart: (s: string) => void; cash: string; /** Amounts are in today's money. */ real: boolean; f: LongFormat; lang: LangCode; w: LongWords }) {
   const { locale } = langInfo(lang);
-  const [text, setText] = useState(() => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(FIRST_AMOUNT[cash] ?? 100));
+  const [text, setText] = useState(() => numFmt(locale, { maximumFractionDigits: 0 }).format(FIRST_AMOUNT[cash] ?? 100));
   const [own, setOwn] = useState("");
   const [first, last] = [rows[0][0].slice(0, 7), rows.at(-1)![0].slice(0, 7)];
   // The first month of a series may begin on its last days; the next one is whole.
@@ -472,7 +473,7 @@ function Monthly({ rows, from, start, onStart, cash, real, f, lang, w }: { rows:
   const years = Array.from({ length: Number(last.slice(0, 4)) - Number(first.slice(0, 4)) + 1 }, (_, i) => String(Number(first.slice(0, 4)) + i));
   const months = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0")).filter((m) => `${at.slice(0, 4)}-${m}` >= first && `${at.slice(0, 4)}-${m}` <= last);
   const inYear = (y: string) => [`${y}${at.slice(4)}`, first, last].sort()[1]; // the same month, or the nearest one there is
-  const monthName = (m: string) => new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(new Date(`2026-${m}-15T12:00:00Z`));
+  const monthName = (m: string) => dateFmt(locale, { month: "long", timeZone: "UTC" }).format(new Date(`2026-${m}-15T12:00:00Z`));
   return (
     <section aria-labelledby="lg-plan" className="lg-plan">
       <h2 id="lg-plan">{w.plan}</h2>

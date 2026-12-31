@@ -9,6 +9,7 @@ import { Sparkline, fmtPct, fmtPrice } from "../primitives";
 import { isPercentQuote } from "@/lib/symbols";
 import { levelLabel, staleDayTag } from "@/lib/quote-view";
 import { symName } from "../labels";
+import { dateFmt } from "@/lib/intl";
 
 
 export interface StripRow {
@@ -179,7 +180,7 @@ function QuoteTag({ q }: { q: Quote }) {
   if (q.estimatedVia) return <span className="via" title={t("strip.est", { etf: q.estimatedVia })}>≈{q.estimatedVia}</span>;
   const date = staleDayTag(q, Date.now());
   if (date) {
-    const d = new Intl.DateTimeFormat(lang, { day: "numeric", month: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+    const d = dateFmt(lang, { day: "numeric", month: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
     return <span className="via" title={t("strip.closeOf", { date: d })}>{d}</span>;
   }
   return null;

@@ -170,7 +170,6 @@ export const en = {
   "story.done": "You're caught up.",
   "story.doneCount": "{n} stories from {m} outlets.",
   "story.doneUpdated": "Updated {time}.",
-  "story.doneNext": "Next update about {time}.",
   "report.open": "Report a problem",
   "story.more": "More",
   "story.less": "Less",

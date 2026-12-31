@@ -12,6 +12,7 @@ import { loadOutlets, OUTLET_DAYS } from "@/lib/outlets";
 import { pageLang } from "@/lib/page-lang";
 import { pageMeta } from "@/lib/page-meta";
 import { publicReading } from "@/lib/stories/page";
+import { dateFmt } from "@/lib/intl";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,7 @@ export default async function OutletsPage(props: Props) {
   const one = typeof o === "string" ? all?.find((x) => x.name === o) : undefined;
   if (o !== undefined && all && !one) notFound();
   const shown = all?.filter((x, i) => i < MOST || x.stories.length > 1) ?? [];
-  const date = new Intl.DateTimeFormat(langInfo(lang).locale, { month: "short", day: "numeric", timeZone: "UTC" });
+  const date = dateFmt(langInfo(lang).locale, { month: "short", day: "numeric", timeZone: "UTC" });
   return (
     <main className="legal story-page learn" lang={lang}>
       <nav className="sp-top" aria-label="InvestHepi">

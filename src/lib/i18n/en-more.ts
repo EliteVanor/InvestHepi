@@ -1,5 +1,6 @@
 /** English UI strings the first screen doesn't show (sheets, Ask AI, the quick check, emails): fetched with the first part that opens (`load.ts`), so they don't weigh on the front page. `scripts/v19/first-load.ts` fails when a first-screen file uses one. */
 export const enMore = {
+  "story.doneNext": "Next update about {time}.",
   "auth.signin": "Sign in with Google",
   "auth.title": "Sign in to make it yours",
   "auth.body": "Free. Follow your own stocks, get a personal AI briefing, track holdings, receive email alerts and ask the AI follow-up questions.",

@@ -2,7 +2,8 @@
  * V_41: every page in every state it can meet.
  *   NODE_PATH=$(npm root -g) node scripts/stress/states.cjs normal=http://localhost:3112 db=http://localhost:3113 ai=http://localhost:3115
  *   ... sweep=http://localhost:3112    every page in 8 languages, 320 px dark in the largest text and 1440 px light
- *   ... slow=http://localhost:3112     a phone four times slower on a slow network: when words appear, when a tap answers
+ *   ... slow=http://localhost:3112     a phone four times slower on a slow network: when words appear, when a tap answers, how long the page is blocked.
+ *                                      With E2E_FAKE_AUTH=1 on the server also the first visit of somebody signed in (V_58: the page moved by 0.39, and nobody had looked)
  * "offline" runs by itself after "normal": each page is opened once, then again without a network. "normal" is a server with accounts (AUTH_* set): only there is the front page kept.
  * Fails on a script error, a page wider than the screen, a word key on the screen, an empty page, something still loading after 12 s.
  */
@@ -94,8 +95,14 @@ async function look(p, name, errors) {
     console.log(`sweep: ${n} views`);
   }
   if (runs.slow) {
-    for (const path of ["/", "/long", "/today", "/stock/NVDA", "/learn"]) {
-      const c = await b.newContext({ ...devices["Pixel 5"], locale: "en-US" });
+    const as = { "x-test-user": `slow${Date.now()}@example.com` };
+    const signs = !!(await (await fetch(`${runs.slow}/api/me`, { headers: as })).json()).user;
+    if (!signs) console.log("slow: nobody can sign in here (E2E_FAKE_AUTH=1), so that visit is left out");
+    const visits = [...["/", "/long", "/today", "/stock/NVDA", "/learn"].map((path) => ({ path })), ...(signs ? [{ path: "/", who: " signed in" }] : [])];
+    const tries = new Map();
+    for (const visit of visits) {
+      const { path, who = "" } = visit;
+      const c = await b.newContext({ ...devices["Pixel 5"], locale: "en-US", ...(who && { extraHTTPHeaders: as }) });
       await local(c);
       const p = await c.newPage();
       const cdp = await c.newCDPSession(p);
@@ -120,15 +127,19 @@ async function look(p, name, errors) {
         await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
         return performance.now() - t;
       });
-      console.log(`slow ${path.padEnd(14)} first words ${Math.round(v.fcp)} ms, largest ${Math.round(v.lcp)} ms, blocked ${Math.round(v.long)} ms, shift ${v.shift.toFixed(3)}, tap ${tap == null ? "-" : Math.round(tap)} ms`);
-      if (v.lcp > 4000) bad.push(`slow ${path}: largest at ${Math.round(v.lcp)} ms`);
-      if (v.shift > 0.1) bad.push(`slow ${path}: layout moves by ${v.shift.toFixed(3)}`);
-      if (tap > 500) bad.push(`slow ${path}: a tap takes ${Math.round(tap)} ms`);
+      const n = (tries.get(visit) ?? 0) + 1;
+      tries.set(visit, n);
+      console.log(`slow ${(path + who).padEnd(14)} first words ${Math.round(v.fcp)} ms, largest ${Math.round(v.lcp)} ms, blocked ${Math.round(v.long)} ms, shift ${v.shift.toFixed(3)}, tap ${tap == null ? "-" : Math.round(tap)} ms`);
+      if (v.lcp > 4000) bad.push(`slow ${path}${who}: largest at ${Math.round(v.lcp)} ms`);
+      if (v.shift > 0.1) bad.push(`slow ${path}${who}: layout moves by ${v.shift.toFixed(3)}`);
+      if (tap > 500) bad.push(`slow ${path}${who}: a tap takes ${Math.round(tap)} ms`);
+      // A busy machine only ever adds to this one, so the best of three counts (V_58: 620 to 790 ms before, 90 to 370 after).
+      if (v.long > 400) n < 3 ? visits.push(visit) : bad.push(`slow ${path}${who}: blocked for ${Math.round(v.long)} ms, three times`);
       await c.close();
     }
   }
   console.log(`${bad.length} problems`);
-  for (const x of bad) console.log("  BAD", x);
+  for (const x of new Set(bad)) console.log("  BAD", x);
   await b.close();
   process.exit(bad.length ? 1 : 0);
 })();

@@ -13,6 +13,7 @@ import { publicReading } from "@/lib/stories/page";
 import { withMemo } from "@/lib/store";
 import { computeStats, loadCalls, SHARED_CALLS } from "@/lib/track";
 import { CATEGORIES, EARLY_CALLS, type Category } from "@/lib/track-view";
+import { dateFmt } from "@/lib/intl";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ export async function GET(req: Request) {
   if (d.rate == null || d.low == null || d.high == null) return Response.json({ error: "nothing graded" }, { status: 404 });
   const t = makeT(lang);
   const pct = (x: number | null) => (x == null ? "–" : `${Math.round(x * 100)}%`);
-  const date = new Intl.DateTimeFormat(langInfo(lang).locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date());
+  const date = dateFmt(langInfo(lang).locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date());
   const box = (big: string, label: string, small: string) => (
     <div style={{ display: "flex", flexDirection: "column", width: 510 }}>
       <div style={{ fontSize: 120, lineHeight: 1, letterSpacing: -4 }}>{big}</div>

@@ -25,6 +25,7 @@ import { emUsSeries, type EmSession } from "./eastmoney";
 import { finnhubQuote, isFinnhubSymbol, prevTradingDay, type FinnhubQuote } from "./finnhub";
 import { isStale } from "./quote-view";
 import { USER_AGENT } from "./user-agent";
+import { dateFmt } from "./intl";
 
 
 export type ChartRange = "1d" | "5d" | "1mo" | "6mo" | "1y";
@@ -172,7 +173,7 @@ async function nasdaqJson(path: string, classes: string[]): Promise<{ data: unkn
  */
 export function nyWallToUtc(sec: number): number {
   const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric", hour12: false })
+    dateFmt("en-US", { timeZone: "America/New_York", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric", hour12: false })
       .formatToParts(new Date(sec * 1000))
       .map((x) => [x.type, Number(x.value)]),
   );

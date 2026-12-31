@@ -53,13 +53,40 @@ The owner asked for rounds of 2.5 hours until Dec 30, 03:56 UTC. The goal is rev
 | V_55 | Dec 29 03:56 | Links, the backup workflow, all tests, first speed pass (done, below) |
 | V_56 | 06:26 | Do the tests catch mistakes? (done, below) |
 | V_57 | 08:56 | The turn of the year: every date, session, holiday, release and week from Dec 30 to Jan 5 in all time zones (done, below) |
-| V_58 | 11:26 | The front end on a slow phone: the jump of the front page, the blocked time of company pages, room in the first load |
+| V_58 | 11:26 | The front end on a slow phone: the jump of the front page, the blocked time of company pages, room in the first load (done, below) |
 | V_59 | 13:56 | The back end: cold answers per route, database commands, AI tokens, what a full outage costs |
 | V_60 | 16:26 | Are the numbers right? The same price on every screen, against a second source |
 | V_61 | 18:56 | Emails, share links and pictures in 8 languages |
 | V_62 | 21:26 | Security and privacy: sign-in, limits, headers, packages |
 | V_63 | 23:56 | What is redundant: styles, words, code, docs |
 | V_64 | Dec 30 02:26 | Everything once more, and one report (1.5 hours) |
+
+## V_58: the front end on a slow phone (Dec 29 2026)
+
+Measured in a browser slowed down four times, on a network of 1.6 Mbit/s, V_57 and the new build by turns on the same data (medians of three, three times).
+
+| | V_57 | V_58 |
+|---|---|---|
+| Front page: blocked | 622 to 752 ms | 95 to 200 ms |
+| `/stock/NVDA`: blocked | 523 to 786 ms | 252 to 346 ms |
+| First visit of somebody signed in: the page moves by | 0.388 | 0.032 |
+| Briefing without story cards, market strip late: the page moves by | 0.12 | 0.001 |
+| First load, of 160 kB | 159.8 kB | 157.6 kB |
+
+`/today`, `/long` and `/week` did not change beyond the noise. The first words come at the same time as before.
+
+- **Why the phone was busy:**
+  - The card with the predictions looked at the clock 5,250 times to say when the next ones come. It built 15 days for each of 10 markets and used one entry. It now stops at the answer.
+  - Each date and each number made its own `Intl` writer, which is slow to make. `src/lib/intl.ts` keeps them, and about 55 files use it.
+  - The price chart wrote every bar out in words again at each step of a finger.
+- **Why the page moved:** the note under V_54 named the wrong cause. Headlines that replace an old briefing move the page by 0.003. The causes were these:
+  - The mark "Market open" was drawn empty first and grew a line later. It hit the first visit of somebody signed in on a device.
+  - The market strip of a briefing without story cards came late, above lines that were already there. It now stands right above the briefing, and its place is kept.
+- **Room in the first load:** the web addresses behind the holiday tables went to every phone. They are comments now. The timetable comes later, with the one sentence that needs it.
+- **Left as it is:** when somebody chose Calm on another device, the choice arrives after the first picture and the page moves once by 0.08 (0.18 on a private copy without accounts when that answer takes 1.5 s).
+- **Tests:** `intl-once` (writers are kept, and the next run is the same as in the whole timetable for a year), `first-load` (no web addresses as data, no word that the first screen does not use), four walks that count and do not measure time, and in `states.cjs slow` a limit of 400 ms blocked (best of three) and a visit of somebody signed in. The new checks in `states.cjs` fail on V_57.
+- **Checked:** all 20 suites, types, both builds, 56 walks, a crawl of every link, page states with and without the database and the AI, 464 views in 8 languages, slow phone, keyboard, accessibility scan, contrast, strange addresses.
+- **Not checked:** a real old phone. All numbers are from a slowed browser.
 
 ## V_57: the turn of the year (Dec 29 2026)
 
@@ -71,7 +98,7 @@ Every exchange was walked through Dec 30 to Jan 5 in steps of five minutes, agai
   - The day page and the week page did not name that late opening. They do now, in 8 languages.
   - Oil, gold and currencies were asked every minute on the evening of Dec 31, when nothing trades. The evening belongs to the next day, so they rest from 17:00 New York on the eve of a closed day. They also start again on the evening of a holiday in midweek.
   - The model was told "next session tomorrow" after every close, also on Fridays and before holidays. It now gets the day and the date.
-  - After a holiday the followed stories in the 07:00 email went back one day (three on a Monday). They now go back to the last email: nine days after Tet.
+  - After a holiday the followed stories in the 07:00 email went back one day (three on a Monday). They now go back to the last email: eight days after Tet.
   - The long view called a year finished from Dec 28 on. It is "so far" until the year ends.
 - **The 2027 dates against the exchanges:** Shanghai (notice of Dec 23), Mumbai (notices of Dec 22) and Frankfurt (its calendar for 2027) match our table on every day and are no longer marked as expected. The same for the half days of Hong Kong and London on Dec 31. The notices were read in search results that quote them, since their sites are not open to this machine.
 - **Still expected, not confirmed:** Vietnam's Tet and later holidays, Seoul after Jan 4, London's half days in 2027, Tokyo on Sep 23, and the time (14:05) at which Paris closes on Dec 31.
@@ -119,7 +146,7 @@ Asked by the owner after the second check of the live site.
 - **Cost:** no AI request more. A translation has at most 7 titles more. First load 159.7 of 160 kB.
 - **The day's page:** a story explained in the morning keeps its explanation when a later briefing has only its headline.
 - **Checked:** `scripts/v19/fill.ts`, all suites, both builds, 51 walks, keyboard (0 findings), page states, 24 views with a pretend AI that writes one card. The walk about a 2.6% fall failed after the holidays because it kept the date of the last session: the walk is fixed, the page was right.
-- **Seen, not new:** when a stored briefing is over a day old, the front page moves by 0.31 while the headlines take its place on a slow phone (the same on V_53).
+- **Seen, not new:** when a stored briefing is over a day old, the front page moves by 0.31 while the headlines take its place on a slow phone (the same on V_53). *Corrected in V_58: the headlines were not the cause, see there.*
 - **Not solved:** wrong facts without a number. On Dec 26 a card called Finland "NATO-adjacent" (it has been a member since 2023), and one left out "allegedly".
 
 ## V_53: no card starts in the middle of a thought (Dec 26 2026)

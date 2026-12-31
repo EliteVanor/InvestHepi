@@ -41,6 +41,7 @@ import { weekPath } from "./week/path";
 import { weekData, type WeekData } from "./week/read";
 import { weekCalls, weekFormat, weekMoves, weekShort, weekTitle } from "./week/view";
 import { WEEK_WORDS } from "./week/words";
+import { dateFmt, numFmt } from "./intl";
 
 export type PriceOp = "above" | "below" | "pct_up" | "pct_down";
 
@@ -179,7 +180,7 @@ interface Ledger {
 
 function etClock(now = new Date()) {
   const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "numeric", hour12: false })
+    dateFmt("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "numeric", hour12: false })
       .formatToParts(now)
       .map((x) => [x.type, x.value]),
   );
@@ -237,7 +238,7 @@ export async function mailLang(): Promise<LangCode> {
 }
 
 const fmtPct = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(2)}%`;
-const fmtPx = (n: number) => (n >= 1000 ? n.toLocaleString("en-US", { maximumFractionDigits: 0 }) : n.toFixed(2));
+const fmtPx = (n: number) => (n >= 1000 ? numFmt("en-US", { maximumFractionDigits: 0 }).format(n) : n.toFixed(2));
 /** An ETF stand-in's price is never written as the symbol's level. */
 const shownPx = (q: CurrentQuote) => levelLabel(q, { fmt: fmtPx });
 
@@ -590,7 +591,7 @@ const section = (label: string, inner: string) =>
   `<div class="mu" style="margin:22px 0 6px;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#6e6e73">${escapeHtml(label)}</div>${inner}`;
 
 const fmtDay = (iso: string, lang: LangCode) =>
-  new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
+  dateFmt(langInfo(lang).locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
 const calWhen = (e: CalendarEvent, lang: LangCode) => `${fmtDay(e.date, lang)}${e.time ? ` · ${e.time}` : ""}`;
 
 const table = (rows: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">${rows}</table>`;
@@ -600,7 +601,7 @@ export function renderAlerts(events: AlertEvent[], t: T, lang: LangCode, now: Da
   const rows = events
     .map((e) => row(`<b style="font-weight:600">${escapeHtml(e.title)}</b>${e.detail ? `<br><span class="mu" style="color:#6e6e73;font-size:14px">${escapeHtml(e.detail)}</span>` : ""}`, "", e.tone))
     .join("");
-  const time = new Intl.DateTimeFormat(langInfo(lang).locale, { hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short" }).format(now);
+  const time = dateFmt(langInfo(lang).locale, { hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short" }).format(now);
   const html = shell({ lang, preheader: events.map((e) => e.title).join(" · "), title: t("mail.alertsTitle"), t, body: `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 8px">${escapeHtml(time)}</div>${table(rows)}` });
   const text = events.map((e) => `• ${e.title}${e.detail ? ` (${e.detail})` : ""}`).join("\n");
   return { subject, html, text };
@@ -613,9 +614,9 @@ const DIGEST_LABEL: Partial<Record<AlertKind, MsgKey>> = { price: "al.price", mo
 export function renderDigest(queued: PendingAlert[], t: T, lang: LangCode, now: Date, zone: string = NY) {
   const items = [...queued].sort((a, b) => a.at.localeCompare(b.at)); // in the order they fired
   const locale = langInfo(lang).locale;
-  const clock = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: zone });
-  const zoneName = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: "short" }).formatToParts(now).find((p) => p.type === "timeZoneName")?.value ?? "";
-  const dateStr = new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(now);
+  const clock = dateFmt(locale, { hour: "numeric", minute: "2-digit", timeZone: zone });
+  const zoneName = dateFmt(locale, { timeZone: zone, timeZoneName: "short" }).formatToParts(now).find((p) => p.type === "timeZoneName")?.value ?? "";
+  const dateStr = dateFmt(locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(now);
   const groups = DIGEST_ORDER.map((k) => ({ k, list: items.filter((e) => e.kind === k) })).filter((g) => g.list.length);
   const body =
     `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 8px">${escapeHtml(dateStr)}${zoneName ? ` · ${escapeHtml(zoneName)}` : ""}</div>` +
@@ -671,7 +672,7 @@ interface BriefingMailOpts {
 function briefingMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now: Date, zone: string) {
   if (o.calm) return calmMail(d, o, t, lang, now, zone);
   const a = d.analysis;
-  const dateStr = new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(now);
+  const dateStr = dateFmt(langInfo(lang).locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(now);
   const summary = `<ul style="margin:0;padding:0 0 0 18px">${a.summary.map((s) => `<li class="tx" style="margin:0 0 8px;font-size:15px;line-height:1.5">${escapeHtml(s)}</li>`).join("")}</ul>`;
   const calls = table(
     (o.calls ?? [])
@@ -726,7 +727,7 @@ const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 2) + "…" 
 /** The same email for a reader who chose Calm (V_37): the big picture and three stories, then the end. No prices, calls, mood or dates ahead. */
 function calmMail(d: Digest, o: BriefingMailOpts, t: T, lang: LangCode, now: Date, zone: string) {
   const a = d.analysis;
-  const date = new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(now);
+  const date = dateFmt(langInfo(lang).locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(now);
   const items = newsItemsOf(d).slice(0, CALM_STORIES);
   const small = (s: string) => `<div class="mu" style="margin-top:14px;font-size:13px;line-height:1.5;color:#6e6e73">${escapeHtml(s)}</div>`;
   const body = `<div class="mu" style="color:#6e6e73;font-size:14px;margin:-8px 0 14px">${escapeHtml(date)}</div>

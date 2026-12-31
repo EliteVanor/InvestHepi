@@ -31,6 +31,7 @@ import type { Settings } from "./types";
 import { activeUsers } from "./users";
 import { isZone } from "./zones";
 import { HANOI, minsOf, NY } from "./dates";
+import { dateFmt } from "./intl";
 
 export type MailKind = "interests" | MailSection;
 
@@ -66,7 +67,7 @@ export function mailZone(s: Partial<Settings>): string {
 /** Local date, weekday (0 = Sunday) and minute of the day in `zone`. */
 export function localClock(zone: string, now: Date): { date: string; weekday: number; mins: number } {
   const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short" })
+    dateFmt("en-US", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short" })
       .formatToParts(now)
       .map((x) => [x.type, x.value]),
   );
@@ -131,7 +132,7 @@ async function buildSubs(now = new Date()): Promise<Record<string, MailSub>> {
   return subs;
 }
 
-/** 07:00 of the morning before `date` that had this email: weekends and the days it is skipped for are none (V_57: after Tet, nine days). */
+/** 07:00 of the morning before `date` that had this email: weekends and the days it is skipped for are none (V_57: after Tet, eight days). */
 export const mailBefore = (date: string, zone: string, hz: string | null) => zonedToUtc(prevWeekday(date, hz ?? undefined), minsOf(MORNING_MAIL_AT), zone);
 
 /** What a story did since the email before, newest first, unless the reader has seen it on the page. */

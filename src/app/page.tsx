@@ -52,6 +52,7 @@ import { deviceZone } from "@/lib/zones";
 import { SubscribeButton } from "@/components/subscribe";
 import { symLabel } from "@/lib/symbols";
 import { SECTION_IDS, type CalendarEvent, type Digest, type Holding, type Interest, type SectionId, type Settings } from "@/lib/types";
+import { dateFmt } from "@/lib/intl";
 
 /* Everything that opens on demand (sheets, the command palette, Ask AI) loads when first needed, not with the
    first screen. Nothing renders until its code arrives (browser-only, so no server render). */
@@ -86,7 +87,8 @@ if (typeof window !== "undefined" && window.matchMedia("(min-width: 1280px)").ma
 const loadBelow = () => import("@/components/below");
 const Below = optionalPart(() => loadBelow().then((m) => m.Below), () => <div className="below-wait" aria-hidden="true" />, PartMissing);
 /** Only briefings from before the story cards have the strip on top (History). */
-const TopStrip = optionalPart(() => import("@/components/sections/strip").then((m) => m.MarketStrip));
+/** Above the text, so its place is kept until its code is here. As high as the strip at every width and text size. */
+const TopStrip = optionalPart(() => import("@/components/sections/strip").then((m) => m.MarketStrip), () => <div className="strip-wrap" style={{ height: 106 }} aria-hidden="true" />);
 const loadSince = () => import("@/components/since").then((m) => m.SinceLastVisit);
 const SinceLastVisit = optionalPart(loadSince);
 // It stands above the briefing, so its file must be here before the briefing is.
@@ -277,7 +279,7 @@ function App() {
   const dateStr = useMemo(() => {
     if (!ready) return "";
     const timeZone = tab === "vn" ? "Asia/Ho_Chi_Minh" : tab === "us" ? "America/New_York" : undefined;
-    return new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "long", month: "long", day: "numeric", timeZone }).format(new Date());
+    return dateFmt(langInfo(lang).locale, { weekday: "long", month: "long", day: "numeric", timeZone }).format(new Date());
   }, [ready, lang, tab]);
 
   /* ------------------------------------------------------- actions */
@@ -496,7 +498,6 @@ function App() {
             </div>
           </div>
 
-          {shown && !gated && !newsFirst && !calm && <TopStrip groups={strip.groups} macro={strip.macro} onOpen={openTicker} />}
           {isHome && !gated && !readOnly && (
             <button className="ss-bar" onClick={frame.search}>
               <IconSearch />
@@ -557,6 +558,8 @@ function App() {
             )
           ) : (
             <>
+              {/* Here it takes the place of the grey boxes; above the lines that were already there it pushed them down (V_58). */}
+              {!newsFirst && !calm && <TopStrip groups={strip.groups} macro={strip.macro} onOpen={openTicker} />}
               {interestsDigest && !calm && (
                 <div style={{ display: isHome && !oldDigest ? undefined : "none" }}>
                   <SinceLastVisit digest={interestsDigest} calls={callsOf(preds.interests ?? [])} quotes={interestsLive} newCount={interestsNew} onTicker={openTicker} />

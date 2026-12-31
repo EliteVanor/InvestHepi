@@ -2,6 +2,7 @@
 import { langInfo, type LangCode } from "../languages";
 import { falls, growth, inMoney, shift, since, type Fall, type Row } from "./math";
 import { LONG, PERIODS, unpack, type LongId, type LongReply, type Period } from "./series";
+import { dateFmt, nameFmt, numFmt } from "../intl";
 
 /** Dividends put back in: each month's twelfth of the yearly dividend buys more at that month's value. The last known one stands for the newest months. */
 export function withDividends(rows: Row[], div: (number | null)[]): Row[] {
@@ -70,17 +71,17 @@ export interface LongFormat {
 export function longFormat(lang: LangCode, id: LongId, cash: string): LongFormat {
   const { locale } = langInfo(lang);
   const at = (d: string) => new Date(`${d}T12:00:00Z`);
-  const fine = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
-  const byMonth = new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" });
-  const pct = (n: number, digits: number, sign: boolean) => new Intl.NumberFormat(locale, { style: "percent", minimumFractionDigits: digits, maximumFractionDigits: digits, ...(sign ? { signDisplay: "exceptZero" as const } : {}) }).format(n / 100).replace(/^-/, "−");
-  const unit = (n: number, u: "week" | "month" | "year") => new Intl.NumberFormat(locale, { style: "unit", unit: u, unitDisplay: "long" }).format(n);
-  const money = new Intl.NumberFormat(locale, { style: "currency", currency: cash, currencyDisplay: "narrowSymbol", minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  const fine = dateFmt(locale, { dateStyle: "medium", timeZone: "UTC" });
+  const byMonth = dateFmt(locale, { month: "short", year: "numeric", timeZone: "UTC" });
+  const pct = (n: number, digits: number, sign: boolean) => numFmt(locale, { style: "percent", minimumFractionDigits: digits, maximumFractionDigits: digits, ...(sign ? { signDisplay: "exceptZero" as const } : {}) }).format(n / 100).replace(/^-/, "−");
+  const unit = (n: number, u: "week" | "month" | "year") => numFmt(locale, { style: "unit", unit: u, unitDisplay: "long" }).format(n);
+  const money = numFmt(locale, { style: "currency", currency: cash, currencyDisplay: "narrowSymbol", minimumFractionDigits: 0, maximumFractionDigits: 0 });
   return {
     date: (d) => (LONG[id].every === "month" ? byMonth : fine).format(at(d)),
     month: (d) => byMonth.format(at(d)),
     pct: (n, digits = Math.abs(n) < 10 ? 1 : 0) => pct(n, digits, false),
     signed: (n, digits = Math.abs(n) < 10 ? 1 : 0) => pct(n, digits, true),
-    value: (n) => new Intl.NumberFormat(locale, { maximumFractionDigits: n >= 1000 ? 0 : 2 }).format(n),
+    value: (n) => numFmt(locale, { maximumFractionDigits: n >= 1000 ? 0 : 2 }).format(n),
     cash: (n) => money.format(Math.round(n)),
     span: (a, b) => {
       const m = monthsBetween(a, b);
@@ -90,4 +91,4 @@ export function longFormat(lang: LangCode, id: LongId, cash: string): LongFormat
     },
   };
 }
-export const moneyName = (code: string, lang: LangCode) => new Intl.DisplayNames(langInfo(lang).locale, { type: "currency" }).of(code) ?? code;
+export const moneyName = (code: string, lang: LangCode) => nameFmt(langInfo(lang).locale, { type: "currency" }).of(code) ?? code;

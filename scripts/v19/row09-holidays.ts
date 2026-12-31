@@ -50,11 +50,14 @@ globalThis.fetch = (async (input: string | URL | Request) => {
 
   /* ---------------- the table: every exchange has 2026 and 2027, dates are weekdays, early closes are inside the session */
   const counts: string[] = [];
+  const written = await fs.readFile("src/lib/holidays.ts", "utf8");
+  /** One year of one exchange, as written in the file. */
+  const blockOf = (cal: string, y: number) => written.split(`\n  ${cal}: {`)[1].split("\n  },")[0].split(`\n    ${y}: {`)[1].split("\n    },")[0];
   for (const [cal, years] of Object.entries(H.HOLIDAYS)) {
     for (const y of [2026, 2027]) {
       const t = years[y];
       assert.ok(t, `${cal} ${y}`);
-      assert.ok(t.src.length > 0, `${cal} ${y} has sources`);
+      assert.match(blockOf(cal, y), /\n +\/\/ src: https:\/\//, `${cal} ${y} names its source`);
       for (const d of [...t.closed, ...Object.keys(t.early)]) {
         assert.ok(d.startsWith(String(y)), `${cal} ${d} is in ${y}`);
         assert.ok(!MK.isWeekend(d), `${cal} ${d} is a weekday (weekends are never listed)`);

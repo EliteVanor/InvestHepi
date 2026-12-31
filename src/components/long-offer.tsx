@@ -7,6 +7,7 @@ import { longOf, longPath } from "@/lib/long/series";
 import type { Quote } from "@/lib/types";
 import { usePrefs } from "./prefs";
 import { symLabel } from "./primitives";
+import { numFmt } from "@/lib/intl";
 
 export function LongOffer({ quote }: { quote: Quote }) {
   const { t, lang } = usePrefs();
@@ -15,7 +16,7 @@ export function LongOffer({ quote }: { quote: Quote }) {
   return (
     <p className="card long-offer">
       <a href={longPath({ i, lang })}>
-        <b>{localName(quote.symbol, symLabel(quote.symbol), lang)}</b>: {t("long.offer", { p: new Intl.NumberFormat(langInfo(lang).locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.abs(quote.changePct) / 100) })} ›
+        <b>{localName(quote.symbol, symLabel(quote.symbol), lang)}</b>: {t("long.offer", { p: numFmt(langInfo(lang).locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.abs(quote.changePct) / 100) })} ›
       </a>
     </p>
   );

@@ -10,6 +10,7 @@ import { usePrefs } from "../prefs";
 import { calNotes, calTitle, calWhen } from "../calendar-labels";
 import { dayIn } from "@/lib/dates";
 import { loadOr } from "../on-demand";
+import { dateFmt } from "@/lib/intl";
 
 /** Its own file: the first screen is up before anyone reads down here. If it can't be fetched, the calendar shows without it. */
 const Closures = dynamic(() => loadOr<{ timeZone: string; today: string }>(() => import("./closures").then((m) => m.Closures), () => null), { ssr: false });
@@ -27,7 +28,7 @@ export function UpNext({ events, notes, timeZone = "America/New_York", section }
     for (const e of events.slice(0, 24)) m.set(e.date, [...(m.get(e.date) ?? []), e]);
     return [...m.entries()];
   }, [events]);
-  const fmt = new Intl.DateTimeFormat(langInfo(lang).locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  const fmt = dateFmt(langInfo(lang).locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
   return (
     <section className="card" aria-labelledby="cal-h">
       <h2 className="card-title" id="cal-h">

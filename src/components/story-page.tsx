@@ -13,12 +13,13 @@ import { IconCheck, IconCopy, IconShare } from "./Icons";
 import { useChosenLang } from "./chosen-lang";
 import { shareText } from "./share";
 import { cachedConcept, loadConcept, type ConceptView } from "./story-links";
+import { dateFmt } from "@/lib/intl";
 
 /** "Dec 21, 2:40 PM": UTC in the server's HTML, the reader's own clock once the page runs. `text`: a sentence with {time}. */
 export function LocalTime({ at, lang, text }: { at: string; lang: LangCode; text?: string }) {
   const [local, setLocal] = useState(false);
   useEffect(() => setLocal(true), []);
-  const s = new Intl.DateTimeFormat(langInfo(lang).locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", ...(local ? {} : { timeZone: "UTC" }) }).format(new Date(at)) + (local ? "" : " UTC");
+  const s = dateFmt(langInfo(lang).locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", ...(local ? {} : { timeZone: "UTC" }) }).format(new Date(at)) + (local ? "" : " UTC");
   return <time dateTime={at}>{text ? text.replace("{time}", s) : s}</time>;
 }
 

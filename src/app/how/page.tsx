@@ -15,6 +15,7 @@ import { storeDown } from "@/lib/store";
 import { allFixes, publicReading } from "@/lib/stories/page";
 import { PAST_EVENTS } from "@/lib/stories/past";
 import { EARLY_CALLS } from "@/lib/track-view";
+import { dateFmt, numFmt } from "@/lib/intl";
 
 export const dynamic = "force-dynamic";
 
@@ -37,8 +38,8 @@ export default async function HowPage(props: Props) {
   const now = Date.now();
   const [rows, fixes] = open ? await Promise.all([callRecord(now), allFixes(now).catch(() => null)]) : [null, null];
   const down = open && (rows === null || !!storeDown());
-  const pct = (x: number) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(x);
-  const month = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${JOINS_READ.month}-15`));
+  const pct = (x: number) => numFmt(locale, { style: "percent", maximumFractionDigits: 0 }).format(x);
+  const month = dateFmt(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${JOINS_READ.month}-15`));
   return (
     <main className="legal story-page learn" lang={lang}>
       {open && <KeepPage />}
@@ -86,7 +87,7 @@ export default async function HowPage(props: Props) {
           ) : (
             <p>{w.noCalls}</p>
           )}
-          <p className="legal-updated">{fillIn(w.asOf, { date: new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(now)) })}</p>
+          <p className="legal-updated">{fillIn(w.asOf, { date: dateFmt(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(now)) })}</p>
         </>
       )}
       <p>{fillIn(w.joins, { n: JOINS_READ.n, bad: JOINS_READ.bad, month })}</p>

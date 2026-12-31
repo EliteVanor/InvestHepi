@@ -7,13 +7,12 @@ import { usePrefs } from "../prefs";
 
 export function StatusPill({ market = "us" }: { market?: "us" | "vn" }) {
   const { t } = usePrefs();
-  const [now, setNow] = useState<Date | null>(null);
+  // Drawn only once the page is ready, never on the server: an empty first draw grew a line later and pushed the page down (V_58).
+  const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    setNow(new Date());
     const id = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(id);
   }, []);
-  if (!now) return <span className="status-pill">&nbsp;</span>;
   const { phase, secs } = market === "vn" ? vnMarketClock(now) : marketClock(now);
   const label = phase === "break" ? t("mkt.break") : phase === "open" ? t("mkt.open") : phase === "pre" ? t("mkt.pre") : phase === "after" ? t("mkt.after") : t("mkt.closed");
   const sub = phase === "open" && market === "vn" && secs > 0 && new Date(now.getTime() + 7 * 3600_000).getUTCHours() < 12 ? t("mkt.breakIn", { t: fmtDuration(secs) }) : phase === "open" ? t("mkt.closesIn", { t: fmtDuration(secs) }) : t("mkt.opensIn", { t: fmtDuration(secs) });

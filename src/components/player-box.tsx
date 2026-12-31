@@ -12,6 +12,7 @@ import { canSpeak, sayPart } from "@/lib/speak";
 import { storyDomId } from "@/lib/stories/view";
 import { IconArrow, IconX } from "./Icons";
 import { lsGet, lsSet } from "./ls";
+import { numFmt } from "@/lib/intl";
 
 const SPEEDS = [0.8, 1, 1.2, 1.5];
 const TIMERS = [0, 10, 20, 30];
@@ -167,7 +168,7 @@ export function PlayerBox({ items, t, lang, here, onJump, onClose }: { items: Pl
               >
                 {SPEEDS.map((s) => (
                   <option key={s} value={s}>
-                    {new Intl.NumberFormat(lang).format(s)}×
+                    {numFmt(lang).format(s)}×
                   </option>
                 ))}
               </select>

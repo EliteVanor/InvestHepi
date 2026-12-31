@@ -20,6 +20,7 @@ import { Closures } from "./sections/closures";
 import { TermLink, useTermSheet } from "./terms";
 import { dataOf, useAsk } from "./use-ask";
 import { useMinute } from "./use-minute";
+import { nameFmt } from "@/lib/intl";
 
 const AGAIN_MS = 5 * 60_000;
 /** Headlines before "More headlines"; Full shows them all. */
@@ -250,7 +251,7 @@ function HomeHeadlines({ day, first: some }: { day: HomeDay; first?: number }) {
         <p className="day-src">{t(day.news ? "home.quiet" : "home.noNews")}</p>
       ) : (
         <>
-          {theirs.split("-")[0] !== lang && <p className="day-src">{t("home.inLang", { language: new Intl.DisplayNames([langInfo(lang).locale], { type: "language" }).of(theirs) ?? theirs })}</p>}
+          {theirs.split("-")[0] !== lang && <p className="day-src">{t("home.inLang", { language: nameFmt([langInfo(lang).locale], { type: "language" }).of(theirs) ?? theirs })}</p>}
           {list(news.slice(0, first))}
           {news.length > first && (
             <details className="day-fold">

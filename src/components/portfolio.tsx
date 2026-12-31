@@ -17,6 +17,7 @@ import { type Technicals } from "@/lib/technicals";
 import { useLiveQuotes } from "./live";
 import { StockLink } from "./stock-link";
 import { useToast } from "./toast";
+import { numFmt } from "@/lib/intl";
 
 type SortKey = "symbol" | "price" | "day" | "d5" | "m1" | "rsi" | "vs50" | "range" | "call";
 
@@ -139,7 +140,7 @@ export function Watchlist({ symbols, quotes, technicals, outlook, onOpen }: { sy
 }
 
 const money = (n: number, currency: string, locale: string, sign = false) =>
-  `${sign && n > 0 ? "+" : ""}${new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: Math.abs(n) >= 1000 || currency === "VND" ? 0 : 2 }).format(n)}`;
+  `${sign && n > 0 ? "+" : ""}${numFmt(locale, { style: "currency", currency, maximumFractionDigits: Math.abs(n) >= 1000 || currency === "VND" ? 0 : 2 }).format(n)}`;
 
 export function PortfolioCard({ holdings, onEdit, onOpen }: { holdings: Holding[]; onEdit: () => void; onOpen: (s: string) => void }) {
   const { t, lang } = usePrefs();

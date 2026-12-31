@@ -11,6 +11,7 @@ import { langInfo, type LangCode } from "./languages";
 import type { TermId } from "./terms/ids";
 import { nextFtseStep } from "./vn-events";
 import { oneStop } from "./one-stop";
+import { dateFmt, listFmt, numFmt } from "./intl";
 
 export const DAYS_SHOWN = 20;
 /** Troy ounces in one tael (lượng, 37.5 g). */
@@ -83,18 +84,18 @@ export function dayWords(t: T, lang: LangCode) {
   const locale = langInfo(lang).locale;
   const compact = (n: number, digits: number) => {
     // Vietnamese says "13.850 tỷ", not "13,85 nghìn tỷ".
-    if (lang === "vi" && n >= 1e12) return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0, maximumSignificantDigits: 4 }).format(n / 1e9)} tỷ`;
-    return new Intl.NumberFormat(locale, { notation: "compact", compactDisplay: "long", maximumSignificantDigits: digits }).format(n);
+    if (lang === "vi" && n >= 1e12) return `${numFmt(locale, { maximumFractionDigits: 0, maximumSignificantDigits: 4 }).format(n / 1e9)} tỷ`;
+    return numFmt(locale, { notation: "compact", compactDisplay: "long", maximumSignificantDigits: digits }).format(n);
   };
   return {
     dong: (n: number, digits = 3) => t("vd.dong", { n: compact(Math.abs(n), digits) }),
     short: (n: number) => compact(Math.abs(n), 3),
-    rate: (n: number) => t("vd.dongs", { n: new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(n) }),
-    index: (n: number) => new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n),
-    pct: (n: number, digits = 0) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: digits }).format(Math.abs(n) / 100),
-    move: (n: number) => new Intl.NumberFormat(locale, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" }).format(n / 100).replace(/^-/, "\u2212"),
-    day: (d: string) => new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(d + "T12:00:00Z")),
-    list: (l: string[]) => new Intl.ListFormat(locale, { type: "unit", style: "short" }).format(l),
+    rate: (n: number) => t("vd.dongs", { n: numFmt(locale, { maximumFractionDigits: 0 }).format(n) }),
+    index: (n: number) => numFmt(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n),
+    pct: (n: number, digits = 0) => numFmt(locale, { style: "percent", maximumFractionDigits: digits }).format(Math.abs(n) / 100),
+    move: (n: number) => numFmt(locale, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" }).format(n / 100).replace(/^-/, "\u2212"),
+    day: (d: string) => dateFmt(locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(d + "T12:00:00Z")),
+    list: (l: string[]) => listFmt(locale, { type: "unit", style: "short" }).format(l),
   };
 }
 

@@ -19,6 +19,7 @@ import { LiveChart, type ChartReply } from "../LiveChart";
 import { showsLevel, windowChange, type CurrentQuote } from "@/lib/quote-view";
 import { Ring, Sheet, arrow, fmtPct, fmtPrice, symLabel } from "../primitives";
 import { safeHttpUrl } from "@/lib/safe-url";
+import { numFmt } from "@/lib/intl";
 
 /* ---------------------------------------------------------------- Ticker */
 
@@ -69,7 +70,7 @@ export function TickerSheet({ symbol, quote, digests, calls = [], onClose, onAle
   const chg1m = cq ? cq.changes?.["1mo"] ?? null : quote?.history ? windowChange(quote.history, quote.price, "1mo") : null;
   // An ETF stand-in's levels are the ETF's: no day range, 52-week range or level alerts for the symbol (Q5).
   const levels = cq ? showsLevel(cq) : quote ? showsLevel(quote) : true;
-  const fmtVol = (v?: number) => (v == null ? "–" : new Intl.NumberFormat(langInfo(lang).locale, { notation: "compact", maximumFractionDigits: 1 }).format(v));
+  const fmtVol = (v?: number) => (v == null ? "–" : numFmt(langInfo(lang).locale, { notation: "compact", maximumFractionDigits: 1 }).format(v));
 
   const quickAlert = async (op: "above" | "below") => {
     if (!price) return;

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { afterFees, FEE_EXAMPLE } from "@/lib/guide/fees";
 import type { Guide } from "@/lib/guide/types";
 import { langInfo, type LangCode } from "@/lib/languages";
+import { numFmt } from "@/lib/intl";
 
 const LIMITS = { amount: [0, 1e15], growth: [-50, 50], fee: [0, 20], years: [1, 60] } as const;
 type Field = keyof typeof LIMITS;
@@ -24,8 +25,8 @@ export function readNumber(text: string, thousands = true): number {
 
 export function FeeCalc({ words, lang }: { words: Guide["start"]["calc"]; lang: LangCode }) {
   const locale = langInfo(lang).locale;
-  const num = (x: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(x);
-  const dec = (x: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(x);
+  const num = (x: number) => numFmt(locale, { maximumFractionDigits: 0 }).format(x);
+  const dec = (x: number) => numFmt(locale, { maximumFractionDigits: 2 }).format(x);
   const [v, setV] = useState<Record<Field, string>>({ amount: num(FEE_EXAMPLE.amount), growth: dec(FEE_EXAMPLE.growth), fee: dec(FEE_EXAMPLE.high), years: String(FEE_EXAMPLE.years) });
   const read = (f: Field) => {
     const n = readNumber(v[f], f === "amount");

@@ -31,6 +31,7 @@ import { dayItems, playWords } from "@/lib/play-queue";
 import { storyDomId } from "@/lib/stories/view";
 import { PAGE_WORDS } from "@/lib/stories/page-words";
 import type { TermId } from "@/lib/terms/ids";
+import { dateFmt } from "@/lib/intl";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -52,7 +53,7 @@ async function open({ params, searchParams }: Props) {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { section, date, lang } = await open(props);
   if (!section) {
-    const title = new Intl.DateTimeFormat(langInfo(lang).locale, { dateStyle: "full", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+    const title = dateFmt(langInfo(lang).locale, { dateStyle: "full", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
     const d = await oldDay(date!, lang);
     return { ...pageMeta({ lang, at: (l) => dayPath(date!, l), title, description: DAY_WORDS[lang].meta.replace("{d}", title) }), ...(d?.said.length ? {} : { robots: { index: false } }) };
   }

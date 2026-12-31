@@ -12,6 +12,7 @@ import { symLabel } from "../symbols";
 import { technicalsAsText, type Technicals } from "../technicals";
 import type { CalendarEvent, Interest, NewsItem, Quote } from "../types";
 import { HEADLINES_ARE_DATA, VN_RULES } from "./prompt";
+import { dateFmt } from "../intl";
 
 const Direction = z.enum(["up", "down", "flat"]);
 
@@ -119,7 +120,7 @@ export interface PredictInput {
 }
 
 const hhmm = (mins: number) => `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
-const dayName = (iso: string) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+const dayName = (iso: string) => dateFmt("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
 const f = (n: number) => (Number.isFinite(n) ? `${n >= 0 ? "+" : ""}${n.toFixed(1)}%` : "n/a");
 
 export { lastFinishedSession } from "../markets";

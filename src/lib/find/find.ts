@@ -21,6 +21,7 @@ import { daysTyped } from "./days";
 import { dateEntries, pageEntries, wordEntries, type Entry } from "./lists";
 import { EXACT, farthest, foldText, hasWords, lettersOff, NAMED, OFF_BY_ONE, oneOff, scoreNames } from "./text";
 import { KINDS, MOST_TYPED, type Ask, type Found, type Group, type Kind, type Row } from "./types";
+import { dateFmt } from "../intl";
 
 const MOST: Record<Kind, number> = { day: 2, word: 4, company: 8, page: 3, calendar: 4, story: 8, headline: 10 };
 /** A story card can be opened by itself for three days; later its day page has it. */
@@ -101,7 +102,7 @@ export async function find(ask: Ask, now = new Date()): Promise<Found> {
   // One title once: the sections write about the same event, and a story keeps its title for days. The best match (the newest) stays.
   const told = new Set<string>();
   const once = best(inStories, inStories.length).filter(({ x }) => !told.has(x.title) && told.add(x.title));
-  const full = new Intl.DateTimeFormat(langInfo(lang).locale, { dateStyle: "full", timeZone: "UTC" });
+  const full = dateFmt(langInfo(lang).locale, { dateStyle: "full", timeZone: "UTC" });
   // The next dates first, then the last one that has been.
   const coming = best(inDates, inDates.length).sort((a, b) => Number(b.score >= NAMED) - Number(a.score >= NAMED) || Number(a.x.date! < today) - Number(b.x.date! < today) || (a.x.date! < today ? b.x.date!.localeCompare(a.x.date!) : a.x.date!.localeCompare(b.x.date!)));
   const ranked: Record<Kind, { rows: Row[]; score: number }> = {

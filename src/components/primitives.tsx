@@ -6,6 +6,7 @@ import type { Direction } from "@/lib/types";
 import { IconX } from "./Icons";
 import { cameFrom, openOverlay } from "./overlay";
 import { usePrefs } from "./prefs";
+import { numFmt } from "@/lib/intl";
 
 /**
  * Bottom sheet on phones, centered panel on desktop. Esc and scrim click close it. The header (title,
@@ -148,8 +149,8 @@ export { symLabel } from "@/lib/symbols";
  */
 export function fmtPrice(n: number, digits?: number) {
   if (typeof n !== "number" || !Number.isFinite(n)) return "–";
-  if (digits != null) return n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
-  if (Math.abs(n) >= 1000) return n.toLocaleString("en-US", Number.isInteger(n) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (digits != null) return numFmt("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+  if (Math.abs(n) >= 1000) return numFmt("en-US", Number.isInteger(n) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
   return n.toFixed(2);
 }
 
