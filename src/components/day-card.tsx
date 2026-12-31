@@ -1,19 +1,18 @@
 "use client";
 
 /** V_35: "Today in Vietnam" and "Today in the US": the numbers that move a reader's own money, each as a sentence with its date and source. */
-import { useEffect, useState } from "react";
-import { slower } from "@/lib/saver";
+import { useEffect } from "react";
 import { usLines, usMissing, type UsDay } from "@/lib/us-day-lines";
 import { dayLines, dayMissing, type DayLine, type VnDay } from "@/lib/vn-day-lines";
 import type { T } from "@/lib/i18n/core";
 import type { LangCode } from "@/lib/languages";
 import type { DayWords } from "@/lib/play-queue";
 import { storyDomId } from "@/lib/stories/view";
-import { noAnswer, saveDay, savedDay } from "@/lib/offline";
 import { IconFlag } from "./Icons";
 import { usePrefs } from "./prefs";
 import { SmallChart } from "./small-chart";
 import { TermLink, useTermSheet, type OpenTerm } from "./terms";
+import { dataOf, useAsk } from "./use-ask";
 
 /** The lines everybody sees; the others wait behind one tap, so the news stays near the top of a phone. */
 const FOLDED = new Set(["sectors", "ftse", "jobless"]);
@@ -29,32 +28,11 @@ const MARKETS = {
 const WHOLE = 2;
 
 export function DayCard({ market, short = false, onLines }: { market: keyof typeof MARKETS; short?: boolean; onLines?: (d: DayWords | null) => void }) {
-  const { t, lang, api, marketTime, reading } = usePrefs();
+  const { t, lang, marketTime, reading } = usePrefs();
   const full = reading === "full";
-  const [day, setDay] = useState<Day | "failed" | null>(null);
+  const got = useAsk<Day>(`/api/day?market=${market}`, market, AGAIN_MS);
+  const day = got === "failed" ? got : dataOf(got);
   const [openTerm, termSheet] = useTermSheet();
-  useEffect(() => {
-    let live = true;
-    const load = () =>
-      api<Day>(`/api/day?market=${market}`).then(
-        (d) => {
-          if (!live) return;
-          setDay(d);
-          void saveDay(market, d);
-        },
-        async (e) => {
-          // No network: the last numbers this device got, each with its own date.
-          const saved = noAnswer(e) ? await savedDay<Day>(market) : null;
-          if (live) setDay((had) => (had && had !== "failed" ? had : (saved ?? "failed")));
-        },
-      );
-    void load();
-    const timer = setInterval(() => document.visibilityState === "visible" && void load(), slower(AGAIN_MS));
-    return () => {
-      live = false;
-      clearInterval(timer);
-    };
-  }, [api, market]);
   // The player reads these lines too.
   useEffect(() => {
     onLines?.(day && day !== "failed" ? { title: t(MARKETS[market].title), lines: MARKETS[market].view(day, t, lang).lines } : null);

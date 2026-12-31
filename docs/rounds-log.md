@@ -44,6 +44,37 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **What earns no place on the front page?** Nothing was removed. The lines above the news (lessons, reading mode) each close with one tap and stay closed. The week gets no block there: one line at the weekend, when no market is open.
 - **Question looked up:** is there proof that a digest that ends, or a weekly one, helps people who avoid the news? No study was found, only opinions from the trade. On looking at prices less often: early experiments found that people who look often take less risk, and later ones did not always repeat it ([review of failed repeats](https://www.cambridge.org/core/product/5DCAF0528D2344B78EC9A0BE83681384/core-reader), seen in a search summary). So the page says "this is the week, and here it ends". It does not say that reading weekly makes anybody a better investor.
 
+## Check rounds, Dec 29 to 30 2026 (V_55 to V_64)
+
+The owner asked for rounds of 2.5 hours until Dec 30, 03:56 UTC. The goal is review and inspection, better tests and speed. No new features. Each round takes one area, tries to break it, fixes what it finds with a test, runs every check and logs the result here. A round that finds nothing says so and ends early.
+
+| Round | Start (UTC) | Area |
+|---|---|---|
+| V_55 | Dec 29 03:56 | Links, the backup workflow, all tests, first speed pass (done, below) |
+| V_56 | 06:26 | Do the tests catch mistakes? Break the code on purpose in the parts that matter most; add what is missing, remove tests that repeat others |
+| V_57 | 08:56 | The turn of the year: every date, session, holiday, release and week from Dec 30 to Jan 5 in all time zones |
+| V_58 | 11:26 | The front end on a slow phone: the jump of the front page, the blocked time of company pages, room in the first load |
+| V_59 | 13:56 | The back end: cold answers per route, database commands, AI tokens, what a full outage costs |
+| V_60 | 16:26 | Are the numbers right? The same price on every screen, against a second source |
+| V_61 | 18:56 | Emails, share links and pictures in 8 languages |
+| V_62 | 21:26 | Security and privacy: sign-in, limits, headers, packages |
+| V_63 | 23:56 | What is redundant: styles, words, code, docs |
+| V_64 | Dec 30 02:26 | Everything once more, and one report (1.5 hours) |
+
+## V_55: check and tune (Dec 29 2026)
+
+Asked by the owner: check every link, tailor and run all tests, look at speed and at what is redundant. No new features.
+
+- **Links.** No link leads to GitHub or another deployment by mistake: 16 live pages and 464 local addresses were read. A test now fails on such an address, and `crawl.cjs` marks it. **Found:** "Source" under a similar past event opened a screen of raw data for 50 of the 80 events. It now says the name of the source; a readable page is still a link.
+- **"Scheduler backup" failed since Dec 26** because the database refuses, and every slot of the day was called late. The tick now answers `storeDown`. The workflow warns on every run and fails once a day.
+- **Numbers that did not load stayed away.** An address may ask for prices 90 times a minute, and a phone network can share one address. One refusal left `/today`, the day cards and the company page without numbers for 1 to 10 minutes, and `/long` until the page was opened again. They now ask again after 20 seconds, then 40, 80 and so on. Three copies of that code and a fourth like it became one (`use-ask.ts`, `ask-again.ts`).
+- **Speed.** `/week` took 4 s live on a new server, and 9 s here once, without its numbers. A year of closes is now read once per 3 hours for all servers, after the reply: 1.0 to 1.7 s here. The table of indexes is 0.29 MB and not 1.03. A silent Eastmoney costs 4 requests and one pause, not a pause for each of 9 symbols.
+- **Tests.** 40 s and not 53. One part asked Yahoo and Eastmoney six times per run: a request to a real host now fails the run. Three addresses had no test. CI checked every pull request twice. The browser checks refuse made-up stories over 20 hours old: the first run of this round failed on those, and the keyboard check had passed without seeing a story card.
+- **Redundant.** No unused file, dependency or export; 0.3% repeated code before the round. Removed: the Yahoo job of the backup workflow, which used a browser's name.
+- **Looked at and left:** `/api/today` waits only for its sources, which are already asked at the same time.
+- **Not checked:** four pages of bls.gov, two of GitHub and one of sec.gov refuse servers or this sandbox.
+- **Still open:** the front page moves when headlines replace a briefing over a day old (see V_54); wrong facts without a number.
+
 ## V_54: a short briefing is filled, and says why it is short (Dec 28 2026)
 
 Asked by the owner after the second check of the live site.

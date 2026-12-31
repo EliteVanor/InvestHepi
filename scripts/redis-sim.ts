@@ -184,7 +184,7 @@ export async function fakeFetch(input: string | URL | Request, init?: RequestIni
     const bucket = Math.floor(now / 7200_000);
     const items = Array.from({ length: 15 }, (_, i) => {
       const h = hash(`${url}|${bucket}|${i}`);
-      const title = Array.from({ length: 6 }, (_, j) => WORDS[(h >> (j * 4)) % WORDS.length] + WORDS[(h * (j + 7)) % WORDS.length].slice(0, 3)).join(" ");
+      const title = Array.from({ length: 6 }, (_, j) => WORDS[(h >>> (j * 4)) % WORDS.length] + WORDS[(h * (j + 7)) % WORDS.length].slice(0, 3)).join(" ");
       return `<item><title>${title}</title><link>https://n/${h}</link><pubDate>${new Date(now - i * 600_000).toUTCString()}</pubDate></item>`;
     }).join("");
     return new Response(`<?xml version="1.0"?><rss><channel>${items}</channel></rss>`, { status: 200 });

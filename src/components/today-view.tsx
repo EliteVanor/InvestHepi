@@ -6,14 +6,12 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { calTitle } from "@/components/calendar-labels";
-import { slower } from "@/lib/saver";
 import { HANOI } from "@/lib/dates";
 import { HOME_IDS, isHomeId, type HomeId } from "@/lib/home-id";
 import { homeClock, homeDate, homeLines, signed, tone, type HomeDay } from "@/lib/home-lines";
 import { HOME_MARKETS, guessHome, localName, marketName } from "@/lib/home-markets";
 import { langInfo, type LangCode } from "@/lib/languages";
 import { addDays, closeUtc, localNow } from "@/lib/markets";
-import { noAnswer, saveDay, savedDay } from "@/lib/offline";
 import { fillIn as fill } from "@/lib/one-stop";
 import { listsEnding, RELEASES } from "@/lib/releases";
 import { stockPath } from "@/lib/stock/path";
@@ -30,6 +28,7 @@ import { vnEvents, vnFuturesExpiry } from "@/lib/vn-events";
 import { clockIn, sameClock } from "@/lib/zones";
 import { IconPlus } from "./Icons";
 import { PrefsProvider, usePrefs } from "./prefs";
+import { dataOf, useAsk } from "./use-ask";
 import { useMinute } from "./use-minute";
 
 export interface TodayProps {
@@ -53,37 +52,7 @@ export function TodayPage(p: TodayProps) {
   );
 }
 
-type Got<D> = { d: D; saved?: true } | "failed" | null;
 const AGAIN_MS = 5 * 60_000;
-/** One answer, kept on the device for a day without a network, asked again while the page is looked at. */
-function useAsk<D extends { at: string; missing: unknown[] }>(path: string | null, key: string): Got<D> {
-  const { api } = usePrefs();
-  const [got, setGot] = useState<{ path: string; v: Got<D> } | null>(null);
-  useEffect(() => {
-    if (!path) return;
-    let live = true;
-    const load = () =>
-      api<D>(path).then(
-        (d) => {
-          if (!live) return;
-          setGot({ path, v: { d } });
-          void saveDay(key, d);
-        },
-        async (e) => {
-          const d = noAnswer(e) ? await savedDay<D>(key) : null;
-          if (live) setGot((had) => (had?.path === path && had.v && had.v !== "failed" ? had : { path, v: d ? { d, saved: true } : "failed" }));
-        },
-      );
-    void load();
-    const timer = setInterval(() => document.visibilityState === "visible" && void load(), slower(AGAIN_MS));
-    return () => {
-      live = false;
-      clearInterval(timer);
-    };
-  }, [api, path, key]);
-  return got?.path === path ? got.v : null;
-}
-const dataOf = <D,>(g: Got<D>): D | null => (g && g !== "failed" ? g.d : null);
 
 function Today({ lang, market, w, dividend, terms, open, children }: TodayProps) {
   const { ready, tz, home, t, zoneName } = usePrefs();
@@ -97,9 +66,9 @@ function Today({ lang, market, w, dividend, terms, open, children }: TodayProps)
     if (isHomeId(m)) setPicked(m);
   }, []);
   const id: HomeId = picked ?? (isHomeId(home) ? home : guessHome(lang, tz));
-  const today = useAsk<TodayData>(ready ? "/api/today" : null, "today");
-  const day = useAsk<HomeDay>(ready ? `/api/home?market=${id}` : null, `home-${id}`);
-  const us = useAsk<UsDay & { at: string }>(ready ? "/api/day?market=us" : null, "us");
+  const today = useAsk<TodayData>(ready ? "/api/today" : null, "today", AGAIN_MS);
+  const day = useAsk<HomeDay>(ready ? `/api/home?market=${id}` : null, `home-${id}`, AGAIN_MS);
+  const us = useAsk<UsDay & { at: string }>(ready ? "/api/day?market=us" : null, "us", AGAIN_MS);
   const at = useMemo(() => new Date(now), [now]);
   if (!ready) return <div className="skeleton td-wait" />;
 

@@ -67,6 +67,13 @@ module.exports = [
     zone: "Asia/Ho_Chi_Minh",
     tab: "vn",
     async steps(page, { base, shot, fits, assert }) {
+      // A set move: on a day of 0.01% the line is rightly left out (V_55, seen while Hanoi was open).
+      await page.route("**/api/day?market=vn*", async (r) => {
+        const res = await r.fetch();
+        const d = await res.json();
+        d.market = { ...d.market, pct: -1.27, like: { k: 31, n: 248 } };
+        await r.fulfill({ response: res, json: d });
+      });
       await page.goto(base);
       const line = page.locator(".day-card .day-text", { hasText: /Trong một năm trước đó, có \d+ trong 2\d\d phiên/ }).first();
       await line.waitFor();

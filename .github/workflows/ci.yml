@@ -1,9 +1,10 @@
-# Offline checks on every push and pull request: types, all test suites, and the production build
+# Offline checks on every pull request and on main (a branch without a pull request is not checked; with one it was checked twice): types, all test suites, and the production build
 # with and without the sign-in (AUTH_*) settings. No secrets, no network calls to real services.
 name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 concurrency:

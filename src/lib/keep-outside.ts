@@ -9,6 +9,7 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 import { unstable_cache } from "next/cache";
+import { background } from "./background";
 
 const NOTHING = "nothing kept";
 const brought = new AsyncLocalStorage<{ value: unknown }>();
@@ -22,12 +23,20 @@ const slot = unstable_cache(
   { revalidate: 86_400 },
 );
 
+/** Each trouble once per instance: a page asks several times. */
+const told = new Set<string>();
+const tell = (what: string, e: unknown) => {
+  const s = `outside cache, ${what}: ${(e as Error).message.slice(0, 200)}`;
+  if (!told.has(s)) console.error(s);
+  told.add(s);
+};
+
 /** What is kept under `key`, or null: also when the cache itself fails. */
 export async function getOutside<T>(key: string): Promise<T | null> {
   try {
     return ((await slot(key)) as T | undefined) ?? null;
   } catch (e) {
-    if ((e as Error).message !== NOTHING) console.error("outside cache, read:", (e as Error).message.slice(0, 200));
+    if ((e as Error).message !== NOTHING) tell("read", e);
     return null;
   }
 }
@@ -37,7 +46,28 @@ export async function putOutside<T>(key: string, value: T): Promise<T | null> {
   try {
     return (await brought.run({ value }, () => slot(key))) as T;
   } catch (e) {
-    console.error("outside cache, write:", (e as Error).message.slice(0, 200));
+    tell("write", e);
     return null;
   }
+}
+
+/**
+ * One read for all instances per `blockMs` (V_55): tables of daily closes, posted once a day, that every fresh instance asked for again
+ * while the first reader of /week waited 4 seconds, or gave up after 9 and saw no numbers. A new block starts with the copy of one of
+ * the two before it, and the read follows after the reply. Only a `whole` answer is kept, so a source with a bad moment is asked again.
+ */
+export async function shared<T>(key: string, blockMs: number, now: number, read: () => Promise<T>, whole: (v: T) => boolean): Promise<T> {
+  const block = Math.floor(now / blockMs);
+  const at = (back: number) => `${key}:${block - back}`;
+  const fill = async () => {
+    const got = await read();
+    if (whole(got)) await putOutside(at(0), got);
+    return got;
+  };
+  const had = await getOutside<T>(at(0));
+  if (had) return had;
+  const old = (await getOutside<T>(at(1))) ?? (await getOutside<T>(at(2)));
+  if (!old) return fill();
+  await background(fill);
+  return old;
 }

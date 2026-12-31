@@ -2,6 +2,7 @@
 
 /** V_40: "The long view": one index, gold or the dollar over years, its worst falls, the same amount every month, and a second one beside it. Every sum is made on the device from the values it shows. */
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { SOON_MS } from "@/lib/ask-again";
 import { langInfo, type LangCode } from "@/lib/languages";
 import { belowPeak, byYear, falls, growth, plan, savings, since, stay, thin, together, type Fall, type Row } from "@/lib/long/math";
 import { longAsk, type LongAsk, FIRST_AMOUNT, isMoney, LONG, LONG_IDS, longPath, MONEYS, type LongId, type LongReply, type Money, type Period, type RateId } from "@/lib/long/series";
@@ -16,15 +17,18 @@ import { PrefsProvider, usePrefs } from "./prefs";
 
 type Got = { reply: LongReply; saved?: true } | "failed";
 
-/** One read per series and visit. Without a network, the copy this device kept. */
+/** One read per series and visit, and new tries after a failure (V_55). Without a network, the copy this device kept. */
 function useSeries(ids: (LongId | RateId | null)[]): Record<string, Got | undefined> {
   const [got, setGot] = useState<Record<string, Got>>({});
   const asked = useRef(new Set<string>());
+  const retry = useRef(new Set<ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const waiting = retry.current;
+    return () => waiting.forEach(clearTimeout);
+  }, []);
   const want = ids.filter((x): x is LongId | RateId => !!x && !got[x]).join(",");
   useEffect(() => {
-    for (const id of want ? want.split(",") : []) {
-      if (asked.current.has(id)) continue; // the first of two answers must not ask for the second one again
-      asked.current.add(id);
+    const ask = (id: string, again: number): void => {
       const done = (g: Got) => setGot((had) => ({ ...had, [id]: g }));
       fetch(`/api/long?series=${id}`)
         .then(async (r) => {
@@ -36,7 +40,13 @@ function useSeries(ids: (LongId | RateId | null)[]): Record<string, Got | undefi
         .catch(async (e) => {
           const reply = noAnswer(e) ? await savedLong<LongReply>(id) : null;
           done(reply ? { reply, saved: true } : "failed");
+          if (!reply && again < 10 * SOON_MS) retry.current.add(setTimeout(() => ask(id, again * 2), again)); // 20 s, 40, 80, 160
         });
+    };
+    for (const id of want ? want.split(",") : []) {
+      if (asked.current.has(id)) continue; // the first of two answers must not ask for the second one again
+      asked.current.add(id);
+      ask(id, SOON_MS);
     }
   }, [want]);
   return got;

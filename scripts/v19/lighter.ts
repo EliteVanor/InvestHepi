@@ -118,7 +118,8 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   assert.ok(panels.includes(".shell { grid-template-columns: 248px minmax(0, 1fr) 380px;") && panels.includes(".shell-wait { --side: 248px; --dock: 380px;"), "the same columns as the app's");
   assert.match(css, /\.below-wait \{ min-height/, "the footer does not jump when the lower half arrives");
   // Whatever asks again and again asks less often while data is saved.
-  for (const f of ["day-card", "home-block", "today-view", "stock-page"]) assert.match(readFileSync(`src/components/${f}.tsx`, "utf8"), /slower\(AGAIN_MS\)/, f);
+  for (const f of ["day-card", "home-block", "today-view", "stock-page"]) assert.match(readFileSync(`src/components/${f}.tsx`, "utf8"), /useAsk<[^;]*AGAIN_MS\)/, f);
+  assert.match(readFileSync("src/lib/ask-again.ts", "utf8"), /slower\(everyMs\)/); // the one place since V_55
   assert.match(readFileSync("src/components/live.tsx", "utf8"), /saving\(\) \?/);
   console.log("LIGHTER OK");
   process.exit(0);

@@ -18,6 +18,7 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-prac
 const BOXES = [["settings", "Settings"], ["tell", "Share this story"], ["search", "Search"], ["track", "t"], ["palette", "Control+k"], ["ask", "a"], ["catchup", "c"], ["shortcuts", "?"]];
 
 (async () => {
+  await require("../walks/seeded.cjs").seeded(base);
   const b = await chromium.launch();
   const found = new Map();
   let views = 0;

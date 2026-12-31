@@ -1084,3 +1084,13 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 **Next step.** Read `made` in `/api/digest?section=vn|us|world` over some days before changing the number check or the prompt.
 
 **Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).
+
+## Dec 29 2026: check and tune (branch `V_55-check-and-tune`)
+
+**Asked.** Check every link, tailor and run the tests, look at speed and at what is redundant. Rounds like this are for review, tests and speed, not for features.
+
+**What changed.** `keepAsking` in `src/lib/ask-again.ts` and `useAsk` in `src/components/use-ask.ts` (the one loader of the day cards, the home block, `/today` and the company page). `shared` in `src/lib/keep-outside.ts`. `storeDown` in the tick's answer. `silent` in `eastmoney.ts`. `data` in `past-view.ts`. New test parts: `links`, `addresses`, `silent-source`, `shared-closes`, `ask-again`. `scripts/no-net.cjs`, `scripts/walks/seeded.cjs`.
+
+**Traps found.** A browser check on old test data fails where the app is right, or passes without having looked. A page that says "did not load" must also say to itself when to try again. VNDirect refuses some hand-made queries: test through the app's own code.
+
+**Verified and not verified.** In [`docs/rounds-log.md`](../rounds-log.md).

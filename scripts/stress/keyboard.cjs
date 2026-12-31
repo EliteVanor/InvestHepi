@@ -31,6 +31,7 @@ const here = () => {
   };
 };
 (async () => {
+  await require("../walks/seeded.cjs").seeded(base);
   const b = await chromium.launch();
   const found = new Map();
   const say = (page, what) => found.set(`${page} ${what}`, (found.get(`${page} ${what}`) ?? 0) + 1);

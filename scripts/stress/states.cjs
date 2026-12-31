@@ -3,7 +3,7 @@
  *   NODE_PATH=$(npm root -g) node scripts/stress/states.cjs normal=http://localhost:3112 db=http://localhost:3113 ai=http://localhost:3115
  *   ... sweep=http://localhost:3112    every page in 8 languages, 320 px dark in the largest text and 1440 px light
  *   ... slow=http://localhost:3112     a phone four times slower on a slow network: when words appear, when a tap answers
- * "offline" runs by itself after "normal": each page is opened once, then again without a network.
+ * "offline" runs by itself after "normal": each page is opened once, then again without a network. "normal" is a server with accounts (AUTH_* set): only there is the front page kept.
  * Fails on a script error, a page wider than the screen, a word key on the screen, an empty page, something still loading after 12 s.
  */
 const fs = require("node:fs");
@@ -39,6 +39,7 @@ async function look(p, name, errors) {
   return s.words;
 }
 (async () => {
+  for (const k of ["normal", "sweep", "slow"]) if (runs[k]) await require("../walks/seeded.cjs").seeded(runs[k]);
   const b = await chromium.launch();
   const local = (c) => c.route((u) => /^https?:$/.test(u.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(u.hostname), (r) => r.abort());
   for (const kind of ["normal", "db", "ai"]) {
