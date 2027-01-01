@@ -44,6 +44,21 @@ One entry per improvement round, newest first. The roadmap is [`rounds-plan.md`]
 - **What earns no place on the front page?** Nothing was removed. The lines above the news (lessons, reading mode) each close with one tap and stay closed. The week gets no block there: one line at the weekend, when no market is open.
 - **Question looked up:** is there proof that a digest that ends, or a weekly one, helps people who avoid the news? No study was found, only opinions from the trade. On looking at prices less often: early experiments found that people who look often take less risk, and later ones did not always repeat it ([review of failed repeats](https://www.cambridge.org/core/product/5DCAF0528D2344B78EC9A0BE83681384/core-reader), seen in a search summary). So the page says "this is the week, and here it ends". It does not say that reading weekly makes anybody a better investor.
 
+## V_65: dates that tell (Jan 1 2027)
+
+The database came back on Jan 1. The first look at the live site with stored briefings showed three small mistakes, all older than this round.
+
+| What a reader saw | Why | Now |
+|---|---|---|
+| Vietnam's "This week" calls said "Made Thu", and were from Dec 17 and over on Dec 23 | only daily calls could be old, and a time was written with its weekday alone | a weekly run has its dates, and an ended one looks like an old daily one. A weekday about a week or more away always gets its date, everywhere on the page |
+| the yen had no mark of an old price, the other currencies did | it followed the holidays of Tokyo's shares | all currencies share one calendar. The yen's chart is now drawn in New York hours, like the others |
+| "this briefing is shown in English", above Vietnamese text | the language was part of the sentence | the sentence names the language that is on the page |
+
+- **Found on the way:** the same ended calls went to the morning emails, catch-up and Ask AI's suggestions, where "Today" and "This week" stand beside them. `callsOf` now leaves them out. On normal days and over weekends nothing changes.
+- **The database:** it used up December's 500,000 commands by Dec 17, with the code from before V_23 (30,000 to 45,000 a day). V_23's cut was merged only after that, so January is its first real month. The simulated weekday costs 4,561. The mail "limit reached" of Jan 1, 00:05 UTC, is about December: the database refused at 23:53 and stored a briefing at 01:16.
+- **Checked:** the new test fails on the old code. 20 of 20 suites, types, both builds, first load 158.0 of 160 kB, and the live site's own answers shown by the local build, on a phone and wide, in English and German.
+- **Not checked:** the real number of commands a day. Only the owner can see it (Settings, Status, "Database use today", or Upstash, Usage).
+
 ## Check rounds, Dec 29 to 30 2026 (V_55 to V_64)
 
 The owner asked for rounds of 2.5 hours until Dec 30, 03:56 UTC. The goal is review and inspection, better tests and speed. No new features. Each round takes one area, tries to break it, fixes what it finds with a test, runs every check and logs the result here. A round that finds nothing says so and ends early.

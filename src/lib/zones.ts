@@ -99,6 +99,9 @@ export function clockIn(at: Date | number | string, tz: string, locale = "en-GB"
   return dateFmt(locale, { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(at));
 }
 
+/** Whether a weekday alone tells which day it is: about a week away from now it reads as another week's day (V_65). */
+export const weekdayTells = (at: Date | number | string, now = Date.now()): boolean => Math.abs(new Date(at).getTime() - now) < 6 * 86_400_000;
+
 /** "Mon 14:45" (or "Mon, Nov 23 14:45" with `date`) in `tz`. */
 export function dayClockIn(at: Date | number | string, tz: string, locale: string, date = false): string {
   const d = new Date(at);

@@ -173,7 +173,7 @@ export function TickerSheet({ symbol, quote, digests, calls = [], onClose, onAle
               <Ring value={call.confidence} direction={call.direction} />
               <div className="call-sub">
                 <span className={call.direction}>{arrow(call.direction)} {t(`dir.${call.direction}` as MsgKey)}</span> · {call.horizon === "today" ? t(call.phase === "mid" ? "pred.mid" : "pred.pre") : t("pred.weekly")}
-                {call.madeAt && <> · {marketTime(call.madeAt, exchangeTz(symbol), { day: call.horizon !== "today" })}</>}
+                {call.madeAt && <> · {marketTime(call.madeAt, exchangeTz(symbol), { day: true })}</>}
               </div>
               <span className={`action ${call.action}`}>{t(`act.${call.action}` as MsgKey)}</span>
             </div>

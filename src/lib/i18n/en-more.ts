@@ -175,7 +175,6 @@ export const enMore = {
   "pred.made": "Made {when}",
   "pred.gradesAt": "Graded at close, {when}",
   "pred.graded": "Graded at close, {when}",
-  "pred.from": "From {day}",
   "pred.mktUs": "US market",
   "pred.mktVn": "Vietnam market",
   "pred.unavailable": "Prediction unavailable ({when}):",
