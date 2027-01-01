@@ -1174,3 +1174,13 @@ Plan and decisions: `docs/PLAN-v18.md`. One change during the round: the owner a
 - **After the merge, read only:** `/week`, `/today`, the source under a past event as plain text, and that the next "Scheduler backup" run warns and does not fail.
 - **Once the database answers again:** do stored briefings return, the first story links by hand, corrections, opening lines, the Sunday email, and `forget-reader.ts` as a list.
 - **Open:** without a Finnhub key a silent Yahoo still costs about 34 s. Emails were not seen in real mail programs. The 2027 dates marked as expected (V_57). `CLAUDE.md` is 113 kB, and its history could move out.
+
+## Jan 1 2027: dates that tell (branch `V_65-dates-that-tell`)
+
+- V_55 to V_63 were merged on Dec 31 (`52b1a74`). The database answers again since the new month.
+- A time for a reader goes through `timeAt` or `marketTime`. `dayClockIn` stays without a clock of its own, because tests call it with fixed dates.
+- `ended(run, today)` in `predictions-view.ts` is the one rule for a run that is over. `callsOf(sets, now)` is for places that write "Today" or "This week" beside a call.
+- No currency has an exchange of its own in `exchangeTz`. Its day is still London's (`sessionDate` in `quote.ts`).
+- A sentence never names a language itself. It takes `{lang}`.
+- **Open:** the 07:00 emails still write "Today" beside yesterday's daily call, because the new one comes at 07:45. Owner's choice: leave daily calls out of those emails, or name their day.
+- **Open:** January's real use of the database. The target is under 12,000 commands a day.

@@ -133,7 +133,7 @@ export function Briefing({
       {langMismatch && !viewingOld && (
         <div className="banner info">
           <IconInfo16 />
-          <span>{translating ? t("brief.translating", { lang: langInfo(lang).native }) : translateFailed ? t("brief.translateFailed") : t("brief.langMismatch", { lang: langInfo(digest.language!).native })}</span>
+          <span>{translating ? t("brief.translating", { lang: langInfo(lang).native }) : t(translateFailed ? "brief.translateFailed" : "brief.langMismatch", { lang: langInfo(digest.language!).native })}</span>
         </div>
       )}
       <div className="hero-meta">

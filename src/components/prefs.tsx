@@ -13,7 +13,7 @@ import { isLang, langInfo, type LangCode } from "@/lib/languages";
 import { HOME_KEY, isHomeChoice, type HomeChoice } from "@/lib/home-id";
 import { READING_KEY, isReading, type Reading } from "@/lib/reading";
 import type { NewsItem } from "@/lib/types";
-import { clockIn, dayClockIn, isZone, resolveZone, sameClock, zoneName as nameOfZone } from "@/lib/zones";
+import { clockIn, dayClockIn, isZone, resolveZone, sameClock, weekdayTells, zoneName as nameOfZone } from "@/lib/zones";
 import { lsGet, lsSet } from "./ls";
 import { keepPlace } from "./keep-place";
 
@@ -99,7 +99,7 @@ interface Prefs {
   setTz: (setting: string) => void;
   /** Translated name of a zone ("Hanoi", "Hà Nội", "UTC"). */
   zoneName: (tz: string) => string;
-  /** "08:15 Hanoi" in the reader's zone (or `tz`). With `day`: "Mon 08:15 Hanoi". */
+  /** "08:15 Hanoi" in the reader's zone (or `tz`). With `day`: "Mon 08:15 Hanoi", and with the date when the weekday alone would not tell. */
   timeAt: (at: string | number | Date, opts?: { tz?: string; day?: boolean; date?: boolean }) => string;
   /** A market time with the reader's in brackets when it differs: "08:15 Hanoi · 01:15 your time". */
   marketTime: (at: string | number | Date, marketTz: string, opts?: { day?: boolean; date?: boolean }) => string;
@@ -226,7 +226,7 @@ export function PrefsProvider({ children, lang: pageLang }: { children: ReactNod
     (at: string | number | Date, o: { tz?: string; day?: boolean; date?: boolean } = {}) => {
       const z = o.tz ?? tz;
       const locale = langInfo(lang).locale;
-      return `${o.day || o.date ? dayClockIn(at, z, locale, o.date) : clockIn(at, z)} ${zoneName(z)}`;
+      return `${o.day || o.date ? dayClockIn(at, z, locale, o.date || !weekdayTells(at)) : clockIn(at, z)} ${zoneName(z)}`;
     },
     [tz, lang, zoneName],
   );
@@ -235,7 +235,7 @@ export function PrefsProvider({ children, lang: pageLang }: { children: ReactNod
       const main = timeAt(at, { tz: mtz, ...o });
       if (sameClock(mtz, tz, new Date(at))) return main;
       const locale = langInfo(lang).locale;
-      const mine = o.day || o.date ? dayClockIn(at, tz, locale, o.date) : clockIn(at, tz);
+      const mine = o.day || o.date ? dayClockIn(at, tz, locale, o.date || !weekdayTells(at)) : clockIn(at, tz);
       return `${main} · ${t("tz.yours", { time: mine })}`;
     },
     [timeAt, tz, lang, t],

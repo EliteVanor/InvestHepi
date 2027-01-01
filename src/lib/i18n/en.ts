@@ -117,7 +117,7 @@ export const en = {
   "mood.d.vsGold": "{v} vs gold",
   "mood.d.vs1mo": "{sym} {v} vs 1-month avg",
   "ui.sections": "Sections",
-  "brief.translateFailed": "Translation isn't available right now, so this briefing is shown in English.",
+  "brief.translateFailed": "Translation isn't available right now, so this briefing is shown in {lang}.",
   "refresh.left": "{n} of {limit} refreshes left today",
   "refresh.doneLeft": "Updated. {n} of {limit} refreshes left today.",
   "refresh.waitUntil": "Next refresh available at {time}",

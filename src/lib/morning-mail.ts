@@ -163,7 +163,7 @@ async function sendOne(kind: MailKind, zone: string, date: string, now: Date): P
     ]);
     if (!mine) return { ok: true, note: "no briefing" };
     const cal = await getCalendar(withHoldings(interests, held.map((h) => h.symbol))).catch(() => ({ events: [] }));
-    const mail = renderMorning({ interests, calls: callsOf(preds), digests: { interests: mine, world, us }, calendar: cal.events }, t, lang, now, zone, calm, await followedNews(follows, MAIL_SECTIONS.filter((s) => !settings.sections[s]), lang, now, mailBefore(date, zone, hz)));
+    const mail = renderMorning({ interests, calls: callsOf(preds, now), digests: { interests: mine, world, us }, calendar: cal.events }, t, lang, now, zone, calm, await followedNews(follows, MAIL_SECTIONS.filter((s) => !settings.sections[s]), lang, now, mailBefore(date, zone, hz)));
     const res = await sendTracked(settings, `morning:${date}`, "morning", mail.subject, mail, now);
     return res === "sent" ? { ok: true } : { ok: false, note: res };
   }
@@ -173,7 +173,7 @@ async function sendOne(kind: MailKind, zone: string, date: string, now: Date): P
   if (!d) return { ok: true, note: "no briefing" };
   // World starts with the market the reader chose; a guess is not used here, since an email has no way to correct it.
   const numbers = calm ? null : kind === "world" ? (isHomeId(home) ? await homeView(home, t, lang, now) : null) : await dayView(kind, t, lang);
-  const mail = renderSectionMail(kind, d, callsOf(preds), t, lang, now, zone, numbers, calm, await followedNews(follows, [kind], lang, now, mailBefore(date, zone, hz)));
+  const mail = renderSectionMail(kind, d, callsOf(preds, now), t, lang, now, zone, numbers, calm, await followedNews(follows, [kind], lang, now, mailBefore(date, zone, hz)));
   const res = await sendTracked(settings, `section:${kind}:${date}`, "morning", mail.subject, mail, now);
   return res === "sent" ? { ok: true } : { ok: false, note: res };
 }

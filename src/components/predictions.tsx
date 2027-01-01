@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { SECTION_GROUPS } from "@/lib/config";
 import type { MsgKey } from "@/lib/i18n/core";
 import { localNow, type SlotMarket } from "@/lib/markets";
-import type { PredictionSet, PredRun } from "@/lib/predictions-view";
+import { ended, type PredictionSet, type PredRun } from "@/lib/predictions-view";
 import { nextPredictionRuns } from "@/lib/timetable";
 import type { StoryCard } from "@/lib/stories/types";
 import { mainCall } from "@/lib/stories/related";
@@ -164,19 +164,18 @@ function Unavailable({ u, tz }: { u: NonNullable<PredictionSet["unavailable"]>; 
 }
 
 function Run({ run, tz, today, weekly, onTicker, stories, only, mine, onTerm }: { onTerm: OpenTerm; mine?: Mine; run: PredRun; tz: string; today: string; weekly?: boolean; onTicker: (s: string) => void; stories?: StoryLinks; only?: Outlook }) {
-  const { t, marketTime, lang } = usePrefs();
+  const { t, marketTime } = usePrefs();
   const gradesAt = run.items[0]?.gradesAt;
   const past = gradesAt ? new Date(gradesAt).getTime() < Date.now() : false;
   const made = weekly ? t("pred.weekly") : t(run.phase === "pre" ? "pred.pre" : "pred.mid");
-  const old = !weekly && run.date < today;
-  const dayFmt = dateFmt(lang, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  const old = ended(run, today);
+  const dated = weekly || old; // a week's two ends can be the same weekday, and an old run must not read as today's
   return (
     <div className={`pred-run${old ? " old" : ""}`}>
       <div className="pred-meta">
         <span className={`chip ${weekly ? "" : "accent"}`}>{made}</span>
-        <span>{t("pred.made", { when: marketTime(run.at, tz, { day: weekly || old }) })}</span>
-        {gradesAt && <span>{t(past ? "pred.graded" : "pred.gradesAt", { when: marketTime(gradesAt, tz, { day: true }) })}</span>}
-        {old && <span className="muted">{t("pred.from", { day: dayFmt.format(new Date(run.date + "T12:00:00Z")) })}</span>}
+        <span>{t("pred.made", { when: marketTime(run.at, tz, { date: dated }) })}</span>
+        {gradesAt && <span>{t(past ? "pred.graded" : "pred.gradesAt", { when: marketTime(gradesAt, tz, { day: true, date: dated }) })}</span>}
       </div>
       <div className="pred-list">
         {(only ? [only] : run.items).map((o) => (

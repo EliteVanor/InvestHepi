@@ -101,10 +101,10 @@ export function priceDigits(symbol: string, value: number): number | undefined {
 /** Yields are quoted in percent, not price. */
 export const isPercentQuote = (s: string) => s === "^TNX";
 
-/** The exchange's time zone, for chart labels ("9:15" in Hanoi, not New York). */
+/** The exchange's time zone, for chart labels ("9:15" in Hanoi, not New York). Every currency trades on one calendar: the yen does not rest with Tokyo's shares (V_65). */
 export function exchangeTz(s: string): string {
   if (s.endsWith(".VN")) return "Asia/Ho_Chi_Minh";
-  if (s.endsWith(".T") || s === "^N225" || s === "JPY=X") return "Asia/Tokyo";
+  if (s.endsWith(".T") || s === "^N225") return "Asia/Tokyo";
   if (s.endsWith(".KS") || s === "^KS11") return "Asia/Seoul";
   if (s.endsWith(".HK") || s === "^HSI") return "Asia/Hong_Kong";
   if (s.endsWith(".SS") || s.endsWith(".SZ")) return "Asia/Shanghai";
